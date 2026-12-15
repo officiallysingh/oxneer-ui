@@ -134,6 +134,10 @@
 
 /* Design tokens (HSL channels, consumed as var(--token)) */
 :root {
+  /* The theme is pinned by the .dark class, not the system preference. color-scheme
+     keeps native UI (caret, scrollbars, pickers, autofill) in the active scheme. */
+  color-scheme: light;
+
   --background: hsl(40 25% 97%);
   --foreground: hsl(220 20% 10%);
 
@@ -207,6 +211,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --background: hsl(220 20% 7%);
   --foreground: hsl(40 20% 92%);
 

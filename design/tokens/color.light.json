@@ -1,0 +1,103 @@
+{
+  "$description": "Oxneer light theme (:root in packages/ui/src/globals.css). Key `color.x` maps to CSS var --x, `gradient.x` to --gradient-x, `shadow.x` to --shadow-x. Descriptions live here; color.dark.json holds the same keys.",
+  "color": {
+    "$type": "color",
+    "background": { "$value": "hsl(40 25% 97%)", "$description": "Page canvas (cream)" },
+    "foreground": { "$value": "hsl(220 20% 10%)", "$description": "Primary text (navy)" },
+    "card": { "$value": "hsl(0 0% 100%)", "$description": "Cards, section panels, sheets" },
+    "card-foreground": { "$value": "hsl(220 20% 10%)" },
+    "popover": { "$value": "hsl(0 0% 100%)", "$description": "Menus, popovers, dropdowns" },
+    "popover-foreground": { "$value": "hsl(220 20% 10%)" },
+    "primary": {
+      "$value": "hsl(42 78% 45%)",
+      "$description": "Gold. One main action per view, active state, focus ring, icon chips. Never for status."
+    },
+    "primary-foreground": {
+      "$value": "hsl(220 20% 10%)",
+      "$description": "Navy text on gold. White on gold fails contrast."
+    },
+    "secondary": {
+      "$value": "hsl(220 15% 92%)",
+      "$description": "Secondary buttons, subtle fills"
+    },
+    "secondary-foreground": { "$value": "hsl(220 20% 20%)" },
+    "muted": { "$value": "hsl(220 14% 92%)", "$description": "Table header fills, quiet surfaces" },
+    "muted-foreground": {
+      "$value": "hsl(220 10% 45%)",
+      "$description": "Help text, labels, metadata"
+    },
+    "accent": { "$value": "hsl(42 78% 45%)", "$description": "shadcn accent; same as primary" },
+    "accent-foreground": { "$value": "hsl(220 20% 10%)" },
+    "destructive": {
+      "$value": "hsl(0 72% 51%)",
+      "$description": "Delete, disabled-account, errors"
+    },
+    "destructive-foreground": { "$value": "hsl(0 0% 100%)" },
+    "border": { "$value": "hsl(220 14% 86%)", "$description": "Dividers, container outlines" },
+    "input": { "$value": "hsl(220 14% 86%)", "$description": "Field outlines" },
+    "ring": { "$value": "hsl(42 78% 45%)", "$description": "Focus ring (gold)" },
+    "gold": {
+      "$value": "hsl(42 78% 45%)",
+      "$description": "Brand alias. Marketing / hero only; use primary in components."
+    },
+    "gold-light": { "$value": "hsl(42 80% 58%)", "$description": "Brand alias; gradient end" },
+    "gold-dark": { "$value": "hsl(42 70% 35%)", "$description": "Brand alias" },
+    "navy": { "$value": "hsl(220 20% 10%)", "$description": "Brand alias" },
+    "navy-light": { "$value": "hsl(220 18% 92%)", "$description": "Brand alias" },
+    "cream": { "$value": "hsl(40 25% 97%)", "$description": "Brand alias" },
+    "emerald": {
+      "$value": "hsl(160 60% 35%)",
+      "$description": "Brand alias; use success in components"
+    },
+    "ruby": {
+      "$value": "hsl(0 72% 51%)",
+      "$description": "Brand alias; use destructive in components"
+    },
+    "success": { "$value": "hsl(160 60% 35%)", "$description": "Active, verified, completed" },
+    "success-foreground": { "$value": "hsl(0 0% 100%)" },
+    "warning": { "$value": "hsl(32 95% 44%)", "$description": "Locked, expiring, needs attention" },
+    "warning-foreground": { "$value": "hsl(0 0% 100%)" },
+    "info": {
+      "$value": "hsl(217 85% 50%)",
+      "$description": "Neutral informational state, scheduled"
+    },
+    "info-foreground": { "$value": "hsl(0 0% 100%)" },
+    "policy": { "$value": "hsl(42 65% 90%)", "$description": "Gold-tinted policy card surface" },
+    "policy-foreground": { "$value": "hsl(220 20% 10%)" },
+    "policy-raise": {
+      "$value": "hsl(42 60% 82%)",
+      "$description": "Time tag / header on policy cards"
+    },
+    "policy-border": { "$value": "hsl(42 50% 68%)", "$description": "Policy card border" },
+    "sidebar-background": { "$value": "hsl(0 0% 100%)", "$description": "Admin sidebar only" },
+    "sidebar-foreground": { "$value": "hsl(220 20% 10%)" },
+    "sidebar-primary": { "$value": "hsl(42 78% 45%)" },
+    "sidebar-primary-foreground": { "$value": "hsl(0 0% 100%)" },
+    "sidebar-accent": { "$value": "hsl(220 15% 92%)" },
+    "sidebar-accent-foreground": { "$value": "hsl(220 20% 20%)" },
+    "sidebar-border": { "$value": "hsl(220 14% 86%)" },
+    "sidebar-ring": { "$value": "hsl(42 78% 45%)" }
+  },
+  "gradient": {
+    "$type": "gradient",
+    "gold": {
+      "$value": "linear-gradient(135deg, hsl(42, 78%, 45%), hsl(42, 80%, 58%))",
+      "$description": "bg-gradient-gold / text-gradient-gold. Public and marketing surfaces only."
+    },
+    "card": {
+      "$value": "linear-gradient(180deg, hsl(0, 0%, 100%), hsl(40, 25%, 97%))",
+      "$description": "bg-gradient-card. Public surfaces only."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "gold": {
+      "$value": "0 4px 30px -4px hsl(42 78% 45% / 0.2)",
+      "$description": "shadow-gold. Public only."
+    },
+    "card": {
+      "$value": "0 8px 40px -12px hsl(220 20% 10% / 0.12)",
+      "$description": "shadow-card. Public only."
+    }
+  }
+}

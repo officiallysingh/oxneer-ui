@@ -1,0 +1,132 @@
+{
+  "$description": "Oxneer mode-independent tokens (DTCG format). Mirrors packages/ui/src/globals.css and the Tailwind v4 defaults the app relies on. Run `npm run design:check` after editing.",
+  "font": {
+    "$type": "fontFamily",
+    "display": {
+      "$value": ["Space Grotesk", "system-ui", "sans-serif"],
+      "$description": "Headings h1–h6, page titles, large metrics. Tailwind: font-display. Loaded via next/font as --font-space-grotesk."
+    },
+    "body": {
+      "$value": ["Inter", "system-ui", "sans-serif"],
+      "$description": "All UI and body text. Tailwind: font-sans / font-body. Loaded via next/font as --font-inter."
+    }
+  },
+  "font-weight": {
+    "$type": "fontWeight",
+    "regular": { "$value": 400 },
+    "medium": { "$value": 500, "$description": "Labels, metadata" },
+    "semibold": { "$value": 600, "$description": "Page titles, card titles, pills, metrics" },
+    "bold": { "$value": 700, "$description": "SectionCard titles" }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "xs": {
+      "$value": "0.75rem",
+      "$description": "12/16 — labels, metadata, pills. Tailwind: text-xs"
+    },
+    "sm": {
+      "$value": "0.875rem",
+      "$description": "14/20 — admin body default, table cells, form help. Tailwind: text-sm"
+    },
+    "base": {
+      "$value": "1rem",
+      "$description": "16/24 — card titles; public body. Tailwind: text-base"
+    },
+    "2xl": { "$value": "1.5rem", "$description": "24/32 — page title, metric. Tailwind: text-2xl" },
+    "3xl": { "$value": "1.875rem", "$description": "30/36 — large metric. Tailwind: text-3xl" }
+  },
+  "line-height": {
+    "$type": "dimension",
+    "xs": { "$value": "1rem" },
+    "sm": { "$value": "1.25rem" },
+    "base": { "$value": "1.5rem" },
+    "2xl": { "$value": "2rem" },
+    "3xl": { "$value": "2.25rem" }
+  },
+  "space": {
+    "$type": "dimension",
+    "$description": "4px Tailwind scale. Listed steps are the ones the system names; any multiple of 0.25rem is valid.",
+    "1": { "$value": "0.25rem" },
+    "1.5": { "$value": "0.375rem", "$description": "Icon chip padding (p-1.5)" },
+    "2": { "$value": "0.5rem", "$description": "Inline control gap (gap-2)" },
+    "3": { "$value": "0.75rem", "$description": "Card / detail row vertical padding (py-3)" },
+    "4": {
+      "$value": "1rem",
+      "$description": "Card horizontal padding (px-4), page section stack (space-y-4), grid gap"
+    },
+    "6": {
+      "$value": "1.5rem",
+      "$description": "Form section stack (space-y-6), page header bottom padding (pb-6)"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "default": {
+      "$value": "0.5rem",
+      "$description": "--radius. Inputs and buttons (rounded-lg)."
+    },
+    "lg": {
+      "$value": "{radius.default}",
+      "$description": "rounded-lg: inputs, buttons, icon chips"
+    },
+    "md": {
+      "$value": "calc(0.5rem - 2px)",
+      "$description": "rounded-md: nested choice cards, inner tables, callouts"
+    },
+    "sm": {
+      "$value": "calc(0.5rem - 4px)",
+      "$description": "rounded-sm: chips, small nested items"
+    },
+    "none": { "$value": "0", "$description": "Outermost containers that sit directly on the page" },
+    "full": { "$value": "9999px", "$description": "Pills, avatars, dots" }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "admin": {
+      "$value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+      "$description": "shadow-admin: small floating admin UI"
+    },
+    "admin-md": {
+      "$value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+      "$description": "shadow-admin-md: popovers"
+    },
+    "admin-lg": {
+      "$value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+      "$description": "shadow-admin-lg: floating bars (BulkBar, StickyActionBar)"
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "fast": { "$value": "150ms", "$description": "Hover color transitions" },
+    "base": {
+      "$value": "200ms",
+      "$description": "Accordion, sidebar collapse, most UI transitions"
+    },
+    "enter": { "$value": "300ms", "$description": "fade-in, slide-in-from-top/bottom" },
+    "shimmer": { "$value": "2s", "$description": "Skeleton shimmer loop" }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "out": { "$value": [0, 0, 0.2, 1], "$description": "ease-out: every UI transition" },
+    "linear": { "$value": [0, 0, 1, 1], "$description": "Shimmer and spinners only" }
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "$description": "Tailwind defaults. md is the table→cards / filters→Sheet switch.",
+    "sm": { "$value": "40rem" },
+    "md": { "$value": "48rem" },
+    "lg": { "$value": "64rem" },
+    "xl": { "$value": "80rem" },
+    "2xl": { "$value": "96rem" }
+  },
+  "size": {
+    "$type": "dimension",
+    "icon": { "$value": "1rem", "$description": "h-4 w-4: inline and button icons" },
+    "icon-loader": { "$value": "1.25rem", "$description": "h-5 w-5: loaders" },
+    "icon-empty": {
+      "$value": "2.5rem",
+      "$description": "h-10 w-10 opacity-30: empty-state illustrations"
+    },
+    "pill-height": { "$value": "22px", "$description": "Pill component height" }
+  }
+}

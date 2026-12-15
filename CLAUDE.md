@@ -11,9 +11,9 @@ Auction platform. Zustand stores live in `apps/web/src/store`.
 
 Run `npm run typecheck` and `npm run lint` before you call UI work done.
 
-## UI rules (read DESIGN.md before building or changing any screen)
+## UI rules (read `design/DESIGN.md` before building or changing any screen)
 
-- **Design system:** `DESIGN.md` is the source of truth for color, type, spacing, components and page patterns.
+- **Design system:** `design/DESIGN.md` is the source of truth for color, type, spacing, components and page patterns. The `design/` folder also holds DTCG tokens, a contrast report and a visual specimen (see `design/README.md`). After changing a token in `globals.css`, update `design/tokens/*.json` and run `npm run design:check` (and `npm run design:report` to refresh the contrast report).
 - **Primitives:** import from `@oxneer/ui` (`Button`, `Dialog`, `Sheet`, `Select`, `toast`, `cn`, …). Never create a one-off button, input, dialog or card in `apps/web`. If a primitive is missing, add it to `packages/ui/src/components` and export it from `packages/ui/src/index.ts`. Write components the React 19 / shadcn v4 way: a plain `function` typed with `React.ComponentProps<'div'>` or `React.ComponentProps<typeof Primitive.Part>` (it carries `ref`, so no `forwardRef` or `displayName`), with a `data-slot="<kebab-name>"` on the root element. Render a context directly as its provider (`<MyContext value={…}>`).
 - **Admin building blocks:** reuse `apps/web/src/components/common/admin/*` (`PageHeader`, `SectionCard`, `DetailRow`, `Pill`, `ListState`, `ErrorAlert`, `ConfirmDialog`, `TypeToConfirmDialog`, `FormField`, `FormSection`, `StickyActionBar`, `FacetFilter`, `SearchInput`, `Tip`, `SaveButton`, …) and `components/common/data-table` (`DataTable`).
 - **Colors:** use semantic token classes only (`bg-background`, `text-muted-foreground`, `bg-primary`, `text-success`, `bg-warning/15`, …). No raw palette classes (`bg-blue-500`, `text-gray-400`) and no hex values in TSX.

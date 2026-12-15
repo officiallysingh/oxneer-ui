@@ -5,7 +5,7 @@ description: Use when building a new admin screen or feature in apps/web/src/app
 
 # Building an Oxneer admin screen
 
-Read `DESIGN.md` (sections 6–8 and 10) first. The reference implementation is `apps/web/src/app/(admin)/admin/users/`. Open its files and mirror them; don't invent new patterns.
+Read `design/DESIGN.md` (sections 6–8 and 10) first. The reference implementation is `apps/web/src/app/(admin)/admin/users/`. Open its files and mirror them; don't invent new patterns.
 
 ## 1. Scaffold the feature folder
 

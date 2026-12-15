@@ -5,7 +5,7 @@ description: Use when reviewing, polishing or making consistent an existing Oxne
 
 # Oxneer UI review and polish
 
-Read `DESIGN.md` first. Compare the target against it and against the reference screen `apps/web/src/app/(admin)/admin/users/`. Fix the deviations, keeping behavior and copy unless they break a rule below.
+Read `design/DESIGN.md` first. Compare the target against it and against the reference screen `apps/web/src/app/(admin)/admin/users/`. Fix the deviations, keeping behavior and copy unless they break a rule below.
 
 ## Pass 1: tokens (mechanical)
 
@@ -17,7 +17,7 @@ Then grep the target for `<button`, `<input`, `<select` and `<textarea`, and rep
 
 - `PageHeader` used, with one primary (gold) action at most.
 - Sections stack with `space-y-4`, there are no cards nested in cards, and card internals use `divide-y`.
-- Type follows the DESIGN.md scale (page title, labels `text-xs text-muted-foreground`, body `text-sm`), with `tabular-nums` on numbers.
+- Type follows the `design/DESIGN.md` scale (page title, labels `text-xs text-muted-foreground`, body `text-sm`), with `tabular-nums` on numbers.
 - Status is shown with `Pill` via a status-to-tone map, never with ad-hoc colored text.
 - Spacing and alignment: consistent gaps, aligned baselines, and right-aligned numeric columns.
 

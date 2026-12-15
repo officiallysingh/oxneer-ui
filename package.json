@@ -18,6 +18,8 @@
     "typecheck": "turbo typecheck",
     "format": "prettier -w .",
     "format:check": "prettier -c .",
+    "design:check": "node design/scripts/check-tokens.mjs",
+    "design:report": "node design/scripts/check-tokens.mjs --report",
     "prepare": "husky"
   },
   "devDependencies": {

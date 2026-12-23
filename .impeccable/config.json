@@ -1,0 +1,34 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-15T11:23:53.902Z",
+        "reason": "Project brand body font: design/DESIGN.md section 2, apps/web/src/app/layout.tsx"
+      },
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-15T11:23:54.018Z",
+        "reason": "Project brand display font: design/DESIGN.md section 2, apps/web/src/app/layout.tsx"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": ["packages/ui/src/globals.css"],
+        "createdAt": "2026-12-15T11:37:42.831Z",
+        "reason": "text-gradient-gold is a documented marketing-only utility (design/DESIGN.md section 1); admin surfaces are barred from using it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": ["design/preview.html"],
+        "createdAt": "2026-12-15T11:38:16.875Z",
+        "reason": "The specimen links globals.css, whose marketing-only text-gradient-gold utility triggers the flag; the page renders no gradient text"
+      }
+    ]
+  }
+}

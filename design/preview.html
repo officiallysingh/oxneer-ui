@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Oxneer design tokens</title>
+    <!-- The real token file. Browsers read its :root/.dark variables and skip the Tailwind-only at-rules. -->
+    <link rel="stylesheet" href="../packages/ui/src/globals.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --font-inter: 'Inter';
+        --font-space-grotesk: 'Space Grotesk';
+      }
+      /* Theme is pinned by the .dark class (mirroring the app); color-scheme keeps
+         native UI (caret, scrollbars, pickers, autofill) in the same scheme. */
+      :root {
+        color-scheme: light;
+      }
+      :root.dark {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        border-color: var(--border);
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font: 400 14px/20px var(--font-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-display);
+        margin: 0;
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .label {
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+      }
+      code {
+        font:
+          12px/16px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+      }
+
+      .page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        display: grid;
+        gap: 16px;
+      }
+      .page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 8px;
+      }
+      .page-header h1 {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+      }
+      .page-header p {
+        margin: 4px 0 0;
+      }
+
+      /* Outermost containers are sharp; everything nested uses the theme radius. */
+      .section {
+        background: var(--card);
+        color: var(--card-foreground);
+        border: 1px solid var(--border);
+        border-radius: 0;
+      }
+      .section > header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
+      }
+      .section > header h2 {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .section-body {
+        padding: 16px;
+      }
+
+      .group + .group {
+        margin-top: 20px;
+      }
+      .group > .label {
+        display: block;
+        margin-bottom: 8px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 8px;
+      }
+      .swatch {
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        overflow: hidden;
+      }
+      .swatch-chip {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        font-weight: 600;
+        font-size: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .swatch-meta {
+        padding: 8px 10px;
+        display: grid;
+        gap: 2px;
+      }
+      .swatch-meta code:last-child {
+        color: var(--muted-foreground);
+      }
+
+      .type-rows > div {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 16px;
+        align-items: baseline;
+        padding: 12px 0;
+      }
+      .type-rows > div + div {
+        border-top: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
+      }
+      /* Rows carry their own 12px, so the body only adds the rest of the 16px inset. */
+      .section-body.type-rows {
+        padding-block: 4px;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: var(--radius);
+        border: 1px solid transparent;
+        font: 500 14px/20px var(--font-body);
+        cursor: pointer;
+        transition:
+          background-color 150ms ease-out,
+          color 150ms ease-out;
+      }
+      .btn:focus-visible,
+      .input:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn-outline {
+        background: transparent;
+        color: var(--foreground);
+        border-color: var(--input);
+      }
+      .btn-outline:hover {
+        background: var(--secondary);
+      }
+      .btn-secondary {
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--foreground);
+      }
+      .btn-ghost:hover {
+        background: var(--secondary);
+      }
+      .btn-destructive {
+        background: var(--destructive);
+        color: var(--destructive-foreground);
+      }
+      .input {
+        height: 36px;
+        width: 240px;
+        padding: 0 12px;
+        border-radius: var(--radius);
+        border: 1px solid var(--input);
+        background: transparent;
+        color: var(--foreground);
+        font: inherit;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 22px;
+        padding: 0 10px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        border: 1px solid transparent;
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background: currentColor;
+      }
+      .pill-success {
+        background: color-mix(in oklab, var(--success) 10%, transparent);
+        color: var(--success);
+      }
+      .pill-warning {
+        background: color-mix(in oklab, var(--warning) 15%, transparent);
+        color: var(--warning);
+      }
+      .pill-destructive {
+        background: color-mix(in oklab, var(--destructive) 10%, transparent);
+        color: var(--destructive);
+      }
+      .pill-info {
+        background: color-mix(in oklab, var(--info) 10%, transparent);
+        color: var(--info);
+      }
+      .pill-muted {
+        background: var(--muted);
+        color: var(--muted-foreground);
+      }
+      .pill-outline {
+        border-color: var(--border);
+        color: var(--foreground);
+      }
+
+      .grid-2 {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 16px;
+      }
+      .detail-row + .detail-row {
+        border-top: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
+      }
+      .icon-chip {
+        display: inline-grid;
+        place-items: center;
+        padding: 6px;
+        border-radius: var(--radius);
+        background: color-mix(in oklab, var(--primary) 10%, transparent);
+        color: var(--primary);
+      }
+      .policy {
+        background: var(--policy);
+        color: var(--policy-foreground);
+        border: 1px solid var(--policy-border);
+        border-radius: calc(var(--radius) - 2px);
+        overflow: hidden;
+      }
+      .policy > div:first-child {
+        background: var(--policy-raise);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .policy > p {
+        margin: 0;
+        padding: 10px 12px;
+      }
+
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        min-height: 72px;
+        padding: 8px 12px;
+        text-align: center;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+
+      .theme-switch {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--muted);
+      }
+      .theme-switch button {
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: calc(var(--radius) - 2px);
+        background: transparent;
+        color: var(--muted-foreground);
+        font: 500 12px/16px var(--font-body);
+        cursor: pointer;
+      }
+      .theme-switch button[aria-pressed='true'] {
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: var(--shadow-admin, 0 1px 3px 0 rgb(0 0 0 / 0.1));
+      }
+      .theme-switch button:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+
+      @media (max-width: 640px) {
+        .page-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .type-rows > div {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="page-header">
+        <div>
+          <h1>Design tokens</h1>
+          <p class="muted">
+            Live from <code>packages/ui/src/globals.css</code>. Rules live in
+            <code>design/DESIGN.md</code>.
+          </p>
+        </div>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
+          <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="color-title">
+        <header>
+          <h2 id="color-title">Color</h2>
+          <span class="label">Semantic classes only: bg-primary, text-muted-foreground, …</span>
+        </header>
+        <div class="section-body" id="color-groups"></div>
+      </section>
+
+      <section class="section" aria-labelledby="type-title">
+        <header>
+          <h2 id="type-title">Typography</h2>
+          <span class="label">Space Grotesk for display, Inter for UI</span>
+        </header>
+        <div class="section-body type-rows">
+          <div>
+            <span class="label">Page title · text-2xl 600</span>
+            <h1 style="font-size: 24px; line-height: 32px; font-weight: 600">
+              Lot 214: Vintage chronograph
+            </h1>
+          </div>
+          <div>
+            <span class="label">Large metric · text-3xl 600</span>
+            <span class="tabular" style="font: 600 30px/36px var(--font-display)">₹ 12,48,500</span>
+          </div>
+          <div>
+            <span class="label">Card title · text-sm 700</span>
+            <span style="font-weight: 700; letter-spacing: -0.01em">Bidding rules</span>
+          </div>
+          <div>
+            <span class="label">Body · text-sm 400</span>
+            <span>Bids placed in the last two minutes extend the auction by two minutes.</span>
+          </div>
+          <div>
+            <span class="label">Label · text-xs 500 muted</span>
+            <span class="label">Reserve price</span>
+          </div>
+          <div>
+            <span class="label">Numbers · tabular-nums</span>
+            <span class="tabular">00:14:07 · #A-10293 · 15 Dec 2026</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="components-title">
+        <header>
+          <h2 id="components-title">Controls and status</h2>
+          <span class="label">One gold primary per view</span>
+        </header>
+        <div class="section-body" style="display: grid; gap: 20px">
+          <div>
+            <span class="label" style="display: block; margin-bottom: 8px">Buttons</span>
+            <div class="row">
+              <button class="btn btn-primary" type="button">Create auction</button>
+              <button class="btn btn-outline" type="button">Export</button>
+              <button class="btn btn-secondary" type="button">Save draft</button>
+              <button class="btn btn-ghost" type="button">Cancel</button>
+              <button class="btn btn-destructive" type="button">Delete user</button>
+            </div>
+          </div>
+          <div>
+            <label class="label" for="demo-input" style="display: block; margin-bottom: 8px"
+              >Input (Tab to see the focus ring)</label
+            >
+            <input class="input" id="demo-input" placeholder="Search users" />
+          </div>
+          <div>
+            <span class="label" style="display: block; margin-bottom: 8px"
+              >Status pills · bg-{tone}/10 text-{tone}</span
+            >
+            <div class="row">
+              <span class="pill pill-success">Active</span>
+              <span class="pill pill-warning">Locked</span>
+              <span class="pill pill-destructive">Disabled</span>
+              <span class="pill pill-info">Scheduled</span>
+              <span class="pill pill-muted">Draft</span>
+              <span class="pill pill-outline">Archived</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="section" aria-labelledby="detail-title">
+          <header>
+            <h2 id="detail-title">SectionCard + DetailRow</h2>
+            <span class="icon-chip" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+                <path d="m16 16 6-6" />
+                <path d="m21.5 10.5-8-8" />
+                <path d="m8 8 6-6" />
+                <path d="m8.5 7.5 8 8" />
+              </svg>
+            </span>
+          </header>
+          <div class="detail-row">
+            <span class="label">Starting bid</span><span class="tabular">₹ 50,000</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Increment</span><span class="tabular">₹ 1,000</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Status</span><span class="pill pill-info">Scheduled</span>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="policy-title">
+          <header><h2 id="policy-title">Policy card</h2></header>
+          <div class="section-body">
+            <div class="policy">
+              <div>Last 2 minutes</div>
+              <p>Any bid extends the closing time by 2 minutes, up to 10 extensions.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="section" aria-labelledby="shape-title">
+        <header>
+          <h2 id="shape-title">Radius and elevation</h2>
+          <span class="label"
+            >Outer containers sharp · nested items rounded · borders before shadows</span
+          >
+        </header>
+        <div class="section-body tiles">
+          <div class="tile" style="border-radius: 0">rounded-none · outer</div>
+          <div class="tile" style="border-radius: var(--radius)">rounded-lg · 8px</div>
+          <div class="tile" style="border-radius: calc(var(--radius) - 2px)">rounded-md · 6px</div>
+          <div class="tile" style="border-radius: calc(var(--radius) - 4px)">rounded-sm · 4px</div>
+          <div class="tile" style="box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)">shadow-xs · rest</div>
+          <div
+            class="tile"
+            style="
+              box-shadow:
+                0 4px 6px -1px rgb(0 0 0 / 0.1),
+                0 2px 4px -2px rgb(0 0 0 / 0.1);
+            "
+          >
+            shadow-admin-md · popover
+          </div>
+          <div
+            class="tile"
+            style="
+              box-shadow:
+                0 10px 15px -3px rgb(0 0 0 / 0.1),
+                0 4px 6px -4px rgb(0 0 0 / 0.1);
+            "
+          >
+            shadow-admin-lg · floating bar
+          </div>
+          <div class="tile" style="box-shadow: var(--shadow-card)">shadow-card · public only</div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const GROUPS = [
+        [
+          'Surfaces',
+          [
+            'background',
+            'foreground',
+            'card',
+            'popover',
+            'muted',
+            'muted-foreground',
+            'border',
+            'input',
+          ],
+        ],
+        [
+          'Action',
+          [
+            'primary',
+            'primary-foreground',
+            'secondary',
+            'secondary-foreground',
+            'ring',
+            'destructive',
+          ],
+        ],
+        ['Status', ['success', 'warning', 'info', 'destructive']],
+        ['Policy', ['policy', 'policy-raise', 'policy-border', 'policy-foreground']],
+        [
+          'Sidebar',
+          [
+            'sidebar-background',
+            'sidebar-foreground',
+            'sidebar-primary',
+            'sidebar-accent',
+            'sidebar-border',
+          ],
+        ],
+        [
+          'Brand aliases · marketing only',
+          ['gold', 'gold-light', 'gold-dark', 'navy', 'navy-light', 'cream', 'emerald', 'ruby'],
+        ],
+      ];
+
+      // A chip shows sample text only when the token has a -foreground pair to draw it in.
+      const foregroundOf = (style, token) =>
+        style.getPropertyValue(`--${token}-foreground`).trim()
+          ? `var(--${token}-foreground)`
+          : null;
+
+      function renderColors() {
+        const style = getComputedStyle(document.documentElement);
+        const container = document.getElementById('color-groups');
+        container.replaceChildren(
+          ...GROUPS.map(([title, tokens]) => {
+            const group = document.createElement('div');
+            group.className = 'group';
+            const label = document.createElement('span');
+            label.className = 'label';
+            label.textContent = title;
+            const grid = document.createElement('div');
+            grid.className = 'swatches';
+            for (const token of tokens) {
+              const swatch = document.createElement('div');
+              swatch.className = 'swatch';
+              const chip = document.createElement('div');
+              chip.className = 'swatch-chip';
+              chip.style.background = `var(--${token})`;
+              const foreground = foregroundOf(style, token);
+              if (foreground) {
+                chip.style.color = foreground;
+                chip.textContent = 'Aa';
+              }
+              const meta = document.createElement('div');
+              meta.className = 'swatch-meta';
+              const name = document.createElement('code');
+              name.textContent = `--${token}`;
+              const value = document.createElement('code');
+              value.textContent = style.getPropertyValue(`--${token}`).trim();
+              meta.append(name, value);
+              swatch.append(chip, meta);
+              grid.append(swatch);
+            }
+            group.append(label, grid);
+            return group;
+          }),
+        );
+      }
+
+      for (const button of document.querySelectorAll('[data-theme]')) {
+        button.addEventListener('click', () => {
+          const dark = button.dataset.theme === 'dark';
+          document.documentElement.classList.toggle('dark', dark);
+          for (const other of document.querySelectorAll('[data-theme]')) {
+            other.setAttribute('aria-pressed', String(other === button));
+          }
+          renderColors();
+        });
+      }
+
+      renderColors();
+    </script>
+  </body>
+</html>

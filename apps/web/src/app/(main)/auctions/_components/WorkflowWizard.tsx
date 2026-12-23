@@ -13,15 +13,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  auctionsApi,
-  participantsApi,
-  type AuctionWorkflowStep,
-  type ParticipantVM,
-} from '@repo/api';
-import { Button } from '@repo/ui';
+import { participantsApi, type AuctionWorkflowStep, type ParticipantVM } from '@oxneer/api';
+import { Button } from '@oxneer/ui';
 import { Loader2, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
-import { resolveStr, formatLabel } from '@/components/common/admin/format';
+import { resolveStr } from '@/components/common/admin/format';
+import { isStepCompleted as stepIsCompleted, stepTitle } from '@/components/common/workflow-steps';
 import { parseApiError } from '@/lib/api-errors';
 import { TnCFormStep } from './wizard/TnCFormStep';
 import { BankDetailFormStep } from './wizard/BankDetailFormStep';
@@ -45,14 +41,6 @@ function resolveStepType(step: AuctionWorkflowStep): string {
   return resolveStr(step.type);
 }
 
-function stepIsCompleted(step: AuctionWorkflowStep, participant: ParticipantVM | null): boolean {
-  if (!participant?.workflowStatus) return false;
-  const entry = participant.workflowStatus[step.id];
-  if (!entry) return false;
-  const t = resolveStr(entry.type);
-  return t === 'COMPLETED' || t === 'DONE' || t === 'APPROVED';
-}
-
 function StepIcon({ type, className }: { type: string; className?: string }) {
   const Icon = STEP_ICON_MAP[type] ?? FileText;
   return <Icon className={className} />;
@@ -66,11 +54,14 @@ const generateMongoId = (): string => {
 
 export interface WorkflowWizardProps {
   auctionId: string;
+  /** The auction's steps, from the public auction detail
+   *  (`/auctions/{id}/workflow` is admin-only, so a bidder can't load it). */
+  workflow: AuctionWorkflowStep[];
   /** Called when all steps are done or user dismisses. */
   onClose: () => void;
 }
 
-export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
+export function WorkflowWizard({ auctionId, workflow, onClose }: WorkflowWizardProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [steps, setSteps] = useState<AuctionWorkflowStep[]>([]);
@@ -83,14 +74,13 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
   // Load workflow + participant on mount
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      auctionsApi.getAuctionWorkflow(auctionId),
-      participantsApi.getSelfParticipant(auctionId).catch(() => null),
-    ])
-      .then(([wf, p]) => {
+    participantsApi
+      .getSelfParticipant(auctionId)
+      .catch(() => null)
+      .then((p) => {
         if (cancelled) return;
         // Only PRE_AUCTION steps (TNC / BANK / PARTICIPATION are always pre)
-        const preSteps = wf.filter((s) => {
+        const preSteps = workflow.filter((s) => {
           const phase = resolveStr(s.phase);
           const type = resolveStepType(s);
           const alwaysPre = [
@@ -120,7 +110,7 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
     return () => {
       cancelled = true;
     };
-  }, [auctionId]);
+  }, [auctionId, workflow]);
 
   const currentStep = steps[currentIndex];
 
@@ -132,7 +122,7 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
 
       const type = resolveStepType(currentStep);
 
-      const rq: import('@repo/api').ParticipantWorkflowStepRQ = {
+      const rq: import('@oxneer/api').ParticipantWorkflowStepRQ = {
         id: currentStep.id,
         type,
       };
@@ -215,8 +205,8 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
   if (allDone || steps.length === 0) {
     return (
       <div className="flex flex-col items-center gap-5 py-12 px-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center">
-          <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+        <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center">
+          <CheckCircle2 className="h-8 w-8 text-success" />
         </div>
         <div>
           <h3 className="text-lg font-bold text-foreground">All steps completed!</h3>
@@ -240,9 +230,7 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
     <div className="flex flex-col md:flex-row gap-0 min-h-0 overflow-hidden">
       {/* Sidebar — step progress list */}
       <div className="md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-border bg-muted/20 p-4">
-        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 px-1">
-          Steps
-        </p>
+        <h3 className="sr-only">Steps</h3>
         <StepSidebar steps={steps} currentIndex={currentIndex} participant={participant} />
       </div>
 
@@ -324,9 +312,7 @@ export function WorkflowWizard({ auctionId, onClose }: WorkflowWizardProps) {
           (currentStep.embedded?.properties?.length ?? 0) === 0 && (
             <div className="space-y-4">
               <div className="space-y-1">
-                <h3 className="font-semibold text-foreground text-sm">
-                  {currentStep.name || formatLabel(type)}
-                </h3>
+                <h3 className="font-semibold text-foreground text-sm">{stepTitle(currentStep)}</h3>
               </div>
               {stepError && (
                 <div className="flex items-start gap-2.5 rounded-xl bg-destructive/10 border border-destructive/20 p-3.5 text-xs text-destructive">

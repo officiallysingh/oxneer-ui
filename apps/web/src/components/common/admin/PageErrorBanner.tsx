@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -29,14 +30,14 @@ export function usePageErrorBanner() {
 export function PageErrorProvider({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<BannerEntry | null>(null);
   const [dismissedId, setDismissedId] = useState<number | null>(null);
-  const idRef = useState(() => ({ n: 0 }))[0];
+  const idRef = useRef(0);
 
   const report = useCallback((message: string) => {
-    const id = ++idRef.n;
+    const id = ++idRef.current;
     setCurrent({ id, message });
     setDismissedId(null);
     return id;
-  }, [idRef]);
+  }, []);
 
   const clear = useCallback((id: number) => {
     setCurrent((entry) => (entry?.id === id ? null : entry));
@@ -46,12 +47,12 @@ export function PageErrorProvider({ children }: { children: ReactNode }) {
   const visible = current && current.id !== dismissedId ? current : null;
 
   return (
-    <PageErrorContext.Provider value={value}>
+    <PageErrorContext value={value}>
       {visible && (
         <div className="shrink-0 px-6 pt-4">
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-lg border border-destructive/40 border-l-4 bg-destructive/10 px-4 py-3 text-sm text-destructive shadow-sm"
+            className="flex items-start gap-3 rounded-lg border border-destructive/40 border-l-4 bg-destructive/10 px-4 py-3 text-sm text-destructive shadow-xs"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p className="min-w-0 flex-1 font-body leading-5">{visible.message}</p>
@@ -67,6 +68,6 @@ export function PageErrorProvider({ children }: { children: ReactNode }) {
         </div>
       )}
       {children}
-    </PageErrorContext.Provider>
+    </PageErrorContext>
   );
 }

@@ -1,19 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, StateVM } from '@repo/api';
+import { masterApi, StateVM } from '@oxneer/api';
 import { Loader2 } from 'lucide-react';
 import {
   Button,
   Input,
-  Label,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@repo/ui';
+  cn,
+} from '@oxneer/ui';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { LabelWithTip } from '@/components/common/admin/LabelWithTip';
 import { parseApiError } from '@/lib/api-errors';
@@ -136,7 +136,10 @@ export function EditStateDialog({ state, onClose, onUpdated }: EditStateDialogPr
               maxLength={2}
               autoComplete="off"
               autoFocus
-              className={`font-mono ${fieldErrors.code ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+              className={cn(
+                'font-mono',
+                fieldErrors.code ? 'border-destructive focus-visible:ring-destructive' : '',
+              )}
             />
             {fieldErrors.code && <p className="text-xs text-destructive">{fieldErrors.code}</p>}
           </div>

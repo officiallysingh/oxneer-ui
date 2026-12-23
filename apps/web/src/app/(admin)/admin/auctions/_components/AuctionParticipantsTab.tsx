@@ -2,8 +2,8 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { Loader2, Mail, Phone, Search, Send, UserPlus } from 'lucide-react';
-import { Button, Label } from '@repo/ui';
-import { participantsApi, usersApi, type UserSummary } from '@repo/api';
+import { Button, Label } from '@oxneer/ui';
+import { participantsApi, usersApi, type UserSummary } from '@oxneer/api';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { parseApiError } from '@/lib/api-errors';
 import { DismissibleError, FieldError } from './AuctionShared';
@@ -135,7 +135,7 @@ export function AuctionParticipantsTab({ auctionId }: Props) {
       {/* ── Invite section ──────────────────────────────────────────────── */}
       <div className="rounded-xl border border-border bg-card p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-xl bg-violet-500/10 text-violet-600 shrink-0">
+          <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
             <UserPlus className="h-5 w-5" />
           </div>
           <div>
@@ -159,7 +159,7 @@ export function AuctionParticipantsTab({ auctionId }: Props) {
               onChange={(e) => handleQueryChange(e.target.value)}
               onFocus={() => query.trim() && setOpen(true)}
               placeholder="Search by name, username, email or mobile..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-ring"
             />
             {open && (query.trim() || searching) && (
               <div className="absolute z-10 mt-1 w-full rounded-md border border-border bg-popover shadow-lg max-h-64 overflow-y-auto">
@@ -229,7 +229,7 @@ export function AuctionParticipantsTab({ auctionId }: Props) {
               value={emailId}
               onChange={(e) => handleEmailChange(e.target.value)}
               placeholder="abc@xyz.com"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-ring"
             />
             <FieldError message={emailError} />
           </div>
@@ -247,7 +247,7 @@ export function AuctionParticipantsTab({ auctionId }: Props) {
               value={mobileNo}
               onChange={(e) => handlePhoneChange(e.target.value)}
               placeholder="7082690057"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-ring"
             />
             <FieldError message={phoneError} />
           </div>

@@ -1,8 +1,8 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
-import { Input } from '@repo/ui';
-import type { ValidatorDef } from '@repo/api';
+import { Input, cn } from '@oxneer/ui';
+import type { ValidatorDef } from '@oxneer/api';
 import type { KV } from './types';
 
 interface ValidatorRowProps {
@@ -75,7 +75,7 @@ export function ValidatorRow({
         <select
           value={typeKey}
           onChange={(e) => handleTypeChange(e.target.value)}
-          className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-40 shrink-0"
+          className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus:ring-ring w-40 shrink-0"
         >
           {validatorOptions.map((v) => (
             <option key={v.key} value={v.key}>
@@ -113,7 +113,10 @@ export function ValidatorRow({
                 onChange={(e) =>
                   onChange({ min: e.target.value === '' ? undefined : Number(e.target.value) })
                 }
-                className={`h-7 text-xs w-24 ${minMissing ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                className={cn(
+                  'h-7 text-xs w-24',
+                  minMissing ? 'border-destructive focus-visible:ring-destructive' : '',
+                )}
               />
               {minMissing && <p className="text-[10px] text-destructive">Required</p>}
             </div>
@@ -131,7 +134,10 @@ export function ValidatorRow({
                 onChange={(e) =>
                   onChange({ max: e.target.value === '' ? undefined : Number(e.target.value) })
                 }
-                className={`h-7 text-xs w-24 ${maxMissing ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                className={cn(
+                  'h-7 text-xs w-24',
+                  maxMissing ? 'border-destructive focus-visible:ring-destructive' : '',
+                )}
               />
               {maxMissing && <p className="text-[10px] text-destructive">Required</p>}
             </div>
@@ -146,7 +152,7 @@ export function ValidatorRow({
                 <select
                   value={selectedPreset}
                   onChange={(e) => handleRegexPresetChange(e.target.value)}
-                  className="rounded-md border border-input bg-background px-2 py-1 text-[10px] focus:outline-none focus:ring-1 focus:ring-ring shrink-0"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-[10px] focus:outline-hidden focus:ring-1 focus:ring-ring shrink-0"
                 >
                   <option value="custom">Custom</option>
                   {REGEX_PRESETS.map((preset) => (
@@ -159,7 +165,10 @@ export function ValidatorRow({
                   value={regexVal}
                   placeholder="e.g. ^[a-zA-Z]+$"
                   onChange={(e) => onChange({ regex: e.target.value })}
-                  className={`h-7 text-xs font-mono flex-1 ${regexMissing ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                  className={cn(
+                    'h-7 text-xs font-mono flex-1',
+                    regexMissing ? 'border-destructive focus-visible:ring-destructive' : '',
+                  )}
                 />
               </div>
               {regexMissing && <p className="text-[10px] text-destructive">Required</p>}

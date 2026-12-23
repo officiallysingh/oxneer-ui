@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, StateVM, CityVM } from '@repo/api';
+import { masterApi, StateVM, CityVM } from '@oxneer/api';
 import { Loader2 } from 'lucide-react';
 import {
   Button,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@repo/ui';
+} from '@oxneer/ui';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { LabelWithTip } from '@/components/common/admin/LabelWithTip';
 import { parseApiError } from '@/lib/api-errors';
@@ -97,7 +97,7 @@ export function AddCityPickerDialog({
               id="city-state"
               value={stateId}
               onChange={(e) => setStateId(e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
             >
               {states.map((s) => (
                 <option key={s.id} value={s.id}>

@@ -88,7 +88,7 @@ export function TimelineItem({
               <div key={child.id} className="relative flex gap-4">
                 <div className="w-28 text-right shrink-0 pt-1 z-10">
                   {child.time ? (
-                    <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 leading-tight">
+                    <div className="text-xs font-semibold text-info leading-tight">
                       {child.time}
                       {child.timeTo && (
                         <>
@@ -105,10 +105,10 @@ export function TimelineItem({
                 </div>
 
                 <div className="relative flex-1">
-                  <div className="absolute -left-[5px] top-2 w-3 h-3 rounded-full bg-background border-2 border-blue-500 z-10" />
+                  <div className="absolute -left-[5px] top-2 w-3 h-3 rounded-full bg-background border-2 border-info z-10" />
 
                   <div className="pl-5">
-                    <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+                    <div className="bg-card border border-border rounded-xl p-4 shadow-xs">
                       <h4 className="text-sm font-semibold text-foreground">{child.name}</h4>
                       {child.description && (
                         <p className="text-xs text-muted-foreground mt-0.5">{child.description}</p>
@@ -140,7 +140,7 @@ export function TimelineItem({
         <ul className="mt-3 space-y-1.5">
           {subs.map((sub, i) => (
             <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success mt-0.5 shrink-0" />
               <span>{sub}</span>
             </li>
           ))}
@@ -150,7 +150,7 @@ export function TimelineItem({
       {details && <div className="mt-3">{details}</div>}
 
       {userTip && (
-        <div className="mt-4 flex items-start gap-2 text-sm bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 rounded-lg px-3 py-2">
+        <div className="mt-4 flex items-start gap-2 text-sm bg-info/10 text-info rounded-lg px-3 py-2">
           <span>{userTip}</span>
         </div>
       )}
@@ -162,7 +162,7 @@ export function TimelineItem({
       <div className="relative">
         <div className="flex items-start gap-3 relative z-10">
           {/* LEFT – icon rail, same w-12 width as the top-level stage icons */}
-          <div className="relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-sm shrink-0 bg-muted/50">
+          <div className="relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-xs shrink-0 bg-muted/50">
             {icon}
           </div>
 
@@ -171,7 +171,10 @@ export function TimelineItem({
             {noCard ? (
               badge && (
                 <span
-                  className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}`}
+                  className={cn(
+                    'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full',
+                    badgeClass,
+                  )}
                 >
                   {badge}
                 </span>
@@ -186,7 +189,10 @@ export function TimelineItem({
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   {badge && (
                     <span
-                      className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}`}
+                      className={cn(
+                        'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full',
+                        badgeClass,
+                      )}
                     >
                       {badge}
                     </span>
@@ -217,7 +223,7 @@ export function TimelineItem({
           <div className="flex gap-3 h-7">
             <div className="w-12 flex justify-center shrink-0 relative z-20">
               {durationToNext ? (
-                <div className="bg-background border border-border text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+                <div className="bg-background border border-border text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap">
                   {durationToNext}
                 </div>
               ) : (
@@ -252,7 +258,7 @@ export function TimelineItem({
         </div>
 
         {/* CENTER – Icon */}
-        <div className="relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-sm shrink-0 bg-muted/50">
+        <div className="relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-xs shrink-0 bg-muted/50">
           {icon}
         </div>
 
@@ -261,7 +267,10 @@ export function TimelineItem({
           {noCard ? (
             badge && (
               <span
-                className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}`}
+                className={cn(
+                  'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full',
+                  badgeClass,
+                )}
               >
                 {badge}
               </span>
@@ -276,7 +285,10 @@ export function TimelineItem({
               {badge && (
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}`}
+                    className={cn(
+                      'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full',
+                      badgeClass,
+                    )}
                   >
                     {badge}
                   </span>
@@ -298,7 +310,7 @@ export function TimelineItem({
           {/* CENTER – same width as icon, so pill sits on the vertical line */}
           <div className="w-12 flex justify-center shrink-0 relative z-20">
             {durationToNext ? (
-              <div className="bg-background border border-border text-muted-foreground text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+              <div className="bg-background border border-border text-muted-foreground text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
                 {durationToNext}
               </div>
             ) : (

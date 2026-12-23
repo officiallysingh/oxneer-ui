@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { CreditCard, Landmark, ShieldCheck, UserCheck, FileText, Upload } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { AuctionWorkflowStep } from '@repo/api';
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui';
+import { AuctionWorkflowStep } from '@oxneer/api';
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, cn } from '@oxneer/ui';
 import { resolveStr, fmtLabel, paymentStepData, formatOffsetLabel } from './PolicyShared';
 import { PropertyFormPreview } from '@/app/(admin)/admin/metadata/_components/PropertyFormPreview';
 
@@ -21,33 +21,33 @@ export const STEP_TYPE_META: Record<
 > = {
   PAYMENT_STEP: {
     Icon: CreditCard,
-    dot: 'bg-rose-500',
-    text: 'text-rose-600 dark:text-rose-400',
-    border: 'border-rose-500',
+    dot: 'bg-primary',
+    text: 'text-primary',
+    border: 'border-primary',
   },
   BANK_DETAIL_FORM_STEP: {
     Icon: Landmark,
-    dot: 'bg-emerald-500',
-    text: 'text-emerald-600 dark:text-emerald-400',
-    border: 'border-emerald-500',
+    dot: 'bg-success',
+    text: 'text-success',
+    border: 'border-success',
   },
   TNC_FORM_STEP: {
     Icon: ShieldCheck,
-    dot: 'bg-amber-500',
-    text: 'text-amber-600 dark:text-amber-400',
-    border: 'border-amber-500',
+    dot: 'bg-warning',
+    text: 'text-warning',
+    border: 'border-warning',
   },
   PARTICIPATION_FORM_STEP: {
     Icon: UserCheck,
-    dot: 'bg-violet-500',
-    text: 'text-violet-600 dark:text-violet-400',
-    border: 'border-violet-500',
+    dot: 'bg-info',
+    text: 'text-info',
+    border: 'border-info',
   },
   FORM_STEP: {
     Icon: FileText,
-    dot: 'bg-blue-500',
-    text: 'text-blue-600 dark:text-blue-400',
-    border: 'border-blue-500',
+    dot: 'bg-foreground',
+    text: 'text-foreground',
+    border: 'border-foreground',
   },
 };
 
@@ -77,11 +77,10 @@ export function WorkflowStepPhaseBadge({ phase }: { phase?: unknown }) {
   const isPre = value === 'PRE_AUCTION';
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0 ${
-        isPre
-          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-          : 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
-      }`}
+      className={cn(
+        'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0',
+        isPre ? 'bg-info/10 text-info' : 'bg-warning/15 text-warning',
+      )}
     >
       {isPre ? 'Pre Auction' : 'Post Auction'}
     </span>
@@ -124,7 +123,7 @@ export function PaymentStepDetails({ step }: { step: AuctionWorkflowStep }) {
               </div>
               {h.description && <p className="text-muted-foreground mt-0.5">{h.description}</p>}
               {h.refundable && (
-                <span className="inline-block mt-1 rounded-full bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5 text-[10px]">
+                <span className="inline-block mt-1 rounded-full bg-success/10 text-success px-1.5 py-0.5 text-[10px]">
                   Refundable
                 </span>
               )}
@@ -215,7 +214,7 @@ export function TnCStepDetails({ step }: { step: AuctionWorkflowStep }) {
                     [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
             dangerouslySetInnerHTML={{ __html: html }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-background to-transparent" />
         </div>
         <div className="flex justify-center border-t border-border/40">
           <Button

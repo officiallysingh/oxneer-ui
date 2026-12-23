@@ -17,9 +17,9 @@ import {
   ChevronUp,
   Plus,
 } from 'lucide-react';
-import { Button } from '@repo/ui';
-import { blobsApi, BlobVM, BlobProperties } from '@repo/api';
-import type { BlobPropertyPatch } from '@repo/api';
+import { Button, toast, cn } from '@oxneer/ui';
+import { blobsApi, BlobVM, BlobProperties } from '@oxneer/api';
+import type { BlobPropertyPatch } from '@oxneer/api';
 
 interface UploadedFile {
   file: File;
@@ -185,14 +185,14 @@ function BlobMetaEditor({
           {entries.map(([k, v]) => (
             <div key={k} className="flex items-center gap-0.5">
               <input
-                className="w-16 shrink-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-none focus:border-primary font-medium text-muted-foreground"
+                className="w-16 shrink-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-hidden focus:border-primary font-medium text-muted-foreground"
                 value={k}
                 readOnly
                 title={k}
               />
               <span className="text-[9px] text-muted-foreground shrink-0">:</span>
               <input
-                className="flex-1 min-w-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-none focus:border-primary"
+                className="flex-1 min-w-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-hidden focus:border-primary"
                 value={v}
                 onChange={(e) => update(k, e.target.value)}
               />
@@ -211,7 +211,7 @@ function BlobMetaEditor({
               <input
                 autoFocus
                 placeholder="key"
-                className="w-16 shrink-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-none focus:border-primary"
+                className="w-16 shrink-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-hidden focus:border-primary"
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 onKeyDown={(e) => {
@@ -221,7 +221,7 @@ function BlobMetaEditor({
               />
               <input
                 placeholder="value"
-                className="flex-1 min-w-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-none focus:border-primary"
+                className="flex-1 min-w-0 text-[9px] bg-muted/80 rounded px-1 py-px border border-border focus:outline-hidden focus:border-primary"
                 value={newVal}
                 onChange={(e) => setNewVal(e.target.value)}
                 onKeyDown={(e) => {
@@ -305,40 +305,40 @@ function MediaBlock({
 
   const Icon = classifier === 'IMAGE' ? ImageIcon : classifier === 'VIDEO' ? Film : FileText;
   const iconColor =
-    classifier === 'IMAGE'
-      ? 'text-blue-500'
-      : classifier === 'VIDEO'
-        ? 'text-purple-500'
-        : 'text-amber-500';
+    classifier === 'IMAGE' ? 'text-info' : classifier === 'VIDEO' ? 'text-primary' : 'text-warning';
   const borderColor =
     classifier === 'IMAGE'
-      ? 'border-blue-200 dark:border-blue-900'
+      ? 'border-info/30'
       : classifier === 'VIDEO'
-        ? 'border-purple-200 dark:border-purple-900'
-        : 'border-amber-200 dark:border-amber-900';
+        ? 'border-primary/30'
+        : 'border-warning/30';
   const headerBg =
     classifier === 'IMAGE'
-      ? 'bg-blue-10 dark:bg-blue-950/30'
+      ? 'bg-info/10'
       : classifier === 'VIDEO'
-        ? 'bg-purple-10 dark:bg-purple-950/30'
-        : 'bg-amber-10 dark:bg-amber-950/30';
+        ? 'bg-primary/10'
+        : 'bg-warning/10';
   const label = classifier === 'IMAGE' ? 'Images' : classifier === 'VIDEO' ? 'Videos' : 'Documents';
 
   return (
-    <div className={`rounded-xl border ${borderColor} overflow-hidden flex flex-col`}>
+    <div className={cn('rounded-xl border', borderColor, 'overflow-hidden flex flex-col')}>
       {/* Block header */}
       <div
-        className={`${headerBg} px-4 py-3 flex items-center justify-between border-b ${borderColor}`}
+        className={cn(
+          headerBg,
+          'px-4 py-3 flex items-center justify-between border-b',
+          borderColor,
+        )}
       >
         <div className="flex items-center gap-2">
-          <Icon className={`h-4 w-4 ${iconColor}`} />
+          <Icon className={cn('h-4 w-4', iconColor)} />
           <span className="text-sm font-semibold text-foreground">{label}</span>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span>{FORMATS[classifier]}</span>
           <span>·</span>
           {/* Slot indicator */}
-          <span className={`font-medium ${atLimit ? 'text-destructive' : 'text-foreground'}`}>
+          <span className={cn('font-medium', atLimit ? 'text-destructive' : 'text-foreground')}>
             {total}/{MAX_PER_TYPE}
           </span>
         </div>
@@ -350,17 +350,18 @@ function MediaBlock({
           {Array.from({ length: MAX_PER_TYPE }).map((_, i) => (
             <div
               key={i}
-              className={`h-1 flex-1 rounded-full transition-colors ${
+              className={cn(
+                'h-1 flex-1 rounded-full transition-colors',
                 i < total
                   ? atLimit
                     ? 'bg-destructive'
                     : classifier === 'IMAGE'
-                      ? 'bg-blue-500'
+                      ? 'bg-info'
                       : classifier === 'VIDEO'
-                        ? 'bg-purple-500'
-                        : 'bg-amber-500'
-                  : 'bg-muted'
-              }`}
+                        ? 'bg-primary'
+                        : 'bg-warning'
+                  : 'bg-muted',
+              )}
             />
           ))}
         </div>
@@ -374,9 +375,10 @@ function MediaBlock({
               return (
                 <div
                   key={blob.id}
-                  className={`relative rounded-lg border overflow-hidden bg-muted/20 flex flex-col ${
-                    isThumbnail ? 'border-primary ring-2 ring-primary/30' : 'border-border'
-                  }`}
+                  className={cn(
+                    'relative rounded-lg border overflow-hidden bg-muted/20 flex flex-col',
+                    isThumbnail ? 'border-primary ring-2 ring-primary/30' : 'border-border',
+                  )}
                 >
                   <div className="relative aspect-square bg-muted flex items-center justify-center overflow-hidden">
                     {classifier === 'IMAGE' ? (
@@ -388,9 +390,9 @@ function MediaBlock({
                         unoptimized
                       />
                     ) : classifier === 'VIDEO' ? (
-                      <Film className="h-8 w-8 text-purple-400" />
+                      <Film className="h-8 w-8 text-primary" />
                     ) : (
-                      <FileText className="h-8 w-8 text-amber-400" />
+                      <FileText className="h-8 w-8 text-warning" />
                     )}
                     {isThumbnail && (
                       <div className="absolute top-1 left-1 rounded bg-primary px-1 py-0.5 text-[9px] text-primary-foreground font-medium leading-none">
@@ -421,9 +423,10 @@ function MediaBlock({
                           className="accent-primary h-3 w-3"
                         />
                         <span
-                          className={`text-[10px] font-medium ${
-                            isThumbnail ? 'text-primary' : 'text-muted-foreground'
-                          }`}
+                          className={cn(
+                            'text-[10px] font-medium',
+                            isThumbnail ? 'text-primary' : 'text-muted-foreground',
+                          )}
                         >
                           {isThumbnail ? '✓ Thumbnail' : 'Set as thumbnail'}
                         </span>
@@ -447,17 +450,18 @@ function MediaBlock({
             {myUploads.map((u) => (
               <div
                 key={u.originalIdx}
-                className={`relative rounded-lg border overflow-hidden bg-muted/20 flex flex-col ${
-                  u.thumbnail ? 'border-primary ring-2 ring-primary/30' : 'border-border'
-                }`}
+                className={cn(
+                  'relative rounded-lg border overflow-hidden bg-muted/20 flex flex-col',
+                  u.thumbnail ? 'border-primary ring-2 ring-primary/30' : 'border-border',
+                )}
               >
                 <div className="relative aspect-square bg-muted flex items-center justify-center overflow-hidden">
                   {classifier === 'IMAGE' && u.previewUrl ? (
                     <Image src={u.previewUrl} alt={u.file.name} fill className="object-cover" />
                   ) : classifier === 'VIDEO' ? (
-                    <Film className="h-8 w-8 text-purple-400" />
+                    <Film className="h-8 w-8 text-primary" />
                   ) : (
-                    <FileText className="h-8 w-8 text-amber-400" />
+                    <FileText className="h-8 w-8 text-warning" />
                   )}
                   {u.uploading && (
                     <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-1 rounded-lg">
@@ -467,7 +471,7 @@ function MediaBlock({
                   )}
                   {!u.uploading && u.blob && (
                     <div className="absolute top-1 left-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 drop-shadow" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-success drop-shadow-sm" />
                     </div>
                   )}
                   <button
@@ -497,9 +501,10 @@ function MediaBlock({
                         className="accent-primary h-3 w-3"
                       />
                       <span
-                        className={`text-[10px] font-medium ${
-                          u.thumbnail ? 'text-primary' : 'text-muted-foreground'
-                        }`}
+                        className={cn(
+                          'text-[10px] font-medium',
+                          u.thumbnail ? 'text-primary' : 'text-muted-foreground',
+                        )}
                       >
                         {u.thumbnail ? '✓ Thumbnail' : 'Set as thumbnail'}
                       </span>
@@ -535,11 +540,12 @@ function MediaBlock({
               onAddFiles(e.dataTransfer.files, classifier);
             }}
             onClick={() => inputRef.current?.click()}
-            className={`border-2 border-dashed rounded-lg py-6 px-4 text-center cursor-pointer transition-all duration-200 ${
+            className={cn(
+              'border-2 border-dashed rounded-lg py-6 px-4 text-center cursor-pointer transition-all duration-200',
               dragOver
                 ? 'border-primary bg-primary/5 scale-[1.02] shadow-md'
-                : 'border-border hover:border-primary/40 hover:bg-muted/20'
-            }`}
+                : 'border-border hover:border-primary/40 hover:bg-muted/20',
+            )}
           >
             <Upload className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
             <div className="text-center">
@@ -581,7 +587,6 @@ export function Step2Media({
   onSave,
   onNext,
   onBack,
-  onCancel,
 }: Step2Props) {
   const [existingBlobs, setExistingBlobs] = useState<BlobVM[]>([]);
   const [originalBlobs, setOriginalBlobs] = useState<BlobVM[]>([]);
@@ -671,7 +676,7 @@ export function Step2Media({
       validFiles.push(file);
     });
 
-    if (errors.length) alert(errors.join('\n'));
+    errors.forEach((message) => toast.error(message));
     if (!validFiles.length) return;
 
     const newUploads: UploadedFile[] = validFiles.map((file) => ({

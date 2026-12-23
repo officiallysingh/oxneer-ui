@@ -12,8 +12,8 @@ import {
   ChevronRight,
   Users,
 } from 'lucide-react';
-import { Button, Label } from '@repo/ui';
-import { participantsApi, type ParticipantVM, type InvitationStatus } from '@repo/api';
+import { Button, Label, cn } from '@oxneer/ui';
+import { participantsApi, type ParticipantVM, type InvitationStatus } from '@oxneer/api';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { parseApiError } from '@/lib/api-errors';
 import { DismissibleError } from './AuctionShared';
@@ -29,13 +29,13 @@ export function resolveInvitationStatus(p: ParticipantVM): string {
 export function statusBadgeClass(status: string): string {
   switch (status) {
     case 'ACCEPTED':
-      return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
+      return 'bg-success/10 text-success border-success/20';
     case 'DECLINED':
     case 'EXPIRED':
       return 'bg-destructive/10 text-destructive border-destructive/20';
     case 'PENDING':
     case 'INVITED':
-      return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
+      return 'bg-warning/10 text-warning border-warning/20';
     case 'NA':
       return 'bg-muted text-muted-foreground border-border';
     default:
@@ -204,7 +204,7 @@ export function ParticipantsTable({ auctionId, onParticipantRemoved }: Props) {
                 onChange={(e) => setPhraseInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 placeholder="Name, email or phone..."
-                className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md border border-input bg-background outline-none focus:ring-2 focus:ring-ring"
+                className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md border border-input bg-background outline-hidden focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
@@ -231,7 +231,7 @@ export function ParticipantsTable({ auctionId, onParticipantRemoved }: Props) {
               }
               disabled={loading}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={cn('h-3.5 w-3.5', loading ? 'animate-spin' : '')} />
             </Button>
           </div>
         </div>
@@ -246,11 +246,12 @@ export function ParticipantsTable({ auctionId, onParticipantRemoved }: Props) {
                 key={s}
                 type="button"
                 onClick={() => toggleStatus(s)}
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors ${
+                className={cn(
+                  'text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors',
                   active
                     ? statusBadgeClass(s) + ' ring-1 ring-current'
-                    : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                }`}
+                    : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                )}
               >
                 {s}
               </button>
@@ -351,7 +352,10 @@ export function ParticipantsTable({ auctionId, onParticipantRemoved }: Props) {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusBadgeClass(status)}`}
+                        className={cn(
+                          'text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+                          statusBadgeClass(status),
+                        )}
                       >
                         {status}
                       </span>

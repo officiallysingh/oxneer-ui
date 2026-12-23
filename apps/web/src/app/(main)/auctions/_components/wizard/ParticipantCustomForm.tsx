@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { type AuctionWorkflowStep, type PropertyDef } from '@repo/api';
-import { Button, Label } from '@repo/ui';
+import { type AuctionWorkflowStep, type PropertyDef } from '@oxneer/api';
+import { Button, Input, Label, cn } from '@oxneer/ui';
 import { Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { resolveStr, formatLabel } from '@/components/common/admin/format';
 import { buildPathWiseState } from '@/lib/pathWiseState';
@@ -70,7 +70,7 @@ export function ParticipantCustomForm({
         </h3>
         {step.description && <p className="text-xs text-muted-foreground">{step.description}</p>}
         {resolveStepType(step) === 'PARTICIPATION_FORM_STEP' && step.manualApproval && (
-          <p className="text-xs text-amber-600 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20">
+          <p className="text-xs text-warning bg-warning/10 px-3 py-1.5 rounded-xl border border-warning/20">
             Your registration will be reviewed and approved manually before you can participate.
           </p>
         )}
@@ -153,11 +153,11 @@ export function SingleField({ prop, value, onChange }: SingleFieldProps) {
     : null;
 
   const inputBase =
-    'w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40 transition-colors';
+    'w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-ring/40 transition-colors';
 
   let input: React.ReactNode;
 
-  if (options) {
+  if (options && attrs['ui:component'] !== 'radio') {
     input = (
       <select
         id={fieldId}
@@ -235,7 +235,10 @@ export function SingleField({ prop, value, onChange }: SingleFieldProps) {
           attrs['html:step'] ??
           (dt.includes('DECIMAL') || dt === 'FLOAT' || dt === 'DOUBLE' ? 'any' : '1')
         }
-        className={`${inputBase} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
+        className={cn(
+          inputBase,
+          '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none',
+        )}
         aria-required={isReq}
       />
     );
@@ -276,12 +279,12 @@ export function SingleField({ prop, value, onChange }: SingleFieldProps) {
     );
   } else if (attrs['ui:component'] === 'color') {
     input = (
-      <input
+      <Input
         id={fieldId}
         type="color"
         value={strVal || '#000000'}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-14 rounded-xl border border-input bg-background p-1"
+        className="h-9 w-14 cursor-pointer p-1"
       />
     );
   } else if (
@@ -295,7 +298,7 @@ export function SingleField({ prop, value, onChange }: SingleFieldProps) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={attrs['html:placeholder'] ?? `Enter ${prop.label.toLowerCase()}…`}
         rows={Number(attrs['ui:rows'] ?? 3)}
-        className={`${inputBase} resize-none`}
+        className={cn(inputBase, 'resize-none')}
         aria-required={isReq}
       />
     );

@@ -3,8 +3,17 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Loader2, Mail, Phone, HelpCircle } from 'lucide-react';
-import { Button, Input, Label, Separator, Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui';
-import { authApi, usersApi } from '@repo/api';
+import {
+  Button,
+  Input,
+  Label,
+  Separator,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  cn,
+} from '@oxneer/ui';
+import { authApi, usersApi } from '@oxneer/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseApiError } from '@/lib/api-errors';
 import { USERNAME_RULES, PASSWORD_PATTERN, PASSWORD_RULES, PASSWORD_ERROR } from '@/lib/validation';
@@ -247,7 +256,7 @@ export function SignupForm() {
           <form onSubmit={handleSendMobileOtp} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="signup-mobile" className={mobileError ? 'text-destructive' : ''}>
-                Mobile Number
+                Mobile number
               </Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -260,7 +269,10 @@ export function SignupForm() {
                     setMobile(e.target.value);
                     if (mobileError) setMobileError(null);
                   }}
-                  className={`pl-9 ${mobileError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                  className={cn(
+                    'pl-9',
+                    mobileError ? 'border-destructive focus-visible:ring-destructive' : '',
+                  )}
                   required
                 />
               </div>
@@ -387,7 +399,7 @@ export function SignupForm() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="firstName">First Name</Label>
+                <Label htmlFor="firstName">First name</Label>
                 <Input
                   id="firstName"
                   type="text"
@@ -398,7 +410,7 @@ export function SignupForm() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="lastName">Last Name</Label>
+                <Label htmlFor="lastName">Last name</Label>
                 <Input
                   id="lastName"
                   type="text"
@@ -424,7 +436,10 @@ export function SignupForm() {
                     if (passwordError) setPasswordError(null);
                   }}
                   required
-                  className={`pr-10 ${passwordError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                  className={cn(
+                    'pr-10',
+                    passwordError ? 'border-destructive focus-visible:ring-destructive' : '',
+                  )}
                 />
                 <button
                   type="button"
@@ -463,7 +478,10 @@ export function SignupForm() {
                     else setConfirmPasswordError(null);
                   }}
                   required
-                  className={`pr-10 ${confirmPasswordError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                  className={cn(
+                    'pr-10',
+                    confirmPasswordError ? 'border-destructive focus-visible:ring-destructive' : '',
+                  )}
                 />
                 <button
                   type="button"
@@ -493,7 +511,7 @@ export function SignupForm() {
                 </>
               ) : (
                 <>
-                  Create Account <ArrowRight className="ml-2 h-4 w-4" />
+                  Create account <ArrowRight className="ml-2 h-4 w-4" />
                 </>
               )}
             </Button>
@@ -521,7 +539,7 @@ export function SignupForm() {
         <form onSubmit={handleSendEmailOtp} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="signup-email" className={emailError ? 'text-destructive' : ''}>
-              Email Address
+              Email address
             </Label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -534,7 +552,10 @@ export function SignupForm() {
                   setEmail(e.target.value);
                   if (emailError) setEmailError(null);
                 }}
-                className={`pl-9 ${emailError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                className={cn(
+                  'pl-9',
+                  emailError ? 'border-destructive focus-visible:ring-destructive' : '',
+                )}
                 required
               />
             </div>

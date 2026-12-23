@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Mail, Phone, ArrowRight, Loader2, CheckCircle2, Gavel } from 'lucide-react';
+import { Mail, Phone, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import {
   Button,
   Card,
@@ -13,10 +13,12 @@ import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-} from '@repo/ui';
-import { authApi } from '@repo/api';
+  cn,
+} from '@oxneer/ui';
+import { authApi } from '@oxneer/api';
 import { useAuthStore, useAuthHydrated } from '@/store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 const OTP_RESEND_COOLDOWN = 30;
 
@@ -173,11 +175,8 @@ export default function VerifyPage() {
           <div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-primary/5 blur-3xl" />
         </div>
         <div className="relative z-10 text-center max-w-sm">
-          <div className="flex items-center justify-center gap-2 mb-10">
-            <Gavel className="h-7 w-7 text-primary" />
-            <span className="font-display text-2xl font-bold text-foreground">
-              HAM<span className="text-gradient-gold">MER</span>
-            </span>
+          <div className="flex items-center justify-center mb-10">
+            <BrandLogo className="h-10" />
           </div>
           <h2 className="font-display text-3xl font-bold text-foreground mb-4">
             Secure your account
@@ -198,31 +197,45 @@ export default function VerifyPage() {
                   <div key={s.label} className="flex items-center gap-4">
                     <div className={`flex flex-col items-center gap-1.5`}>
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
+                        className={cn(
+                          'w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all',
                           done
                             ? 'bg-primary border-primary'
                             : active
                               ? 'border-primary bg-primary/10'
-                              : 'border-border bg-muted'
-                        }`}
+                              : 'border-border bg-muted',
+                        )}
                       >
                         {done ? (
                           <CheckCircle2 className="h-5 w-5 text-primary-foreground" />
                         ) : (
                           <Icon
-                            className={`h-5 w-5 ${active ? 'text-primary' : 'text-muted-foreground'}`}
+                            className={cn(
+                              'h-5 w-5',
+                              active ? 'text-primary' : 'text-muted-foreground',
+                            )}
                           />
                         )}
                       </div>
                       <span
-                        className={`font-body text-xs font-medium ${active ? 'text-primary' : done ? 'text-foreground' : 'text-muted-foreground'}`}
+                        className={cn(
+                          'font-body text-xs font-medium',
+                          active
+                            ? 'text-primary'
+                            : done
+                              ? 'text-foreground'
+                              : 'text-muted-foreground',
+                        )}
                       >
                         {s.label}
                       </span>
                     </div>
                     {i < steps.length - 1 && (
                       <div
-                        className={`h-px w-8 mb-5 ${i < currentStepIndex ? 'bg-primary' : 'bg-border'}`}
+                        className={cn(
+                          'h-px w-8 mb-5',
+                          i < currentStepIndex ? 'bg-primary' : 'bg-border',
+                        )}
                       />
                     )}
                   </div>
@@ -237,11 +250,8 @@ export default function VerifyPage() {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md">
           {/* Mobile logo */}
-          <div className="flex items-center justify-center gap-2 mb-8 lg:hidden">
-            <Gavel className="h-6 w-6 text-primary" />
-            <span className="font-display text-xl font-bold text-foreground">
-              HAM<span className="text-gradient-gold">MER</span>
-            </span>
+          <div className="flex items-center justify-center mb-8 lg:hidden">
+            <BrandLogo className="h-9" />
           </div>
 
           <AnimatePresence mode="wait">
@@ -361,7 +371,7 @@ export default function VerifyPage() {
                 <Card className="border-border shadow-card">
                   <CardHeader className="text-center pb-2">
                     {needsEmail && (
-                      <div className="mx-auto mb-3 flex items-center gap-1.5 text-xs font-body text-emerald font-medium">
+                      <div className="mx-auto mb-3 flex items-center gap-1.5 text-xs font-body text-success font-medium">
                         <CheckCircle2 className="h-4 w-4" />
                         Email verified
                       </div>

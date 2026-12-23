@@ -6,7 +6,7 @@ import { TimelineNode } from './types';
 import { humanizeIsoDuration } from '../../_components/PolicyShared';
 import { formatDate, formatClock } from '@/components/common/admin/format';
 import { cn } from '@/lib/utils';
-import { AuctionVM } from '@repo/api';
+import { AuctionVM } from '@oxneer/api';
 
 interface WorkflowStage {
   id: string;
@@ -44,10 +44,9 @@ export function WorkflowStagesTimeline({
       phase: 'PRE_AUCTION',
       iso: startIso ?? undefined,
       contextLabel: 'Before',
-      badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
-      iconWrapClass: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300',
-      cardClassName:
-        'bg-rose-50/70 border border-rose-200/70 dark:bg-rose-950/20 dark:border-rose-900/40',
+      badgeClass: 'bg-destructive/15 text-destructive',
+      iconWrapClass: 'bg-destructive/15 text-destructive',
+      cardClassName: 'bg-destructive/5 border border-destructive/20',
       subLine:
         'Steps that must be completed before the auction starts (registration, payment, verification).',
       nodes: preAuctionNodes,
@@ -62,8 +61,8 @@ export function WorkflowStagesTimeline({
       phase: 'AUCTION',
       iso: auction.schedule.startTime,
       contextLabel: 'Auction opens',
-      badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
-      iconWrapClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300',
+      badgeClass: 'bg-success/15 text-success',
+      iconWrapClass: 'bg-success/15 text-success',
       nodes: [],
       isMarker: true,
     });
@@ -78,10 +77,9 @@ export function WorkflowStagesTimeline({
       phase: 'POST_AUCTION',
       iso: endIso ?? undefined,
       contextLabel: 'After',
-      badgeClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-      iconWrapClass: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300',
-      cardClassName:
-        'bg-indigo-50/60 border border-indigo-200/70 dark:bg-indigo-950/20 dark:border-indigo-900/40',
+      badgeClass: 'bg-warning/15 text-warning',
+      iconWrapClass: 'bg-warning/15 text-warning',
+      cardClassName: 'bg-warning/5 border border-warning/20',
       subLine:
         'Steps that occur after the auction closes (winner determination, payment settlement).',
       nodes: postAuctionNodes,
@@ -146,7 +144,7 @@ export function WorkflowStagesTimeline({
                       time={node.time}
                       timeSecondary={node.timeSecondary}
                       timeTo={node.timeTo}
-                      icon={<node.Icon className={`h-5 w-5 ${node.labelClass}`} />}
+                      icon={<node.Icon className={cn('h-5 w-5', node.labelClass)} />}
                       title={node.title}
                       description={node.subs?.[0]}
                       badge={node.label}
@@ -173,7 +171,7 @@ export function WorkflowStagesTimeline({
               >
                 <div
                   className={cn(
-                    'flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-sm',
+                    'flex items-center justify-center w-12 h-12 rounded-full border-4 border-background shadow-xs',
                     stage.iconWrapClass,
                   )}
                 >
@@ -226,7 +224,7 @@ export function WorkflowStagesTimeline({
                     <ArrowRight className="absolute -right-1.5 -top-[7px] h-4 w-4 text-border" />
                   </div>
                   {durationToNext && (
-                    <span className="mt-2 text-[11px] font-semibold text-muted-foreground whitespace-nowrap bg-background border border-border rounded-full px-2.5 py-0.5 shadow-sm">
+                    <span className="mt-2 text-[11px] font-semibold text-muted-foreground whitespace-nowrap bg-background border border-border rounded-full px-2.5 py-0.5 shadow-xs">
                       {durationToNext}
                     </span>
                   )}

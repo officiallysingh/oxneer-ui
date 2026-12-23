@@ -1,7 +1,7 @@
 'use client';
 
-import { blobsApi, type ListingBlobRef, type ListingVM } from '@repo/api';
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui';
+import { blobsApi, type ListingBlobRef, type ListingVM } from '@oxneer/api';
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, cn } from '@oxneer/ui';
 import {
   ImageIcon,
   Film,
@@ -42,15 +42,15 @@ export function MediaCountBadge({ blobs, type, onClick }: MediaCountBadgeProps) 
   const label = type === 'image' ? 'Images' : type === 'video' ? 'Videos' : 'Docs';
   const colorClass =
     type === 'image'
-      ? 'text-blue-600 hover:text-blue-700'
+      ? 'text-info hover:text-info/80'
       : type === 'video'
-        ? 'text-purple-600 hover:text-purple-700'
-        : 'text-amber-600 hover:text-amber-700';
+        ? 'text-primary hover:text-primary/80'
+        : 'text-warning hover:text-warning/80';
 
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-1 text-xs font-medium ${colorClass} hover:underline`}
+      className={cn('flex items-center gap-1 text-xs font-medium', colorClass, 'hover:underline')}
     >
       <Icon className="h-3 w-3" />
       {label}: {filtered.length}
@@ -148,7 +148,7 @@ export function MediaModal({ modal, onClose }: MediaModalProps) {
                 className="flex items-center justify-between px-3 py-2.5 rounded-lg border border-border bg-muted/30"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="h-4 w-4 text-amber-500 shrink-0" />
+                  <FileText className="h-4 w-4 text-warning shrink-0" />
                   <span className="text-sm text-foreground truncate">
                     {blob.fileName ?? blob.id}
                   </span>
@@ -287,7 +287,14 @@ export function ListingCardGrid({
 
               <div className="flex items-center justify-between mt-auto pt-1 border-t border-border">
                 <span
-                  className={`text-xs font-medium ${listing.available === false ? 'text-red-500' : listing.available ? 'text-emerald-500' : 'text-muted-foreground'}`}
+                  className={cn(
+                    'text-xs font-medium',
+                    listing.available === false
+                      ? 'text-destructive'
+                      : listing.available
+                        ? 'text-success'
+                        : 'text-muted-foreground',
+                  )}
                 >
                   {listing.available === false
                     ? 'Unavailable'

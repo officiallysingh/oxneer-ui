@@ -1,10 +1,10 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
-import { Button, Input, Label } from '@repo/ui';
+import { Button, Input, Label } from '@oxneer/ui';
 import { TagInput } from '@/components/common/admin/TagInput';
 import { GroupedSubcategorySelect } from '@/components/common/admin/GroupedSubcategorySelect';
-import type { CategoryVM } from '@repo/api';
+import type { CategoryVM } from '@oxneer/api';
 
 export interface ListingDetails {
   name: string;
@@ -68,7 +68,7 @@ export function Step1Details({
             onChange={(e) => onChange({ description: e.target.value })}
             placeholder="Describe the listing..."
             rows={3}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-hidden focus:ring-2 focus:ring-ring"
           />
         </div>
 
@@ -81,7 +81,7 @@ export function Step1Details({
               id="ls-cat"
               value={values.categoryId}
               onChange={(e) => onChange({ categoryId: e.target.value, subCategory: '' })}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
             >
               <option value="">All categories</option>
               {categories.map((c) => (

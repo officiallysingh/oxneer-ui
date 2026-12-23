@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Eye, Layers, Package } from 'lucide-react';
-import { listingsApi, blobsApi, AuctionVM, AuctionUnitVM } from '@repo/api';
-import { Badge, Button } from '@repo/ui';
+import { listingsApi, blobsApi, AuctionVM, AuctionUnitVM } from '@oxneer/api';
+import { Badge, Button } from '@oxneer/ui';
 import { ListingViewDialog } from '../../listings/_components/ListingViewDialog';
 import { formatLabel, resolveStr } from '@/components/common/admin/format';
 
@@ -64,14 +64,12 @@ export function AuctionUnitSection({ auction }: { auction: AuctionVM }) {
             };
             return row;
           })
-          .catch(
-            (): UnitItemRow => ({
-              id: it.id,
-              name: it.name ?? it.id,
-              description: it.description,
-              quantity: it.quantity,
-            }),
-          ),
+          .catch((): UnitItemRow => ({
+            id: it.id,
+            name: it.name ?? it.id,
+            description: it.description,
+            quantity: it.quantity,
+          })),
       ),
     ).then((results) => {
       if (!cancelled) setRows(results);
@@ -116,8 +114,8 @@ export function AuctionUnitSection({ auction }: { auction: AuctionVM }) {
                 <span className="text-lg font-bold text-foreground mt-0.5">
                   {unit.openingPrice != null ? (
                     <>
-                      {auction.monetaryOptions?.currencyUnit
-                        ? `${resolveStr(auction.monetaryOptions.currencyUnit)} `
+                      {auction.regionalSettings?.currency
+                        ? `${resolveStr(auction.regionalSettings.currency)} `
                         : ''}
                       {unit.openingPrice.toLocaleString()}
                     </>
@@ -128,11 +126,11 @@ export function AuctionUnitSection({ auction }: { auction: AuctionVM }) {
               </div>
               <div className="p-4 flex flex-col justify-center">
                 <span className="text-xs text-muted-foreground font-medium">Standing Price</span>
-                <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <span className="text-lg font-bold text-success mt-0.5">
                   {unit.standingPrice != null ? (
                     <>
-                      {auction.monetaryOptions?.currencyUnit
-                        ? `${resolveStr(auction.monetaryOptions.currencyUnit)} `
+                      {auction.regionalSettings?.currency
+                        ? `${resolveStr(auction.regionalSettings.currency)} `
                         : ''}
                       {unit.standingPrice.toLocaleString()}
                     </>

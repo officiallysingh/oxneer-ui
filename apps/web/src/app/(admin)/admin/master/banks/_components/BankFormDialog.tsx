@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, BankVM } from '@repo/api';
+import { masterApi, BankVM } from '@oxneer/api';
 import { Loader2 } from 'lucide-react';
 import {
   Button,
@@ -13,7 +13,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@repo/ui';
+  cn,
+} from '@oxneer/ui';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { parseApiError } from '@/lib/api-errors';
 
@@ -76,7 +77,10 @@ function BankFields({
           placeholder="ICIC"
           maxLength={4}
           autoComplete="off"
-          className={`font-mono ${fieldErrors.ifscPrefix ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+          className={cn(
+            'font-mono',
+            fieldErrors.ifscPrefix ? 'border-destructive focus-visible:ring-destructive' : '',
+          )}
         />
         {fieldErrors.ifscPrefix && (
           <p className="text-xs text-destructive">{fieldErrors.ifscPrefix}</p>

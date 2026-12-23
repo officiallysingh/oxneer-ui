@@ -2,14 +2,38 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Trash2, Plus } from 'lucide-react';
-import { Input, Label, Button } from '@repo/ui';
-import { metadataApi } from '@repo/api';
-import type { PropertyDef, ValidatorDef, DataType, PropertyType } from '@repo/api';
+import { Input, Label, Button, cn } from '@oxneer/ui';
+import { metadataApi } from '@oxneer/api';
+import type { PropertyDef, ValidatorDef, DataType, PropertyType } from '@oxneer/api';
 import { ValidatorRow } from './ValidatorRow';
 import { AttributeEditor } from './AttributeEditor';
-import { ATTR_PROTOCOL_MAP, showWhenMatches } from './attribute-protocol';
 import { PROPERTY_TYPES, HAS_CHILDREN, emptyProperty, extractDataTypeKey } from './types';
 import type { KV } from './types';
+
+interface AttrRow {
+  id: number;
+  key: string;
+  value: string;
+}
+
+let attrRowSeq = 0;
+const nextRowId = () => ++attrRowSeq;
+
+const toRows = (attrs: Record<string, string> | undefined): AttrRow[] =>
+  Object.entries(attrs ?? {}).map(([key, value]) => ({ id: nextRowId(), key, value }));
+
+/** First row wins when two rows share a key; rows without a key aren't saved yet. */
+function rowsToAttrs(rows: AttrRow[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of rows) if (r.key && !(r.key in out)) out[r.key] = r.value;
+  return out;
+}
+
+function sameAttrs(a: Record<string, string>, b: Record<string, string> | undefined): boolean {
+  const bb = b ?? {};
+  const ak = Object.keys(a);
+  return ak.length === Object.keys(bb).length && ak.every((k) => a[k] === bb[k]);
+}
 
 interface PropertyRowProps {
   prop: PropertyDef;
@@ -37,6 +61,20 @@ export function PropertyRow({
   const [labelTouched, setLabelTouched] = useState(false);
   const [validatorOptions, setValidatorOptions] = useState<KV[]>([]);
   const [loadingValidators, setLoadingValidators] = useState(false);
+  // Local rows keep stable positions, unsaved empty rows and duplicate keys while editing.
+  const [attrRows, setAttrRows] = useState<AttrRow[]>(() => toRows(prop.attributes));
+
+  // Re-sync when attributes change from outside this editor (e.g. form reset / load).
+  useEffect(() => {
+    setAttrRows((rows) =>
+      sameAttrs(rowsToAttrs(rows), prop.attributes) ? rows : toRows(prop.attributes),
+    );
+  }, [prop.attributes]);
+
+  const commitAttrRows = (rows: AttrRow[]) => {
+    setAttrRows(rows);
+    onUpdate({ attributes: rowsToAttrs(rows) });
+  };
 
   const fetchValidators = useCallback(async (mt: string) => {
     if (!mt) return;
@@ -104,14 +142,17 @@ export function PropertyRow({
   const bgClass = depth === 0 ? 'bg-muted/20' : depth === 1 ? 'bg-muted/10' : 'bg-background';
 
   return (
-    <div className={`rounded-lg border border-border overflow-hidden ${depthIndent} ${bgClass}`}>
+    <div className={cn('rounded-lg border border-border overflow-hidden', depthIndent, bgClass)}>
       {/* Header */}
       <div
         className="flex items-center gap-2 px-3 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors select-none"
         onClick={() => setOpen((o) => !o)}
       >
         <ChevronDown
-          className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform ${open ? '' : '-rotate-90'}`}
+          className={cn(
+            'h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform',
+            open ? '' : '-rotate-90',
+          )}
         />
         <span className="flex-1 text-sm font-medium text-foreground truncate">{displayName}</span>
         {!open && (
@@ -161,7 +202,10 @@ export function PropertyRow({
           <div className="grid grid-cols-2 gap-3 pt-3">
             <div className="space-y-1">
               <Label
-                className={`text-xs ${nameTouched && !prop.name.trim() ? 'text-destructive' : ''}`}
+                className={cn(
+                  'text-xs',
+                  nameTouched && !prop.name.trim() ? 'text-destructive' : '',
+                )}
               >
                 Name <span className="text-destructive">*</span>
               </Label>
@@ -170,7 +214,12 @@ export function PropertyRow({
                 onChange={(e) => onUpdate({ name: e.target.value })}
                 onBlur={() => setNameTouched(true)}
                 placeholder="fieldName"
-                className={`h-8 text-sm ${nameTouched && !prop.name.trim() ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                className={cn(
+                  'h-8 text-sm',
+                  nameTouched && !prop.name.trim()
+                    ? 'border-destructive focus-visible:ring-destructive'
+                    : '',
+                )}
               />
               {nameTouched && !prop.name.trim() && (
                 <p className="text-xs text-destructive">Required</p>
@@ -178,7 +227,10 @@ export function PropertyRow({
             </div>
             <div className="space-y-1">
               <Label
-                className={`text-xs ${labelTouched && !prop.label.trim() ? 'text-destructive' : ''}`}
+                className={cn(
+                  'text-xs',
+                  labelTouched && !prop.label.trim() ? 'text-destructive' : '',
+                )}
               >
                 Label <span className="text-destructive">*</span>
               </Label>
@@ -187,7 +239,12 @@ export function PropertyRow({
                 onChange={(e) => onUpdate({ label: e.target.value })}
                 onBlur={() => setLabelTouched(true)}
                 placeholder="Field Label"
-                className={`h-8 text-sm ${labelTouched && !prop.label.trim() ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                className={cn(
+                  'h-8 text-sm',
+                  labelTouched && !prop.label.trim()
+                    ? 'border-destructive focus-visible:ring-destructive'
+                    : '',
+                )}
               />
               {labelTouched && !prop.label.trim() && (
                 <p className="text-xs text-destructive">Required</p>
@@ -197,7 +254,10 @@ export function PropertyRow({
 
           {/* Type + DataType */}
           <div
-            className={`grid gap-3 ${HAS_CHILDREN.includes(prop.type) ? 'grid-cols-1' : 'grid-cols-2'}`}
+            className={cn(
+              'grid gap-3',
+              HAS_CHILDREN.includes(prop.type) ? 'grid-cols-1' : 'grid-cols-2',
+            )}
           >
             <div className="space-y-1">
               <Label className="text-xs">Property type</Label>
@@ -213,7 +273,7 @@ export function PropertyRow({
                     ...(isContainer ? { dataType: undefined as unknown as DataType } : {}),
                   });
                 }}
-                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
               >
                 {(depth >= 2
                   ? PROPERTY_TYPES.filter((t) => !HAS_CHILDREN.includes(t.key as PropertyType))
@@ -231,7 +291,7 @@ export function PropertyRow({
                 <select
                   value={extractDataTypeKey(prop.dataType)}
                   onChange={(e) => handleDataTypeChange(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
                 >
                   {dataTypes.map((t) => (
                     <option key={t.key} value={t.key}>
@@ -268,59 +328,43 @@ export function PropertyRow({
             {loadingValidators ? 'Loading...' : 'Add validator'}
           </button>
 
-          {/* Attributes — COMPLEX_PROPERTY, COMPOSITE_PROPERTY, LIST_PROPERTY */}
-          {(prop.type === 'COMPLEX_PROPERTY' ||
-            prop.type === 'COMPOSITE_PROPERTY' ||
-            prop.type === 'LIST_PROPERTY') && (
+          {/* Attributes — every type except SIMPLE_PROPERTY */}
+          {prop.type !== 'SIMPLE_PROPERTY' && (
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
                 <Label className="text-xs text-muted-foreground">Attributes (key → value)</Label>
                 <button
                   type="button"
-                  onClick={() => {
-                    const entries = Object.entries(prop.attributes ?? {});
-                    entries.push(['', '']);
-                    onUpdate({ attributes: Object.fromEntries(entries) });
-                  }}
+                  onClick={() =>
+                    setAttrRows([...attrRows, { id: nextRowId(), key: '', value: '' }])
+                  }
                   className="text-xs text-primary hover:underline flex items-center gap-1"
                 >
                   <Plus className="h-3 w-3" />
                   Add
                 </button>
               </div>
-              {/* Filter out attributes hidden by showWhen / appliesTo */}
-              {Object.entries(prop.attributes ?? {})
-                .filter(([k]) => {
-                  if (!k) return true;
-                  const def = ATTR_PROTOCOL_MAP[k];
-                  if (!def) return true;
-                  if (!showWhenMatches(def.showWhen, prop.attributes)) return false;
-                  if (def.appliesTo && !def.appliesTo.includes(prop.type)) return false;
-                  return true;
-                })
-                .map(([k, v], ai) => (
-                  <AttributeEditor
-                    key={ai}
-                    attrKey={k}
-                    attrValue={v}
-                    onKeyChange={(newKey) => {
-                      const entries = Object.entries(prop.attributes ?? {});
-                      entries[ai] = [newKey, v];
-                      onUpdate({ attributes: Object.fromEntries(entries) });
-                    }}
-                    onValueChange={(newVal) => {
-                      const entries = Object.entries(prop.attributes ?? {});
-                      entries[ai] = [k, newVal];
-                      onUpdate({ attributes: Object.fromEntries(entries) });
-                    }}
-                    onRemove={() => {
-                      const entries = Object.entries(prop.attributes ?? {}).filter(
-                        (_, i) => i !== ai,
-                      );
-                      onUpdate({ attributes: Object.fromEntries(entries) });
-                    }}
-                  />
-                ))}
+              {attrRows.map((row, ai) => (
+                <AttributeEditor
+                  key={row.id}
+                  attrKey={row.key}
+                  attrValue={row.value}
+                  propType={prop.type}
+                  attrs={prop.attributes ?? {}}
+                  usedKeys={
+                    new Set(
+                      attrRows.filter((_, i) => i !== ai && attrRows[i]!.key).map((r) => r.key),
+                    )
+                  }
+                  onKeyChange={(newKey) =>
+                    commitAttrRows(attrRows.map((r, i) => (i === ai ? { ...r, key: newKey } : r)))
+                  }
+                  onValueChange={(newVal) =>
+                    commitAttrRows(attrRows.map((r, i) => (i === ai ? { ...r, value: newVal } : r)))
+                  }
+                  onRemove={() => commitAttrRows(attrRows.filter((_, i) => i !== ai))}
+                />
+              ))}
             </div>
           )}
 

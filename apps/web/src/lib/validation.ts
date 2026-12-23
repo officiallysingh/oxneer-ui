@@ -3,12 +3,12 @@
  * `com.neolama.oxneer.common.core.RegularExpressions` class.
  *
  * Keep these in sync with the backend whenever the server-side patterns change.
- * IFSC / Bank Account patterns live in `@repo/api` (bankDetails.ts) and are
+ * IFSC / Bank Account patterns live in `@oxneer/api` (bankDetails.ts) and are
  * re-exported here for convenience.
  */
 
-// ── Re-exports from @repo/api so consumers need only one import ───────────────
-export { IFSC_REGEX, ACCOUNT_NO_REGEX } from '@repo/api';
+// ── Re-exports from @oxneer/api so consumers need only one import ───────────────
+export { IFSC_REGEX, ACCOUNT_NO_REGEX } from '@oxneer/api';
 
 export const IFSC_TIP = 'Format: 4 letters + 0 + 6 alphanumeric · e.g. ICIC0000733';
 export const ACCOUNT_NO_TIP = '9–18 digit bank account number · e.g. 123456789012';
@@ -53,13 +53,21 @@ export const AREA_PIN_CODE_TIP = '6-digit Indian PIN code · cannot start with 0
 
 // ── Role ──────────────────────────────────────────────────────────────────────
 /**
- * Backend pattern: ^[a-zA-Z-&()]+$
- * Letters, dash, ampersand, and parentheses only.
+ * Role names are lowercase, dot-separated system keys, e.g. `master.data.categories.admin`.
  */
-export const ROLE_NAME_PATTERN = /^[a-zA-Z\-&()]+$/;
-export const ROLE_NAME_ERROR = 'Only letters, dash (-), ampersand (&) and parentheses are allowed.';
+export const ROLE_NAME_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
+export const ROLE_NAME_ERROR = 'Use lowercase letters, numbers and dots, like auction.manager';
 export const ROLE_NAME_TIP =
-  'Letters, dash (-), ampersand (&) and parentheses only (e.g. Auction-Manager).';
+  'Lowercase letters, numbers and dots (e.g. auction.manager). Used by the system.';
+
+// ── Permission name ───────────────────────────────────────────────────────────
+/** `<resource>.<action>`, e.g. master.data.banks.export — same shape as role names. */
+export const PERMISSION_NAME_PATTERN = /^[a-z0-9]+(?:.[a-z0-9]+)+$/;
+export const PERMISSION_RESOURCE_PATTERN = /^[a-z0-9]+(?:.[a-z0-9]+)*$/;
+export const PERMISSION_ACTION_PATTERN = /^[a-z0-9]+$/;
+export const PERMISSION_RESOURCE_ERROR =
+  'Use lowercase letters, numbers and dots, like master.data.banks';
+export const PERMISSION_ACTION_ERROR = 'Use lowercase letters and numbers only, like export';
 
 // ── Permission label ──────────────────────────────────────────────────────────
 export const PERMISSION_LABEL_PATTERN = /^[a-zA-Z.\-&()]+$/;

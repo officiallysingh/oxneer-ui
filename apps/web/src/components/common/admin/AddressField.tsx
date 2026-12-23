@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
-import { Label } from '@repo/ui';
-import { masterApi, AreaVM } from '@repo/api';
+import { Label, cn } from '@oxneer/ui';
+import { masterApi, AreaVM } from '@oxneer/api';
 import { CoordinatesMapField } from './CoordinatesMapField';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ interface AddressFieldProps {
 // ── Shared input class ────────────────────────────────────────────────────────
 
 const base =
-  'w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground/60';
+  'w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring placeholder:text-muted-foreground/60';
 
 // ── Sub-label wrapper ─────────────────────────────────────────────────────────
 
@@ -119,7 +119,7 @@ export function AddressField({ value, onChange, disabled }: AddressFieldProps) {
               city: '',
             });
           }
-        } catch (err) {
+        } catch {
           setPincodeError('Failed to look up pincode. Please fill in manually.');
         } finally {
           setPincodeLoading(false);
@@ -149,7 +149,10 @@ export function AddressField({ value, onChange, disabled }: AddressFieldProps) {
 
   return (
     <div
-      className={`rounded-lg border border-border bg-muted/10 p-4 space-y-4 ${disabled ? 'opacity-50' : ''}`}
+      className={cn(
+        'rounded-lg border border-border bg-muted/10 p-4 space-y-4',
+        disabled ? 'opacity-50' : '',
+      )}
     >
       {/* Country */}
       <Field id="addr-country" label="Country">
@@ -176,16 +179,14 @@ export function AddressField({ value, onChange, disabled }: AddressFieldProps) {
             onChange={(e) => handlePincodeChange(e.target.value.replace(/\D/g, ''))}
             placeholder="125076"
             disabled={disabled}
-            className={`${base} pr-8`}
+            className={cn(base, 'pr-8')}
           />
           {pincodeLoading && (
             <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
           )}
         </div>
-        {pincodeError && <p className="text-xs text-amber-500 mt-0.5">{pincodeError}</p>}
-        {autoFilled && (
-          <p className="text-xs text-emerald-500 mt-0.5">✓ City and state auto-filled</p>
-        )}
+        {pincodeError && <p className="text-xs text-warning mt-0.5">{pincodeError}</p>}
+        {autoFilled && <p className="text-xs text-success mt-0.5">✓ City and state auto-filled</p>}
       </Field>
 
       {/* Area — dropdown when options available, plain text otherwise */}

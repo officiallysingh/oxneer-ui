@@ -11,7 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
   RichTextEditor,
-} from '@repo/ui';
+  cn,
+} from '@oxneer/ui';
 import {
   auctionsApi,
   blobsApi,
@@ -21,7 +22,7 @@ import {
   ManagedTypeVM,
   PolicyHeadRQ,
   WorkflowStepPhase,
-} from '@repo/api';
+} from '@oxneer/api';
 import { DismissibleError } from './AuctionShared';
 import {
   resolveStr,
@@ -354,7 +355,7 @@ export function EditStepDialog({
                     type="checkbox"
                     checked={manualApproval}
                     onChange={(e) => setManualApproval(e.target.checked)}
-                    className="h-4 w-4 border-input text-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="h-4 w-4 border-input text-primary focus:outline-hidden focus:ring-2 focus:ring-ring"
                   />
                   Require manual approval of each submission
                 </label>
@@ -412,9 +413,10 @@ export function EditStepDialog({
                           key={t.id}
                           type="button"
                           onClick={() => selectFormType(t)}
-                          className={`w-full text-left px-3 py-2.5 transition-colors ${
-                            selectedTypeId === t.id ? 'bg-primary/10' : 'hover:bg-muted/30'
-                          }`}
+                          className={cn(
+                            'w-full text-left px-3 py-2.5 transition-colors',
+                            selectedTypeId === t.id ? 'bg-primary/10' : 'hover:bg-muted/30',
+                          )}
                         >
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-medium text-foreground">{t.name}</span>
@@ -472,7 +474,7 @@ export function EditStepDialog({
                           value={m.value}
                           checked={paymentModeValue === m.value}
                           onChange={() => setPaymentModeValue(m.value)}
-                          className="h-4 w-4 border-input text-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                          className="h-4 w-4 border-input text-primary focus:outline-hidden focus:ring-2 focus:ring-ring"
                         />
                         {m.label}
                       </label>

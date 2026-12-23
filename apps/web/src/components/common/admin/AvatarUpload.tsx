@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useCallback } from 'react';
 import { Pencil, Upload, X, ImageIcon } from 'lucide-react';
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Label } from '@repo/ui';
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Label, cn } from '@oxneer/ui';
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 
@@ -117,18 +117,22 @@ function ImagePickerPopup({
               if (file) handleFile(file);
             }}
             onClick={() => inputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl py-8 px-4 text-center cursor-pointer transition-all duration-200 ${
+            className={cn(
+              'border-2 border-dashed rounded-xl py-8 px-4 text-center cursor-pointer transition-all duration-200',
               dragOver
                 ? 'border-primary bg-primary/5 scale-[1.02]'
-                : 'border-border hover:border-primary/50 hover:bg-muted/30'
-            }`}
+                : 'border-border hover:border-primary/50 hover:bg-muted/30',
+            )}
           >
             <div className="flex flex-col items-center gap-2">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${dragOver ? 'bg-primary/15' : 'bg-muted'}`}
+                className={cn(
+                  'w-10 h-10 rounded-full flex items-center justify-center transition-colors',
+                  dragOver ? 'bg-primary/15' : 'bg-muted',
+                )}
               >
                 <ImageIcon
-                  className={`h-5 w-5 ${dragOver ? 'text-primary' : 'text-muted-foreground'}`}
+                  className={cn('h-5 w-5', dragOver ? 'text-primary' : 'text-muted-foreground')}
                 />
               </div>
               <div>
@@ -201,7 +205,7 @@ export function AvatarUpload({ value, onChange, fallbackText, error, label }: Av
       <button
         type="button"
         onClick={() => setPopupOpen(true)}
-        className="relative group w-16 h-16 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative group w-16 h-16 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Change profile picture"
       >
         {value ? (

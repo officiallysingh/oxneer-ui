@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { metadataApi, ManagedTypeVM } from '@repo/api';
-import { Dialog, DialogContent, DialogTitle } from '@repo/ui';
+import { metadataApi, ManagedTypeVM } from '@oxneer/api';
+import { Dialog, DialogContent, DialogTitle, cn } from '@oxneer/ui';
 import { TagList } from '@/components/common/admin/TagList';
 import { PropertyFormPreview, ListingViewPreview } from './PropertyFormPreview';
 
@@ -82,11 +82,12 @@ export function ManagedTypeViewDialog({ typeId, onClose }: ManagedTypeViewDialog
                     key={tab.key}
                     type="button"
                     onClick={() => setPreviewTab(tab.key)}
-                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    className={cn(
+                      'px-3 py-1 rounded-md text-xs font-medium transition-colors',
                       previewTab === tab.key
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                        ? 'bg-background text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
                   >
                     {tab.label}
                   </button>

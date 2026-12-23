@@ -18,14 +18,15 @@ import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-} from '@repo/ui';
-import { authApi, usersApi } from '@repo/api';
+  cn,
+} from '@oxneer/ui';
+import { authApi, usersApi } from '@oxneer/api';
 import { useAuthStore } from '@/store/authStore';
 import { authUserFromLoginResponse, establishAuthSession } from '@/lib/auth-session';
 import { parseApiError } from '@/lib/api-errors';
 import { USERNAME_RULES, PASSWORD_PATTERN, PASSWORD_RULES, PASSWORD_ERROR } from '@/lib/validation';
 import { OidcStepIndicator } from '@/components/common/wizard/OidcStepIndicator';
-import { AuthIllustration } from '@/components/auth/AuthIllustration';
+import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 import { AvatarUpload } from '@/components/common/admin/AvatarUpload';
 
 const OTP_COOLDOWN = 30;
@@ -242,7 +243,7 @@ export function OidcNewUserForm({
     details: (
       <>
         Signed in as <span className="font-medium text-foreground">{emailId}</span>
-        {emailIdVerified && <span className="ml-1 text-xs text-emerald-500">✓ verified</span>}
+        {emailIdVerified && <span className="ml-1 text-xs text-success">✓ verified</span>}
       </>
     ),
     mobile: "We'll send a code to verify your number",
@@ -256,21 +257,10 @@ export function OidcNewUserForm({
 
   return (
     <div className="min-h-screen flex">
-      {/* Left panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary relative overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:4rem_4rem]" />
-        <div className="relative z-10 flex flex-col items-center justify-center w-full px-12">
-          <AuthIllustration />
-          <div className="text-center mt-8 max-w-md">
-            <h2 className="text-3xl font-bold text-primary-foreground mb-4">
-              Complete your profile
-            </h2>
-            <p className="text-primary-foreground/80 text-lg leading-relaxed">
-              Just a few steps to finish setting up your account.
-            </p>
-          </div>
-        </div>
-      </div>
+      <AuthSidePanel
+        title="Complete your profile"
+        description="Just a few steps to finish setting up your account."
+      />
 
       {/* Right panel */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-background">
@@ -407,7 +397,10 @@ export function OidcNewUserForm({
                           setMobile(e.target.value);
                           setMobileError(null);
                         }}
-                        className={`pl-9 ${mobileError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                        className={cn(
+                          'pl-9',
+                          mobileError ? 'border-destructive focus-visible:ring-destructive' : '',
+                        )}
                       />
                     </div>
                     {mobileError && <p className="text-xs text-destructive">{mobileError}</p>}
@@ -515,7 +508,10 @@ export function OidcNewUserForm({
                           setPassword(e.target.value);
                           setPasswordError(null);
                         }}
-                        className={`pr-10 ${passwordError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                        className={cn(
+                          'pr-10',
+                          passwordError ? 'border-destructive focus-visible:ring-destructive' : '',
+                        )}
                       />
                       <button
                         type="button"

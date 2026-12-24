@@ -1,7 +1,6 @@
 # Attribute Protocol — Component Properties Guide
 
-Attributes are a `Map<String, String>` on a property. Every type except `SIMPLE_PROPERTY` can have them:
-`COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY` and `SET_PROPERTY`.
+Attributes are a `Map<String, String>` on a property (`attributes`). Every property can have them, whatever its data type, and so can the item of a list. The backend keeps them as given and never reads them.
 
 Keys use the format `namespace:key`. The frontend reads them to decide:
 
@@ -44,26 +43,32 @@ Unknown (custom) keys are kept in storage but never rendered.
 
 A **block** is a group of keys that only matter together. It is a frontend concept; storage stays a flat `key → string` map.
 
-| Activation          | Condition                 | Example                                           |
-| ------------------- | ------------------------- | ------------------------------------------------- |
-| **Value-triggered** | a sibling key has a value | `list:display = price` activates `list:price.*`   |
-| **Type-triggered**  | the property type matches | `COMPOSITE_PROPERTY` activates `list:composite.*` |
+| Activation          | Condition                    | Example                                         |
+| ------------------- | ---------------------------- | ----------------------------------------------- |
+| **Value-triggered** | a sibling key has a value    | `list:display = price` activates `list:price.*` |
+| **Type-triggered**  | the property's shape matches | a `GROUP` activates `list:composite.*`          |
 
 In the attribute editor, the key dropdown only offers keys that apply to the property type. A key whose block isn't active stays in the list with a hint like _"Active when list:display = badge / pill / tags"_. It isn't hidden, so it doesn't vanish while you're editing.
 
 ---
 
-## Property type decision
+## The property model
 
-| Situation                                 | Use                                  |
-| ----------------------------------------- | ------------------------------------ |
-| Leaf field, no rendering hints            | `SIMPLE_PROPERTY`                    |
-| Leaf field **with** any attribute         | `COMPLEX_PROPERTY`                   |
-| Group of named child fields               | `COMPOSITE_PROPERTY`                 |
-| Repeating items (rows of child fields)    | `LIST_PROPERTY` with children        |
-| Repeating single values (e.g. highlights) | `LIST_PROPERTY` **without** children |
+The model is the backend's, and the UI reads it as it is (`apps/web/src/lib/attributes/definition.ts`). A property is `{name, label, dataType, validators, attributes, defaultValue, properties, items}`. There is no `type`: the `dataType` says everything.
 
-A list without children renders each item with the **list's own** leaf attributes (`ui:*`, `html:*`, `list:display`, …).
+| Situation                                 | `dataType`                             | Holds                                                           | Shape   |
+| ----------------------------------------- | -------------------------------------- | --------------------------------------------------------------- | ------- |
+| One value                                 | `STRING`, `INTEGER`, `LOCAL_DATE`, …   | the value                                                       | `VALUE` |
+| A file, an address, coordinates           | `FILE`, `ADDRESS`, `COORDINATES`       | the value (a file's id, an address, a latitude and a longitude) | `VALUE` |
+| Group of named child fields               | `GROUP`, with `properties`             | a map of its properties' values by name                         | `GROUP` |
+| Repeating items (rows of child fields)    | `LIST`, with `items` of `GROUP`        | an array of such maps                                           | `LIST`  |
+| Repeating single values (e.g. highlights) | `LIST`, with `items` of a single value | an array of values                                              | `LIST`  |
+
+A `GROUP` must have `properties` and a `LIST` must have `items`; no other data type has either, and a list's item is never a `LIST`. A value is required when the property has a `NOT_NULL`, `NOT_EMPTY` or `NOT_BLANK` rule (an answer says it in `required`); a `ONE_OF` rule names the values to choose from.
+
+A key applies by the **shape** in the last column (`appliesTo` in `protocol.ts`). A list of single values renders each item with the **list's own** leaf attributes (`ui:*`, `html:*`, `list:display`, …).
+
+The screens not yet rebuilt (the catalogue and form builders, the listing form, the wizard's review) still hold the model of before (`SIMPLE_PROPERTY`, `COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`, `SET_PROPERTY`). `apps/web/src/lib/attributes/legacy.ts` says what each of those is in the backend's model, and is deleted with the last of them.
 
 ---
 
@@ -245,7 +250,7 @@ Links are only rendered for `http(s)`, `mailto:`, `tel:` and relative URLs. Othe
 
 ### Type-triggered blocks
 
-#### `list:composite.*` (COMPOSITE_PROPERTY)
+#### `list:composite.*` (a `GROUP`)
 
 Top-level composites render as their own section card on the listing page. Nested composites render inline inside their parent.
 
@@ -268,7 +273,7 @@ table (default)          definition              grid / card (2 cols)      inlin
 
 All layouts collapse to one column on mobile.
 
-#### `list:list.*` (LIST_PROPERTY / SET_PROPERTY)
+#### `list:list.*` (a `LIST`)
 
 | Key                    | Options                                                           | Default                                         |
 | ---------------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
@@ -281,7 +286,7 @@ All layouts collapse to one column on mobile.
 
 ## Creating component properties: step by step
 
-1. **Pick the type.** Leaf value → `COMPLEX_PROPERTY`. Group → `COMPOSITE_PROPERTY`. Repeating → `LIST_PROPERTY`.
+1. **Pick the shape.** One value → its data type. Group → `GROUP` with `properties`. Repeating → `LIST` with `items`.
 2. **Pick the dataType.** Short text `STRING`; long text `STRING` + `ui:multiline`; whole number `INTEGER`; decimal `FLOAT`; yes/no `BOOLEAN`; date `LOCAL_DATE`; date and time `LOCAL_DATE_TIME`; email or phone `STRING` + `html:type`; file `FILE`.
 3. **Configure the form input**, for example:
    ```
@@ -412,6 +417,8 @@ list:image.shape   → rounded
 ---
 
 ## Full managed type example: Mobile Phone
+
+> **Written in the property model of before.** The JSON below still says `type` (`COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`), keeps children in `value` and uses addresses the backend no longer has, so the backend refuses it. The keys and their values are right; the shape of a property is the one under "The property model". Real definitions, as the backend answers them: `packages/api/openapi/answers/212-definition-catalogue-revision.json` and `217-definition-form-revision.json`.
 
 This showcases: **composites with 5 layout modes · price block · image block · badge list · option pills · form sizing · tag-input · color swatches · list display modes**
 
@@ -658,6 +665,8 @@ curl -s -X POST http://localhost:8090/api/v1/meta-data/managed-types \
 ---
 
 ## Curl cookbook
+
+> **Written in the property model of before.** The JSON below still says `type` (`COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`), keeps children in `value` and uses addresses the backend no longer has, so the backend refuses it. The keys and their values are right; the shape of a property is the one under "The property model". Real definitions, as the backend answers them: `packages/api/openapi/answers/212-definition-catalogue-revision.json` and `217-definition-form-revision.json`.
 
 > **Prerequisites**
 >
@@ -1028,7 +1037,9 @@ curl -s -X PATCH "http://localhost:8090/api/v1/listings/$LISTING_ID" \
 
 | File                                                      | Purpose                                                                            |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `apps/web/src/lib/attributes/definition.ts`               | Reads a definition in the backend's model: data type, kind, shape, rules, options  |
 | `apps/web/src/lib/attributes/protocol.ts`                 | Key definitions (`ATTRIBUTE_PROTOCOL`), `resolveAttrs`, `inactiveReason`           |
+| `apps/web/src/lib/attributes/legacy.ts`                   | The model of before, for the screens not yet rebuilt                               |
 | `apps/web/src/lib/attributes/values.ts`                   | Option parsing, coercion, formatting, price, safe links, embedded-data normalizing |
 | `apps/web/src/components/common/attributes/AttrField.tsx` | Form renderer (`AttrField`, `ScalarControl`)                                       |
 | `apps/web/src/components/common/attributes/AttrValue.tsx` | Listing renderer (`AttrValue`, `AttrPropertySections`)                             |

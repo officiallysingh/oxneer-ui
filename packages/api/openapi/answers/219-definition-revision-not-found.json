@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d/revisions/99",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#managed-type-revision-not-found",
+    "status": 404,
+    "instance": "/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d/revisions/99",
+    "method": "GET",
+    "code": "managed-type-revision-not-found",
+    "title": "Not Found",
+    "detail": "Revision 99 of the managed type not found",
+    "timestamp": "2026-12-24T16:55:17.9375449+05:30"
+  }
+}

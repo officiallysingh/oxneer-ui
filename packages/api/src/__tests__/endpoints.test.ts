@@ -3,6 +3,7 @@
  * gives back what the screen needs. `npm run test:live` runs the same functions against the backend.
  */
 import { getAuction, listAuctions, listAuctionsNeedingAttention } from '../auctions';
+import { getDefinitionRevision } from '../definitions';
 import { getSession, signIn, signOut } from '../session';
 import {
   createUser,
@@ -195,5 +196,48 @@ describe('auctions', () => {
 
     expect(backend.paths).toEqual(['GET /api/v1/auctions/needs-attention']);
     expect(Array.isArray(waiting)).toBe(true);
+  });
+});
+
+describe('definitions', () => {
+  test('getDefinitionRevision reads the properties of one revision', async () => {
+    const { api, backend } = clientAnswering('217-definition-form-revision.json');
+
+    const definition = await getDefinitionRevision(api, '6b2d003a72f8aec7728fee7d', 1);
+
+    expect(backend.onlyCall.method).toBe('GET');
+    expect(backend.onlyCall.path).toBe(
+      '/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d/revisions/1',
+    );
+    expect(definition.revision).toBe(1);
+    expect(definition.properties?.map((property) => property.name)).toEqual([
+      'occupation',
+      'email',
+      'experience',
+      'turnover',
+      'registered',
+      'category',
+      'since',
+      'licence',
+      'office',
+      'warehouse',
+      'company',
+      'brands',
+      'references',
+    ]);
+  });
+
+  test('getDefinitionRevision throws the 404 of a revision the definition does not have', async () => {
+    const { api, backend } = clientAnswering('219-definition-revision-not-found.json');
+
+    const call = getDefinitionRevision(api, '6b2d003a72f8aec7728fee7d', 99);
+
+    await expect(call).rejects.toMatchObject({
+      status: 404,
+      code: 'managed-type-revision-not-found',
+    });
+    expect(backend.onlyCall.path).toBe(
+      '/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d/revisions/99',
+    );
   });
 });

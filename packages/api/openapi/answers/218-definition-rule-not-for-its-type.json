@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-24T16:51:31.0823629+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "A rule must be one the rule list offers for the data type of its property (a GROUP takes none)",
+        "details": "Invalid value for property properties[0].validatorsSupported"
+      }
+    ]
+  }
+}

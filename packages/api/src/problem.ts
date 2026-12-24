@@ -33,6 +33,8 @@ export const PROBLEM_CODES = [
   'blob-max-size-exceeded', // larger than its type allows
   'blob-media-type-not-allowed', // the content is no accepted type
   'blob-not-found', // no such file at this address (any more)
+  // Definitions
+  'managed-type-revision-not-found', // the definition has no such revision
   // Not from the backend
   'network-error',
   'not-a-problem',

@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-15.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-14. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-16.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-15. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -796,11 +796,35 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-15 Form definitions: the backend's property model
 
-- **Status:** todo
+- **Status:** done (2026-12-24); the second half of "Done when" ends with T00-16, T00-17 and tracks 20 and 50 (see "Not yet true")
 - **Sources:** ui-status A8.1, A9.4, L.4, B4.9; `ATTRIBUTE_PROTOCOL.md` (grep its headings); participant.md, "The form: GET form and answers".
 - **Files:** `apps/web/src/components/common/attributes/protocol.ts` and its tests.
 - **Do:** first record a real form definition and a catalogue definition (create them through the API). Then `protocol.ts` reads the backend's model (`GROUP`, `LIST`, `FILE`, `ADDRESS` and the simple kinds) and nothing else.
 - **Done when:** unit tests read the recorded definitions; no code refers to `SIMPLE_PROPERTY`, `COMPOSITE_PROPERTY`, `COMPLEX_PROPERTY` or `LIST_PROPERTY`.
+- **Done:**
+  - **Recorded first:** 13 real answers, `206` to `219` in `packages/api/openapi/answers` (no `209`): the data types and the rules a `STRING` and a `LIST` may have; a catalogue "Mobile phones" and a form "Dealer details" made through the API, each with every kind of property (text, numbers, yes/no, a choice, dates, a file, an address, coordinates, a group with a group inside, a list of texts, a list of groups), read as the type and as its revision; three refusals (a `GROUP` without `properties`, a `LIST` without `items`, a rule that does not suit its data type); the 404 of a revision that is not there. The contract test holds all of them against the corrected document.
+  - `apps/web/src/lib/attributes/definition.ts` reads a definition in the backend's model and converts nothing: `dataTypeOf`, `kindOf` (eleven kinds of input over the 26 data types; the table is checked by the compiler against the generated type and by a test against the recorded list), `shapeOf` (`VALUE`, `GROUP`, `LIST`), `isGroup`, `isList`, `propertiesOf`, `itemOf`, `rulesOf`, `ruleOf(definition, 'SIZE')` (typed by the rule's name), `isRequired`, `optionsOf`.
+  - `apps/web/src/lib/attributes/protocol.ts`: each key now says the shapes it applies to (`appliesTo: PropertyShape[]`) in place of the four old types; `keyAppliesTo`, `resolveAttrs` and `inactiveReason` take a shape. It no longer imports from `@oxneer/api/legacy`.
+  - `packages/api/src/definitions.ts`: the types (`PropertyDefinition`, `ItemDefinition`, `DataTypeName`, `PropertyRule`, `PropertyRuleName`, `PropertyOption`, `DefinitionRevision`) and `getDefinitionRevision(api, typeId, revision)`, the read B4.9 and L.4 name; `apps/web/src/queries/definitions.ts` is its query.
+- **The file is where it was:** the task names `components/common/attributes/protocol.ts`; the module is and stays `apps/web/src/lib/attributes/protocol.ts` (pure helpers live in `lib`).
+- **Files beyond the task's list:** `lib/attributes/definition.ts` (the reading of a definition, apart from the 900 lines of keys), `lib/attributes/legacy.ts`, `queries/definitions.ts`, `packages/api/src/definitions.ts` with `__live__/definitions.live.test.ts`, `managed-type-revision-not-found` in `PROBLEM_CODES`, a rule in `openapi/overlay.mjs` (BF-00-27), and `ATTRIBUTE_PROTOCOL.md`: its sections that state the model are rewritten ("The property model"), its long example and its curl cookbook are marked as written in the old model (their rewrite belongs to T00-26).
+- **Not yet true: "no code refers to `SIMPLE_PROPERTY`, …".** `protocol.ts` and `definition.ts` do not. The screens that still hold the old model do, and they compile through one adapter, `shapeOfLegacyType` in `lib/attributes/legacy.ts` (the pattern T00-17 names: "users in other tracks' files move to `legacy` helpers"). What is left, by who takes it away:
+  - **T00-16:** `components/common/attributes/AttrField.tsx` (2).
+  - **T00-17:** `AttrValue.tsx` (6), `lib/pathWiseState.ts` (2), `lib/attributes/values.ts` (4: `isListType` and the embedded helpers, with its `isRequired`, `resolveDataType` and the two sets of number types, which `definition.ts` replaces), and their tests (`attributes-render.test.tsx`, `attributes.test.ts`).
+  - **Track 50:** `admin/metadata/_components/{types.ts,PropertyRow.tsx,PropertyFormPreview.tsx}` (12), `app/__tests__/metadata-types.test.ts` (2), `admin/listings/[id]/edit/page.tsx` (2). `AttributeEditor.tsx` there got three lines changed by this task (it passes `shapeOfLegacyType(propType)`), so that it compiles.
+  - **Track 20:** `admin/auctions/_components/wizard/review/FormFields.tsx` (1).
+  - **T00-90:** `lib/attributes/legacy.ts` (4) and `packages/api/src/legacy/metadata.ts` (1), with the last of the above.
+- **What the real backend showed:**
+  - `required` is the backend's word: it is worked out from the rules on saving, whatever is sent, and every answer carries it. A list's item with a `NOT_BLANK` rule is `required: true`; a group never is.
+  - The values of a `ONE_OF` rule are texts also on a number (`"64"` on an `INTEGER`).
+  - Attributes come back as given, also keys the protocol does not know; `resolveAttrs` drops those.
+  - The read of a revision needs no sign-in (tried as a visitor) and answers `ETag: "0"`. A revision's label can be corrected in place (the document says so), so the query is not kept for good.
+  - The pattern rule is `REGEX_PATTERN` with `regex`. A rule name the backend does not know is a 400 `http-message-not-readable-exception` "Malformed request body" without violations.
+- **Mine to decide, one line each to change:** the eleven kinds (`KIND_OF_DATA_TYPE`: all dates and times are `CALENDAR`, `DURATION` and `PERIOD` are `TIME_SPAN`); T00-16 splits `AttrField` by them.
+- **For T00-16 and T00-17:** a list's item has `attributes` of its own in the backend's model; today a list of single values renders each item with the list's attributes. Which of the two counts is decided there.
+- **Checked:** no screen belongs to this task, so nothing was looked at in the browser. Against the real backend: the recordings above, and `npm run test:live -w @oxneer/api` for the definitions, 2 of 2 on a definition made and deleted by the run (a visitor reads the revision with its group and its list; an unknown revision is the 404). `npm test -w @oxneer/api`: 286 pass (the contract test with the 13 new answers). `npx jest` in `apps/web`: 646 pass (`definition.test.ts` and `protocol.test.ts` read the recorded definitions). 30 of 30 planted mistakes were caught. `npm run typecheck` and `npm run lint` are clean (57 warnings in the web app and 1 in `legacy/client.ts`, as before). `check-ui-rules` over `components/common/attributes`: the one violation is the old hex colour in `AttrField.tsx`, which T00-16 rewrites.
+- **In the dev database:** the form "Dealer details 90929" (`6b2d003a72f8aec7728fee7d`) and the catalogue "Mobile phones 40283" (`6b2d000872f8aec7728fee79`), kept for the browser check of T00-16.
+- **Found on the way:** **BF-00-26** (the fifth cause of a failed auction is missing in the guide; added to `FAIL_CAUSES`), **BF-00-27** (a pattern of the document is Java's, not JavaScript's), **BF-00-28** (a refused definition names the check, not the field).
 
 ### T00-16 `AttrField`
 

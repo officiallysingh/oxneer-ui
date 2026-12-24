@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/model/data-types/LIST/validators",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "NOT_NULL": "Not Null or Required"
+    },
+    {
+      "NOT_EMPTY": "Not Null or Empty (whitespace is allowed)"
+    },
+    {
+      "SIZE": "Size"
+    }
+  ]
+}

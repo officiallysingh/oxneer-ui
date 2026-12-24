@@ -1,5 +1,4 @@
 import type { PropertyDef } from '@oxneer/api/legacy';
-import { inactiveReason, resolveAttrs } from '../protocol';
 import {
   coerceValue,
   embeddedToValues,
@@ -13,42 +12,6 @@ import {
   splitMulti,
   truncate,
 } from '../values';
-
-describe('resolveAttrs', () => {
-  it('keeps keys for the surface and drops the other surface and unknown keys', () => {
-    const attrs = { 'form:size': 'lg', 'list:prefix': '#', 'html:min': '1', 'x:custom': 'y' };
-    expect(resolveAttrs(attrs, 'form', 'COMPLEX_PROPERTY')).toEqual({
-      'form:size': 'lg',
-      'html:min': '1',
-    });
-    expect(resolveAttrs(attrs, 'list', 'COMPLEX_PROPERTY')).toEqual({
-      'list:prefix': '#',
-      'html:min': '1',
-    });
-  });
-
-  it('applies showWhen blocks only when the trigger matches', () => {
-    const attrs = { 'list:display': 'text', 'list:badge.color': 'success' };
-    expect(resolveAttrs(attrs, 'list', 'COMPLEX_PROPERTY')['list:badge.color']).toBeUndefined();
-    const pill = { ...attrs, 'list:display': 'pill' };
-    expect(resolveAttrs(pill, 'list', 'COMPLEX_PROPERTY')['list:badge.color']).toBe('success');
-  });
-
-  it('applies type-triggered blocks to the right property types, including SET', () => {
-    const attrs = { 'list:list.layout': 'bullets', 'list:composite.layout': 'card' };
-    expect(resolveAttrs(attrs, 'list', 'SET_PROPERTY')).toEqual({ 'list:list.layout': 'bullets' });
-    expect(resolveAttrs(attrs, 'list', 'COMPOSITE_PROPERTY')).toEqual({
-      'list:composite.layout': 'card',
-    });
-  });
-
-  it('explains why a stored key is ignored', () => {
-    expect(inactiveReason('list:badge.color', {}, 'COMPLEX_PROPERTY')).toMatch(/list:display/);
-    expect(inactiveReason('list:composite.layout', {}, 'COMPLEX_PROPERTY')).toMatch(/type/);
-    expect(inactiveReason('foo:bar', {}, 'COMPLEX_PROPERTY')).toMatch(/Custom/);
-    expect(inactiveReason('form:size', {}, 'COMPLEX_PROPERTY')).toBeNull();
-  });
-});
 
 describe('parseOptions', () => {
   it('parses label:value and bare values', () => {

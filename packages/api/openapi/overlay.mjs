@@ -115,6 +115,12 @@ const TYPES_THE_DOCUMENT_LEAVES_OUT = {
   'Evaluation.result': { type: 'string' },
 };
 
+/**
+ * BF-00-27: what only Java's regular expressions know, with what a browser reads in its place.
+ * Each stands inside a character class (`[^\p{Cntrl}]`), so the replacement is a range.
+ */
+const JAVA_ONLY_IN_PATTERNS = { '\\p{Cntrl}': '\\x00-\\x1F\\x7F' };
+
 /** BF-00-05: what every create, change and action answers. */
 const WRITE_ANSWER = {
   type: 'object',
@@ -163,6 +169,7 @@ export function applyOverlay(source) {
   typeWriteAnswers(context);
   addSignInCalls(context);
   markLabelledEnums(context.schemas);
+  writePatternsForJavaScript(context);
 
   if (context.problems.length > 0) {
     throw new Error(`The overlay does not fit the document:\n  ${context.problems.join('\n  ')}`);
@@ -497,6 +504,42 @@ function forEachObjectSchema(schema, path, visit) {
   if (schema.items) forEachObjectSchema(schema.items, `${path}[]`, visit);
   for (const keyword of ['oneOf', 'anyOf', 'allOf']) {
     for (const alternative of schema[keyword] ?? []) forEachObjectSchema(alternative, path, visit);
+  }
+}
+
+/**
+ * BF-00-27. OpenAPI's `pattern` is a JavaScript regular expression; the document copies Java's.
+ * Every pattern must compile the way a validator compiles it (with the `u` flag) once translated.
+ */
+function writePatternsForJavaScript({ document, problems }) {
+  const used = new Set();
+  forEachPattern(document, (holder) => {
+    for (const [javaOnly, readable] of Object.entries(JAVA_ONLY_IN_PATTERNS)) {
+      if (!holder.pattern.includes(javaOnly)) continue;
+      holder.pattern = holder.pattern.replaceAll(javaOnly, readable);
+      used.add(javaOnly);
+    }
+    if (!compiles(holder.pattern)) {
+      problems.push(`BF-00-27: a browser cannot read the pattern ${holder.pattern}`);
+    }
+  });
+  for (const javaOnly of Object.keys(JAVA_ONLY_IN_PATTERNS)) {
+    if (!used.has(javaOnly)) problems.push(`BF-00-27: no pattern holds ${javaOnly} any more`);
+  }
+}
+
+function forEachPattern(node, visit) {
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.pattern === 'string') visit(node);
+  for (const value of Object.values(node)) forEachPattern(value, visit);
+}
+
+function compiles(pattern) {
+  try {
+    new RegExp(pattern, 'u');
+    return true;
+  } catch {
+    return false;
   }
 }
 

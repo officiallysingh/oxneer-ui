@@ -31,6 +31,7 @@ import { CoordinatesMapField } from '@/components/common/admin/CoordinatesMapFie
 import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 import { TagInput } from '@/components/common/admin/TagInput';
 import Tip from '@/components/common/admin/Tip';
+import { shapeOfLegacyType } from '@/lib/attributes/legacy';
 import { resolveAttrs } from '@/lib/attributes/protocol';
 import {
   DAY_OPTIONS,
@@ -231,7 +232,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function CompositeSection({ prop, value, onChange, depth = 0, disabled }: AttrFieldProps) {
-  const attrs = resolveAttrs(prop.attributes, 'form', prop.type);
+  const attrs = resolveAttrs(prop.attributes, 'form', shapeOfLegacyType(prop.type));
   const children = prop.value ?? [];
   const obj = asRecord(value);
   const locked = disabled || attrs['form:readonly'] === 'true';
@@ -289,7 +290,7 @@ function itemTitle(
 }
 
 function ListSection({ prop, value, onChange, depth = 0, disabled }: AttrFieldProps) {
-  const attrs = resolveAttrs(prop.attributes, 'form', prop.type);
+  const attrs = resolveAttrs(prop.attributes, 'form', shapeOfLegacyType(prop.type));
   const children = prop.value ?? [];
   const items = Array.isArray(value) ? (value as unknown[]) : [];
   const locked = disabled || attrs['form:readonly'] === 'true';
@@ -453,7 +454,7 @@ function ScalarFieldGroup({ prop, value, onChange, disabled }: AttrFieldProps) {
   const id = useId();
   const labelId = `${id}-label`;
   const helperId = `${id}-help`;
-  const attrs = resolveAttrs(prop.attributes, 'form', prop.type);
+  const attrs = resolveAttrs(prop.attributes, 'form', shapeOfLegacyType(prop.type));
   const dataType = resolveDataType(prop.dataType as unknown);
   const required = isRequired(prop);
   const labelPos = attrs['form:label.position'] ?? 'top';

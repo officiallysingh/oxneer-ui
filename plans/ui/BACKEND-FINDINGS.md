@@ -458,6 +458,24 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** `FAIL_CAUSES` in `apps/web/src/lib/auction/status.ts` has all five. No recorded answer carries it.
 - **status:** open
 
+### BF-00-27
+
+- **found:** 2026-12-24, T00-15. In `/v3/api-docs` the `label` of `PropertyDefinition` has `"pattern": "[\\p{L}\\p{N}][^\\p{Cntrl}]*"`. `\p{Cntrl}` is a class of Java's regular expressions; an OpenAPI `pattern` is a JavaScript one, where it is no property name: `new RegExp(pattern, 'u')` throws "Invalid property name in character class". The contract test met it on the first recorded definition (`217-definition-form-revision.json`).
+- **kind:** a document that is wrong.
+- **change:** write the pattern so that both read it, for example `[\\p{L}\\p{N}][^\\x00-\\x1F\\x7F]*` (the same characters), on the annotation of `PropertyDefinition.label`.
+- **why:** any validator or generated client that compiles the document's patterns fails on this schema, and with it on every answer that holds a property.
+- **meanwhile:** `JAVA_ONLY_IN_PATTERNS` in `packages/api/openapi/overlay.mjs` translates it, and the overlay now refuses any pattern a browser cannot read. When the document is fixed the overlay says "no pattern holds \p{Cntrl} any more" and the entry is deleted.
+- **status:** open
+
+### BF-00-28
+
+- **found:** 2026-12-24, T00-15. A definition the backend refuses for a property names the check and not the field. `POST /api/v1/meta-data/managed-types` with a `GROUP` without `properties` answers 400 `method-argument-not-valid-exception` with the violation `"details": "Invalid value for property properties[0].shapeValid"` (recorded: `213-definition-group-without-properties.json`; a `LIST` without `items` the same, `214`); a rule that does not suit the data type answers `properties[0].validatorsSupported` (`218-definition-rule-not-for-its-type.json`). `shapeValid` and `validatorsSupported` are no fields of a property.
+- **kind:** a call that answers in a form a screen cannot use.
+- **change:** name the field the person has to change: `properties[0].properties` or `properties[0].items` for the shape, `properties[0].validators[n]` for a rule that does not suit.
+- **why:** the builder of catalogues and forms (track 50, A8 and A9) shows a violation at its field; these land on no field and can only be shown above the form, without saying which rule is meant.
+- **meanwhile:** nothing in track 00 depends on it. `showOnFields` gives such a violation back as unplaced, so the builder can show its sentence above the form.
+- **status:** open
+
 ## Track 10
 
 (none yet)

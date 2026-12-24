@@ -7,6 +7,7 @@
 export * from './auctions';
 export * from './client';
 export * from './cookies';
+export * from './definitions';
 export * from './files';
 export * from './problem';
 export * from './session';

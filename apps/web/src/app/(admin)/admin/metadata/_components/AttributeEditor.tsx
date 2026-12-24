@@ -16,6 +16,7 @@ import {
   cn,
 } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
+import { shapeOfLegacyType } from '@/lib/attributes/legacy';
 import {
   ATTRIBUTE_PROTOCOL,
   ATTR_GROUPS,
@@ -52,14 +53,15 @@ export function AttributeEditor({
 }: AttributeEditorProps) {
   const def = attrKey ? ATTR_PROTOCOL_MAP[attrKey] : undefined;
   const [customMode, setCustomMode] = useState(attrKey !== '' && !def);
-  const reason = inactiveReason(attrKey, attrs, propType);
+  const shape = shapeOfLegacyType(propType);
+  const reason = inactiveReason(attrKey, attrs, shape);
   const duplicate = customMode && attrKey !== '' && usedKeys.has(attrKey);
 
   const groups = ATTR_GROUPS.map((group) => ({
     group,
-    defs: ATTRIBUTE_PROTOCOL.filter((d) => d.group === group && keyAppliesTo(d, propType)),
+    defs: ATTRIBUTE_PROTOCOL.filter((d) => d.group === group && keyAppliesTo(d, shape)),
   })).filter((g) => g.defs.length > 0);
-  const listed = def && keyAppliesTo(def, propType);
+  const listed = def && keyAppliesTo(def, shape);
 
   const keyControl = customMode ? (
     <Input

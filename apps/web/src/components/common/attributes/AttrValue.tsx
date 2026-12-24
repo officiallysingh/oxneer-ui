@@ -34,6 +34,7 @@ import {
 import { cn } from '@oxneer/ui';
 import type { PropertyDef, PropertyType } from '@oxneer/api/legacy';
 import { ICON_REGISTRY } from '@/components/common/iconRegistry';
+import { shapeOfLegacyType } from '@/lib/attributes/legacy';
 import { resolveAttrs } from '@/lib/attributes/protocol';
 import {
   formatByDataType,
@@ -98,7 +99,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function listAttrsOf(def: PropertyDef | undefined): Record<string, string> {
-  return resolveAttrs(def?.attributes, 'list', def?.type);
+  return resolveAttrs(def?.attributes, 'list', shapeOfLegacyType(def?.type));
 }
 
 function isHidden(def: PropertyDef): boolean {

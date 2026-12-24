@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-24T16:50:40.5248185+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "A GROUP has properties and no items, a LIST has items and no properties, and no other data type has either; a list item is never a LIST",
+        "details": "Invalid value for property properties[0].shapeValid"
+      }
+    ]
+  }
+}

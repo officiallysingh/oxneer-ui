@@ -1,0 +1,343 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d",
+  "status": 200,
+  "etag": "\"0\"",
+  "body": {
+    "id": "6b2d003a72f8aec7728fee7d",
+    "name": "Dealer details 90929",
+    "description": "Recorded for the form tests",
+    "type": "FORM",
+    "tags": ["recorded"],
+    "deleted": false,
+    "latestRevision": 1,
+    "properties": [
+      {
+        "name": "occupation",
+        "label": "Occupation",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+            },
+            "message": "Enter your occupation"
+          },
+          {
+            "type": {
+              "SIZE": "Size"
+            },
+            "message": "Use 2 to 60 characters",
+            "min": 2,
+            "max": 60
+          }
+        ],
+        "attributes": {
+          "html:placeholder": "For example: Trader"
+        }
+      },
+      {
+        "name": "email",
+        "label": "Work email",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "EMAIL": "Email"
+            },
+            "message": "Enter a valid email address"
+          }
+        ]
+      },
+      {
+        "name": "experience",
+        "label": "Years of experience",
+        "dataType": {
+          "INTEGER": "Whole Number (-2B to 2B)"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "MIN": "Min"
+            },
+            "message": "At least 0",
+            "min": 0
+          },
+          {
+            "type": {
+              "MAX": "Max"
+            },
+            "message": "At most 60",
+            "max": 60
+          }
+        ],
+        "defaultValue": 1
+      },
+      {
+        "name": "turnover",
+        "label": "Annual turnover",
+        "dataType": {
+          "BIG_DECIMAL": "Exact Decimal Number, recommended for Money, Tax etc."
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "POSITIVE_OR_ZERO": "Positive Or Zero"
+            },
+            "message": "Not below zero"
+          }
+        ]
+      },
+      {
+        "name": "registered",
+        "label": "Registered dealer?",
+        "dataType": {
+          "BOOLEAN": "Yes/No (True or False)"
+        },
+        "required": false,
+        "defaultValue": false
+      },
+      {
+        "name": "category",
+        "label": "Dealer category",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_NULL": "Not Null or Required"
+            },
+            "message": "Choose a category"
+          },
+          {
+            "type": {
+              "ONE_OF": "One of the Options"
+            },
+            "message": "Choose one of the categories",
+            "options": [
+              {
+                "value": "RETAIL",
+                "label": "Retail"
+              },
+              {
+                "value": "WHOLESALE",
+                "label": "Wholesale"
+              },
+              {
+                "value": "EXPORT",
+                "label": "Export"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "since",
+        "label": "Dealing since",
+        "dataType": {
+          "LOCAL_DATE": "Date Picker - No Time Zone (e.g. 2024-01-15)"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "PAST_OR_PRESENT": "Past Or Present"
+            },
+            "message": "Not in the future"
+          }
+        ]
+      },
+      {
+        "name": "licence",
+        "label": "Trade licence",
+        "dataType": {
+          "FILE": "File Upload (the id of an uploaded file)"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_NULL": "Not Null or Required"
+            },
+            "message": "Upload your trade licence"
+          }
+        ]
+      },
+      {
+        "name": "office",
+        "label": "Office address",
+        "dataType": {
+          "ADDRESS": "Postal Address"
+        },
+        "required": false
+      },
+      {
+        "name": "warehouse",
+        "label": "Warehouse location",
+        "dataType": {
+          "COORDINATES": "Location Coordinates (Latitude, Longitude)"
+        },
+        "required": false
+      },
+      {
+        "name": "company",
+        "label": "Company",
+        "dataType": {
+          "GROUP": "Group of Properties"
+        },
+        "required": false,
+        "properties": [
+          {
+            "name": "name",
+            "label": "Company name",
+            "dataType": {
+              "STRING": "Text"
+            },
+            "required": true,
+            "validators": [
+              {
+                "type": {
+                  "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+                },
+                "message": "Enter the company name"
+              }
+            ]
+          },
+          {
+            "name": "size",
+            "label": "Employees",
+            "dataType": {
+              "INTEGER": "Whole Number (-2B to 2B)"
+            },
+            "required": false,
+            "validators": [
+              {
+                "type": {
+                  "POSITIVE": "Positive"
+                },
+                "message": "More than zero"
+              }
+            ]
+          },
+          {
+            "name": "contact",
+            "label": "Contact person",
+            "dataType": {
+              "GROUP": "Group of Properties"
+            },
+            "required": false,
+            "properties": [
+              {
+                "name": "name",
+                "label": "Name",
+                "dataType": {
+                  "STRING": "Text"
+                },
+                "required": false
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "dataType": {
+                  "STRING": "Text"
+                },
+                "required": false,
+                "validators": [
+                  {
+                    "type": {
+                      "REGEX_PATTERN": "Regular Expression Pattern"
+                    },
+                    "message": "Enter 10 digits",
+                    "regex": "^[0-9]{10}$"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "brands",
+        "label": "Brands dealt in",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "SIZE": "Size"
+            },
+            "message": "Name 1 to 5 brands",
+            "min": 1,
+            "max": 5
+          }
+        ],
+        "items": {
+          "dataType": {
+            "STRING": "Text"
+          },
+          "validators": [
+            {
+              "type": {
+                "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+              },
+              "message": "A brand needs a name"
+            }
+          ],
+          "required": true
+        }
+      },
+      {
+        "name": "references",
+        "label": "Trade references",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "items": {
+          "dataType": {
+            "GROUP": "Group of Properties"
+          },
+          "properties": [
+            {
+              "name": "name",
+              "label": "Name",
+              "dataType": {
+                "STRING": "Text"
+              },
+              "required": true,
+              "validators": [
+                {
+                  "type": {
+                    "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+                  },
+                  "message": "Enter the name"
+                }
+              ]
+            },
+            {
+              "name": "years",
+              "label": "Years known",
+              "dataType": {
+                "INTEGER": "Whole Number (-2B to 2B)"
+              },
+              "required": false
+            }
+          ],
+          "required": false
+        }
+      }
+    ]
+  }
+}

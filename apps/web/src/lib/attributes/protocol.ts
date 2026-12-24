@@ -1,9 +1,12 @@
-import type { PropertyType } from '@oxneer/api/legacy';
+import type { PropertyShape } from './definition';
 
 /**
  * Attribute protocol: every `namespace:key` a property attribute can hold, which
  * surface reads it (form input vs. listing display), and when it applies.
  * See ATTRIBUTE_PROTOCOL.md at the repo root for the full guide.
+ *
+ * A key applies by the shape of the property in the backend's model: one value, a `GROUP` or a
+ * `LIST` (`shapeOf` in `./definition`).
  */
 
 export type AttrValueType = 'text' | 'number' | 'select' | 'tags' | 'boolean';
@@ -25,16 +28,15 @@ export interface AttrKeyDef {
   group: AttrGroup;
   /** Only active while a sibling attribute has one of these values. */
   showWhen?: AttrShowWhen;
-  /** Only valid on these property types. Omitted = every type. */
-  appliesTo?: PropertyType[];
+  /** Only valid on properties of these shapes. Omitted = every shape. */
+  appliesTo?: PropertyShape[];
 }
 
-const SCALAR: PropertyType[] = ['SIMPLE_PROPERTY', 'COMPLEX_PROPERTY'];
-const LISTS: PropertyType[] = ['LIST_PROPERTY', 'SET_PROPERTY'];
-/** Leaf-value keys also apply to lists without child properties (each item is a scalar). */
-const LEAF: PropertyType[] = [...SCALAR, ...LISTS];
-const COMPOSITE: PropertyType[] = ['COMPOSITE_PROPERTY'];
-const CONTAINERS: PropertyType[] = [...COMPOSITE, ...LISTS];
+const LISTS: PropertyShape[] = ['LIST'];
+/** Keys of one value also apply to a list, for a list whose items are single values. */
+const LEAF: PropertyShape[] = ['VALUE', 'LIST'];
+const GROUPS: PropertyShape[] = ['GROUP'];
+const CONTAINERS: PropertyShape[] = ['GROUP', 'LIST'];
 
 /** Lucide icons available to `list:composite.icon` (kebab-case names). */
 export const SECTION_ICONS = [
@@ -362,7 +364,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'Lay child fields out in 1–4 columns (from md up)',
     valueType: 'select',
     options: ['1', '2', '3', '4'],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'form:collapsible',
@@ -772,7 +774,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'How child fields are arranged',
     valueType: 'select',
     options: ['table', 'definition', 'grid', 'card', 'inline', 'hidden'],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'list:composite.columns',
@@ -782,7 +784,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'Columns for grid / card layout (1–6, default 2)',
     valueType: 'select',
     options: ['1', '2', '3', '4', '5', '6'],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'list:composite.gap',
@@ -792,7 +794,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'Spacing between children',
     valueType: 'select',
     options: ['tight', 'normal', 'loose'],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'list:composite.label-width',
@@ -802,7 +804,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'Label column width for table / definition layout',
     valueType: 'select',
     options: ['sm', 'md', 'lg', 'xl'],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'list:composite.icon',
@@ -812,7 +814,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     description: 'Icon in the section header',
     valueType: 'select',
     options: [...SECTION_ICONS],
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
   {
     key: 'list:composite.show-empty',
@@ -821,7 +823,7 @@ export const ATTRIBUTE_PROTOCOL: AttrKeyDef[] = [
     label: 'Show empty fields',
     description: 'Show blank children as "—" (default true)',
     valueType: 'boolean',
-    appliesTo: COMPOSITE,
+    appliesTo: GROUPS,
   },
 
   // ── list: list / set (type-triggered) ─────────────────────────────────────
@@ -864,24 +866,25 @@ export function showWhenMatches(
     : actual === showWhen.equals;
 }
 
-export function keyAppliesTo(def: AttrKeyDef, propType: PropertyType | undefined): boolean {
-  return !def.appliesTo || !propType || def.appliesTo.includes(propType);
+/** Without a shape (a property not yet typed on a builder screen) every key applies. */
+export function keyAppliesTo(def: AttrKeyDef, shape: PropertyShape | undefined): boolean {
+  return !def.appliesTo || !shape || def.appliesTo.includes(shape);
 }
 
 /**
  * Attributes a surface should honour: protocol keys for that surface (or `both`) that
- * apply to the property type and whose `showWhen` condition holds. Unknown keys are dropped.
+ * apply to the property's shape and whose `showWhen` condition holds. Unknown keys are dropped.
  */
 export function resolveAttrs(
   attrs: Record<string, string> | undefined,
   surface: Exclude<AttrSurface, 'both'>,
-  propType?: PropertyType,
+  shape?: PropertyShape,
 ): Record<string, string> {
   if (!attrs) return {};
   const out: Record<string, string> = {};
   for (const def of ATTRIBUTE_PROTOCOL) {
     if (def.surface !== 'both' && def.surface !== surface) continue;
-    if (!keyAppliesTo(def, propType)) continue;
+    if (!keyAppliesTo(def, shape)) continue;
     if (!showWhenMatches(def.showWhen, attrs)) continue;
     const v = attrs[def.key];
     if (v !== undefined && v !== '') out[def.key] = v;
@@ -893,11 +896,11 @@ export function resolveAttrs(
 export function inactiveReason(
   key: string,
   attrs: Record<string, string> | undefined,
-  propType: PropertyType | undefined,
+  shape: PropertyShape | undefined,
 ): string | null {
   const def = ATTR_PROTOCOL_MAP[key];
   if (!def) return key ? 'Custom key: not read by the renderers' : null;
-  if (!keyAppliesTo(def, propType)) return 'Does not apply to this property type';
+  if (!keyAppliesTo(def, shape)) return 'Does not apply to this property type';
   if (!showWhenMatches(def.showWhen, attrs)) {
     const eq = def.showWhen!.equals;
     return `Active when ${def.showWhen!.key} = ${Array.isArray(eq) ? eq.join(' / ') : eq}`;

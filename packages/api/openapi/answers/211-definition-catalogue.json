@@ -1,0 +1,197 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/6b2d000872f8aec7728fee79",
+  "status": 200,
+  "etag": "\"0\"",
+  "body": {
+    "id": "6b2d000872f8aec7728fee79",
+    "name": "Mobile phones 40283",
+    "description": "Recorded for the catalogue tests",
+    "type": "CATALOGUE",
+    "tags": ["recorded"],
+    "deleted": false,
+    "latestRevision": 1,
+    "properties": [
+      {
+        "name": "brand",
+        "label": "Brand",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+            },
+            "message": "Enter the brand"
+          }
+        ],
+        "attributes": {
+          "list:order": "1"
+        }
+      },
+      {
+        "name": "storage",
+        "label": "Storage (GB)",
+        "dataType": {
+          "INTEGER": "Whole Number (-2B to 2B)"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "ONE_OF": "One of the Options"
+            },
+            "message": "Choose a storage size",
+            "options": [
+              {
+                "value": "64",
+                "label": "64 GB"
+              },
+              {
+                "value": "128",
+                "label": "128 GB"
+              },
+              {
+                "value": "256",
+                "label": "256 GB"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "price",
+        "label": "Price when new",
+        "dataType": {
+          "BIG_DECIMAL": "Exact Decimal Number, recommended for Money, Tax etc."
+        },
+        "required": false,
+        "attributes": {
+          "ui:format": "currency"
+        }
+      },
+      {
+        "name": "boxed",
+        "label": "In its box",
+        "dataType": {
+          "BOOLEAN": "Yes/No (True or False)"
+        },
+        "required": false
+      },
+      {
+        "name": "bought",
+        "label": "Bought in",
+        "dataType": {
+          "YEAR_MONTH": "Month and Year (e.g. May, 2026)"
+        },
+        "required": false
+      },
+      {
+        "name": "warranty",
+        "label": "Warranty left",
+        "dataType": {
+          "PERIOD": "Period / Time Span e.g. 2 years, 3 months, 5 days"
+        },
+        "required": false
+      },
+      {
+        "name": "invoice",
+        "label": "Invoice",
+        "dataType": {
+          "FILE": "File Upload (the id of an uploaded file)"
+        },
+        "required": false
+      },
+      {
+        "name": "pickup",
+        "label": "Pick-up address",
+        "dataType": {
+          "ADDRESS": "Postal Address"
+        },
+        "required": false
+      },
+      {
+        "name": "display",
+        "label": "Display",
+        "dataType": {
+          "GROUP": "Group of Properties"
+        },
+        "required": false,
+        "properties": [
+          {
+            "name": "size",
+            "label": "Size (inches)",
+            "dataType": {
+              "DOUBLE": "Decimal Number (Extended)"
+            },
+            "required": false
+          },
+          {
+            "name": "type",
+            "label": "Type",
+            "dataType": {
+              "STRING": "Text"
+            },
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "colours",
+        "label": "Colours",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "items": {
+          "dataType": {
+            "STRING": "Text"
+          },
+          "required": false
+        }
+      },
+      {
+        "name": "accessories",
+        "label": "Accessories",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "items": {
+          "dataType": {
+            "GROUP": "Group of Properties"
+          },
+          "properties": [
+            {
+              "name": "name",
+              "label": "Name",
+              "dataType": {
+                "STRING": "Text"
+              },
+              "required": true,
+              "validators": [
+                {
+                  "type": {
+                    "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+                  },
+                  "message": "Name the accessory"
+                }
+              ]
+            },
+            {
+              "name": "original",
+              "label": "Original",
+              "dataType": {
+                "BOOLEAN": "Yes/No (True or False)"
+              },
+              "required": false
+            }
+          ],
+          "required": false
+        }
+      }
+    ]
+  }
+}

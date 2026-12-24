@@ -1,13 +1,16 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession, useSignOut } from '@/hooks/useSession';
-import { isSuperadmin } from '@/lib/permissions';
 import { ROUTES, signInUrl } from '@/lib/routes';
 import { useUIStore } from '@/store/uiStore';
 import { Button, Sheet, SheetContent, SheetTitle, cn } from '@oxneer/ui';
+import { adminAccess } from '@/components/admin/admin-access';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { navEntriesFor } from '@/components/admin/nav-config';
+import { NoAccess } from '@/components/common/admin/NoAccess';
 import { AdminTopbar } from '@/components/admin/AdminTopbar';
 import { PageLoadingScreen } from '@/components/common/PageLoadingScreen';
 import { PageErrorProvider } from '@/components/common/admin/PageErrorBanner';
@@ -15,9 +18,11 @@ import { PageErrorProvider } from '@/components/common/admin/PageErrorBanner';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, isError, refresh } = useSession();
+  const { user, viewer, isLoading, isError, refresh } = useSession();
   const { signOut, hasSignedOut } = useSignOut();
-  const mayEnter = isSuperadmin(user);
+  const access = adminAccess(viewer, pathname);
+  const mayEnter = access.kind !== 'none';
+  const navEntries = React.useMemo(() => navEntriesFor(viewer), [viewer]);
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, toggleSidebarCollapsed, closeSidebar } =
     useUIStore();
 
@@ -46,6 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const sidebarProps = {
+    entries: navEntries,
     username: user.username,
     userInfo: user,
     collapsed: sidebarCollapsed,
@@ -85,7 +91,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <PageErrorProvider>
           {/* `relative` keeps absolutely positioned descendants (e.g. Radix's hidden form inputs)
               inside this scroller instead of stretching the document and scrolling the shell. */}
-          <div className="relative flex-1 p-6 overflow-y-auto">{children}</div>
+          <div className="relative flex-1 p-6 overflow-y-auto">
+            {access.kind === 'no-access' ? (
+              <NoAccess
+                what={access.page.label}
+                action={
+                  access.goTo && (
+                    <Button asChild variant="outline">
+                      <Link href={access.goTo.href}>Go to {access.goTo.label}</Link>
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              children
+            )}
+          </div>
         </PageErrorProvider>
       </main>
     </div>

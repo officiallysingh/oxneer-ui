@@ -34,7 +34,8 @@ function recordedProblem(file: string) {
   return problemOfAnswer(answer.status, answer.body);
 }
 
-const user = recordedAnswer('020-me-auctioneer.json').body as SessionInfo;
+/** A self-registered participant: the start page is the public one. */
+const user = recordedAnswer('181-me-participant.json').body as SessionInfo;
 const signInAnswer = recordedAnswer('001-login-superadmin.json').body as Awaited<
   ReturnType<typeof signIn>
 >;

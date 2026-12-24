@@ -15,6 +15,8 @@ import {
   Gavel,
 } from 'lucide-react';
 
+import { canOpenArea, type AdminArea, type Viewer } from '@/lib/permissions';
+
 // ── Nav structure ─────────────────────────────────────────────────────────────
 
 export interface NavSubItem {
@@ -22,6 +24,8 @@ export interface NavSubItem {
   label: string;
   description: string;
   icon?: ElementType;
+  /** Whose permissions open the entry: see AREA_OPENED_BY. */
+  area: AdminArea;
 }
 
 export interface NavItem {
@@ -29,6 +33,8 @@ export interface NavItem {
   label: string;
   icon: ElementType;
   description: string;
+  /** Whose permissions open the entry: see AREA_OPENED_BY. An item with sub-items has none. */
+  area?: AdminArea;
   subItems?: NavSubItem[];
 }
 
@@ -44,6 +50,7 @@ export interface NavFlat {
   label: string;
   icon: ElementType;
   description: string;
+  area: AdminArea;
 }
 
 export type NavEntry = NavGroup | NavFlat;
@@ -53,6 +60,7 @@ export interface FlatNavItem {
   label: string;
   description: string;
   icon: ElementType;
+  area?: AdminArea;
 }
 
 export interface SubRouteTitle {
@@ -68,13 +76,26 @@ export const navEntries: NavEntry[] = [
     kind: 'group',
     label: 'User Management',
     items: [
-      { href: '/admin/users', label: 'Users', icon: Users, description: 'Manage accounts' },
-      { href: '/admin/roles', label: 'Roles', icon: ShieldCheck, description: 'Access roles' },
+      {
+        href: '/admin/users',
+        label: 'Users',
+        icon: Users,
+        description: 'Manage accounts',
+        area: 'users',
+      },
+      {
+        href: '/admin/roles',
+        label: 'Roles',
+        icon: ShieldCheck,
+        description: 'Access roles',
+        area: 'roles',
+      },
       {
         href: '/admin/permissions',
         label: 'Permissions',
         icon: KeyRound,
         description: 'Access rights',
+        area: 'permissions',
       },
     ],
   },
@@ -87,16 +108,36 @@ export const navEntries: NavEntry[] = [
         label: 'Categories',
         icon: Tag,
         description: 'Item categories',
+        area: 'categories',
       },
       {
         href: '/admin/master/states',
         label: 'States',
         icon: MapPin,
         description: 'States, cities & areas',
+        area: 'locations',
       },
-      { href: '/admin/master/cities', label: 'Cities', icon: Building2, description: 'All cities' },
-      { href: '/admin/master/areas', label: 'Areas', icon: MapPinned, description: 'All areas' },
-      { href: '/admin/master/banks', label: 'Banks', icon: Landmark, description: 'Bank accounts' },
+      {
+        href: '/admin/master/cities',
+        label: 'Cities',
+        icon: Building2,
+        description: 'All cities',
+        area: 'locations',
+      },
+      {
+        href: '/admin/master/areas',
+        label: 'Areas',
+        icon: MapPinned,
+        description: 'All areas',
+        area: 'locations',
+      },
+      {
+        href: '/admin/master/banks',
+        label: 'Banks',
+        icon: Landmark,
+        description: 'Bank accounts',
+        area: 'banks',
+      },
     ],
   },
   {
@@ -108,18 +149,21 @@ export const navEntries: NavEntry[] = [
         label: 'Components',
         icon: Puzzle,
         description: 'Reusable property groups',
+        area: 'components',
       },
       {
         href: '/admin/metadata/listing-catalogs',
         label: 'Listing Catalogs',
         icon: Database,
         description: 'Listing property templates',
+        area: 'managedTypes',
       },
       {
         href: '/admin/metadata/custom-forms',
         label: 'Custom Forms',
         icon: FileText,
         description: 'Auction workflow step form templates',
+        area: 'managedTypes',
       },
     ],
   },
@@ -130,6 +174,7 @@ export const navEntries: NavEntry[] = [
     label: 'Listings',
     icon: List,
     description: 'Auction listings',
+    area: 'listings',
   },
   {
     kind: 'flat',
@@ -137,6 +182,7 @@ export const navEntries: NavEntry[] = [
     label: 'Auctions',
     icon: Gavel,
     description: 'Manage auctions',
+    area: 'auctions',
   },
 ];
 
@@ -150,6 +196,7 @@ export const allNavItems: FlatNavItem[] = [
           label: entry.label,
           description: entry.description,
           icon: entry.icon,
+          area: entry.area,
         },
       ];
     }
@@ -160,6 +207,7 @@ export const allNavItems: FlatNavItem[] = [
             label: sub.label,
             description: sub.description,
             icon: sub.icon ?? item.icon,
+            area: sub.area,
           }))
         : [
             {
@@ -167,6 +215,7 @@ export const allNavItems: FlatNavItem[] = [
               label: item.label,
               description: item.description,
               icon: item.icon,
+              area: item.area,
             },
           ],
     );
@@ -257,6 +306,40 @@ export function groupHasActive(group: NavGroup, pathname: string): boolean {
         ? pathname.startsWith(item.href)
         : false,
   );
+}
+
+/** Whether the address is the entry's page or a page below it. */
+function isAtOrBelow(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The entry an address belongs to, or null for an address no entry covers (`/admin` itself). */
+export function navItemOfPath(pathname: string): FlatNavItem | null {
+  return allNavItems.find((item) => item.href && isAtOrBelow(pathname, item.href)) ?? null;
+}
+
+function mayOpen(viewer: Viewer, entry: { area?: AdminArea }): boolean {
+  return entry.area !== undefined && canOpenArea(viewer, entry.area);
+}
+
+function itemFor(viewer: Viewer, item: NavItem): NavItem | null {
+  if (!item.subItems) return mayOpen(viewer, item) ? item : null;
+  const subItems = item.subItems.filter((sub) => mayOpen(viewer, sub));
+  return subItems.length > 0 ? { ...item, subItems } : null;
+}
+
+/** The navigation as this viewer sees it: the entries they may open, and no empty group. */
+export function navEntriesFor(viewer: Viewer, entries: NavEntry[] = navEntries): NavEntry[] {
+  return entries.flatMap((entry): NavEntry[] => {
+    if (entry.kind === 'flat') return mayOpen(viewer, entry) ? [entry] : [];
+    const items = entry.items.flatMap((item) => itemFor(viewer, item) ?? []);
+    return items.length > 0 ? [{ ...entry, items }] : [];
+  });
+}
+
+/** The first page of the admin this viewer may open, or null when there is none. */
+export function firstNavItemFor(viewer: Viewer): FlatNavItem | null {
+  return allNavItems.find((item) => item.href && mayOpen(viewer, item)) ?? null;
 }
 
 export function resolveTitle(pathname: string): { label: string; description: string } {

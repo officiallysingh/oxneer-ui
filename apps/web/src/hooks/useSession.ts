@@ -4,9 +4,10 @@ import { isApiProblem, signOut, type SessionInfo } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { api } from '@/lib/api';
+import { viewerOf, type Permission, type Viewer } from '@/lib/permissions';
 import { isRoutedProblem } from '@/lib/problem-routing';
 import { forgetUser } from '@/lib/query-client';
 import { ROUTES } from '@/lib/routes';
@@ -20,6 +21,10 @@ export interface Session {
   /** Who is signed in, or null. */
   user: SessionInfo | null;
   isSignedIn: boolean;
+  /** What the user may do. Nobody signed in may do nothing. */
+  viewer: Viewer;
+  /** Whether the user holds the permission (or holds everything). */
+  can: (permission: Permission) => boolean;
   /** Reads the session again, after a sign-in or a change of one's own account. */
   refresh: () => Promise<SessionInfo | null>;
 }
@@ -37,11 +42,14 @@ export function useSession(): Session {
   }, [queryClient]);
 
   const user = session.data ?? null;
+  const viewer = useMemo(() => viewerOf(user), [user]);
   return {
     isLoading: session.isPending,
     isError: session.isError && session.data === undefined,
     user,
     isSignedIn: user !== null,
+    viewer,
+    can: viewer.can,
     refresh,
   };
 }

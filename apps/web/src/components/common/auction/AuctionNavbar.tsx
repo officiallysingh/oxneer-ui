@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { User, LogOut, LayoutDashboard, Menu, X, ChevronDown, Settings } from 'lucide-react';
 import { Button, DropdownMenuItem, DropdownMenuSeparator } from '@oxneer/ui';
 import { useSession, useSignOut } from '@/hooks/useSession';
-import { isSuperadmin } from '@/lib/permissions';
+import { canEnterAdmin } from '@/lib/permissions';
 import { ROUTES } from '@/lib/routes';
 import { ThemeToggle } from '@/components/common/Header/ThemeToggle';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
@@ -19,9 +19,9 @@ const navLinks = [
 
 const AuctionNavbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, isSignedIn: isLoggedIn } = useSession();
+  const { user, viewer, isSignedIn: isLoggedIn } = useSession();
   const { signOut: handleSignOut } = useSignOut(ROUTES.home);
-  const isAdmin = isSuperadmin(user);
+  const isAdmin = canEnterAdmin(viewer);
   const displayName = user?.firstName
     ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ''}`
     : (user?.username ?? 'User');

@@ -7,10 +7,12 @@ import { ChevronDown, ChevronRight, LogOut } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, cn } from '@oxneer/ui';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { navEntries, groupHasActive } from './nav-config';
+import { groupHasActive, type NavEntry } from './nav-config';
 import type { UserInfoLike } from './UserMenu';
 
 interface AdminSidebarProps {
+  /** The navigation as the signed-in user sees it: `navEntriesFor(viewer)`. */
+  entries: NavEntry[];
   username: string;
   userInfo?: UserInfoLike | null;
   collapsed?: boolean;
@@ -75,6 +77,7 @@ function NavLink({
 }
 
 export function AdminSidebar({
+  entries,
   username,
   userInfo,
   collapsed = false,
@@ -85,18 +88,18 @@ export function AdminSidebar({
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    navEntries.forEach((entry) => {
+    entries.forEach((entry) => {
       if (entry.kind === 'group') init[entry.label] = groupHasActive(entry, pathname);
     });
     return init;
   });
 
   React.useEffect(() => {
-    navEntries.forEach((entry) => {
+    entries.forEach((entry) => {
       if (entry.kind === 'group' && groupHasActive(entry, pathname))
         setOpenGroups((prev) => ({ ...prev, [entry.label]: true }));
     });
-  }, [pathname]);
+  }, [entries, pathname]);
 
   const toggleGroup = (label: string) =>
     setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
@@ -125,11 +128,11 @@ export function AdminSidebar({
 
         {/* Navigation List */}
         <nav aria-label="Admin" className="flex-1 overflow-y-auto py-3 px-2 scrollbar-thin">
-          {navEntries.map((entry, index) => {
+          {entries.map((entry, index) => {
             // ── Flat item (Listings / Auctions) ─────────────────────────────
             if (entry.kind === 'flat') {
               // Separate the flat block from the groups above it.
-              const afterGroup = navEntries[index - 1]?.kind === 'group';
+              const afterGroup = entries[index - 1]?.kind === 'group';
               const separator = !afterGroup
                 ? 'mt-0.5'
                 : collapsed

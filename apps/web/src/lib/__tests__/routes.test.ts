@@ -3,8 +3,9 @@ import { recordedAnswer } from '@oxneer/api/testing';
 
 import { afterSignInPath, isPathOfThisSite, signInUrl } from '../routes';
 
-/** A user with auction permissions who is not the superadmin. */
+/** A user with the role `auctions.admin`, a self-registered participant, and the seed admin. */
 const auctioneer = recordedAnswer('020-me-auctioneer.json').body as SessionInfo;
+const participant = recordedAnswer('181-me-participant.json').body as SessionInfo;
 const superadmin: SessionInfo = { ...auctioneer, permissions: ['platform.superadmin'] };
 
 describe('signInUrl', () => {
@@ -52,12 +53,13 @@ describe('afterSignInPath', () => {
   });
 
   test('never leaves this site', () => {
-    expect(afterSignInPath(auctioneer, 'https://elsewhere.test')).toBe('/');
-    expect(afterSignInPath(auctioneer, '//elsewhere.test')).toBe('/');
+    expect(afterSignInPath(participant, 'https://elsewhere.test')).toBe('/');
+    expect(afterSignInPath(participant, '//elsewhere.test')).toBe('/');
   });
 
-  test('is the start page when the person came from nowhere', () => {
-    expect(afterSignInPath(auctioneer, null)).toBe('/');
+  test('is the person’s start page when they came from nowhere', () => {
+    expect(afterSignInPath(participant, null)).toBe('/');
+    expect(afterSignInPath(auctioneer, null)).toBe('/admin');
     expect(afterSignInPath(superadmin, null)).toBe('/admin');
   });
 
@@ -68,7 +70,7 @@ describe('afterSignInPath', () => {
   });
 
   test('does not send anyone to verify a mobile number', () => {
-    const mobileNotVerified = { ...auctioneer, mobileNoVerified: false };
+    const mobileNotVerified = { ...participant, mobileNoVerified: false };
 
     expect(afterSignInPath(mobileNotVerified, null)).toBe('/');
   });

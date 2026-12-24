@@ -1,7 +1,7 @@
 /** The app's own addresses that code navigates to. */
 import type { SessionInfo } from '@oxneer/api';
 
-import { isSuperadmin } from './permissions';
+import { canEnterAdmin, viewerOf } from './permissions';
 
 export const ROUTES = {
   home: '/',
@@ -36,5 +36,5 @@ export function isPathOfThisSite(text: string): boolean {
 export function afterSignInPath(user: SessionInfo, callbackUrl: string | null): string {
   if (user.promptChangePassword) return ROUTES.changePassword;
   if (callbackUrl && isPathOfThisSite(callbackUrl)) return callbackUrl;
-  return isSuperadmin(user) ? ROUTES.admin : ROUTES.home;
+  return canEnterAdmin(viewerOf(user)) ? ROUTES.admin : ROUTES.home;
 }

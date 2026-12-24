@@ -4,13 +4,14 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-11.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-10. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-12.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-11. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
-- **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
+- **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
 ## Questions for the user
 
+- **T00-11: which permissions open an area of the admin.** The design says "a permission per entry"; the task says an auctioneer sees no Users entry. But the backend gives every auctioneer `security.users.read` (and `security.roles.read`, `security.permissions.read`, `listings.read`, `listings.update`, `master.data.categories.read`, `templates.managed-types.read`), because an auction shows its auctioneers and its listing. So a read permission cannot be what opens Users. I built this rule, and a test holds it against the `implied` lists of `GET /permissions`: **an area is opened by its own permissions, except those that a permission of another area brings along.** What follows from it today: a user with only `auctions.admin` sees Auctions and nothing else, so **not Listings** either (they hold `listings.read` and `listings.update` only through the auction permissions); someone given only `security.users.read` by hand sees no Users entry. If you want Listings open to auctioneers, or read-only holders let in, say so: it is one line per area in `AREA_OPENED_BY` (`apps/web/src/lib/permissions.ts`). Nothing waits for this answer.
 - **T00-01:** `shadcn` and `context7` are switched off in your `.claude/settings.local.json` (`disabledMcpjsonServers`). Both work on this machine. Enable them with `/mcp` if you want sessions to use them; no task of this track depends on them.
 
 ## Shared changes needed
@@ -689,10 +690,32 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-11 Permissions
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status part 1 S4, S1.3, A1; guide, "Permissions"; design, "How a permission hides or disables an action".
 - **Files:** `apps/web/src/lib/permissions.ts` with a test against `GET /permissions`, `apps/web/src/components/common/admin/{Can.tsx,ActionMenuItem.tsx,NoAccess.tsx}`, `components/admin/nav-config.ts`, `app/(admin)/layout.tsx`, `app/(admin)/admin/page.tsx` only as far as the landing redirect (the page itself is track 50).
 - **Done when:** in the browser: a user with the role `auctions.admin` enters `/admin`, sees Auctions and no Users entry, and gets `NoAccess` at `/admin/users`; the seed admin sees everything; a participant is sent away from `/admin`.
+- **Done:**
+  - `lib/permissions.ts`: `P` (all 87 names of `GET /permissions`, by the thing they are about), the type `Permission`, `can` and `canAny` (the superadmin and a system user pass every check), `viewerOf(user)` with `can`, `canAny`, `username` and `canGiveAccess` (roles and permissions are given only by who holds everything; `security.users.update.roles-permissions` opens nothing), the type `ActionState`, and `AREA_OPENED_BY` with `canOpenArea` and `canEnterAdmin`.
+  - `useSession()` also gives `viewer` and `can`.
+  - `components/common/admin/Can.tsx` (one permission or any of several, with an optional fallback), `ActionMenuItem.tsx` (one `ActionState` in a menu), `NoAccess.tsx`.
+  - `components/admin/nav-config.ts`: every entry names its area; `navEntriesFor(viewer)` (no entry the viewer may not open, no empty group), `navItemOfPath`, `firstNavItemFor`. `components/admin/admin-access.ts`: `adminAccess(viewer, pathname)` is `open`, `none` (sent away) or `no-access` (with a page to go to instead).
+  - The admin layout uses it: the sidebar and the phone drawer show the viewer's entries, a page of a closed area shows `NoAccess` in place of the screen (the screen is not rendered, so it makes no call), and someone the admin has nothing for is sent to `/`.
+  - `/admin` goes to the first area the person may open (it was always `/admin/users`). After a sign-in, everyone who may enter the admin starts there, not only the superadmin.
+- **The rule for what opens an area** is under "Questions for the user" above, because the design's "a permission per entry" did not fit: the backend gives an auctioneer the read permissions of four other areas. It is the one decision of this task that is mine.
+- **A disabled action stays reachable.** `ActionMenuItem` sets `aria-disabled`, not `disabled`: a disabled Radix item takes neither focus nor pointer, so its reason could not be read by keyboard or on a phone. The reason shows as a tooltip on hover and focus and on a tap (which leaves the menu open), and is part of the item's spoken name.
+- **Checked, in the browser against the real backend** (Edge by Playwright; three real users: the seed administrator, an auctioneer made by him with the role `auctions.admin`, a participant who registered): 19 of 19.
+  - The auctioneer signs in, lands on `/admin/auctions`, sees one entry, Auctions. At `/admin/users` and `/admin/users/new`: "You don't have access to Users", no call for the users list, and "Go to Auctions" leads there. `/admin` lands on `/admin/auctions`. The phone drawer shows the same entry; nothing overflows at 390; dark and light looked at in screenshots.
+  - The seed administrator sees all 13 entries.
+  - The participant signs in, lands on `/`, and is sent to `/` from `/admin`, `/admin/auctions` and `/admin/users`.
+  - No console error or warning of these pages' own (the browser's lines for refused calls of other tracks' screens left out).
+  - `GET /permissions` answers today what the tests ran on: the same 87 names and `implied` lists.
+- **Checked otherwise:** `npx jest` in `apps/web`: 362 tests pass, 70 of them new. Each of 15 rules was broken once and a test noticed (the superadmin passing, the three rules of `AREA_OPENED_BY`, a wrong name, the address match, an empty group, sub-entries, the gate, `Can` with several, a disabled action closing the menu, the start page). `npm run typecheck`, `npm run lint` (no error, no new warning), `check-ui-rules.js`: 0 violations.
+- **Not checked in the browser:** `Can` and `ActionMenuItem`. No screen uses them yet; their component tests run on the real Radix menu and tooltip. T00-24 checks them on the Users list ("the viewer's own row shows delete disabled with its reason").
+- **Found on the way:**
+  - **`GET /permissions` lists 87 permissions to an auctioneer and 88 to the superadmin:** the one more is `platform.system`. `platform.superadmin` and `platform.user` are listed to nobody. The design's "88 today" was the superadmin's count; the recorded answer (`168-permissions.json`) is an auctioneer's. `P` holds the 87; the two that hold everything are not in it.
+  - A user made by an administrator signs in only after the email is verified and must then change the mailed password; the new password is 6 to 12 characters.
+  - The user menu calls everyone in the admin "Administrator". Track 50 owns the top bar's wording.
+  - Not of this track: the auction list asks `GET /auctions?statuses=COMPLETED&statuses=AWARDED` and gets 400 (old status names; track 30).
 
 ### T00-12 Errors on screen
 

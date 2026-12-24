@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { isEmailNotVerified, sentenceOfRefusedSignIn } from '@/components/auth/sign-in-refusal';
 import { FormField } from '@/components/common/admin/FormField';
 import { useSession } from '@/hooks/useSession';
 import { isRoutedProblem } from '@/lib/problem-routing';
@@ -26,14 +27,17 @@ type SignInValues = z.infer<typeof signInSchema>;
 
 const UNEXPECTED = 'Sign-in failed. Try again.';
 
-/** The backend's sentence for a refusal: wrong password, email not verified, locked, disabled. */
+/**
+ * What the form says about a sign-in that did not work. Nothing for an unverified email: the
+ * person is on the way to the verification screen, which says it.
+ */
 function refusalOf(error: unknown): string | null {
-  if (error === null || isRoutedProblem(error)) return null;
-  if (isApiProblem(error)) return error.detail;
+  if (error === null || isRoutedProblem(error) || isEmailNotVerified(error)) return null;
+  if (isApiProblem(error)) return sentenceOfRefusedSignIn(error);
   return error instanceof SessionNotKept ? error.message : UNEXPECTED;
 }
 
-/** Sign-in with a password. Track 10 adds the one-time code, Google and the forgotten password. */
+/** Sign-in with a password. */
 export function SignInForm() {
   const router = useRouter();
   const callbackUrl = useSearchParams().get(CALLBACK_PARAM);

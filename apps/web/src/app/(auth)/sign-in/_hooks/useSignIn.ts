@@ -4,6 +4,8 @@ import { signIn, type Credentials } from '@oxneer/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
+import { verifyEmailUrl } from '@/components/auth/auth-routes';
+import { isEmailNotVerified } from '@/components/auth/sign-in-refusal';
 import { useSession } from '@/hooks/useSession';
 import { api } from '@/lib/api';
 import { forgetUser } from '@/lib/query-client';
@@ -20,6 +22,8 @@ export class SessionNotKept extends Error {
 /**
  * Signs in with a password, reads who that is, and goes where they belong: the password change,
  * the page they came from (`callbackUrl`, a path of this site only), or their start page.
+ * A right password for an account whose email is not verified leads to the verification screen,
+ * which sends the person back here.
  */
 export function useSignIn(callbackUrl: string | null) {
   const queryClient = useQueryClient();
@@ -36,5 +40,10 @@ export function useSignIn(callbackUrl: string | null) {
       return user;
     },
     onSuccess: (user) => router.replace(afterSignInPath(user, callbackUrl)),
+    onError: (error, credentials) => {
+      if (!isEmailNotVerified(error)) return;
+      // Pushed, not replaced: "back" on the verification screen is the sign-in page.
+      router.push(verifyEmailUrl({ loginName: credentials.username, callbackUrl }));
+    },
   });
 }

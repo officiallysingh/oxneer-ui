@@ -10,8 +10,9 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Resume here
 
-- **Next task:** T10-01.
-- **State:** nothing started.
+- **Next task:** T10-02.
+- **State:** started 2026-12-25. Done: T10-01.
+- **For the specs of this track:** `apps/web/e2e/10-support.ts` makes an account as an administrator does, in any state a sign-in refuses, and signs in through the form.
 
 ## Questions for the user
 
@@ -19,7 +20,10 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Shared changes needed
 
-(none yet)
+Files of track 00, which this track does not change. The user decides who makes each.
+
+1. **`apps/web/src/app/(admin)/layout.tsx:32`, the page to come back to loses its query.** The guard calls `signInUrl(pathname)`, so `/admin/auctions?status=live` opened without a session comes back as `/admin/auctions` after the sign-in. Wanted: the path with its query (`usePathname` and `useSearchParams`, or `window.location` as `lib/query-client.ts` does). Found in T10-01; `e2e/10-sign-in.spec.ts` checks the query only through the address of the sign-in page.
+2. **One pattern for an email, in `lib/validation.ts`.** The same pattern stands in `admin/users/_lib/user-form.ts`, in `admin/auctions/_components/wizard/invite/InvitePanel.tsx` and now in `components/auth/login-name.ts`. Found in T10-01.
 
 ## Tasks
 
@@ -27,10 +31,18 @@ Sources name ui-status items (`S1.2`), the guide (`../oxneer/docs/UI-BACKEND-INT
 
 ### T10-01 Password sign-in, complete
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** S1.1, S1.2; guide, "Signing in and the session"; brief R.
 - **Files:** `app/(auth)/sign-in/**`, `components/auth/SignInForm.tsx` (replaces `LoginForm.tsx`, 523 lines, split by method), `packages/api/src/account/sign-in.ts`.
 - **Done when:** each refusal shows its own text by `code`: wrong password, email not verified (leads to the verification screen with the email filled in), locked, disabled, expired. A user whose mobile is not verified signs in without a detour. After sign-in the user lands on the page they came from, only if it is a path of this site, else on `/admin` or `/` by what they may see.
+- **Record (2026-12-25):**
+  - **What the backend answers,** asked for each state of an account an administrator can make (`POST /users` with `enabled`, `accountNonLocked`, `accountNonExpired`, `credentialsNonExpired`): six codes, all 401. `bad-credentials-exception`, `email-id-not-verified-exception` (only after the right password), `disabled-exception`, `locked-exception`, `account-expired-exception`, `credentials-expired-exception`. The last four are answered for a wrong password too (BF-10-01); the guide names neither of the two "expired" codes (BF-10-02).
+  - **Built:** `components/auth/sign-in-refusal.ts` (the page's own sentence by `code`, as brief R1 asks; an unknown code is told in the backend's words), `components/auth/login-name.ts` (email, mobile or username), `components/auth/auth-routes.ts` (`verifyEmailUrl`: the email when the person typed one, and the page they were heading for). The form says the sentence; an unverified email goes to `/verify?email=…` and shows no error.
+  - **Where the files are:** the form stays where track 00 put it, `app/(auth)/sign-in/_components/SignInForm.tsx` with `_hooks/useSignIn.ts`, by the feature-folder convention, and not in `components/auth/` as this task's list says. `components/auth/` holds what several screens of this track share. `packages/api/src/account/sign-in.ts` was not needed: `signIn` is in track 00's `session.ts`.
+  - **Deleted:** `components/auth/LoginForm.tsx` (518 lines, shown nowhere since T00-10), `AuthForm.tsx` and `index.ts`, which only led to it; `detectIdentity` of `auth-utils.ts`. With them went the old form's one-time code, Google button and mock "forgot password", which T10-02, T10-05 and T10-06 build anew.
+  - **Nothing to do for two parts of "done when":** no code sends a person with an unverified mobile number anywhere since T00-10, and the landing was track 00's `afterSignInPath`. Both are now held by the spec.
+  - **Checked:** `npm run typecheck`, `npm run lint` (50 and 1 warnings; 51 before, the deleted form had one), `check-ui-rules` (0), `npx jest` (1,138; 42 of them new: `components/auth/__tests__` 21, the form 17 with 8 new). In the browser on the real backend, `e2e/10-sign-in.spec.ts`, 11 tests through the form: a participant without a mobile number lands on `/`; sign-in by email; an auctioneer comes back to the page named by `callbackUrl` with its query; `//elsewhere.test` is not followed; the wrong password and an unknown name get one sentence; disabled, locked, expired and expired password each get theirs; an unverified email leads to `/verify?email=<it>`; a wrong password for that account says nothing of the email. The whole suite: 54 passed. Looked at in dark and light at 1440 and 390 with a refusal shown: nothing wider than the screen, no console error of the page's own.
+  - **Not seen yet:** the verification screen itself. Today's `/verify` sends a visitor without a session straight back to sign-in, so the spec sees only the navigation; T10-03 builds the screen and the spec of the whole way.
 
 ### T10-02 One-time password sign-in
 

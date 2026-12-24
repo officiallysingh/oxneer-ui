@@ -442,7 +442,25 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 
 ## Track 10
 
-(none yet)
+Found against the backend at `9d8d6210` (branch `parminder`), started with `node scripts/backend.mjs start`.
+
+### BF-10-01
+
+- **found:** 2026-12-25, T10-01. An administrator created four accounts (`POST /api/v1/users` with `enabled: false`, `accountNonLocked: false`, `accountNonExpired: false`, `credentialsNonExpired: false`), each email verified. `POST /login` with the account's username and a **wrong** password answered 401 `disabled-exception` ("User is disabled"), `locked-exception`, `account-expired-exception`, `credentials-expired-exception`: the same as with the right password. An unknown username answers `bad-credentials-exception`. The guide ("Signing in and the session") and the brief (R1: "Never say which of the two was wrong") want a wrong password to tell nothing, and `SignInChecker`'s own comment says of the email check "Never run it before the proof".
+- **kind:** a bug.
+- **change:** check the account's status after the proof, as the unverified email is: a wrong password answers `bad-credentials-exception` whatever the account's state.
+- **why:** anyone can ask whether a username, an email or a mobile number has an account, and whether it is disabled or locked, by typing it with any password. The screens of this track take care not to tell that anywhere else (the same answer for every address at a code, at a forgotten password).
+- **meanwhile:** nothing the UI can do: it shows the sentence of the code it gets (`apps/web/src/components/auth/sign-in-refusal.ts`).
+- **status:** open
+
+### BF-10-02
+
+- **found:** 2026-12-25, T10-01. The same probe: `POST /login` answers 401 `account-expired-exception` ("User account has expired") and `credentials-expired-exception` ("User credentials have expired") for an account created with `accountNonExpired: false` or `credentialsNonExpired: false`. The guide ("Signing in and the session") names `bad-credentials-exception`, `email-id-not-verified-exception`, `disabled-exception` and `locked-exception` only, and brief R1 has no state for the two.
+- **kind:** a document that is silent.
+- **change:** name the two codes in the guide, and say what a person does about each: who sets an account or a password to "expired", and whether a forgotten-password change ends an expired password.
+- **why:** the UI can only say "Contact your administrator", and does not know whether that is true for an expired password.
+- **meanwhile:** `sign-in-refusal.ts` says "This account has expired. Contact your administrator." and "Your password has expired. Contact your administrator."
+- **status:** open
 
 ## Track 20
 

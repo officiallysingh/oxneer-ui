@@ -1,4 +1,4 @@
-import { getSession, problemOfAnswer, signIn } from '@oxneer/api';
+import { ApiProblem, getSession, problemOfAnswer, signIn } from '@oxneer/api';
 import type { SessionInfo } from '@oxneer/api';
 import { recordedAnswer } from '@oxneer/api/testing';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
@@ -20,9 +20,10 @@ jest.mock('@oxneer/api', () => ({
 jest.mock('@/lib/api', () => ({ api: {} }));
 
 const replace = jest.fn();
+const push = jest.fn();
 let address = '';
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace }),
+  useRouter: () => ({ replace, push }),
   useSearchParams: () => new URLSearchParams(address),
 }));
 
@@ -40,6 +41,16 @@ const signInAnswer = recordedAnswer('001-login-superadmin.json').body as Awaited
   ReturnType<typeof signIn>
 >;
 const notSignedIn = () => recordedProblem('189-me-not-signed-in.json');
+
+/** A refused sign-in as the backend answers it: 401 with a code and the framework's sentence. */
+function refused(code: string, detail: string) {
+  return new ApiProblem({ status: 401, code, title: 'Unauthorized', detail });
+}
+const emailNotVerified = () =>
+  refused(
+    'email-id-not-verified-exception',
+    'Your email address is not verified. Verify it with the code we send to it, then sign in again',
+  );
 
 let client: QueryClient;
 
@@ -136,15 +147,83 @@ describe('SignInForm', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/change-password'));
   });
 
-  test('shows the backend’s sentence for a wrong password, and stays', async () => {
+  test('says "invalid credentials" for a wrong password, and stays', async () => {
     sendSignIn.mockRejectedValue(recordedProblem('187-login-probe-aucjduig.json'));
     renderForm();
 
     await signInAs('asha', 'wrong');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bad credentials');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid credentials. Check what you typed and try again.',
+    );
     expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+
+  test.each([
+    [
+      'disabled-exception',
+      'User is disabled',
+      'This account is disabled. Contact your administrator.',
+    ],
+    [
+      'locked-exception',
+      'User account is locked',
+      'This account is locked. Contact your administrator.',
+    ],
+    [
+      'account-expired-exception',
+      'User account has expired',
+      'This account has expired. Contact your administrator.',
+    ],
+    [
+      'credentials-expired-exception',
+      'User credentials have expired',
+      'Your password has expired. Contact your administrator.',
+    ],
+  ])('says why an account that is refused as %s cannot sign in', async (code, detail, sentence) => {
+    sendSignIn.mockRejectedValue(refused(code, detail));
+    renderForm();
+
+    await signInAs('asha', 'the password');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(sentence);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test('an unverified email leads to the verification screen, with the email typed', async () => {
+    sendSignIn.mockRejectedValue(emailNotVerified());
+    renderForm();
+
+    await signInAs('asha@example.com', 'the password');
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/verify?email=asha%40example.com'));
+    // The verification screen says what is the matter: nothing is called an error here.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('a person who typed a username is asked for the email there', async () => {
+    sendSignIn.mockRejectedValue(emailNotVerified());
+    renderForm();
+
+    await signInAs('asha', 'the password');
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/verify'));
+  });
+
+  test('the page the person was heading for is kept across the verification', async () => {
+    address = 'callbackUrl=%2Fauction%2Fa1';
+    sendSignIn.mockRejectedValue(emailNotVerified());
+    renderForm();
+
+    await signInAs('asha@example.com', 'the password');
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        '/verify?email=asha%40example.com&callbackUrl=%2Fauction%2Fa1',
+      ),
+    );
   });
 
   test('says so when the browser kept no session', async () => {

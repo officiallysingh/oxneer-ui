@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { AuthForm } from '@/components/auth/AuthForm';
+import { SignupForm } from '@/components/auth/SignupForm';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@oxneer/ui';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 
@@ -27,7 +27,7 @@ export default function SignupPage() {
               <CardDescription>Create an account to join auctions and workflows</CardDescription>
             </CardHeader>
             <CardContent>
-              <AuthForm mode="signup" />
+              <SignupForm />
               <div className="mt-6 text-center text-sm">
                 <span className="text-muted-foreground">Already have an account? </span>
                 <Link

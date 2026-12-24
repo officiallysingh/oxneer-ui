@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from '@oxneer/ui';
+import { AUTH_ROUTES } from '@/components/auth/auth-routes';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 import { SignInForm } from './_components/SignInForm';
 
@@ -46,10 +47,10 @@ export default function SignInPage() {
               <div className="mt-6 text-center text-sm">
                 <span className="text-muted-foreground">{"Don't have an account? "}</span>
                 <Link
-                  href="/signup"
+                  href={AUTH_ROUTES.signUp}
                   className="font-medium text-primary hover:text-primary/90 transition-colors"
                 >
-                  Register
+                  Sign up
                 </Link>
               </div>
             </CardContent>

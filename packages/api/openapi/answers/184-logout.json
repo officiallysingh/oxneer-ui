@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/logout",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Logged out successfully"]
+  }
+}

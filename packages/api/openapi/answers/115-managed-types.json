@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/managed-types?size=5",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#no-resource-found-exception",
+    "status": 404,
+    "instance": "/api/v1/managed-types",
+    "method": "GET",
+    "code": "no-resource-found-exception",
+    "title": "Not Found",
+    "detail": "No resource found for GET /api/v1/managed-types",
+    "timestamp": "2026-12-24T13:22:23.629306+05:30"
+  }
+}

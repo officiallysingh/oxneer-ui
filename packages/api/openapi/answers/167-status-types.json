@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/status-types",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#no-resource-found-exception",
+    "status": 404,
+    "instance": "/api/v1/auctions/model/status-types",
+    "method": "GET",
+    "code": "no-resource-found-exception",
+    "title": "Not Found",
+    "detail": "No resource found for GET /api/v1/auctions/model/status-types",
+    "timestamp": "2026-12-24T13:24:01.616364+05:30"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-setup-incomplete",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/publish",
+    "method": "POST",
+    "code": "auction-setup-incomplete",
+    "title": "Conflict",
+    "detail": "Correct these before publishing: Participation: Steps have deadlines: say how long before them participants are reminded",
+    "timestamp": "2026-12-24T13:18:01.8450291+05:30"
+  }
+}

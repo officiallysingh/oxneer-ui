@@ -1,0 +1,931 @@
+{
+  "method": "GET",
+  "path": "/api/v1/permissions?size=2",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2cbd124b14b76ce59f2c12",
+      "name": "platform.auction.participant",
+      "label": "Auction Participant",
+      "description": "Auction Participation Access",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c13",
+      "name": "master.data.categories.read",
+      "label": "View Categories",
+      "description": "View Categories & Sub Categories",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c14",
+      "name": "master.data.categories.create",
+      "label": "Create Categories",
+      "description": "Create new Categories & Sub Categories",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c15",
+      "name": "master.data.categories.update",
+      "label": "Update Categories",
+      "description": "Modify Categories & Sub Categories Details",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c16",
+      "name": "master.data.categories.delete",
+      "label": "Delete Categories",
+      "description": "Permanently Delete Categories & Sub Categories",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c17",
+      "name": "master.data.locations.read",
+      "label": "View Locations",
+      "description": "View States/Provinces, Cities & areas",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c18",
+      "name": "master.data.locations.create",
+      "label": "Create Locations",
+      "description": "Create new States/Provinces, Cities & areas",
+      "implied": ["master.data.locations.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c19",
+      "name": "master.data.locations.update",
+      "label": "Update Locations",
+      "description": "Modify States/Provinces, Cities & areas details",
+      "implied": ["master.data.locations.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1a",
+      "name": "master.data.locations.delete",
+      "label": "Delete Locations",
+      "description": "Permanently Delete States/Provinces, Cities & areas",
+      "implied": ["master.data.locations.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1b",
+      "name": "master.data.banks.read",
+      "label": "View Banks",
+      "description": "View Bank Details",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1c",
+      "name": "master.data.banks.create",
+      "label": "Create Banks",
+      "description": "Create new Bank Details",
+      "implied": ["master.data.banks.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1d",
+      "name": "master.data.banks.update",
+      "label": "Update Bank",
+      "description": "Modify Bank Details",
+      "implied": ["master.data.banks.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1e",
+      "name": "master.data.banks.delete",
+      "label": "Delete Bank",
+      "description": "Permanently Delete Bank Details",
+      "implied": ["master.data.banks.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c1f",
+      "name": "payments.read",
+      "label": "View Payments",
+      "description": "View Any Payment",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c20",
+      "name": "payments.cancel",
+      "label": "Cancel Payments",
+      "description": "Cancel the open payments of what can no longer be paid",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c21",
+      "name": "payments.refund",
+      "label": "Refund Payments",
+      "description": "Return money of a payment through the payment gateway",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c22",
+      "name": "payments.check",
+      "label": "Check Payments",
+      "description": "Ask the payment gateway what became of any payment or refund",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c23",
+      "name": "security.permissions.read",
+      "label": "View Permissions",
+      "description": "View Permission details",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c24",
+      "name": "security.permissions.update",
+      "label": "Update Permissions",
+      "description": "Modify Label & Description of Permissions",
+      "implied": ["security.permissions.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c25",
+      "name": "security.roles.read",
+      "label": "View Roles",
+      "description": "View Role details and associated Permissions",
+      "implied": ["security.permissions.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c26",
+      "name": "security.roles.create",
+      "label": "Create Roles",
+      "description": "Create new Roles with selected Permissions",
+      "implied": ["security.permissions.read", "security.roles.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c27",
+      "name": "security.roles.update",
+      "label": "Update Roles",
+      "description": "Modify Role details and associated Permissions",
+      "implied": ["security.permissions.read", "security.roles.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c28",
+      "name": "security.roles.delete",
+      "label": "Delete Roles",
+      "description": "Permanently Delete Roles",
+      "implied": ["security.permissions.read", "security.roles.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c29",
+      "name": "security.users.read",
+      "label": "View Users",
+      "description": "View User Account details",
+      "implied": ["security.permissions.read", "security.roles.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2a",
+      "name": "security.users.create",
+      "label": "Create Users",
+      "description": "Create new User Accounts",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2b",
+      "name": "security.users.update.basic",
+      "label": "Update Users Info",
+      "description": "Modify User's Basic details",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2c",
+      "name": "security.users.update.roles-permissions",
+      "label": "Change User's Roles & Permissions",
+      "description": "Change User's Roles & Permissions",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2d",
+      "name": "security.users.update.enable-disable",
+      "label": "Enable/Disable Users",
+      "description": "Enable/Disable Users",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2e",
+      "name": "security.users.update.unlock",
+      "label": "Unlock Users",
+      "description": "Unlock Users",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c2f",
+      "name": "security.users.update.prompt-change-password",
+      "label": "Ask user to change password",
+      "description": "Prompt User to change password on next login",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c30",
+      "name": "security.users.update.reset-password",
+      "label": "Reset Passwords",
+      "description": "Reset the Password of other Users",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c31",
+      "name": "security.users.delete",
+      "label": "Delete Users",
+      "description": "Permanently Delete User Accounts",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c32",
+      "name": "security.users.bank.details.read",
+      "label": "View Bank details",
+      "description": "View User's Bank details",
+      "implied": ["security.permissions.read", "security.roles.read", "security.users.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c33",
+      "name": "security.users.bank.details.create",
+      "label": "Create Bank Details",
+      "description": "Create new Bank Details for Users",
+      "implied": [
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.bank.details.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c34",
+      "name": "security.users.bank.details.update",
+      "label": "Update Bank Details",
+      "description": "Modify Bank Details of Users",
+      "implied": [
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.bank.details.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c35",
+      "name": "security.users.bank.details.delete",
+      "label": "Delete Bank Details",
+      "description": "Permanently Delete Bank Details of Users",
+      "implied": [
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.bank.details.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c36",
+      "name": "templates.components.read",
+      "label": "View Components",
+      "description": "View Components",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c37",
+      "name": "templates.components.create",
+      "label": "Create Components",
+      "description": "Create new Components",
+      "implied": ["templates.components.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c38",
+      "name": "templates.components.update",
+      "label": "Update Components",
+      "description": "Modify Components",
+      "implied": ["templates.components.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c39",
+      "name": "templates.components.delete",
+      "label": "Delete Components",
+      "description": "Permanently Delete Components",
+      "implied": ["templates.components.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3a",
+      "name": "templates.managed-types.read",
+      "label": "View Catalogues & Forms",
+      "description": "View Catalogues & Forms",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3b",
+      "name": "templates.managed-types.create",
+      "label": "Create Catalogues & Forms",
+      "description": "Create new Catalogues & Forms",
+      "implied": ["templates.components.read", "templates.managed-types.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3c",
+      "name": "templates.managed-types.update",
+      "label": "Update Catalogues & Forms",
+      "description": "Modify Catalogue & Forms details",
+      "implied": ["templates.components.read", "templates.managed-types.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3d",
+      "name": "templates.managed-types.delete",
+      "label": "Delete Catalogues",
+      "description": "Permanently Delete Catalogues & Forms",
+      "implied": ["templates.managed-types.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3e",
+      "name": "listings.read",
+      "label": "View Listings",
+      "description": "View Listings",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c3f",
+      "name": "listings.create",
+      "label": "Create Listings",
+      "description": "Create new Listings",
+      "implied": ["listings.read", "master.data.categories.read", "templates.managed-types.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c40",
+      "name": "listings.update",
+      "label": "Update Listings",
+      "description": "Modify Listings",
+      "implied": ["listings.read", "master.data.categories.read", "templates.managed-types.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c41",
+      "name": "listings.delete",
+      "label": "Delete Listings",
+      "description": "Permanently Delete Listings",
+      "implied": ["listings.read", "master.data.categories.read"]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c42",
+      "name": "auctions.basic.read",
+      "label": "View Basic Auction details",
+      "description": "View Basic Auction details and Protocol",
+      "implied": [
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c43",
+      "name": "auctions.basic.create",
+      "label": "Create Auctions with basic details",
+      "description": "Create new Auctions with Basic details and Protocol",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c44",
+      "name": "auctions.basic.update",
+      "label": "Update Auction Basic Details",
+      "description": "Modify Auction Basic Details and Protocol",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c45",
+      "name": "auctions.basic.delete",
+      "label": "Delete Auctions",
+      "description": "Permanently Delete Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c46",
+      "name": "auctions.basic.audit",
+      "label": "View Auction Audit Logs",
+      "description": "View the change history of Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c47",
+      "name": "auctions.basic.update.status.schedule",
+      "label": "Schedule Auctions",
+      "description": "Schedule/Reschedule Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c48",
+      "name": "auctions.basic.update.status.publish",
+      "label": "Publish Auctions",
+      "description": "Publish Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c49",
+      "name": "auctions.basic.update.status.cancel",
+      "label": "Cancel Auctions",
+      "description": "Cancel Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "payments.cancel",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4a",
+      "name": "auctions.basic.update.status.award",
+      "label": "Award Auctions",
+      "description": "Confirm or reject the award of a closed Auction, or declare its winner in default",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "payments.cancel",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4b",
+      "name": "auctions.basic.update.status.archive",
+      "label": "Archive Auctions",
+      "description": "Archive completed Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4c",
+      "name": "auctions.units.read",
+      "label": "View Auction Units",
+      "description": "View Auction Units",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4d",
+      "name": "auctions.units.create",
+      "label": "Create Auctions Units",
+      "description": "Create Auction Units",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.units.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4e",
+      "name": "auctions.units.update",
+      "label": "Update Auction Units",
+      "description": "Modify Auction Units",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.units.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c4f",
+      "name": "auctions.units.delete",
+      "label": "Delete Auction Units",
+      "description": "Permanently Delete Auction Units",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.units.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c50",
+      "name": "auctions.units.audit",
+      "label": "View Auction Unit Audit Logs",
+      "description": "View the change history of Auction Units",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.units.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c51",
+      "name": "auctions.policies.read",
+      "label": "View Auction Policies",
+      "description": "View Auction Policies",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c52",
+      "name": "auctions.policies.create",
+      "label": "Create Auctions Policies",
+      "description": "Create Auction Policies",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.policies.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c53",
+      "name": "auctions.policies.update",
+      "label": "Update Auction Policies",
+      "description": "Modify Auction Policies",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.policies.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c54",
+      "name": "auctions.policies.delete",
+      "label": "Delete Auction Policies",
+      "description": "Permanently Delete Auction Policies",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.policies.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c55",
+      "name": "auctions.policies.audit",
+      "label": "View Auction Policy Audit Logs",
+      "description": "View the change history of Auction Policies",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.policies.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c56",
+      "name": "auctions.workflow.read",
+      "label": "View Auction Workflow",
+      "description": "View Auction Workflow",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c57",
+      "name": "auctions.workflow.create",
+      "label": "Create Auctions Workflow",
+      "description": "Create Auction Workflow",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.workflow.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c58",
+      "name": "auctions.workflow.update",
+      "label": "Update Auction Workflow",
+      "description": "Modify Auction Workflow",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.workflow.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c59",
+      "name": "auctions.workflow.delete",
+      "label": "Delete Auction Workflow",
+      "description": "Permanently Delete Auction Workflow",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.workflow.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5a",
+      "name": "auctions.workflow.audit",
+      "label": "View Auction Workflow Audit Logs",
+      "description": "View the change history of Auction Workflow Steps",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.workflow.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5b",
+      "name": "auctions.participants.read",
+      "label": "View Participants",
+      "description": "View Auction Participants",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5c",
+      "name": "auctions.participants.invite",
+      "label": "Invite Participants",
+      "description": "Invite Participants to Auctions",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "master.data.categories.read",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5d",
+      "name": "auctions.participants.steps.update",
+      "label": "Work on Participant Steps",
+      "description": "Complete, change or skip a Participant's steps for them and manage the files of those steps",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "payments.check",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.bank.details.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5e",
+      "name": "auctions.participants.steps.review",
+      "label": "Review Participant Steps",
+      "description": "Confirm or reject what a Participant submitted, and accept or decline a late or duplicate payment",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "listings.update",
+        "master.data.categories.read",
+        "payments.cancel",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read",
+        "templates.managed-types.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c5f",
+      "name": "auctions.participants.refund",
+      "label": "Refund Participants",
+      "description": "Record a refund, return money through the payment gateway and check a refund",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "master.data.categories.read",
+        "payments.check",
+        "payments.read",
+        "payments.refund",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c60",
+      "name": "auctions.participants.revoke",
+      "label": "Revoke Participation",
+      "description": "Take someone who takes part out of an Auction, keeping their record and what they paid",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "master.data.categories.read",
+        "payments.cancel",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c61",
+      "name": "auctions.participants.delete",
+      "label": "Delete Participants",
+      "description": "Permanently Delete Participants",
+      "implied": [
+        "auctions.basic.read",
+        "auctions.participants.read",
+        "listings.read",
+        "master.data.categories.read",
+        "payments.cancel",
+        "payments.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c62",
+      "name": "auctions.offers.read",
+      "label": "View Auction Offers",
+      "description": "View Offers(Asks/Bids) placed on Auction",
+      "implied": [
+        "auctions.basic.read",
+        "listings.read",
+        "master.data.categories.read",
+        "security.permissions.read",
+        "security.roles.read",
+        "security.users.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c63",
+      "name": "operations.monitoring.read",
+      "label": "View Monitoring",
+      "description": "View the application's health details, metrics and info (the actuator)",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c64",
+      "name": "operations.scheduler.jobs.read",
+      "label": "View Scheduler Jobs",
+      "description": "View Quartz jobs and currently executing jobs",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c65",
+      "name": "operations.scheduler.jobs.manage",
+      "label": "Manage Scheduler Jobs",
+      "description": "Pause, resume, fire, interrupt or delete jobs",
+      "implied": [
+        "operations.scheduler.history.read",
+        "operations.scheduler.jobs.read",
+        "operations.scheduler.triggers.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c66",
+      "name": "operations.scheduler.triggers.read",
+      "label": "View Scheduler Triggers",
+      "description": "View Quartz triggers and trigger states",
+      "implied": []
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c67",
+      "name": "operations.scheduler.triggers.manage",
+      "label": "Manage Scheduler Triggers",
+      "description": "Pause, resume, fire, reset from error or unschedule triggers",
+      "implied": [
+        "operations.scheduler.history.read",
+        "operations.scheduler.jobs.read",
+        "operations.scheduler.triggers.read"
+      ]
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c68",
+      "name": "operations.scheduler.history.read",
+      "label": "View Scheduler History",
+      "description": "View job executions and triggers history",
+      "implied": ["operations.scheduler.jobs.read", "operations.scheduler.triggers.read"]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2ccf41ee2aae071686ee88/result",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "status": {
+      "type": {
+        "CLOSED": "Closed"
+      },
+      "changedAt": "2026-12-24T13:22:56.487+05:30",
+      "changedBy": "system",
+      "details": {
+        "confirmationDueAt": "2026-12-24T14:22:56.487+05:30",
+        "onLapse": "FAIL"
+      }
+    },
+    "allocation": {
+      "id": "6b2ccf5aee2aae071686ef56",
+      "auctionId": "6b2ccf41ee2aae071686ee88",
+      "awards": [
+        {
+          "id": "6b2ccf5aee2aae071686ef54",
+          "participantId": "6b2ccf41ee2aae071686eefc",
+          "unitId": "6b2ccf41ee2aae071686ee85",
+          "offerId": "6b2ccf4aee2aae071686ef46",
+          "stageNumber": 1,
+          "roundNumber": 1,
+          "quantity": 1,
+          "winningPrice": 10200,
+          "clearingPrice": 10200,
+          "value": 10200,
+          "status": {
+            "PROVISIONAL": "Awaiting confirmation"
+          },
+          "credits": []
+        }
+      ]
+    },
+    "ranking": [
+      {
+        "rank": 1,
+        "participantId": "6b2ccf41ee2aae071686eefc",
+        "offerId": "6b2ccf4aee2aae071686ef46",
+        "price": 10200,
+        "offeredAt": "2026-12-24T13:22:42.198+05:30"
+      },
+      {
+        "rank": 2,
+        "participantId": "6b2ccf41ee2aae071686eede",
+        "offerId": "6b2ccf4aee2aae071686ef44",
+        "price": 10100,
+        "offeredAt": "2026-12-24T13:22:42.147+05:30"
+      }
+    ]
+  }
+}

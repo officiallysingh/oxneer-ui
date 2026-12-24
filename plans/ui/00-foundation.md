@@ -4,9 +4,9 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-04.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-03. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
-- **Prototypes:** the contract check, the seed and 157 recorded answers are still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\contract.mjs`, `seed.mjs`, `probe-lib.mjs`, `wire\`). A reboot can clear that folder. T00-04 copies the answers into the repo and T00-20 and T00-21 the seed; if the folder is gone, they are rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03.
+- **Next task:** T00-05.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-04. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
 ## Questions for the user
@@ -547,11 +547,17 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-04 Contract test
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "What the overlay corrects".
 - **Files:** `packages/api/openapi/answers/*.json`, `packages/api/src/__tests__/contract.test.ts`, `packages/api/package.json` (`ajv`, `ajv-formats`, Jest setup if the package has none).
 - **Do:** copy the recorded answers (strip cookies and tokens; they hold only test data). The test validates each against the corrected document. Find and correct the one that still fails (the setup summary's `evaluation`).
 - **Done when:** the test reports every recorded answer as valid; it fails when a table entry of the overlay is removed.
+- **Done:** `npm test -w @oxneer/api` (Jest, new in this package; `turbo test` and CI run it, and it needs no backend). `openapi/answers/` holds the 188 recorded answers as `{method, path, status, etag, body}`: 158 successes and 30 Problems. The request bodies were left out, because the sign-in and password calls carry passwords; the bodies hold only test users (`…@oxneer.test`). `contract.test.ts` is one test per answer: a success is checked against the schema the corrected document gives its call and status, a Problem against `ProblemDetails`. An answer whose call has no schema fails. The overlay is an ES module and Jest runs CommonJS here, so the test gets the corrected document from `node openapi/generate.mjs --corrected`. `wire.test.ts` covers `nameOf`, `labelOf` and `isKind`.
+- **Checked:** 193 tests pass (188 answers). The one failure the design knew of was red first: the setup summary's `evaluation.result`. The cause was the overlay, not the backend: a field with no type at all was made "anything or null", which `null` fits twice; such a field is now left as it is. Then each of these was removed alone and the contract test failed every time: an entry of `LABELLED_WITHOUT_MARKER`, `KIND_EXCEPTIONS`, `KINDS_WITHOUT_ENUM`, both entries of `NOT_ALWAYS_SENT`, `ANSWERS_WITHOUT_SCHEMA`, `ANSWER_STATUS`, the write answer, the nullable rule, the labelled marker. `ALWAYS_SENT` and `TYPES_THE_DOCUMENT_LEAVES_OUT` make a type stricter, so an answer cannot miss them; the type test guards those two (`typecheck` fails without them). `npm run typecheck`, `npm run lint` and `npm run api:check` pass.
+- **Found on the way:**
+  - **BF-00-16 was wrong and is withdrawn.** The document does type the auction list's items as `SimpleAuctionVM`; the test passed without the table `LIST_ITEMS`, so it is deleted. The design's row "the auction list's items are full auctions" no longer applies.
+  - `Evaluation.result` and `subject` have no type in the document: BF-00-20. The overlay types `result` as a string.
+  - All 30 recorded Problems fit `ProblemDetails`, the ended-session 401 with `about:blank` too.
 
 ### T00-05 Move today's modules to `legacy`
 

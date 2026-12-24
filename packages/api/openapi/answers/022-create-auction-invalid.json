@@ -1,0 +1,48 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-24T13:18:00.7892654+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "An auction is listed under 1 to 15 sub categories",
+        "details": "Invalid value for property subCategories"
+      },
+      {
+        "code": "400",
+        "message": "size must be between 3 and 255",
+        "details": "Invalid value for property unit.name"
+      },
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property settings.auctioneers"
+      },
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property subCategories"
+      },
+      {
+        "code": "400",
+        "message": "size must be between 5 and 100",
+        "details": "Invalid value for property title"
+      },
+      {
+        "code": "400",
+        "message": "Opening price must be greater than 0",
+        "details": "Invalid value for property unit.openingPrice"
+      }
+    ]
+  }
+}

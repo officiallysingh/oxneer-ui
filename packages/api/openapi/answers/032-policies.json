@@ -1,0 +1,52 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/policies",
+  "status": 200,
+  "etag": "\"4\"",
+  "body": [
+    {
+      "id": "6b2cce31ee2aae071686ed03",
+      "name": "Price progression policy",
+      "description": "Price Progression Policy",
+      "order": 1,
+      "type": {
+        "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+      },
+      "phase": {
+        "AUCTION": "Applies while the auction is in running"
+      },
+      "policies": [
+        {
+          "id": "6b2cce31ee2aae071686ed02",
+          "name": "Steps",
+          "description": "Step Based Offer Price Policy",
+          "order": 1,
+          "type": {
+            "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+          },
+          "phase": {
+            "AUCTION": "Applies while the auction is in running"
+          },
+          "windowDuration": "PT0S",
+          "steps": [1, 2, 5],
+          "value": 100
+        }
+      ]
+    },
+    {
+      "id": "6b2cce31ee2aae071686ecfb",
+      "name": "Winner Determination Policy",
+      "description": "Winner Determination Policy",
+      "order": 1,
+      "type": {
+        "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+      },
+      "phase": {
+        "CLEARING": "Applies after the auction has completed"
+      },
+      "pricing": {
+        "FIRST_PRICE": "First price"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offer-rules",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-request",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offer-rules",
+    "method": "POST",
+    "code": "bad-request",
+    "title": "Bad Request",
+    "detail": "Required request header 'If-Match' for method parameter type String is not present",
+    "timestamp": "2026-12-24T13:18:01.1601437+05:30"
+  }
+}

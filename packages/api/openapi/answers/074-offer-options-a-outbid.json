@@ -1,0 +1,50 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants/me/offer-options",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "type": "OPEN",
+    "closesAt": "2026-12-24T13:19:47.547+05:30",
+    "decimals": 2,
+    "leading": false,
+    "options": {
+      "type": "DISCRETE",
+      "prices": [
+        {
+          "price": 10100,
+          "priceBasis": {
+            "type": "STEPS",
+            "multiplier": 1
+          }
+        },
+        {
+          "price": 10200,
+          "priceBasis": {
+            "type": "STEPS",
+            "multiplier": 2
+          }
+        },
+        {
+          "price": 10500,
+          "priceBasis": {
+            "type": "STEPS",
+            "multiplier": 5
+          }
+        }
+      ]
+    },
+    "priceRulePolicyId": "6b2cce31ee2aae071686ed02",
+    "priceRulePolicyType": {
+      "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+    },
+    "rank": {
+      "outOf": 0
+    },
+    "ranking": [],
+    "roundVersion": 0,
+    "serverTime": "2026-12-24T13:19:09.058+05:30",
+    "standingPrice": 10000,
+    "validUntil": "2026-12-24T13:19:47.547+05:30"
+  }
+}

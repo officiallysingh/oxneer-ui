@@ -1,0 +1,128 @@
+{
+  "method": "GET",
+  "path": "/api/v1/roles",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2cbd124b14b76ce59f2c69",
+      "name": "master.data.categories.admin",
+      "label": "Categories Admin",
+      "description": "Manage Categories and Sub Categories master data"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6a",
+      "name": "master.data.locations.admin",
+      "label": "Locations Admin",
+      "description": "Manage States/Provinces, Cities and Areas master data"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6b",
+      "name": "master.data.banks.admin",
+      "label": "Banks Admin",
+      "description": "Manage Banks master data"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6c",
+      "name": "master.data.admin",
+      "label": "Master Data Admin",
+      "description": "Manage All Master Data (Categories, Sub Categories and Banks)"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6d",
+      "name": "payments.admin",
+      "label": "Payments Admin",
+      "description": "Manage Payments"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6e",
+      "name": "security.permissions.admin",
+      "label": "Permissions Admin",
+      "description": "Manage Permissions"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c6f",
+      "name": "security.roles.admin",
+      "label": "Roles Admin",
+      "description": "Manage Roles"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c70",
+      "name": "security.users.admin",
+      "label": "Users Admin",
+      "description": "Manage User Accounts"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c71",
+      "name": "security.admin",
+      "label": "Security Admin",
+      "description": "Manage Permissions, Roles and User Accounts"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c72",
+      "name": "templates.components.admin",
+      "label": "Components Admin",
+      "description": "Manage Components"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c73",
+      "name": "templates.managed-types.admin",
+      "label": "Catalogues & Forms Admin",
+      "description": "Manage Catalogues & Forms"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c74",
+      "name": "templates.admin",
+      "label": "Templates Admin",
+      "description": "Manage Components, Catalogues and Forms"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c75",
+      "name": "listings.admin",
+      "label": "Listings Admin",
+      "description": "Manage Listings"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c76",
+      "name": "auctions.units.admin",
+      "label": "Auction Units Admin",
+      "description": "Manage Auction Units"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c77",
+      "name": "auctions.policies.admin",
+      "label": "Auction Policies Admin",
+      "description": "Manage Auction Policies"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c78",
+      "name": "auctions.workflow.admin",
+      "label": "Auction Workflow Admin",
+      "description": "Manage Auction Workflow"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c79",
+      "name": "auctions.participants.admin",
+      "label": "Auction Participants Admin",
+      "description": "Manage Auction Participants"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c7a",
+      "name": "auctions.admin",
+      "label": "Auctions Admin",
+      "description": "Manage Auctions"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c7b",
+      "name": "operations.scheduler.admin",
+      "label": "Scheduler Admin",
+      "description": "Manage the scheduler: jobs, triggers and their history"
+    },
+    {
+      "id": "6b2cbd124b14b76ce59f2c7c",
+      "name": "operations.admin",
+      "label": "Operations Admin",
+      "description": "Watch and run the application: monitoring (the actuator) and the scheduler"
+    }
+  ]
+}

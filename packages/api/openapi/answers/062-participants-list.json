@@ -1,0 +1,185 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants?size=10",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2cce5dee2aae071686ed1e",
+        "auctionId": "6b2cce31ee2aae071686ecf7",
+        "emailId": "probe.bidjduiga@oxneer.test",
+        "username": "probe.bidjduiga",
+        "mobileNo": null,
+        "userDeleted": false,
+        "name": "Probe Alpha",
+        "profilePictureUrl": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants/6b2cce5dee2aae071686ed1e/picture",
+        "alias": "Elroy Baumbach",
+        "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+        "bankDetail": null,
+        "invitation": {
+          "code": null,
+          "comments": null,
+          "count": 0,
+          "expiresAt": null,
+          "issuedAt": null,
+          "status": {
+            "NA": "Not Applicable"
+          },
+          "statusChangedAt": "2026-12-24T13:18:45.794+05:30",
+          "validity": null
+        },
+        "stepProgress": [
+          {
+            "duplicatePayment": null,
+            "evidence": {
+              "type": "TERMS_ACCEPTED"
+            },
+            "history": [
+              {
+                "action": {
+                  "OPENED": "Opened"
+                },
+                "from": null,
+                "to": {
+                  "PENDING": "Pending"
+                },
+                "actedAt": "2026-12-24T13:18:45.794+05:30",
+                "actor": "probe.bidjduiga",
+                "onBehalf": false,
+                "reason": null,
+                "evidence": null
+              },
+              {
+                "action": {
+                  "COMPLETED": "Completed"
+                },
+                "from": {
+                  "PENDING": "Pending"
+                },
+                "to": {
+                  "COMPLETED": "Completed"
+                },
+                "actedAt": "2026-12-24T13:18:46.009+05:30",
+                "actor": "probe.bidjduiga",
+                "onBehalf": false,
+                "reason": null,
+                "evidence": {
+                  "type": "TERMS_ACCEPTED"
+                }
+              }
+            ],
+            "latePayment": null,
+            "openedAt": "2026-12-24T13:18:45.794+05:30",
+            "rejectionReason": null,
+            "state": {
+              "COMPLETED": "Completed"
+            },
+            "stepId": "6b2cce31ee2aae071686ed07",
+            "stepType": {
+              "TNC_FORM_STEP": "TnC Form Step"
+            },
+            "updatedAt": "2026-12-24T13:18:46.009+05:30"
+          }
+        ],
+        "existingUser": true
+      },
+      {
+        "id": "6b2cce5eee2aae071686ed21",
+        "auctionId": "6b2cce31ee2aae071686ecf7",
+        "emailId": "probe.bidjduigb@oxneer.test",
+        "username": "probe.bidjduigb",
+        "mobileNo": null,
+        "userDeleted": false,
+        "name": "Probe Beta",
+        "profilePictureUrl": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants/6b2cce5eee2aae071686ed21/picture",
+        "alias": "Miguelina Mayert",
+        "avatarUrl": "/api/v1/auctions/avatars/avatar-2",
+        "bankDetail": null,
+        "invitation": {
+          "code": null,
+          "comments": null,
+          "count": 0,
+          "expiresAt": null,
+          "issuedAt": null,
+          "status": {
+            "NA": "Not Applicable"
+          },
+          "statusChangedAt": "2026-12-24T13:18:46.05+05:30",
+          "validity": null
+        },
+        "stepProgress": [
+          {
+            "duplicatePayment": null,
+            "evidence": {
+              "type": "TERMS_ACCEPTED"
+            },
+            "history": [
+              {
+                "action": {
+                  "OPENED": "Opened"
+                },
+                "from": null,
+                "to": {
+                  "PENDING": "Pending"
+                },
+                "actedAt": "2026-12-24T13:18:46.05+05:30",
+                "actor": "probe.bidjduigb",
+                "onBehalf": false,
+                "reason": null,
+                "evidence": null
+              },
+              {
+                "action": {
+                  "COMPLETED": "Completed"
+                },
+                "from": {
+                  "PENDING": "Pending"
+                },
+                "to": {
+                  "COMPLETED": "Completed"
+                },
+                "actedAt": "2026-12-24T13:18:46.123+05:30",
+                "actor": "probe.bidjduigb",
+                "onBehalf": false,
+                "reason": null,
+                "evidence": {
+                  "type": "TERMS_ACCEPTED"
+                }
+              }
+            ],
+            "latePayment": null,
+            "openedAt": "2026-12-24T13:18:46.05+05:30",
+            "rejectionReason": null,
+            "state": {
+              "COMPLETED": "Completed"
+            },
+            "stepId": "6b2cce31ee2aae071686ed07",
+            "stepType": {
+              "TNC_FORM_STEP": "TnC Form Step"
+            },
+            "updatedAt": "2026-12-24T13:18:46.123+05:30"
+          }
+        ],
+        "existingUser": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants?page=0&size=10"
+        }
+      ],
+      "pageSize": 10,
+      "totalPages": 1,
+      "totalRecords": 2
+    }
+  }
+}

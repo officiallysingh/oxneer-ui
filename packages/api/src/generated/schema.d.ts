@@ -5572,10 +5572,10 @@ export interface components {
             name?: string | null;
         };
         Change: {
-            affectedCdo?: unknown | null;
+            affectedCdo?: unknown;
             affectedGlobalId?: components["schemas"]["GlobalId"] | null;
-            affectedLocalId?: unknown | null;
-            affectedObject?: unknown | null;
+            affectedLocalId?: unknown;
+            affectedObject?: unknown;
             commitMetadata?: components["schemas"]["CommitMetadata"] | null;
         };
         /** @description Change Password request */
@@ -6000,9 +6000,9 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /** @description One line on what it does in this auction, for a list */
-            result?: unknown | null;
+            result?: string | null;
             /** @description What is evaluated: the policy or step itself */
-            subject?: unknown | null;
+            subject?: unknown;
         };
         ExecutingJobVM: {
             /** @description Fire instance id */
@@ -8318,7 +8318,7 @@ export interface components {
              */
             dataType: Labelled<"BOOLEAN" | "BYTE" | "SHORT" | "INTEGER" | "LONG" | "BIG_INTEGER" | "FLOAT" | "DOUBLE" | "BIG_DECIMAL" | "STRING" | "YEAR" | "MONTH" | "DAY_OF_WEEK" | "YEAR_MONTH" | "LOCAL_DATE" | "LOCAL_TIME" | "LOCAL_DATE_TIME" | "OFFSET_TIME" | "OFFSET_DATE_TIME" | "DURATION" | "PERIOD" | "FILE" | "COORDINATES" | "ADDRESS" | "GROUP" | "LIST">;
             /** @description The value the UI puts in a new record; kept as given and never checked by the server */
-            defaultValue?: unknown | null;
+            defaultValue?: unknown;
             /** @description A LIST's item: the data type and rules of each item (and a group's properties for a list of groups). Required for a LIST, none for any other data type */
             items?: components["schemas"]["ItemDefinition"] | null;
             /** @description Name shown to people; may hold punctuation */

@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-setup-frozen",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2cce31ee2aae071686ecf7",
+    "method": "PATCH",
+    "code": "auction-setup-frozen",
+    "title": "Conflict",
+    "detail": "Auction update not allowed at this stage",
+    "timestamp": "2026-12-24T13:18:45.7252135+05:30"
+  }
+}

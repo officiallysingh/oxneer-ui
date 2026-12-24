@@ -1,0 +1,563 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/6b2cce06ee2aae071686ecf1",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "id": "6b2cce06ee2aae071686ecf1",
+    "username": "probe.aucjduig",
+    "emailId": "probe.aucjduig@oxneer.test",
+    "firstName": "Probe",
+    "lastName": "Auctioneer",
+    "profilePictureUrl": null,
+    "mobileNo": null,
+    "permissions": [
+      {
+        "id": "6b2cbd124b14b76ce59f2c11",
+        "name": "platform.user",
+        "label": "User",
+        "description": "General User Access",
+        "implied": []
+      }
+    ],
+    "roles": [
+      {
+        "id": "6b2cbd124b14b76ce59f2c7a",
+        "name": "auctions.admin",
+        "label": "Auctions Admin",
+        "description": "Manage Auctions",
+        "permissions": [
+          {
+            "id": "6b2cbd124b14b76ce59f2c46",
+            "name": "auctions.basic.audit",
+            "label": "View Auction Audit Logs",
+            "description": "View the change history of Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c43",
+            "name": "auctions.basic.create",
+            "label": "Create Auctions with basic details",
+            "description": "Create new Auctions with Basic details and Protocol",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c45",
+            "name": "auctions.basic.delete",
+            "label": "Delete Auctions",
+            "description": "Permanently Delete Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c42",
+            "name": "auctions.basic.read",
+            "label": "View Basic Auction details",
+            "description": "View Basic Auction details and Protocol",
+            "implied": [
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c44",
+            "name": "auctions.basic.update",
+            "label": "Update Auction Basic Details",
+            "description": "Modify Auction Basic Details and Protocol",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4b",
+            "name": "auctions.basic.update.status.archive",
+            "label": "Archive Auctions",
+            "description": "Archive completed Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4a",
+            "name": "auctions.basic.update.status.award",
+            "label": "Award Auctions",
+            "description": "Confirm or reject the award of a closed Auction, or declare its winner in default",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "payments.cancel",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c49",
+            "name": "auctions.basic.update.status.cancel",
+            "label": "Cancel Auctions",
+            "description": "Cancel Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "payments.cancel",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c48",
+            "name": "auctions.basic.update.status.publish",
+            "label": "Publish Auctions",
+            "description": "Publish Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c47",
+            "name": "auctions.basic.update.status.schedule",
+            "label": "Schedule Auctions",
+            "description": "Schedule/Reschedule Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c62",
+            "name": "auctions.offers.read",
+            "label": "View Auction Offers",
+            "description": "View Offers(Asks/Bids) placed on Auction",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c61",
+            "name": "auctions.participants.delete",
+            "label": "Delete Participants",
+            "description": "Permanently Delete Participants",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "master.data.categories.read",
+              "payments.cancel",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5c",
+            "name": "auctions.participants.invite",
+            "label": "Invite Participants",
+            "description": "Invite Participants to Auctions",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "master.data.categories.read",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5b",
+            "name": "auctions.participants.read",
+            "label": "View Participants",
+            "description": "View Auction Participants",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5f",
+            "name": "auctions.participants.refund",
+            "label": "Refund Participants",
+            "description": "Record a refund, return money through the payment gateway and check a refund",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "master.data.categories.read",
+              "payments.check",
+              "payments.read",
+              "payments.refund",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c60",
+            "name": "auctions.participants.revoke",
+            "label": "Revoke Participation",
+            "description": "Take someone who takes part out of an Auction, keeping their record and what they paid",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "master.data.categories.read",
+              "payments.cancel",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5e",
+            "name": "auctions.participants.steps.review",
+            "label": "Review Participant Steps",
+            "description": "Confirm or reject what a Participant submitted, and accept or decline a late or duplicate payment",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "payments.cancel",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5d",
+            "name": "auctions.participants.steps.update",
+            "label": "Work on Participant Steps",
+            "description": "Complete, change or skip a Participant's steps for them and manage the files of those steps",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.participants.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "payments.check",
+              "payments.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.bank.details.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c55",
+            "name": "auctions.policies.audit",
+            "label": "View Auction Policy Audit Logs",
+            "description": "View the change history of Auction Policies",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.policies.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c52",
+            "name": "auctions.policies.create",
+            "label": "Create Auctions Policies",
+            "description": "Create Auction Policies",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.policies.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c54",
+            "name": "auctions.policies.delete",
+            "label": "Delete Auction Policies",
+            "description": "Permanently Delete Auction Policies",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.policies.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c51",
+            "name": "auctions.policies.read",
+            "label": "View Auction Policies",
+            "description": "View Auction Policies",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c53",
+            "name": "auctions.policies.update",
+            "label": "Update Auction Policies",
+            "description": "Modify Auction Policies",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.policies.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c50",
+            "name": "auctions.units.audit",
+            "label": "View Auction Unit Audit Logs",
+            "description": "View the change history of Auction Units",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.units.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4d",
+            "name": "auctions.units.create",
+            "label": "Create Auctions Units",
+            "description": "Create Auction Units",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.units.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4f",
+            "name": "auctions.units.delete",
+            "label": "Delete Auction Units",
+            "description": "Permanently Delete Auction Units",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.units.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4c",
+            "name": "auctions.units.read",
+            "label": "View Auction Units",
+            "description": "View Auction Units",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c4e",
+            "name": "auctions.units.update",
+            "label": "Update Auction Units",
+            "description": "Modify Auction Units",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.units.read",
+              "listings.read",
+              "listings.update",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c5a",
+            "name": "auctions.workflow.audit",
+            "label": "View Auction Workflow Audit Logs",
+            "description": "View the change history of Auction Workflow Steps",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.workflow.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c57",
+            "name": "auctions.workflow.create",
+            "label": "Create Auctions Workflow",
+            "description": "Create Auction Workflow",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.workflow.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c59",
+            "name": "auctions.workflow.delete",
+            "label": "Delete Auction Workflow",
+            "description": "Permanently Delete Auction Workflow",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.workflow.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c56",
+            "name": "auctions.workflow.read",
+            "label": "View Auction Workflow",
+            "description": "View Auction Workflow",
+            "implied": [
+              "auctions.basic.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          },
+          {
+            "id": "6b2cbd124b14b76ce59f2c58",
+            "name": "auctions.workflow.update",
+            "label": "Update Auction Workflow",
+            "description": "Modify Auction Workflow",
+            "implied": [
+              "auctions.basic.read",
+              "auctions.workflow.read",
+              "listings.read",
+              "master.data.categories.read",
+              "security.permissions.read",
+              "security.roles.read",
+              "security.users.read",
+              "templates.managed-types.read"
+            ]
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "accountNonLocked": true,
+    "accountNonExpired": true,
+    "credentialsNonExpired": true,
+    "emailIdVerified": true,
+    "mobileNoVerified": false,
+    "promptChangePassword": false
+  }
+}

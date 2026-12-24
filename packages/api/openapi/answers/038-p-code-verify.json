@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/verify",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Verification Code verified successfully"],
+    "registrationTicket": "2GtrdCdGYZrCBj508UwO6T32n8GLtUr47pBP4MRFq90"
+  }
+}

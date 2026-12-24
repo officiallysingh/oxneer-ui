@@ -1,0 +1,55 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings?size=5",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2cbd124b14b76ce59f2c0e",
+        "name": "iPhone X (Silver, 64 GB)",
+        "description": "APPLE iPhone X (Silver, 64 GB)",
+        "tags": ["apple"],
+        "category": {
+          "id": "6b2cbcf04b14b76ce59ca331",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "subCategory": {
+          "id": "6b2cbcf04b14b76ce59ca332",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "category": {
+            "id": "6b2cbcf04b14b76ce59ca331"
+          }
+        },
+        "quantity": {
+          "available": 10,
+          "reserved": {},
+          "allocated": {},
+          "settled": {}
+        },
+        "thumbnailId": "6b2cbd124b14b76ce59f2c0d",
+        "editable": true,
+        "available": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/listings?page=0&size=5"
+        }
+      ],
+      "pageSize": 5,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

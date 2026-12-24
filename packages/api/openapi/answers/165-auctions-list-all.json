@@ -1,0 +1,1286 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions?size=30",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2ccf13ee2aae071686edc6",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe CANCELLED 706963",
+        "description": "Seeded for CANCELLED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "CANCELLED": "Cancelled"
+          },
+          "changedAt": "2026-12-24T13:21:47.347+05:30",
+          "changedBy": "probe.aucjduig",
+          "details": {
+            "cause": "MANUAL",
+            "reason": "Seeded as cancelled"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T14:21:47.19+05:30",
+          "endTime": "2026-12-24T15:21:47.19+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T15:21:47.19+05:30",
+        "latestPossibleClose": null,
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T14:21:47.19+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf12ee2aae071686edb6",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe PUBLISHED 706884",
+        "description": "Seeded for PUBLISHED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "PUBLISHED": "Published"
+          },
+          "changedAt": "2026-12-24T13:21:47.165+05:30",
+          "changedBy": "probe.aucjduig"
+        },
+        "schedule": {
+          "startTime": "2026-12-24T14:21:47.114+05:30",
+          "endTime": "2026-12-24T15:21:47.114+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T15:21:47.114+05:30",
+        "latestPossibleClose": null,
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T14:21:47.114+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf12ee2aae071686eda9",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe SCHEDULED 706804",
+        "description": "Seeded for SCHEDULED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "SCHEDULED": "Scheduled"
+          },
+          "changedAt": "2026-12-24T13:21:47.004+05:30",
+          "changedBy": "probe.aucjduig"
+        },
+        "schedule": {
+          "startTime": "2026-12-24T14:21:46.988+05:30",
+          "endTime": "2026-12-24T15:21:46.988+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T15:21:46.988+05:30",
+        "latestPossibleClose": null,
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T14:21:46.988+05:30",
+        "updateAllowed": true
+      },
+      {
+        "id": "6b2ccf7fee2aae071686ef77",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe SETTLED 815675",
+        "description": "Seeded for SETTLED 815675",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "SETTLED": "Settled"
+          },
+          "changedAt": "2026-12-24T13:23:58.819+05:30",
+          "changedBy": "system"
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:23:43.819+05:30",
+          "endTime": "2026-12-24T13:23:58.819+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:23:58.819+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:23:43.819+05:30",
+          "closesAt": "2026-12-24T13:23:58.819+05:30",
+          "extensions": 0,
+          "standingPrice": 10200
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:23:43.819+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf41ee2aae071686ee87",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe UNFULFILLED 753170",
+        "description": "Seeded for UNFULFILLED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": ["PT1S"]
+          },
+          "missedDeadlineAction": {
+            "END_AUCTION": "The auction ends unfulfilled at once"
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "UNFULFILLED": "Unfulfilled"
+          },
+          "changedAt": "2026-12-24T13:22:59.518+05:30",
+          "changedBy": "system",
+          "details": {
+            "stepId": "6b2ccf41ee2aae071686eec6"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:22:41.517+05:30",
+          "endTime": "2026-12-24T13:22:56.517+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:56.517+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:22:41.517+05:30",
+          "closesAt": "2026-12-24T13:22:56.517+05:30",
+          "extensions": 0,
+          "standingPrice": 10200
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:22:41.517+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf41ee2aae071686ee88",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe CLOSED 753168",
+        "description": "Seeded for CLOSED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "CLOSED": "Closed"
+          },
+          "changedAt": "2026-12-24T13:22:56.487+05:30",
+          "changedBy": "system",
+          "details": {
+            "confirmationDueAt": "2026-12-24T14:22:56.487+05:30",
+            "onLapse": "FAIL"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:22:41.487+05:30",
+          "endTime": "2026-12-24T13:22:56.487+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:56.487+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:22:41.487+05:30",
+          "closesAt": "2026-12-24T13:22:56.487+05:30",
+          "extensions": 0,
+          "standingPrice": 10200
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:22:41.487+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf41ee2aae071686ee8e",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe FAILED 753171",
+        "description": "Seeded for FAILED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:22:56.477+05:30",
+          "changedBy": "system",
+          "details": {
+            "cause": "NO_OFFERS"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:22:41.477+05:30",
+          "endTime": "2026-12-24T13:22:56.477+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:56.477+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:22:41.477+05:30",
+          "closesAt": "2026-12-24T13:22:56.477+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:22:41.477+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf41ee2aae071686ee89",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe LIVE-AT_CLOSE 753167",
+        "description": "Seeded for LIVE-AT_CLOSE",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_CLOSE": "People can enter until the scheduled close"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:22:56.472+05:30",
+          "changedBy": "system",
+          "details": {
+            "cause": "NO_OFFERS"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:22:41.472+05:30",
+          "endTime": "2026-12-24T13:22:56.472+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:56.472+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:22:41.472+05:30",
+          "closesAt": "2026-12-24T13:22:56.472+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:22:56.472+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf13ee2aae071686ee24",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe REJECTED 707519",
+        "description": "Seeded for REJECTED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:22:13.145+05:30",
+          "changedBy": "probe.aucjduig",
+          "details": {
+            "cause": "AWARD_REJECTED",
+            "reason": "Seeded as rejected"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:21:55.765+05:30",
+          "endTime": "2026-12-24T13:22:10.765+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:10.765+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:21:55.765+05:30",
+          "closesAt": "2026-12-24T13:22:10.765+05:30",
+          "extensions": 0,
+          "standingPrice": 10200
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:21:55.765+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf13ee2aae071686edd7",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe SETTLED 707082",
+        "description": "Seeded for SETTLED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:22:10.306+05:30",
+          "changedBy": "system",
+          "details": {
+            "cause": "NO_OFFERS"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:21:55.306+05:30",
+          "endTime": "2026-12-24T13:22:10.306+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:22:10.306+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:21:55.306+05:30",
+          "closesAt": "2026-12-24T13:22:10.306+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:21:55.306+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2cceedee2aae071686ed47",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe AWARDED 669401",
+        "description": "Seeded for AWARDED",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": ["PT1S"]
+          },
+          "missedDeadlineAction": {
+            "AWAIT_DECISION": "The auction waits for the auctioneer, who completes the step for the winner or ends the auction unfulfilled"
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "AWARDED": "Awarded"
+          },
+          "changedAt": "2026-12-24T13:21:32.914+05:30",
+          "changedBy": "system"
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:21:17.914+05:30",
+          "endTime": "2026-12-24T13:21:32.914+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:21:32.914+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:21:17.914+05:30",
+          "closesAt": "2026-12-24T13:21:32.914+05:30",
+          "extensions": 0,
+          "standingPrice": 10200
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:21:17.914+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2cce31ee2aae071686ecf7",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Changed after publish",
+        "description": "Probe auction",
+        "referenceId": "PRB-480809",
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": ["probe"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:19:47.547+05:30",
+          "changedBy": "system",
+          "details": {
+            "cause": "NO_OFFERS"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:19:07.547+05:30",
+          "endTime": "2026-12-24T13:19:47.547+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:19:47.547+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:19:07.547+05:30",
+          "closesAt": "2026-12-24T13:19:47.547+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:19:07.547+05:30",
+        "updateAllowed": false
+      },
+      {
+        "id": "6b2ccf12ee2aae071686eda1",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Probe DRAFT 706712",
+        "description": "Seeded for DRAFT",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": [],
+            "postAuction": []
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": null,
+        "status": {
+          "type": {
+            "DRAFT": "Draft"
+          },
+          "changedAt": "2026-12-24T13:21:46.752+05:30",
+          "changedBy": "probe.aucjduig"
+        },
+        "latestPossibleClose": null,
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "updateAllowed": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/auctions?page=0&size=30"
+        }
+      ],
+      "pageSize": 30,
+      "totalPages": 1,
+      "totalRecords": 13
+    }
+  }
+}

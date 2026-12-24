@@ -1,0 +1,144 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions?size=5",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2cce31ee2aae071686ecf7",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Changed after publish",
+        "description": "Probe auction",
+        "referenceId": "PRB-480809",
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          },
+          "auctioneers": ["probe.aucjduig"]
+        },
+        "auctioneers": [
+          {
+            "username": "probe.aucjduig",
+            "emailId": "probe.aucjduig@oxneer.test",
+            "mobileNo": null,
+            "firstName": "Probe",
+            "lastName": "Auctioneer",
+            "profilePictureUrl": null,
+            "enabled": true,
+            "deleted": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca331",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2cbcf04b14b76ce59ca332",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2cbcf04b14b76ce59ca331"
+            }
+          }
+        ],
+        "tags": ["probe"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "unit": {
+          "id": "6b2cce30ee2aae071686ecf6",
+          "type": {
+            "SINGLE_UNIT": "Single Item (Atomic)"
+          },
+          "name": "One iPhone",
+          "item": {
+            "id": "6b2cbd124b14b76ce59f2c0e",
+            "name": "iPhone X (Silver, 64 GB)",
+            "description": null,
+            "quantity": 1
+          },
+          "openingPrice": 10000
+        },
+        "status": {
+          "type": {
+            "FAILED": "Failed"
+          },
+          "changedAt": "2026-12-24T13:19:47.547+05:30",
+          "changedBy": "system",
+          "details": {
+            "cause": "NO_OFFERS"
+          }
+        },
+        "schedule": {
+          "startTime": "2026-12-24T13:19:07.547+05:30",
+          "endTime": "2026-12-24T13:19:47.547+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-24T13:19:47.547+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "CLEARED": "Closed"
+          },
+          "opensAt": "2026-12-24T13:19:07.547+05:30",
+          "closesAt": "2026-12-24T13:19:47.547+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-24T13:19:07.547+05:30",
+        "updateAllowed": false
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/auctions?page=0&size=5"
+        }
+      ],
+      "pageSize": 5,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

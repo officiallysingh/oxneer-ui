@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offers",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#open-offer-needs-seen-state",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offers",
+    "method": "POST",
+    "code": "open-offer-needs-seen-state",
+    "title": "Conflict",
+    "detail": "An offer in this auction names what it was made on: send roundVersion and priceRulePolicyId as the offer options gave them",
+    "timestamp": "2026-12-24T13:19:08.9904331+05:30"
+  }
+}

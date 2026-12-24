@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/listings",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/listings",
+    "method": "POST",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-24T13:23:10.4676853+05:30"
+  }
+}

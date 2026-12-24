@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/generate",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Verification Code has been generated successfully and sent to the email"]
+  }
+}

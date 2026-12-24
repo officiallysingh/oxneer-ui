@@ -1,0 +1,292 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2ccf41ee2aae071686ee87/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2ccf41ee2aae071686ee87",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Probe UNFULFILLED 753170",
+    "description": "Seeded for UNFULFILLED",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": ["PT1S"]
+      },
+      "missedDeadlineAction": {
+        "END_AUCTION": "The auction ends unfulfilled at once"
+      },
+      "entryClose": {
+        "type": {
+          "AT_START": "Nobody enters once the auction has started"
+        }
+      }
+    },
+    "categories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca331",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca332",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2cbcf04b14b76ce59ca331"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "ALIAS": "Alias and avatar only"
+      },
+      "offerVisibility": {
+        "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+      }
+    },
+    "unit": {
+      "id": "6b2ccf41ee2aae071686ee83",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "One iPhone",
+      "item": {
+        "id": "6b2ccf41ee2aae071686ee7a",
+        "name": "Probe listing UNFULFILLED",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "UNFULFILLED": "Unfulfilled"
+      },
+      "changedAt": "2026-12-24T13:22:59.518+05:30",
+      "details": {
+        "stepId": "6b2ccf41ee2aae071686eec6"
+      }
+    },
+    "schedule": {
+      "startTime": "2026-12-24T13:22:41.517+05:30",
+      "endTime": "2026-12-24T13:22:56.517+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-24T13:22:56.517+05:30",
+    "latestPossibleClose": null,
+    "round": {
+      "number": 1,
+      "type": "OPEN_ROUND",
+      "status": {
+        "CLEARED": "Closed"
+      },
+      "opensAt": "2026-12-24T13:22:41.517+05:30",
+      "closesAt": "2026-12-24T13:22:56.517+05:30",
+      "extensions": 0,
+      "standingPrice": 10200
+    },
+    "result": {
+      "rank": {
+        "position": 1,
+        "outOf": 2
+      },
+      "ranking": [
+        {
+          "rank": 1,
+          "price": 10200,
+          "offeredAt": "2026-12-24T13:22:42.222+05:30",
+          "participantId": "6b2ccf41ee2aae071686ef07",
+          "own": true
+        },
+        {
+          "rank": 2,
+          "price": 10100,
+          "offeredAt": "2026-12-24T13:22:42.172+05:30",
+          "own": false
+        }
+      ],
+      "won": false
+    },
+    "mySettlements": [
+      {
+        "awardId": "6b2ccf5aee2aae071686ef5b",
+        "participantId": "6b2ccf41ee2aae071686ef07",
+        "steps": [
+          {
+            "stepId": "6b2ccf41ee2aae071686eec6",
+            "name": "Winning amount",
+            "type": {
+              "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+            },
+            "mandatory": true,
+            "progress": {
+              "awardId": "6b2ccf5aee2aae071686ef5b",
+              "duplicatePayment": null,
+              "evidence": null,
+              "history": [
+                {
+                  "action": {
+                    "OPENED": "Opened"
+                  },
+                  "from": null,
+                  "to": {
+                    "PENDING": "Pending"
+                  },
+                  "actedAt": "2026-12-24T13:22:56.517+05:30",
+                  "actor": "system",
+                  "onBehalf": false,
+                  "reason": null,
+                  "evidence": null
+                }
+              ],
+              "latePayment": null,
+              "openedAt": "2026-12-24T13:22:56.517+05:30",
+              "rejectionReason": null,
+              "state": {
+                "PENDING": "Pending"
+              },
+              "stepId": "6b2ccf41ee2aae071686eec6",
+              "stepType": {
+                "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+              },
+              "updatedAt": "2026-12-24T13:22:56.517+05:30"
+            },
+            "dueAt": "2026-12-24T13:22:59.517+05:30",
+            "missed": false
+          }
+        ]
+      }
+    ],
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-24T13:22:41.517+05:30",
+    "policies": [
+      {
+        "id": "6b2ccf41ee2aae071686eeab",
+        "name": "Price progression policy",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "6b2ccf41ee2aae071686eeaa",
+            "name": "Steps",
+            "description": "Step Based Offer Price Policy",
+            "order": 1,
+            "type": {
+              "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "steps": [1, 2, 5],
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "6b2ccf41ee2aae071686ee9a",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "6b2ccf41ee2aae071686eebb",
+        "type": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "name": "Terms and Conditions",
+        "description": "TnC Form Step",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "tncText": "Be nice.",
+        "tncBlobId": null,
+        "participantOnly": true
+      },
+      {
+        "id": "6b2ccf41ee2aae071686eec6",
+        "type": {
+          "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+        },
+        "name": "Winning amount",
+        "description": "Post Auction Payment Step",
+        "order": 1,
+        "phase": {
+          "POST_AUCTION": "Post Auction"
+        },
+        "mandatory": true,
+        "deadline": "PT3S",
+        "mode": {
+          "OFFLINE": "Offline"
+        },
+        "heads": [
+          {
+            "name": "Winning amount",
+            "description": "The price",
+            "type": {
+              "PRICE": "Price"
+            },
+            "basis": {
+              "PERCENTAGE_OF_PRICE": "Percentage of Price"
+            },
+            "value": 100,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": null,
+              "settlement": null,
+              "unfulfilment": {
+                "REFUNDABLE": "Refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      }
+    ],
+    "myInvitation": {
+      "status": {
+        "NA": "Not Applicable"
+      }
+    },
+    "updateAllowed": false
+  }
+}

@@ -109,8 +109,10 @@ const ALWAYS_SENT = {
 const PAGE_SCHEMA = /^PageResource\w+$/;
 const ALWAYS_SENT_BY_A_LIST = ['content', 'page'];
 
-/** BF-00-16: lists whose items the document types as the bare base although the backend sends the full subtype. */
-const LIST_ITEMS = { PageResourceAuctionVM: 'SimpleAuctionVM' };
+/** BF-00-20: fields of an answer the document gives no type at all, with the type the answers show. */
+const TYPES_THE_DOCUMENT_LEAVES_OUT = {
+  'Evaluation.result': { type: 'string' },
+};
 
 /** BF-00-05: what every create, change and action answers. */
 const WRITE_ANSWER = {
@@ -249,8 +251,8 @@ function completeSubtype(base, subtype, kindProperty, kind) {
   });
 }
 
-/** BF-00-14 and BF-00-16: answers with no schema, with the wrong status, or with the wrong items. */
-function correctAnswerDeclarations({ schemas, operations }) {
+/** BF-00-14: answers with no schema, or listed under another status than the backend sends. */
+function correctAnswerDeclarations({ operations }) {
   for (const { operation } of operations) {
     const schemaName = ANSWERS_WITHOUT_SCHEMA[operation.operationId];
     if (schemaName) operation.responses['200'].content = jsonContent(refTo(schemaName));
@@ -260,9 +262,6 @@ function correctAnswerDeclarations({ schemas, operations }) {
       operation.responses[status.sent] = operation.responses[status.documented];
       delete operation.responses[status.documented];
     }
-  }
-  for (const [pageName, itemName] of Object.entries(LIST_ITEMS)) {
-    schemas[pageName].properties.content.items = refTo(itemName);
   }
 }
 
@@ -331,8 +330,9 @@ function pointAtInputSchemas(node, shared) {
 }
 
 /**
- * Answers. BF-00-15 and BF-00-12 correct what is required, BF-00-03 gives an enum the pair form
- * an answer writes, and BF-00-12 makes whatever is not required `null` when absent.
+ * Answers. BF-00-15 and BF-00-12 correct what is required, BF-00-20 types what has no type,
+ * BF-00-03 gives an enum the pair form an answer writes, and BF-00-12 makes whatever is not
+ * required `null` when absent.
  */
 function correctAnswerSchemas({ schemas, report }, answerNames) {
   for (const name of answerNames) {
@@ -343,12 +343,13 @@ function correctAnswerSchemas({ schemas, report }, answerNames) {
       );
 
       for (const [property, schema] of Object.entries(object.properties)) {
-        let corrected = schema;
-        if (isLabelledInAnswers(schema, `${path}.${property}`)) {
+        const location = `${path}.${property}`;
+        let corrected = { ...schema, ...TYPES_THE_DOCUMENT_LEAVES_OUT[location] };
+        if (isLabelledInAnswers(schema, location)) {
           corrected = labelledEnum(schema.enum, schema.description);
           report.labelled += 1;
         }
-        if (!object.required.includes(property)) {
+        if (!object.required.includes(property) && !admitsAnyValue(corrected)) {
           corrected = nullable(corrected);
           report.nullable += 1;
         }
@@ -366,6 +367,12 @@ function alwaysSent(path) {
 function isLabelledInAnswers(schema, path) {
   if (schema.type !== 'string' || !schema.enum) return false;
   return LABELLED_MARKER.test(schema.description ?? '') || LABELLED_WITHOUT_MARKER.includes(path);
+}
+
+/** A schema that restricts nothing (`{}`, or a description alone) takes `null` as it is. */
+function admitsAnyValue(schema) {
+  const restrictions = ['type', '$ref', 'enum', 'const', 'oneOf', 'anyOf', 'allOf'];
+  return !restrictions.some((keyword) => keyword in schema);
 }
 
 function nullable(schema) {

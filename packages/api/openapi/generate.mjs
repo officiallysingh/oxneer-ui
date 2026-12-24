@@ -4,6 +4,7 @@
  *   node openapi/generate.mjs           regenerate the types from the committed snapshot
  *   node openapi/generate.mjs --pull    fetch the document from the running backend first
  *   node openapi/generate.mjs --check   fail when the committed types differ from what the snapshot generates
+ *   node openapi/generate.mjs --corrected   print the corrected document (the contract test reads it)
  *
  * The backend is taken from OXNEER_API_URL, or http://localhost:8090.
  */
@@ -38,7 +39,8 @@ async function run(command) {
   }
   if (command === '--generate') return writeTypes();
   if (command === '--check') return checkTypes();
-  throw new Error(`Unknown argument ${command}. Use --pull, --check or none.`);
+  if (command === '--corrected') return printCorrectedDocument();
+  throw new Error(`Unknown argument ${command}. Use --pull, --check, --corrected or none.`);
 }
 
 async function pullSnapshot() {
@@ -76,9 +78,17 @@ async function checkTypes() {
   );
 }
 
-async function generateTypes() {
+function printCorrectedDocument() {
+  process.stdout.write(JSON.stringify(correctSnapshot().document));
+}
+
+function correctSnapshot() {
   const snapshot = JSON.parse(fs.readFileSync(SNAPSHOT, 'utf8'));
-  const { document, report } = applyOverlay(snapshot);
+  return applyOverlay(snapshot);
+}
+
+async function generateTypes() {
+  const { document, report } = correctSnapshot();
   const ast = await openapiTS(document, {
     inject: "import type { Labelled } from '../wire';",
     transform: labelledEnumType,

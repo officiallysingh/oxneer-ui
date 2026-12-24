@@ -1,0 +1,59 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users?size=2",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2cce5cee2aae071686ed0c",
+        "username": "probe.bidjduiga",
+        "emailId": "probe.bidjduiga@oxneer.test",
+        "firstName": "Probe",
+        "lastName": "Alpha",
+        "profilePictureUrl": null,
+        "mobileNo": null,
+        "enabled": true,
+        "accountNonLocked": true,
+        "accountNonExpired": true,
+        "credentialsNonExpired": true,
+        "emailIdVerified": true,
+        "mobileNoVerified": false,
+        "promptChangePassword": false
+      },
+      {
+        "id": "6b2cce5dee2aae071686ed0e",
+        "username": "probe.bidjduigb",
+        "emailId": "probe.bidjduigb@oxneer.test",
+        "firstName": "Probe",
+        "lastName": "Beta",
+        "profilePictureUrl": null,
+        "mobileNo": null,
+        "enabled": true,
+        "accountNonLocked": true,
+        "accountNonExpired": true,
+        "credentialsNonExpired": true,
+        "emailIdVerified": true,
+        "mobileNoVerified": false,
+        "promptChangePassword": false
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/users?page=0&size=2"
+        }
+      ],
+      "pageSize": 2,
+      "totalPages": 1,
+      "totalRecords": 2
+    }
+  }
+}

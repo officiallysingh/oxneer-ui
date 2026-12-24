@@ -156,10 +156,10 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 
 - **found:** 2026-12-24, design. `GET /api/v1/auctions` answers items with `status`, `protocol`, `schedule`, `closesAt`, `entryClosesAt`, `updateAllowed`; the document types the items of `PageResourceAuctionVM` as the bare `AuctionVM`, which has none of them.
 - **kind:** a document that is wrong.
-- **change:** type the list's items as the single answer is typed (`oneOf` of the auction subtypes).
-- **why:** the list could not show a status.
-- **meanwhile:** `overlay.mjs`, table `LIST_ITEMS`.
-- **status:** open
+- **change:** none. **Withdrawn in T00-04: the finding was mine and it was wrong.** The document does type the items as `oneOf: [SimpleAuctionVM]`, which has all of these fields (seen in the document of `3e9781c2` and in today's). With the overlay's table `LIST_ITEMS` removed the contract test still passes and the generated type is the same, so the table is deleted.
+- **why:** (nothing to change)
+- **meanwhile:** nothing.
+- **status:** withdrawn (2026-12-24)
 
 ### BF-00-17
 
@@ -186,6 +186,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **change:** name the exact line in `build-workflow.md` (the one that ends with "Mongock has finished"). Better: a readiness call that answers 200 only after the migration, so that a script need not read a log.
 - **why:** a test run or a seed that starts at the first line fails with a wrong-password error, which sends the reader looking in the wrong place.
 - **meanwhile:** `scripts/backend.mjs` waits for a log line that ends with ": Mongock has finished".
+- **status:** open
+
+### BF-00-20
+
+- **found:** 2026-12-24, T00-04. In `/v3/api-docs` the schema `Evaluation` gives `result` and `subject` a description and no type. `GET /api/v1/auctions/{id}/setup-summary` with `X-Expand: true` answers `"result": "Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹100."` for a price rule policy and `"result": null` for the price progression policy; `subject` is the policy or step itself, or for the price progression policy only `{name, description}`. Four more properties have no type: `Change.affectedCdo`, `Change.affectedLocalId`, `Change.affectedObject`, `PropertyDefinition.defaultValue`.
+- **kind:** a document that is silent.
+- **change:** type `Evaluation.result` as a nullable string and `Evaluation.subject` as what it holds; say what the other four can be.
+- **why:** a generated type for these is `unknown`, so the screen that shows an evaluation's line (the wizard's review, the auction's view) has to cast it.
+- **meanwhile:** `overlay.mjs`, table `TYPES_THE_DOCUMENT_LEAVES_OUT`, types `Evaluation.result` as a string. `subject` and the other four stay `unknown`; no screen of track 00 reads them.
 - **status:** open
 
 ## Track 10

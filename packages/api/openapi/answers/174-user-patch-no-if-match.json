@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/users/6b2cce06ee2aae071686ecf1",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-request",
+    "status": 400,
+    "instance": "/api/v1/users/6b2cce06ee2aae071686ecf1",
+    "method": "PATCH",
+    "code": "bad-request",
+    "title": "Bad Request",
+    "detail": "Required request header 'If-Match' for method parameter type String is not present",
+    "timestamp": "2026-12-24T13:24:35.5446472+05:30"
+  }
+}

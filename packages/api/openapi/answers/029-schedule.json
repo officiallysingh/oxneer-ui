@@ -1,0 +1,10 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/schedule",
+  "status": 201,
+  "etag": "\"4\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2cce31ee2aae071686ecf7"
+  }
+}

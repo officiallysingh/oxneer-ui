@@ -8,6 +8,7 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "jest",
     "api:pull": "node openapi/generate.mjs --pull",
     "api:generate": "node openapi/generate.mjs",
     "api:check": "node openapi/generate.mjs --check"
@@ -19,8 +20,14 @@
   "devDependencies": {
     "@oxneer/config-eslint": "*",
     "@oxneer/config-ts": "*",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "eslint": "^9.39.5",
+    "jest": "^30.5.2",
     "openapi-typescript": "^7.13.0",
+    "ts-jest": "^29.4.15",
     "typescript": "^5.9.3"
   }
 }

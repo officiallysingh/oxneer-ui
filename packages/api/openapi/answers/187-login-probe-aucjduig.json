@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/login",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-credentials-exception",
+    "status": 401,
+    "instance": "/login",
+    "method": "POST",
+    "code": "bad-credentials-exception",
+    "title": "Unauthorized",
+    "detail": "Bad credentials",
+    "timestamp": "2026-12-24T13:24:36.0727697+05:30"
+  }
+}

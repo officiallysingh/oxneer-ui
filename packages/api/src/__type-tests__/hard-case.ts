@@ -85,6 +85,12 @@ export async function readAndChangeAnAuction(id: string) {
   return { isFinished, label, successes, softClose };
 }
 
+/** An evaluation's one-line result is a text, although the document gives it no type (BF-00-20). */
+export function resultOf(evaluation: Schemas['Evaluation']): string {
+  const result: string | null | undefined = evaluation.result;
+  return result ?? '';
+}
+
 /** A list answers its items and its page; neither needs a null check. */
 export function countAuctions(answer: Schemas['PageResourceAuctionVM']): number {
   const page: Page<Auction> = answer;

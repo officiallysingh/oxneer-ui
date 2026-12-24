@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offer-rules",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-if-match-header",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/offer-rules",
+    "method": "POST",
+    "code": "invalid-if-match-header",
+    "title": "Bad Request",
+    "detail": "Invalid Header If-Match value: abc, expected the ETag of the last read or change",
+    "timestamp": "2026-12-24T13:18:01.2468848+05:30"
+  }
+}

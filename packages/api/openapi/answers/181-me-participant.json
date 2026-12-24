@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/me/info",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "username": "probe.bidjduiga",
+    "emailId": "probe.bidjduiga@oxneer.test",
+    "mobileNo": null,
+    "firstName": "Probe",
+    "lastName": "Alpha",
+    "profilePictureUrl": null,
+    "permissions": ["platform.auction.participant", "platform.user"],
+    "roles": [],
+    "enabled": true,
+    "accountNonLocked": true,
+    "accountNonExpired": true,
+    "credentialsNonExpired": true,
+    "emailIdVerified": true,
+    "mobileNoVerified": false,
+    "promptChangePassword": false
+  }
+}

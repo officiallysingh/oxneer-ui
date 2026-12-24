@@ -1,0 +1,104 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cceedee2aae071686ed47/result",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "status": {
+      "type": {
+        "AWARDED": "Awarded"
+      },
+      "changedAt": "2026-12-24T13:21:32.914+05:30",
+      "changedBy": "system"
+    },
+    "allocation": {
+      "id": "6b2ccf06ee2aae071686ed95",
+      "auctionId": "6b2cceedee2aae071686ed47",
+      "awards": [
+        {
+          "id": "6b2ccf06ee2aae071686ed94",
+          "participantId": "6b2cceeeee2aae071686ed80",
+          "unitId": "6b2cceedee2aae071686ed42",
+          "offerId": "6b2ccef6ee2aae071686ed92",
+          "stageNumber": 1,
+          "roundNumber": 1,
+          "quantity": 1,
+          "winningPrice": 10200,
+          "clearingPrice": 10200,
+          "value": 10200,
+          "status": {
+            "AWARDED": "Awarded"
+          },
+          "awardedAt": "2026-12-24T13:21:32.914+05:30",
+          "credits": []
+        }
+      ]
+    },
+    "ranking": [
+      {
+        "rank": 1,
+        "participantId": "6b2cceeeee2aae071686ed80",
+        "offerId": "6b2ccef6ee2aae071686ed92",
+        "price": 10200,
+        "offeredAt": "2026-12-24T13:21:18.907+05:30"
+      },
+      {
+        "rank": 2,
+        "participantId": "6b2cceeeee2aae071686ed79",
+        "offerId": "6b2ccef6ee2aae071686ed91",
+        "price": 10100,
+        "offeredAt": "2026-12-24T13:21:18.838+05:30"
+      }
+    ],
+    "settlements": [
+      {
+        "awardId": "6b2ccf06ee2aae071686ed94",
+        "participantId": "6b2cceeeee2aae071686ed80",
+        "steps": [
+          {
+            "stepId": "6b2cceedee2aae071686ed6d",
+            "name": "Winning amount",
+            "type": {
+              "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+            },
+            "mandatory": true,
+            "progress": {
+              "awardId": "6b2ccf06ee2aae071686ed94",
+              "duplicatePayment": null,
+              "evidence": null,
+              "history": [
+                {
+                  "action": {
+                    "OPENED": "Opened"
+                  },
+                  "from": null,
+                  "to": {
+                    "PENDING": "Pending"
+                  },
+                  "actedAt": "2026-12-24T13:21:32.914+05:30",
+                  "actor": "system",
+                  "onBehalf": false,
+                  "reason": null,
+                  "evidence": null
+                }
+              ],
+              "latePayment": null,
+              "openedAt": "2026-12-24T13:21:32.914+05:30",
+              "rejectionReason": null,
+              "state": {
+                "PENDING": "Pending"
+              },
+              "stepId": "6b2cceedee2aae071686ed6d",
+              "stepType": {
+                "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+              },
+              "updatedAt": "2026-12-24T13:21:32.914+05:30"
+            },
+            "dueAt": "2026-12-27T13:21:32.914+05:30",
+            "missed": false
+          }
+        ]
+      }
+    ]
+  }
+}

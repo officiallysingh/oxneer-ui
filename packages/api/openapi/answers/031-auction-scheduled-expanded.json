@@ -1,0 +1,168 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7",
+  "status": 200,
+  "etag": "\"4\"",
+  "body": {
+    "id": "6b2cce31ee2aae071686ecf7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Probe open jduig 80809",
+    "description": "Probe auction",
+    "referenceId": "PRB-480809",
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["probe.aucjduig"]
+    },
+    "auctioneers": [
+      {
+        "username": "probe.aucjduig",
+        "emailId": "probe.aucjduig@oxneer.test",
+        "mobileNo": null,
+        "firstName": "Probe",
+        "lastName": "Auctioneer",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca331",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca332",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2cbcf04b14b76ce59ca331"
+        }
+      }
+    ],
+    "tags": ["probe"],
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "ALIAS": "Alias and avatar only"
+      },
+      "offerVisibility": {
+        "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+      }
+    },
+    "unit": {
+      "id": "6b2cce30ee2aae071686ecf6",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "One iPhone",
+      "item": {
+        "id": "6b2cbd124b14b76ce59f2c0e",
+        "name": "iPhone X (Silver, 64 GB)",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "SCHEDULED": "Scheduled"
+      },
+      "changedAt": "2026-12-24T13:18:01.427+05:30",
+      "changedBy": "probe.aucjduig"
+    },
+    "schedule": {
+      "startTime": "2026-12-24T13:18:26.403+05:30",
+      "endTime": "2026-12-24T13:19:11.403+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-24T13:19:11.403+05:30",
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-24T13:18:26.403+05:30",
+    "policies": [
+      {
+        "id": "6b2cce31ee2aae071686ed03",
+        "name": "Price progression policy",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "6b2cce31ee2aae071686ed02",
+            "name": "Steps",
+            "description": "Step Based Offer Price Policy",
+            "order": 1,
+            "type": {
+              "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "steps": [1, 2, 5],
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "6b2cce31ee2aae071686ecfb",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "6b2cce31ee2aae071686ed07",
+        "type": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "name": "Terms and Conditions",
+        "description": "TnC Form Step",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "tncText": "Be nice.",
+        "tncBlobId": null,
+        "participantOnly": true
+      }
+    ],
+    "updateAllowed": true
+  }
+}

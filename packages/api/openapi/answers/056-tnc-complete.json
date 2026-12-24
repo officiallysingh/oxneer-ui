@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/participants/me/workflow",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

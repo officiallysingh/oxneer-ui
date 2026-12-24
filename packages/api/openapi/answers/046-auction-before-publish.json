@@ -1,0 +1,90 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7",
+  "status": 200,
+  "etag": "\"5\"",
+  "body": {
+    "id": "6b2cce31ee2aae071686ecf7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Changed after publish",
+    "description": "Probe auction",
+    "referenceId": "PRB-480809",
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["probe.aucjduig"]
+    },
+    "auctioneers": [
+      {
+        "username": "probe.aucjduig",
+        "emailId": "probe.aucjduig@oxneer.test",
+        "mobileNo": null,
+        "firstName": "Probe",
+        "lastName": "Auctioneer",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca331",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2cbcf04b14b76ce59ca332",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2cbcf04b14b76ce59ca331"
+        }
+      }
+    ],
+    "tags": ["probe"],
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "ALIAS": "Alias and avatar only"
+      },
+      "offerVisibility": {
+        "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+      }
+    },
+    "status": {
+      "type": {
+        "SCHEDULED": "Scheduled"
+      },
+      "changedAt": "2026-12-24T13:18:01.427+05:30",
+      "changedBy": "probe.aucjduig"
+    },
+    "schedule": {
+      "startTime": "2026-12-24T13:18:26.403+05:30",
+      "endTime": "2026-12-24T13:19:11.403+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-24T13:19:11.403+05:30",
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-24T13:18:26.403+05:30",
+    "updateAllowed": true
+  }
+}

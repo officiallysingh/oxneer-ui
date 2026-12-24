@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cce31ee2aae071686ecf7/workflow",
+  "status": 200,
+  "etag": "\"4\"",
+  "body": [
+    {
+      "id": "6b2cce31ee2aae071686ed07",
+      "type": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "name": "Terms and Conditions",
+      "description": "TnC Form Step",
+      "order": 1,
+      "phase": {
+        "PRE_AUCTION": "Pre Auction"
+      },
+      "mandatory": true,
+      "tncText": "Be nice.",
+      "tncBlobId": null,
+      "participantOnly": true
+    }
+  ]
+}

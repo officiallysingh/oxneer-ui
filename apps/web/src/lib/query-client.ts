@@ -65,6 +65,16 @@ export function forgetUser(client: QueryClient): void {
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
 }
 
+/**
+ * Nobody is signed in any more, and the sign-in page says why, once. For an end the app learns
+ * from a refused call (`sessionEnded`) and for one it knows of itself: the backend ends the
+ * session when a user changes their own password.
+ */
+export function endSessionHere(client: QueryClient, why: string): void {
+  forgetUser(client);
+  window.sessionStorage.setItem(SIGN_IN_NOTICE, why);
+}
+
 /** The sentence the sign-in page shows once, after a session ended. */
 export function takeSignInNotice(): string | null {
   const notice = window.sessionStorage.getItem(SIGN_IN_NOTICE);
@@ -84,11 +94,15 @@ export function browserProblemRoutes(
 
   return {
     sessionEnded(why) {
-      forgetUser(client);
-      window.sessionStorage.setItem(SIGN_IN_NOTICE, why);
+      endSessionHere(client, why);
       toSignIn();
     },
-    notSignedIn: toSignIn,
+    notSignedIn() {
+      // The session read before may still name a user (signed out in another tab). The sign-in
+      // page sends a signed-in person back where they came from: it must find nobody.
+      forgetUser(client);
+      toSignIn();
+    },
     passwordChangeRequired() {
       navigate(ROUTES.changePassword);
     },

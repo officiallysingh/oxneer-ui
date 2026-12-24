@@ -7,6 +7,7 @@ import type { ProblemRoutes } from '../problem-routing';
 import {
   browserProblemRoutes,
   createQueryClient,
+  endSessionHere,
   SESSION_KEY,
   takeSignInNotice,
 } from '../query-client';
@@ -137,6 +138,17 @@ describe('what the routed problems do in the browser', () => {
     expect(takeSignInNotice()).toBe('Session expired: you signed in from another device');
   });
 
+  test('an end the app knows of itself: nobody is signed in, and sign-in will say why', () => {
+    client.setQueryData(SESSION_KEY, { username: 'changed their password' });
+    client.setQueryData(['users'], ['their data']);
+
+    endSessionHere(client, 'Password changed. Sign in again.');
+
+    expect(client.getQueryData(SESSION_KEY)).toBeNull();
+    expect(client.getQueryData(['users'])).toBeUndefined();
+    expect(takeSignInNotice()).toBe('Password changed. Sign in again.');
+  });
+
   test('the reason is shown once', () => {
     routes.sessionEnded('Session expired');
     takeSignInNotice();
@@ -149,6 +161,19 @@ describe('what the routed problems do in the browser', () => {
 
     expect(navigate).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fadmin%2Fusers%3Fenabled%3Dtrue');
     expect(takeSignInNotice()).toBeNull();
+  });
+
+  test('not signed in: the user the cache still holds is forgotten, with what was read for them', () => {
+    // Signed out in another tab: the session read here is a minute fresh and still names the user.
+    // The sign-in page sends a signed-in person back where they came from, so it must not see one.
+    client.setQueryData(SESSION_KEY, { username: 'gone' });
+    client.setQueryData(['users'], ['their data']);
+
+    routes.notSignedIn();
+
+    expect(client.getQueryData(SESSION_KEY)).toBeNull();
+    expect(client.getQueryData(['users'])).toBeUndefined();
+    expect(navigate).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fadmin%2Fusers%3Fenabled%3Dtrue');
   });
 
   test('a mailed password: the change-password page', () => {

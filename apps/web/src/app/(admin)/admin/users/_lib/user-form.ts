@@ -126,15 +126,56 @@ export const newUserRules = userRules.extend({
     .regex(USERNAME_PATTERN, USERNAME_ERROR),
 });
 
+const RULE_OF_FIELD = userRules.shape;
+const RULED_FIELDS = Object.keys(RULE_OF_FIELD) as UserFormField[];
+/** The form's values as they are typed, before any rule. */
+const typedValues = z.custom<UserFormValues>(
+  (typed) => typeof typed === 'object' && typed !== null,
+);
+
+const isSameValue = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+
+interface CheckedChange {
+  /** The typed values, each as its rule reads it (trimmed) where the rule takes it. */
+  values: UserFormValues;
+  /** What the rules refuse, of the fields that were changed. */
+  refusals: { field: UserFormField; message: string }[];
+}
+
 /**
- * The rules of a change, which depend on what is saved (`held`): three things the backend can
- * replace but not take away, and a new mobile number, which is never a verified one.
+ * Holds each field to its rule once it is changed. What is saved is not this form's to refuse:
+ * a name the backend left empty, or one with a hyphen from another sign-up, must not keep
+ * someone from disabling the account, least of all someone who may not edit that field.
+ */
+function checkWhatChanged(typed: UserFormValues, held: UserFormValues): CheckedChange {
+  const values: Record<UserFormField, unknown> = { ...typed };
+  const refusals: CheckedChange['refusals'] = [];
+
+  for (const field of RULED_FIELDS) {
+    const read = RULE_OF_FIELD[field].safeParse(typed[field]);
+    if (read.success) {
+      values[field] = read.data;
+    } else if (!isSameValue(typed[field], held[field])) {
+      // The first thing wrong with a field is the one to say: an empty name is "required".
+      const [firstIssue] = read.error.issues;
+      if (firstIssue) refusals.push({ field, message: firstIssue.message });
+    }
+  }
+  return { values: values as UserFormValues, refusals };
+}
+
+/**
+ * The rules of a change, which depend on what is saved (`held`): a field is held to its rule
+ * once it is changed, three things the backend can replace but not take away, and a new mobile
+ * number, which is never a verified one.
  */
 export function userChangeRules(held: UserFormValues) {
-  return userRules
-    .superRefine((values, context) => {
+  return typedValues
+    .superRefine((typed, context) => {
       const refuse = (field: UserFormField, message: string) =>
         context.addIssue({ code: 'custom', path: [field], message });
+      const { values, refusals } = checkWhatChanged(typed, held);
+      for (const refusal of refusals) refuse(refusal.field, refusal.message);
 
       // `mobileNo: ""` is refused, and nothing else means "none" (BF-00-40).
       if (held.mobileNo !== '' && values.mobileNo === '') {
@@ -148,11 +189,14 @@ export function userChangeRules(held: UserFormValues) {
         refuse('permissions', 'The last permission cannot be removed yet. Leave one.');
       }
     })
-    .transform((values) => ({
-      ...values,
-      // The backend marks a changed number as not verified, whatever is sent with it.
-      mobileNoVerified: values.mobileNo === held.mobileNo && values.mobileNoVerified,
-    }));
+    .transform((typed) => {
+      const { values } = checkWhatChanged(typed, held);
+      return {
+        ...values,
+        // The backend marks a changed number as not verified, whatever is sent with it.
+        mobileNoVerified: values.mobileNo === held.mobileNo && values.mobileNoVerified,
+      };
+    });
 }
 
 const idsInOrder = (records: readonly { id: string }[] | null | undefined) =>

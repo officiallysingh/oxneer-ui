@@ -21,12 +21,26 @@ export function signInUrl(returnTo?: string): string {
   return `${ROUTES.signIn}?${CALLBACK_PARAM}=${encodeURIComponent(returnTo)}`;
 }
 
+/** Stands for this site when an address is resolved: only whether it stays here is asked. */
+const THIS_SITE = 'https://this-site.invalid';
+/** A tab, a line break or any other control character, and the backslash. */
+const READ_DIFFERENTLY_BY_A_BROWSER = /[\u0000-\u001f\u007f\\]/;
+
 /**
- * Whether the text is a path of this site and nothing else. `//host` and `/\host` leave the site
- * in a browser, so a link in an email could send a person anywhere after signing in.
+ * Whether the text is a path of this site and nothing else. A link in an email could otherwise
+ * send a person anywhere after signing in. `//host` leaves the site, and so does what a browser
+ * turns into it: it drops tabs and line breaks from an address and reads `\` as `/`, so
+ * `/<tab>/host` and `/\host` are `//host` to it. No path of this app holds such a character,
+ * so every address with one is refused, and the rest is resolved as a browser would.
  */
 export function isPathOfThisSite(text: string): boolean {
-  return /^\/(?![/\\])/.test(text);
+  if (!text.startsWith('/') || READ_DIFFERENTLY_BY_A_BROWSER.test(text)) return false;
+  try {
+    return new URL(text, THIS_SITE).origin === THIS_SITE;
+  } catch {
+    // Not an address at all.
+    return false;
+  }
 }
 
 /**

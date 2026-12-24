@@ -9,14 +9,11 @@ import type { Page, Response } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 import { expect, test } from './support/fixtures';
+import { ONE_DOT_PNG } from './support/pictures';
 import { seedParticipant } from './support/seed/users';
 
 const USERS = `${ROUTES.admin}/users`;
 const SEARCH = 'Search username, name, email or phone';
-/** The smallest picture there is: one dot. */
-const ONE_DOT_PNG =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-
 /** A read of the list itself: not of one user, not of the signed-in user. */
 function isListRead(response: Response): boolean {
   return new URL(response.url()).pathname === '/api/v1/users';

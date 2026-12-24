@@ -75,7 +75,7 @@ const AuctionNavbar = () => {
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                          <Link href="/admin/users" className="gap-2 cursor-pointer">
+                          <Link href={ROUTES.admin} className="gap-2 cursor-pointer">
                             <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
                             <span>Admin panel</span>
                           </Link>
@@ -87,7 +87,7 @@ const AuctionNavbar = () => {
                 trigger={
                   <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary transition-colors outline-hidden">
                     <UserAvatar
-                      src={user?.profilePictureUrl}
+                      pictureAddress={user?.profilePictureUrl}
                       firstName={user?.firstName}
                       lastName={user?.lastName}
                       username={user?.username}
@@ -144,7 +144,7 @@ const AuctionNavbar = () => {
               <>
                 <div className="flex items-center gap-3 py-1">
                   <UserAvatar
-                    src={user?.profilePictureUrl}
+                    pictureAddress={user?.profilePictureUrl}
                     firstName={user?.firstName}
                     lastName={user?.lastName}
                     username={user?.username}
@@ -159,7 +159,7 @@ const AuctionNavbar = () => {
                 </div>
                 {isAdmin && (
                   <Button variant="outline" size="sm" asChild className="w-full justify-start">
-                    <Link href="/admin/users" onClick={() => setMobileOpen(false)}>
+                    <Link href={ROUTES.admin} onClick={() => setMobileOpen(false)}>
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       Admin panel
                     </Link>

@@ -229,6 +229,44 @@ describe('the rules of a change', () => {
     expect(same.mobileNoVerified).toBe(true);
   });
 
+  describe('for a user whose saved details the form would not take today', () => {
+    // A name the backend left empty, another with a hyphen and an apostrophe, an old address.
+    const held: UserFormValues = {
+      ...HELD,
+      firstName: '',
+      lastName: 'O’Neil-Smith',
+      emailId: 'imported',
+      mobileNo: '12345',
+    };
+
+    it('take a change of something else: what is saved is not this form’s to refuse', () => {
+      expect(messagesOf(userChangeRules(held), { ...held, enabled: false })).toEqual({});
+      expect(userChangeRules(held).parse({ ...held, enabled: false })).toMatchObject({
+        firstName: '',
+        lastName: 'O’Neil-Smith',
+        enabled: false,
+      });
+    });
+
+    it('hold a field to its rule once it is changed', () => {
+      const values = { ...held, firstName: 'J0hn', lastName: '', emailId: 'still wrong' };
+      expect(messagesOf(userChangeRules(held), values)).toEqual({
+        firstName: 'Use letters only, with one space between names',
+        lastName: 'Last name is required',
+        emailId: 'Enter a valid email, like name@example.com',
+      });
+    });
+
+    it('take a field that is put right, and leave the others as they are saved', () => {
+      expect(messagesOf(userChangeRules(held), { ...held, firstName: 'Sean' })).toEqual({});
+    });
+  });
+
+  it('trim what was typed', () => {
+    const changed = userChangeRules(HELD).parse({ ...HELD, firstName: '  Asha Devi ' });
+    expect(changed.firstName).toBe('Asha Devi');
+  });
+
   it('do not ask for a username, which a change never sends', () => {
     expect(messagesOf(userChangeRules(HELD), { ...HELD, username: '' })).toEqual({});
   });

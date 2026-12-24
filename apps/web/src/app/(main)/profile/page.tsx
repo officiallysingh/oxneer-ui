@@ -366,7 +366,7 @@ export default function ProfilePage() {
             {/* Avatar — pencil icon overlay, no text link */}
             <div className="relative shrink-0">
               <AvatarUpload
-                value={userInfo?.profilePictureUrl ?? undefined}
+                savedAddress={userInfo?.profilePictureUrl}
                 onChange={handleAvatarChange}
                 fallbackText={displayName.charAt(0).toUpperCase()}
                 label=""

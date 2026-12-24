@@ -38,7 +38,7 @@ interface NewStaffUser extends NewUser {
  * A password the backend takes: 6 to 12 characters with an upper-case letter, a lower-case letter
  * and a digit (BF-00-37). Made anew for each user, never a fixed one.
  */
-function newPassword(): string {
+export function newPassword(): string {
   const sevenRandomCharacters = randomBytes(4).toString('hex').slice(0, 7);
   return `Sd@${sevenRandomCharacters}9Z`;
 }
@@ -105,15 +105,21 @@ async function proveEmail(emailId: string, inbox: Inbox): Promise<string | undef
   return data?.registrationTicket;
 }
 
+/** A staff user before the first sign-in: what the backend mailed is still the password. */
+export interface InvitedStaffUser {
+  username: string;
+  emailId: string;
+  mailedPassword: string;
+}
+
 /**
- * A staff user. The administrator creates the user with a role; the backend mails a password; the
- * user proves the email, signs in with the mailed password and replaces it, because the app sends
- * a user with a mailed password to the password change and nowhere else.
+ * A staff user as the administrator leaves them: created with a role, the email proved, and the
+ * mailed password not replaced yet. The app sends such a user to the password change first.
  */
-export async function seedStaffUser(
+export async function seedInvitedStaffUser(
   administrator: ApiSession,
   { namePrefix, firstName, lastName, role }: NewStaffUser,
-): Promise<SeededUser> {
+): Promise<InvitedStaffUser> {
   const username = uniqueName(namePrefix);
   const emailId = emailOf(username);
   const inbox = inboxOf(emailId);
@@ -127,6 +133,18 @@ export async function seedStaffUser(
   });
   const mailedPassword = passwordIn(await inbox.next('Welcome'));
   await proveEmail(emailId, inbox);
+  return { username, emailId, mailedPassword };
+}
+
+/**
+ * A staff user who can work: the invited user signs in with the mailed password and replaces it,
+ * because the app sends a user with a mailed password to the password change and nowhere else.
+ */
+export async function seedStaffUser(
+  administrator: ApiSession,
+  newUser: NewStaffUser,
+): Promise<SeededUser> {
+  const { username, emailId, mailedPassword } = await seedInvitedStaffUser(administrator, newUser);
 
   const password = newPassword();
   const firstSession = await signedInSession({ username, password: mailedPassword });

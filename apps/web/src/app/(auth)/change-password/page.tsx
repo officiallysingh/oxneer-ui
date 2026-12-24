@@ -18,14 +18,18 @@ import {
   TooltipTrigger,
 } from '@oxneer/ui';
 import { authApi } from '@oxneer/api/legacy';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSession, useSignOut } from '@/hooks/useSession';
+import { endSessionHere } from '@/lib/query-client';
+import { ROUTES } from '@/lib/routes';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { PASSWORD_PATTERN, PASSWORD_ERROR, PASSWORD_RULES } from '@/lib/validation';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-  const { user, isLoading: sessionIsLoading, refresh } = useSession();
+  const queryClient = useQueryClient();
+  const { user, isLoading: sessionIsLoading } = useSession();
   const { signOut } = useSignOut();
   const hydrated = !sessionIsLoading;
   const [currentPassword, setCurrentPassword] = useState('');
@@ -68,8 +72,6 @@ export default function ChangePasswordPage() {
     setIsLoading(true);
     try {
       await authApi.changePassword({ currentPassword, newPassword });
-      await refresh();
-      router.push('/');
     } catch (err: unknown) {
       console.error('Change password failed:', err);
       let message: string | undefined;
@@ -78,9 +80,14 @@ export default function ChangePasswordPage() {
         message = response?.data?.message;
       }
       setError(message || 'Failed to change password. Please check your current password.');
-    } finally {
       setIsLoading(false);
+      return;
     }
+    // The backend ends the session with the change (UI-BACKEND-INTEGRATION.md, "One session per
+    // user"). Reading the session again here would fail, and a change that worked would look
+    // like one that did not: the person signs in again, with the new password.
+    endSessionHere(queryClient, 'Password changed. Sign in again.');
+    router.replace(ROUTES.signIn);
   };
 
   if (!hydrated || !user) {

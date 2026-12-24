@@ -27,6 +27,7 @@ describe('signInUrl', () => {
   test('drops an address that is not a path of this site', () => {
     expect(signInUrl('https://elsewhere.test/admin')).toBe('/sign-in');
     expect(signInUrl('//elsewhere.test')).toBe('/sign-in');
+    expect(signInUrl('/\n/elsewhere.test')).toBe('/sign-in');
   });
 });
 
@@ -45,6 +46,31 @@ describe('isPathOfThisSite', () => {
   ])('%s is not', (text) => {
     expect(isPathOfThisSite(text)).toBe(false);
   });
+
+  // A browser drops tabs and line breaks from an address before it reads it, and reads `\` as
+  // `/`: each of these is `//elsewhere.test` to it, another site.
+  test.each([
+    ['a tab', '/\t/elsewhere.test'],
+    ['a line break', '/\n/elsewhere.test'],
+    ['a carriage return', '/\r/elsewhere.test'],
+    ['a tab before a backslash', '/\t\\elsewhere.test'],
+  ])('an address that %s turns into another site is not', (_what, text) => {
+    expect(new URL(text, 'https://this.test').host).toBe('elsewhere.test');
+    expect(isPathOfThisSite(text)).toBe(false);
+  });
+
+  // No path of this app holds these, so they are refused without asking where they lead.
+  test.each([
+    ['a backslash further in', '/admin\\elsewhere.test'],
+    ['a space before the path', ' /admin'],
+    ['a null character', '/admin\u0000'],
+  ])('an address with %s is not', (_what, text) => {
+    expect(isPathOfThisSite(text)).toBe(false);
+  });
+
+  test('a path with a query that names another site stays a path of this one', () => {
+    expect(isPathOfThisSite('/admin/users?next=https://elsewhere.test')).toBe(true);
+  });
 });
 
 describe('afterSignInPath', () => {
@@ -55,6 +81,7 @@ describe('afterSignInPath', () => {
   test('never leaves this site', () => {
     expect(afterSignInPath(participant, 'https://elsewhere.test')).toBe('/');
     expect(afterSignInPath(participant, '//elsewhere.test')).toBe('/');
+    expect(afterSignInPath(participant, '/\t/elsewhere.test')).toBe('/');
   });
 
   test('is the person’s start page when they came from nowhere', () => {

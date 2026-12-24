@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import {
   Button,
   DropdownMenu,
@@ -25,13 +25,13 @@ import { isSuperAdmin } from '../_lib/user-display';
 
 /** Everything a row, card or drawer can do to a user. Built once by the page. */
 export interface UserRowHandlers {
-  onView: (user: UserDetailVM) => void;
-  onEdit: (user: UserDetailVM) => void;
-  onManageAccess: (user: UserDetailVM) => void;
-  onResetPassword: (user: UserDetailVM) => void;
-  onToggleEnabled: (user: UserDetailVM) => void;
-  onUnlock: (user: UserDetailVM) => void;
-  onDelete: (user: UserDetailVM) => void;
+  onView: (user: User) => void;
+  onEdit: (user: User) => void;
+  onManageAccess: (user: User) => void;
+  onResetPassword: (user: User) => void;
+  onToggleEnabled: (user: User) => void;
+  onUnlock: (user: User) => void;
+  onDelete: (user: User) => void;
   busyIds: ReadonlySet<string>;
 }
 
@@ -42,7 +42,7 @@ const TRIGGER_CLASS = {
 } as const;
 
 interface UserActionsMenuProps {
-  user: UserDetailVM;
+  user: User;
   /** `onView` is optional here: without it the "View details" item is hidden. */
   handlers: Omit<UserRowHandlers, 'onView'> & Partial<Pick<UserRowHandlers, 'onView'>>;
   /**

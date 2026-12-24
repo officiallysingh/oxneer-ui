@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { TagList } from '@/components/common/admin/TagList';
 import { VerificationMark } from './VerificationMark';
 
@@ -31,7 +31,7 @@ export function DetailItem({ label, children }: { label: string; children: React
 }
 
 /** Email + mobile rows with verification badges. */
-export function ContactDetailItems({ user }: { user: UserDetailVM }) {
+export function ContactDetailItems({ user }: { user: User }) {
   return (
     <>
       <DetailItem label="Email">
@@ -57,7 +57,7 @@ export function ContactDetailItems({ user }: { user: UserDetailVM }) {
 }
 
 /** Roles (info) and direct permissions (outline), or "none" notes. */
-export function AccessDetailItems({ user }: { user: UserDetailVM }) {
+export function AccessDetailItems({ user }: { user: User }) {
   return (
     <>
       <DetailItem label="Roles">

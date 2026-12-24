@@ -1,19 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  getApiErrorMessage,
-  usersApi,
-  type RoleVM,
-  type UserDetailVM,
-  type UserUpdateReq,
-} from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
+import { getApiErrorMessage, usersApi, type RoleVM, type UserUpdateReq } from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { plural } from '../_lib/user-display';
 
 interface UserActionsOptions {
   /** Apply a successful change to locally held user data. */
-  onUpdated?: (id: string, patch: Partial<UserDetailVM>) => void;
+  onUpdated?: (id: string, patch: Partial<User>) => void;
   onDeleted?: (id: string) => void;
   /** Called after any change that can move users between status tabs. */
   onStatusChanged?: () => void;
@@ -21,10 +16,10 @@ interface UserActionsOptions {
 
 interface PatchSpec {
   body: UserUpdateReq;
-  local: Partial<UserDetailVM>;
+  local: Partial<User>;
 }
 
-function who(users: Pick<UserDetailVM, 'username'>[]) {
+function who(users: Pick<User, 'username'>[]) {
   const only = users.length === 1 ? users[0]?.username : undefined;
   return only ? `@${only}` : plural(users.length, 'user');
 }
@@ -41,7 +36,7 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
     });
 
   /** PATCHes each user; applies successes locally and returns the users that succeeded. */
-  const patchEach = async (users: UserDetailVM[], specFor: (u: UserDetailVM) => PatchSpec) => {
+  const patchEach = async (users: User[], specFor: (u: User) => PatchSpec) => {
     const ids = users.map((u) => u.id);
     track(ids, true);
     const results = await Promise.allSettled(
@@ -59,7 +54,7 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
     return succeeded;
   };
 
-  const setEnabled = async (users: UserDetailVM[], enabled: boolean, undoable = true) => {
+  const setEnabled = async (users: User[], enabled: boolean, undoable = true) => {
     const done = await patchEach(users, () => ({ body: { enabled }, local: { enabled } }));
     if (done.length === 0) return;
     onStatusChanged?.();
@@ -71,7 +66,7 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
     );
   };
 
-  const unlock = async (user: UserDetailVM) => {
+  const unlock = async (user: User) => {
     const done = await patchEach([user], () => ({
       body: { accountNonLocked: true },
       local: { accountNonLocked: true },
@@ -79,7 +74,7 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
     if (done.length) toast.success(`${who(done)} unlocked`);
   };
 
-  const assignRole = async (users: UserDetailVM[], role: RoleVM) => {
+  const assignRole = async (users: User[], role: RoleVM) => {
     const targets = users.filter((u) => !(u.roles ?? []).some((r) => r.id === role.id));
     if (targets.length === 0) {
       toast.info(`Everyone selected already has ${role.label}`);
@@ -87,12 +82,13 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
     }
     const done = await patchEach(targets, (u) => {
       const roles = [...(u.roles ?? []), role];
-      return { body: { roles: roles.map((r) => r.id) }, local: { roles } };
+      // What is shown is read again after the change, so nothing is applied by hand here.
+      return { body: { roles: roles.map((r) => r.id) }, local: {} };
     });
     if (done.length) toast.success(`${role.label} assigned to ${who(done)}`);
   };
 
-  const resetPassword = async (user: UserDetailVM) => {
+  const resetPassword = async (user: User) => {
     track([user.id], true);
     try {
       await usersApi.resetPassword(user.id);
@@ -105,7 +101,7 @@ export function useUserActions({ onUpdated, onDeleted, onStatusChanged }: UserAc
   };
 
   /** Resolves true when the user was deleted. */
-  const deleteUser = async (user: UserDetailVM) => {
+  const deleteUser = async (user: User) => {
     track([user.id], true);
     try {
       await usersApi.deleteUser(user.id);

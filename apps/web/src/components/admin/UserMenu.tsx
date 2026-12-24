@@ -47,7 +47,7 @@ export function UserMenu({
         <DropdownMenuLabel className="font-normal">
           <div className="flex items-center gap-3 py-1">
             <UserAvatar
-              src={userInfo?.profilePictureUrl}
+              pictureAddress={userInfo?.profilePictureUrl}
               firstName={userInfo?.firstName}
               lastName={userInfo?.lastName}
               username={displayName}

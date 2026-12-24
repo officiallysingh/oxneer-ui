@@ -1,9 +1,9 @@
-import type { UsersFilter } from '@oxneer/api/legacy';
+import type { UserQuery } from '@oxneer/api';
 import type { SegmentOption } from '@/components/common/admin/SegmentedControl';
 
-/** Search limits enforced by GET /api/v1/users. */
+/** The search limits of `GET /api/v1/users`: more phrases or a longer one is a 400. */
 export const MAX_PHRASES = 5;
-export const MAX_PHRASE_LENGTH = 15;
+export const MAX_PHRASE_LENGTH = 100;
 
 export type TriState = 'any' | 'true' | 'false';
 
@@ -159,13 +159,16 @@ export function filtersToSearchParams(filters: UsersFilters): URLSearchParams {
   return params;
 }
 
-export function toApiFilter(
-  filters: UsersFilters,
-): Omit<UsersFilter, 'page' | 'size' | 'sort' | 'expand'> {
+function unlessEmpty(values: string[]): string[] | undefined {
+  return values.length > 0 ? values : undefined;
+}
+
+/** The filters as the list call takes them. What is not set is left out of the call. */
+export function toUserQuery(filters: UsersFilters): UserQuery {
   return {
-    phrases: filters.phrases,
-    roles: filters.roles,
-    permissions: filters.permissions,
+    phrases: unlessEmpty(filters.phrases),
+    roles: unlessEmpty(filters.roles),
+    permissions: unlessEmpty(filters.permissions),
     enabled: triStateToBool(filters.enabled),
     credentialsExpired: triStateToBool(filters.credentialsExpired),
     emailIdVerified: triStateToBool(filters.emailIdVerified),

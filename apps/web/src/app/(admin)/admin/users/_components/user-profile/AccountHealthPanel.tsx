@@ -1,10 +1,10 @@
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { accountHealthChecks } from '../../_lib/account-health';
 import { cn } from '@oxneer/ui';
 
 /** Sign-in checks with a segmented progress bar. */
-export function AccountHealthPanel({ user }: { user: UserDetailVM }) {
+export function AccountHealthPanel({ user }: { user: User }) {
   const checks = accountHealthChecks(user);
   const okCount = checks.filter((c) => c.ok).length;
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Copy, KeyRound, Pencil } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 import { copyText } from '@/lib/clipboard';
 import { UserActionsMenu, type UserRowHandlers } from '../UserActionsMenu';
@@ -12,7 +12,7 @@ import { UserStatusBadge } from '../UserStatusBadge';
 const shortId = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
 
 interface UserProfileHeaderProps {
-  user: UserDetailVM;
+  user: User;
   handlers: Omit<UserRowHandlers, 'onView'>;
 }
 

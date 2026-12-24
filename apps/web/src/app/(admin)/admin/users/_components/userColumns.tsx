@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { Button, Checkbox } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import { UserAccessTags } from './UserAccessTags';
@@ -11,8 +11,11 @@ import { UserContact } from './UserContact';
 import { UserIdentity } from './UserIdentity';
 import { UserStatusBadge } from './UserStatusBadge';
 
-/** Column ids `user` and `contact` are server-sortable (see useUsersList). */
-export function buildUserColumns(handlers: UserRowHandlers): ColumnDef<UserDetailVM>[] {
+/**
+ * The ids of the two columns the backend sorts by are the names of its sort properties
+ * (see `_lib/users-list.ts`).
+ */
+export function buildUserColumns(handlers: UserRowHandlers): ColumnDef<User>[] {
   return [
     {
       id: 'select',
@@ -37,7 +40,7 @@ export function buildUserColumns(handlers: UserRowHandlers): ColumnDef<UserDetai
       ),
     },
     {
-      id: 'user',
+      id: 'username',
       accessorFn: (u) => u.username,
       header: 'User',
       size: 240,
@@ -45,7 +48,7 @@ export function buildUserColumns(handlers: UserRowHandlers): ColumnDef<UserDetai
       cell: ({ row }) => <UserIdentity user={row.original} />,
     },
     {
-      id: 'contact',
+      id: 'emailId',
       accessorFn: (u) => u.emailId,
       header: 'Contact',
       size: 280,

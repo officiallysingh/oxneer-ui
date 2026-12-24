@@ -1,4 +1,4 @@
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { TagList } from '@/components/common/admin/TagList';
 
 /** Roles (info) then direct permissions (outline), collapsed after `max`. */
@@ -6,7 +6,7 @@ export function UserAccessTags({
   user,
   max = 2,
 }: {
-  user: Pick<UserDetailVM, 'roles' | 'permissions'>;
+  user: Pick<User, 'roles' | 'permissions'>;
   max?: number;
 }) {
   const tags = [

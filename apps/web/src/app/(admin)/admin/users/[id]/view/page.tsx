@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Lock } from 'lucide-react';
-import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
+import { getUser, type User } from '@oxneer/api';
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@oxneer/ui';
 import { PageLoading } from '@/components/common/admin/SectionCard';
+import { api } from '@/lib/api';
 import { useBankAccounts } from '@/components/common/bank';
 import { DeleteUserDialog } from '../../_components/DeleteUserDialog';
 import type { UserRowHandlers } from '../../_components/UserActionsMenu';
@@ -30,14 +30,13 @@ const USERS_PATH = '/admin/users';
 export default function UserViewPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [user, setUser] = useState<UserDetailVM | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
-    usersApi
-      .getUserById(id, ['roles', 'permissions'])
-      .then(setUser)
+    getUser(api, id)
+      .then((read) => setUser(read.data))
       .catch(() => setNotFound(true));
   }, [id]);
 
@@ -99,29 +98,6 @@ export default function UserViewPage() {
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5">
       <UsersBreadcrumb current={fullName(user)} />
       <UserProfileHeader user={user} handlers={handlers} />
-
-      {user.passwordSet === false && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/[0.08] px-4 py-3.5"
-        >
-          <Lock className="h-[18px] w-[18px] shrink-0 text-warning" aria-hidden />
-          <div className="flex-[1_1_300px]">
-            <p className="font-semibold">No password set</p>
-            <p className="text-[12.5px] text-muted-foreground">
-              The user can’t sign in with a password until they set one.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={actions.busyIds.has(user.id)}
-            onClick={() => actions.resetPassword(user)}
-          >
-            Send set-password link
-          </Button>
-        </div>
-      )}
 
       <Tabs defaultValue="overview" className="flex flex-col gap-5">
         <TabsList className="h-10 self-start">

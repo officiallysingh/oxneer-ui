@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ExternalLink, KeyRound, Pencil } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import {
   Button,
   Sheet,
@@ -26,7 +26,7 @@ import { AccessDetailItems, ContactDetailItems, DetailGrid, DetailItem } from '.
 
 interface UserDetailsSheetProps {
   /** The user to show; null closes the drawer. */
-  user: UserDetailVM | null;
+  user: User | null;
   handlers: UserRowHandlers;
   onClose: () => void;
 }
@@ -48,7 +48,7 @@ export function UserDetailsSheet({ user, handlers, onClose }: UserDetailsSheetPr
   );
 }
 
-function UserDetails({ user, handlers }: { user: UserDetailVM; handlers: UserRowHandlers }) {
+function UserDetails({ user, handlers }: { user: User; handlers: UserRowHandlers }) {
   const busy = handlers.busyIds.has(user.id);
 
   return (
@@ -112,7 +112,7 @@ function UserDetails({ user, handlers }: { user: UserDetailVM; handlers: UserRow
   );
 }
 
-function OverviewTab({ user, onManageAccess }: { user: UserDetailVM; onManageAccess: () => void }) {
+function OverviewTab({ user, onManageAccess }: { user: User; onManageAccess: () => void }) {
   return (
     <>
       <DrawerSection title="Contact">
@@ -140,7 +140,7 @@ function OverviewTab({ user, onManageAccess }: { user: UserDetailVM; onManageAcc
   );
 }
 
-function AccessTab({ user, onManage }: { user: UserDetailVM; onManage: () => void }) {
+function AccessTab({ user, onManage }: { user: User; onManage: () => void }) {
   return (
     <DrawerSection title="Access" onManage={onManage}>
       <DetailGrid labelWidth={130}>

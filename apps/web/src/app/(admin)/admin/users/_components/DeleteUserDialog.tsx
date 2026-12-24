@@ -1,15 +1,15 @@
 'use client';
 
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { TypeToConfirmDialog } from '@/components/common/admin/TypeToConfirmDialog';
 import { fullName } from '../_lib/user-display';
 
 interface DeleteUserDialogProps {
   /** The user to delete; null closes the dialog. */
-  user: UserDetailVM | null;
+  user: User | null;
   onCancel: () => void;
   /** Resolves true when deleted, which closes the dialog. */
-  onConfirm: (user: UserDetailVM) => Promise<boolean>;
+  onConfirm: (user: User) => Promise<boolean>;
 }
 
 /** Type-the-username confirmation before a permanent delete. */

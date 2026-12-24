@@ -222,7 +222,7 @@ export function AdminSidebar({
               )}
             >
               <UserAvatar
-                src={userInfo?.profilePictureUrl}
+                pictureAddress={userInfo?.profilePictureUrl}
                 firstName={userInfo?.firstName}
                 lastName={userInfo?.lastName}
                 username={username}
@@ -249,7 +249,7 @@ export function AdminSidebar({
                   )}
                 >
                   <UserAvatar
-                    src={userInfo?.profilePictureUrl}
+                    pictureAddress={userInfo?.profilePictureUrl}
                     firstName={userInfo?.firstName}
                     lastName={userInfo?.lastName}
                     username={username}

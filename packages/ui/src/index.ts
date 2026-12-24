@@ -47,6 +47,8 @@ export {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuGroup,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from './components/dropdown-menu';
 export {
   DatePicker,

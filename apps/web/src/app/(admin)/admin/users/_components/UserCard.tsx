@@ -1,6 +1,6 @@
 'use client';
 
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { Checkbox, cn } from '@oxneer/ui';
 import { UserAccessTags } from './UserAccessTags';
 import { UserActionsMenu, type UserRowHandlers } from './UserActionsMenu';
@@ -9,7 +9,7 @@ import { UserIdentity } from './UserIdentity';
 import { UserStatusBadge } from './UserStatusBadge';
 
 interface UserCardProps {
-  user: UserDetailVM;
+  user: User;
   handlers: UserRowHandlers;
   selected: boolean;
   onSelectedChange: (selected: boolean) => void;

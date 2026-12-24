@@ -142,6 +142,11 @@ export function PhrasesInput({
               ...base,
               color: 'var(--muted-foreground)',
               fontSize: '0.875rem',
+              // One line in a narrow bar: the hint is cut short, the field keeps its height.
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }),
             menu: () => ({ display: 'none' }),
           }}

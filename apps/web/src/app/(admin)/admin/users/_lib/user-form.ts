@@ -1,4 +1,5 @@
-import type { UserCreationReq, UserDetailVM, UserUpdateReq } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
+import type { UserCreationReq, UserUpdateReq } from '@oxneer/api/legacy';
 import { MOBILE_ERROR, MOBILE_PATTERN, USERNAME_ERROR, USERNAME_PATTERN } from '@/lib/validation';
 
 export type UserFormMode = 'create' | 'edit';
@@ -78,14 +79,16 @@ const API_FIELD_MAP: Record<string, UserFormField> = {
   permissions: 'permissions',
 };
 
-export function userToFormValues(u: UserDetailVM): UserFormValues {
+export function userToFormValues(u: User): UserFormValues {
   return {
     username: u.username ?? '',
     firstName: u.firstName ?? '',
     lastName: u.lastName ?? '',
     email: u.emailId ?? '',
     mobile: u.mobileNo ?? '',
-    profilePicture: u.profilePicture ?? undefined,
+    // The backend gives the picture as an address (`profilePictureUrl`), which this form cannot
+    // show yet. Left out, the picture the user has is kept.
+    profilePicture: undefined,
     enabled: u.enabled,
     askToVerifyEmail: !u.emailIdVerified,
     askToVerifyMobile: !u.mobileNoVerified,

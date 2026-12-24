@@ -3,7 +3,7 @@
 import { Tabs, TabsList, TabsTrigger } from '@oxneer/ui';
 import { STATUS_TABS, type StatusTabId } from '../_lib/users-filters';
 import { TabCount } from '@/components/common/admin/TabCount';
-import type { StatusCounts } from '../_hooks/useUserStatusCounts';
+import type { StatusCounts } from '../_hooks/useUsersTable';
 
 interface UsersStatusTabsProps {
   /** null when the status filters don't match any tab. */

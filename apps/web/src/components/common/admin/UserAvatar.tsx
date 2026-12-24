@@ -1,7 +1,13 @@
 import React from 'react';
 
 import { cn } from '@oxneer/ui';
+
+import { Picture } from '@/components/common/files/Picture';
+
 interface UserAvatarProps {
+  /** The picture's address as the backend gives it (`profilePictureUrl`), relative to the API. */
+  pictureAddress?: string | null;
+  /** A picture that is a whole address or a data URL already. */
   src?: string | null;
   /** The backend leaves a name it does not have as null. */
   firstName?: string | null;
@@ -19,6 +25,7 @@ function initialsOf(firstName?: string | null, lastName?: string | null, usernam
 }
 
 export function UserAvatar({
+  pictureAddress,
   src,
   firstName,
   lastName,
@@ -26,8 +33,11 @@ export function UserAvatar({
   size = 32,
   className = '',
 }: UserAvatarProps) {
+  const initials = <span>{initialsOf(firstName, lastName, username)}</span>;
+
   return (
     <div
+      data-slot="user-avatar"
       className={cn(
         'rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0 text-muted-foreground font-medium',
         className,
@@ -38,7 +48,7 @@ export function UserAvatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-full w-full object-cover" />
       ) : (
-        <span>{initialsOf(firstName, lastName, username)}</span>
+        <Picture address={pictureAddress} alt="" fallback={initials} className="h-full w-full" />
       )}
     </div>
   );

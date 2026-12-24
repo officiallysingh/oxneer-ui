@@ -1,11 +1,11 @@
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { VerificationMark } from './VerificationMark';
 
 /** Email + mobile, each with its verification mark. */
 export function UserContact({
   user,
 }: {
-  user: Pick<UserDetailVM, 'emailId' | 'emailIdVerified' | 'mobileNo' | 'mobileNoVerified'>;
+  user: Pick<User, 'emailId' | 'emailIdVerified' | 'mobileNo' | 'mobileNoVerified'>;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">

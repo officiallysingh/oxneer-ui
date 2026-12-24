@@ -350,6 +350,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** none in code. The seed makes passwords of 12 characters. Track 10's forms have to say the rule in words of their own before the person sends.
 - **status:** open
 
+### BF-00-38
+
+- **found:** 2026-12-24, T00-22. `GET /api/v1/users?page=N&size=16`, every page read in turn, with 141 users in the database: without `sort` 106 different users came, 32 of them on two pages, and 35 on no page at all. The same with `sort=firstName,asc` (106 of 141) and `sort=lastName,desc` (101 of 141). With `sort=username,asc` or `sort=emailId,asc` all 141 came once. So a page is only right when the order is by a property no two users share. The cause is in `Sorting.tieBreakers` (`commons/spring-commons/.../Sorting.java:47`), as `UserDetailRepositoryImpl.searchUsers` uses it: it adds the default order (`firstName`, `lastName`) after what the client asked for, and neither is unique, so users with the same first and last name have no fixed place and MongoDB may put them anywhere in each page's query. The dev database shows it at once, because the seed makes many users of one name; in production two people called "Amit Kumar" are enough to lose one of them from the list. UI-BACKEND-INTEGRATION.md, "Pages", says nothing about the order of equal records.
+- **kind:** a bug.
+- **change:** end the order of every paged query in a unique property (`_id`), best inside `Sorting.tieBreakers` so that every list gets it. The same helper orders auctions, participants, listings, addresses, components, managed types and the scheduler's history; each of them has the defect wherever its default order is not unique. Only the users list was measured.
+- **why:** an administrator who pages through the users never sees some of them and sees others twice, and nothing on the screen says so. An export read page by page would miss them too.
+- **meanwhile:** the users list ends every order it sends in `username,asc` (`sortParam` in `apps/web/src/app/(admin)/admin/users/_lib/users-list.ts`), and the export sorts by `username` (`_lib/export-users.ts`). With that all 141 came once for each of the four orders. The extra property can go when the backend breaks ties itself. Every other paged list of the UI has to do the same, or wait for the fix: T00-25 checks the auction list.
+- **status:** open
+
 ## Track 10
 
 (none yet)

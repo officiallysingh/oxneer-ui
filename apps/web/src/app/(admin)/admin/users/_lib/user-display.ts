@@ -1,9 +1,9 @@
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 
 export type UserStatus = 'active' | 'disabled' | 'locked' | 'account-expired' | 'password-expired';
 
 export type StatusFlags = Pick<
-  UserDetailVM,
+  User,
   'enabled' | 'accountNonLocked' | 'accountNonExpired' | 'credentialsNonExpired'
 >;
 
@@ -19,11 +19,11 @@ export function getUserStatus(user: StatusFlags): UserStatus {
   return 'active';
 }
 
-export function fullName(user: Pick<UserDetailVM, 'firstName' | 'lastName' | 'username'>) {
+export function fullName(user: Pick<User, 'firstName' | 'lastName' | 'username'>) {
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || '—';
 }
 
-export function isSuperAdmin(user: Pick<UserDetailVM, 'roles'>): boolean {
+export function isSuperAdmin(user: Pick<User, 'roles'>): boolean {
   return (user.roles ?? []).some((r) => {
     const key = `${r.name ?? ''} ${r.label ?? ''}`.toLowerCase().replace(/[^a-z]/g, '');
     return key.includes('superadmin');

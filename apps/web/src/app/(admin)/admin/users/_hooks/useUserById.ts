@@ -1,28 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
+import { useQuery } from '@tanstack/react-query';
+
+import { userQueries } from './userQueries';
 
 /**
- * The user with `id`: `loaded` when the caller already has it (e.g. on the current list
- * page), otherwise fetched — for deep links like `/admin/users?view=<id>`.
+ * The user with `id`: the one on the page of the list when it is there, otherwise read by id,
+ * for a link like `/admin/users?view=<id>` to a user on another page.
  */
-export function useUserById(id: string | null, loaded: UserDetailVM | undefined) {
-  const [fetched, setFetched] = useState<UserDetailVM | null>(null);
-  const needsFetch = !!id && !loaded && fetched?.id !== id;
+export function useUserById(id: string | null, onThePage: User | undefined): User | null {
+  const read = useQuery({
+    ...userQueries.detail(id ?? ''),
+    enabled: id !== null && onThePage === undefined,
+  });
 
-  useEffect(() => {
-    if (!needsFetch || !id) return;
-    let cancelled = false;
-    usersApi
-      .getUserById(id, ['roles', 'permissions'])
-      .then((u) => !cancelled && setFetched(u))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [id, needsFetch]);
-
-  if (!id) return null;
-  return loaded ?? (fetched?.id === id ? fetched : null);
+  if (id === null) return null;
+  return onThePage ?? read.data?.data ?? null;
 }

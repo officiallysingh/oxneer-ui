@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
+import { getUser, type User } from '@oxneer/api';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { PageLoading } from '@/components/common/admin/SectionCard';
+import { api } from '@/lib/api';
 import { UsersBreadcrumb } from '../../_components/UsersBreadcrumb';
 import { UserIdentity } from '../../_components/UserIdentity';
 import { UserStatusBadge } from '../../_components/UserStatusBadge';
@@ -14,13 +15,12 @@ import { userToFormValues } from '../../_lib/user-form';
 
 export default function EditUserPage() {
   const { id } = useParams<{ id: string }>();
-  const [user, setUser] = useState<UserDetailVM | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    usersApi
-      .getUserById(id, ['roles', 'permissions'])
-      .then(setUser)
+    getUser(api, id)
+      .then((read) => setUser(read.data))
       .catch(() => setError('Failed to load user.'));
   }, [id]);
 

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { fullName } from '../_lib/user-display';
 import { cn } from '@oxneer/ui';
 
-type IdentityUser = Pick<UserDetailVM, 'firstName' | 'lastName' | 'username' | 'profilePicture'>;
+type IdentityUser = Pick<User, 'firstName' | 'lastName' | 'username' | 'profilePictureUrl'>;
 
 const SIZES = {
   sm: { avatar: 36, name: 'text-sm font-semibold', meta: 'text-[12.5px]' },
@@ -37,7 +37,7 @@ export function UserIdentity({
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <UserAvatar
-        src={user.profilePicture}
+        pictureAddress={user.profilePictureUrl}
         firstName={user.firstName}
         lastName={user.lastName}
         username={user.username}

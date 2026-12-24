@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
-import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
+import type { User } from '@oxneer/api';
+import { usersApi } from '@oxneer/api/legacy';
 import { Button, toast } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import { FormErrorSummary } from '@/components/common/admin/FormErrorSummary';
@@ -33,7 +34,7 @@ import { ProfileSection } from './ProfileSection';
 import { SecuritySection } from './SecuritySection';
 
 type UserFormProps =
-  { mode: 'create' } | { mode: 'edit'; user: UserDetailVM; initialValues: UserFormValues };
+  { mode: 'create' } | { mode: 'edit'; user: User; initialValues: UserFormValues };
 
 const USERS_PATH = '/admin/users';
 

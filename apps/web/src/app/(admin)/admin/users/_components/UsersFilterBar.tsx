@@ -4,23 +4,29 @@ import { FacetFilter } from '@/components/common/admin/FacetFilter';
 import { PhrasesInput } from '@/components/common/admin/PhrasesInput';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
 import { MAX_PHRASE_LENGTH, MAX_PHRASES, type UsersFilters } from '../_lib/users-filters';
+import type { UsersSort } from '../_lib/users-list';
 import { MobileFiltersSheet } from './MobileFiltersSheet';
 import { MoreFiltersPopover } from './MoreFiltersPopover';
+import { UsersSortMenu } from './UsersSortMenu';
 
 interface UsersFilterBarProps {
   filters: UsersFilters;
   onChange: (patch: Partial<UsersFilters>) => void;
+  sort: UsersSort;
+  onSortChange: (sort: UsersSort) => void;
   roleOptions: CheckListOption[];
   permissionOptions: CheckListOption[];
 }
 
 /**
- * Search terms + Roles / Permissions facets + "More filters"; on phones the facets
+ * Search terms + Roles / Permissions facets + "More filters" + the order; on phones the facets
  * collapse into one Filters sheet. All apply instantly; "/" focuses the search.
  */
 export function UsersFilterBar({
   filters,
   onChange,
+  sort,
+  onSortChange,
   roleOptions,
   permissionOptions,
 }: UsersFilterBarProps) {
@@ -38,7 +44,8 @@ export function UsersFilterBar({
           showSearchIcon
         />
       </div>
-      <div className="md:hidden">
+      <div className="flex gap-2 md:hidden">
+        <UsersSortMenu sort={sort} onChange={onSortChange} variant="phone" />
         <MobileFiltersSheet
           filters={filters}
           onChange={onChange}
@@ -62,6 +69,7 @@ export function UsersFilterBar({
           emptyMessage="No permissions found"
         />
         <MoreFiltersPopover filters={filters} onChange={onChange} />
+        <UsersSortMenu sort={sort} onChange={onSortChange} />
       </div>
     </div>
   );

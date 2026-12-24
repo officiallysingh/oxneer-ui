@@ -4,10 +4,10 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-22.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-21. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
-- **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
-- **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
+- **Next task:** T00-23.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-22. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
+- **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
 
 ## Questions for the user
 
@@ -975,10 +975,35 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-22 Pattern: users list
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status A2.7, A2.9; brief section S; `.claude/skills/admin-screen/SKILL.md`.
 - **Files:** `admin/users/page.tsx`, `_hooks/userQueries.ts` (new), `_hooks/{useUsersList.ts,useUserStatusCounts.ts}` (deleted), `_lib/users-filters.ts`, `_components/**` as needed.
 - **Done when:** in the browser the list loads, filters, pages and sorts by the four allowed fields; a user created by the seed while the page is open appears within 30 seconds without a reload; loading, empty and error states and the phone layout are checked in both themes.
+- **Done:**
+  - `users/_hooks/userQueries.ts`: `list` (a page of rows, read again every 30 seconds, the rows before kept while another page loads), `count` (the number behind a status tab) and `detail`, all under the key `users`.
+  - `users/_hooks/useUsersTable.ts` puts them together for the page: the order, the page and its size, the rows, the tabs' counts, the problem of the last read, `refresh`. `useUsersList.ts` and `useUserStatusCounts.ts` are deleted. A page number belongs to the list it was turned in, so other filters, another order or page size begin at the first page without an effect; a page that is gone (its last users deleted elsewhere) turns to the last one there is.
+  - `users/_lib/users-list.ts`, new: the four sort properties, the order as the call takes it, the page arithmetic. `users-filters.ts` answers the typed `UserQuery`.
+  - `UsersSortMenu`, new: the order by each of the four properties and its direction. The table's headers sort too, but only username and email have a column, and a phone has no headers.
+  - The whole feature holds a user as the generated `User` now, not the legacy `UserDetailVM`. The view and the edit page read it with `getUser`; their form and the row actions still send through the legacy client until T00-23 and T00-24.
+  - The export reads page after page (100 users each) instead of asking for 5,000 at once: the backend gives at most 2,000 a page, without saying so.
+  - `e2e/00-users-list.spec.ts`: 10 tests on the real backend. `_lib/__tests__/users-list.test.ts` and `users-filters.test.ts`: 29 tests.
+- **Found on the way:**
+  - **BF-00-38:** the backend's pages overlap when the order is not by a unique property, also in its default order: of 141 users 35 were on no page and 32 on two. The list now ends every order in the username.
+  - A search phrase may be 100 characters long (`UserApi.java:659`); the UI stopped at 15, so a whole email could not be searched. `MAX_PHRASE_LENGTH` is 100.
+  - `profilePictureUrl` is an address relative to the API. The top bar, the sidebar and the account menu gave it to `<img>` as it came, which asks the web app for the picture and gets none. `UserAvatar` takes it as `pictureAddress` now and shows it through `Picture`; the list, the drawer and the view page show a user's picture.
+  - The backend answers no `passwordSet`. The view page's "No password set" notice and that line of the account health panel could never show and are removed.
+- **Files beyond the list:** `users/_hooks/{useUsersTable.ts,useUserById.ts,useUserActions.ts}`, `users/_lib/{users-list.ts,export-users.ts,account-health.ts,user-display.ts,user-form.ts}` and the type in the feature's other components; `hooks/admin/useRowSelectionOf.ts` (new: a selection that belongs to its page, in place of an effect that cleared it); `components/common/admin/{UserAvatar,PhrasesInput}.tsx` (the search hint stays on one line on a phone); `components/admin/{AdminTopbar,AdminSidebar,UserMenu}.tsx`; `packages/ui/src/index.ts` (exports `DropdownMenuRadioGroup` and `DropdownMenuRadioItem`, which the package had but did not export).
+- **Mine to decide, each easy to change:**
+  - The list opens sorted by first name, which is the backend's own order, and the menu has no "unsorted". People equal in the first name come by last name, then username.
+  - The order, the page and the page size are not in the address (as before); the filters and the open drawer are.
+  - `Add user` shows only to a viewer with `security.users.create`. The row actions get their permissions in T00-24.
+  - A failed read with rows on the screen keeps the rows under a notice; without rows it shows `ProblemState` in place of the table.
+- **Checked in the browser against the real backend** (Edge, the seeded administrator's session): `npm run e2e -w @oxneer/web`, 20 passed in 66 seconds. The users spec: the first two pages share no user, and another page size begins at the first page; a search, the Disabled tab and a role narrow the list, and the role filter finds the same user as the backend asked directly; each of the four orders shows the rows of the page's own sorted read, by the menu and by the two headers; a participant registered through the API while the page showed "No users match" was on the list within 32 seconds, the page not loaded again; a link with `?view=` to a user who is not on the page opens the drawer; a picture set through the API shows in the row; the export held the one user of a search, and everybody once without one; on a phone the users are cards with the order and the filters as buttons.
+- **Checked with the answer held back or cut in the browser** (no backend answers like this, so these are not checks of the backend): the skeleton shows while the first answer waits 1.5 seconds; with the list's call cut the page says "The server could not be reached", and "Try again" reads; a later read that fails keeps the rows under the notice.
+- **Looked at** in dark and light at 1440 and 390: the list, the sort menu, a user with a picture, the empty state, the drawer and the problem state. Nothing is wider than the screen; no console message and no refused call. The view and the edit page still open.
+- **Mutations:** 12 mistakes planted one at a time (the order without its unique end, no polling, a page size that keeps the page number, a tab that filters nothing, headers that do not sort or do not show the order, the by-id read off, no problem state, no loading state, the picture address used as it comes, the menu sorting by the username only, a refresh that reads nothing): each failed the spec, four of them the unit tests too.
+- **Not checked in a browser:** the turn back from a page that is gone needs 17 users deleted while the page is open; its two pure functions are unit-tested, the correction in the hook is not exercised. Keeping the rows while another page loads has no test of its own.
+- `npm run typecheck`, `npm run lint` (51 and 1 warnings; one fewer in the web app) and `npx jest` in `apps/web` (985) pass.
 
 ### T00-23 Pattern: user view, create and edit with `If-Match`
 

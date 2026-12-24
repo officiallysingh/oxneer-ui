@@ -1,10 +1,14 @@
-import { usersApi } from '@oxneer/api/legacy';
+import { listUsers, type User } from '@oxneer/api';
+
+import { api } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import { fullName, getUserStatus } from './user-display';
-import { toApiFilter, type UsersFilters } from './users-filters';
+import { toUserQuery, type UsersFilters } from './users-filters';
 
-/** Upper bound for one export request. */
+/** The most users one export holds. */
 export const EXPORT_LIMIT = 5000;
+/** The users read by one call. The backend gives at most 2000 a page, whatever is asked. */
+const EXPORT_PAGE_SIZE = 100;
 
 const HEADER = [
   'Username',
@@ -18,15 +22,26 @@ const HEADER = [
   'Permissions',
 ];
 
-/** Downloads every user matching the filters (up to EXPORT_LIMIT) as CSV; resolves to the row count. */
+/** Every user matching the filters, page after page, up to EXPORT_LIMIT. */
+async function readUsers(filters: UsersFilters): Promise<User[]> {
+  const users: User[] = [];
+  for (let page = 0; users.length < EXPORT_LIMIT; page++) {
+    const answer = await listUsers(api, {
+      ...toUserQuery(filters),
+      // A fixed order, so that no user is read twice or left out between two pages.
+      sort: ['username,asc'],
+      page,
+      size: EXPORT_PAGE_SIZE,
+    });
+    users.push(...answer.content);
+    if (!answer.page.hasNext) break;
+  }
+  return users.slice(0, EXPORT_LIMIT);
+}
+
+/** Downloads the users matching the filters as CSV; resolves to the number of rows. */
 export async function exportUsersCsv(filters: UsersFilters): Promise<number> {
-  const res = await usersApi.getUsers({
-    ...toApiFilter(filters),
-    page: 0,
-    size: EXPORT_LIMIT,
-    expand: ['roles', 'permissions'],
-  });
-  const users = res.content ?? [];
+  const users = await readUsers(filters);
   const rows = users.map((u) => [
     u.username,
     fullName(u),

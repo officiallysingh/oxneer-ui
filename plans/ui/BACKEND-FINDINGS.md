@@ -508,6 +508,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** `sentenceOf` in `packages/api/src/account/password.ts` reads `successes` from the body without the declared type; the screen has the sentence as a fallback of its own (`CODE_ANSWER` in `forgot-password/_components/ForgotPassword.tsx`).
 - **status:** open
 
+### BF-10-08
+
+- **found:** 2026-12-25, T10-07. An account an administrator created, signed in with the mailed password (`promptChangePassword: true`, other calls 403). `PUT /api/v1/users/me/password` with `oldPassword` and `newPassword` both the mailed password: 200 "Password Changed successfully". The sign-in after it, with the same mailed password: 200 `promptChangePassword: false`, and `GET /api/v1/users/me/bank-details` 200.
+- **kind:** looks wrong.
+- **change:** refuse a new password that equals the current one (a 400 at `newPassword`), at least while the change of a mailed password is due.
+- **why:** the hold exists so that a password which travelled by email stops being the account's password. Changed to itself, it stays, and the hold is gone.
+- **meanwhile:** the form refuses it before the call ("Choose a password other than the current one", `rulesOf` in `apps/web/src/components/auth/useOwnPasswordChange.ts`). A caller of the API is not stopped by that.
+- **status:** open
+
 ## Track 20
 
 (none yet)

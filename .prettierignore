@@ -1,0 +1,3 @@
+# Written by `npm run api:pull` and `npm run api:generate`; `npm run api:check` compares them byte for byte.
+packages/api/openapi/oxneer.json
+packages/api/src/generated/

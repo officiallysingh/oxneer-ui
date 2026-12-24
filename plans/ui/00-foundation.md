@@ -4,9 +4,9 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-03.
-- **State:** the design below is approved (2026-12-24). Done: T00-01, T00-02. The backend is run with `node scripts/backend.mjs start` (see T00-02).
-- **Prototypes:** the overlay, the contract check, the seed, the mail sink and 157 recorded answers are in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\overlay.mjs`, `gen\contract.mjs`, `gen\gen.mjs`, `gen\src\wire.ts`, `gen\src\hard-case.ts`, `seed.mjs`, `probe-lib.mjs`, `smtp-sink.mjs`, `wire\`). A reboot can clear that folder. T00-02 to T00-04 copy them into the repo; if the folder is gone, they are rebuilt from the design.
+- **Next task:** T00-04.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-03. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Prototypes:** the contract check, the seed and 157 recorded answers are still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\contract.mjs`, `seed.mjs`, `probe-lib.mjs`, `wire\`). A reboot can clear that folder. T00-04 copies the answers into the repo and T00-20 and T00-21 the seed; if the folder is gone, they are rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
 ## Questions for the user
@@ -532,11 +532,18 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-03 Snapshot, overlay, generated types
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "The API layer"; BF-00-03 to BF-00-07, BF-00-12 to BF-00-16.
 - **Files:** `packages/api/openapi/{oxneer.json,overlay.mjs,generate.mjs}`, `packages/api/src/generated/schema.d.ts`, `packages/api/src/wire.ts`, `packages/api/src/types.ts`, `packages/api/src/__type-tests__/hard-case.ts`, `packages/api/package.json` (`openapi-typescript`, `openapi-fetch`; scripts `api:pull`, `api:check`), root `package.json`.
 - **Do:** bring the prototype into the repo, with each overlay table named after its finding. `api:pull` fetches `/v3/api-docs`, sorts its keys and regenerates. `api:check` regenerates into memory and fails on a difference. The type test holds the hard case with its `@ts-expect-error` lines.
 - **Done when:** `npm run typecheck` passes with the type test; removing an `If-Match` from it makes `typecheck` fail; `npm run api:check` passes, and fails after a hand edit of `schema.d.ts`.
+- **Done:** `npm run api:pull` (fetch from the running backend, sort the keys, regenerate), `npm run api:generate` (regenerate from the committed snapshot, after a change of the overlay) and `npm run api:check`, from the root or in `packages/api`. `overlay.mjs` exports `applyOverlay(document)`, one function per rule and one table per finding; it throws when a table no longer fits the document. `wire.ts` also has `NameOf` (the names of a labelled enum, as a type) and `Page`. The new files are not exported from `index.ts` yet: `types.ts` names `Auction` and others that today's modules also export, so T00-05 exports them when it moves those to `legacy`.
+- **Checked:** the overlay's output is the prototype's, value for value, on the document the 157 answers were recorded against (so "156 of 157 match" still holds). The document fetched today equals that one once the keys are sorted: the backend writes its keys in another order on every start, which is why the snapshot is sorted. `typecheck` passes; with the `@ts-expect-error` lines taken out it reports exactly the five intended mistakes (a status that does not exist, `duration` on any policy, a kind that does not exist, a missing `If-Match`, a labelled pair in a request); with `If-Match` taken out of the valid `PATCH` it fails. `api:check` passes, failed after one line was added to `schema.d.ts` by hand, and passes again after `api:generate`. `npm run lint` has no error.
+- **Found on the way:**
+  - No list answer's `content` or `page` is required in the document, so `Page` would have needed null checks everywhere: added to BF-00-15 and to the overlay (`ALWAYS_SENT`, `ALWAYS_SENT_BY_A_LIST`). The overlay now makes 699 fields nullable, not 733; the design's table says 742, which was an earlier count.
+  - `POST …/pre-auction-rules` takes no `If-Match` (the document declares none and the recorded call succeeded without one), unlike `POST …/offer-rules`. Track 20 should not assume every setup call takes it.
+  - There is no request type for "any policy": a request names each policy by its own type (`SoftClosePolicyInput`, …), and a step is `StepRQ`.
+  - `.prettierignore` (new) and the api package's ESLint config leave `oxneer.json` and `src/generated` alone, so that a commit does not reformat what `api:check` compares.
 
 ### T00-04 Contract test
 

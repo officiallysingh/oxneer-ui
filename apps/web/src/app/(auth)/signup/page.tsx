@@ -31,7 +31,7 @@ export default function SignupPage() {
               <div className="mt-6 text-center text-sm">
                 <span className="text-muted-foreground">Already have an account? </span>
                 <Link
-                  href="/login"
+                  href="/sign-in"
                   className="font-medium text-primary hover:text-primary/90 transition-colors"
                 >
                   Sign in

@@ -7,7 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';
 import { parseApiError } from '@/lib/api-errors';
-import { useAuthStore } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import { ListingStepIndicator } from '@/components/common/wizard/ListingStepIndicator';
 import { Step1Details, ListingDetails } from '../_components/Step1Details';
 import { Step2Media } from '../_components/Step2Media';
@@ -16,7 +16,7 @@ import { buildPathWiseState } from '@/lib/pathWiseState';
 
 export default function NewListingPage() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user } = useSession();
   const username = user?.username ?? 'unknown';
 
   const [step, setStep] = useState<1 | 2 | 3>(1);

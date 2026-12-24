@@ -8,7 +8,7 @@ import {
   InvitationActionCard,
   type InvitationLink,
 } from '@/components/common/auction/InvitationActionCard';
-import { useAuthStore, useAuthHydrated } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
@@ -69,9 +69,8 @@ export default function InvitationSlugPage({ params }: { params: Promise<{ slug:
   const { slug } = use(params);
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAuthStore();
-  const hydrated = useAuthHydrated();
-  const isLoggedIn = !!user?.authenticated;
+  const { isSignedIn: isLoggedIn, isLoading: sessionIsLoading } = useSession();
+  const hydrated = !sessionIsLoading;
 
   const slugKey = slug.join('/');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- slugKey identifies the slug
@@ -87,7 +86,7 @@ export default function InvitationSlugPage({ params }: { params: Promise<{ slug:
   // Redirect unauthenticated users to login, preserving return URL
   useEffect(() => {
     if (hydrated && needsSignIn && !isLoggedIn) {
-      router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname)}`);
     }
   }, [hydrated, needsSignIn, isLoggedIn, pathname, router]);
 

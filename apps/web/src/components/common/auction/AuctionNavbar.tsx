@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { User, LogOut, LayoutDashboard, Menu, X, ChevronDown, Settings } from 'lucide-react';
-import { Button, DropdownMenuItem, DropdownMenuSeparator, toast } from '@oxneer/ui';
-import { useAuthStore } from '@/store/authStore';
-import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
+import { Button, DropdownMenuItem, DropdownMenuSeparator } from '@oxneer/ui';
+import { useSession, useSignOut } from '@/hooks/useSession';
+import { isSuperadmin } from '@/lib/permissions';
+import { ROUTES } from '@/lib/routes';
 import { ThemeToggle } from '@/components/common/Header/ThemeToggle';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { UserMenu } from '@/components/admin/UserMenu';
@@ -19,23 +19,12 @@ const navLinks = [
 
 const AuctionNavbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const router = useRouter();
-  const { user, userInfo, clearUser, isAdmin } = useAuthStore();
-  const isLoggedIn = !!user?.authenticated;
-  const displayName = userInfo?.firstName
-    ? `${userInfo.firstName}${userInfo.lastName ? ` ${userInfo.lastName}` : ''}`
+  const { user, isSignedIn: isLoggedIn } = useSession();
+  const { signOut: handleSignOut } = useSignOut(ROUTES.home);
+  const isAdmin = isSuperadmin(user);
+  const displayName = user?.firstName
+    ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ''}`
     : (user?.username ?? 'User');
-
-  const handleSignOut = async () => {
-    try {
-      await authApi.logout();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to sign out. Please try again.'));
-    }
-    clearUser();
-    router.push('/');
-    router.refresh();
-  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
@@ -65,8 +54,8 @@ const AuctionNavbar = () => {
             <>
               <UserMenu
                 username={displayName}
-                userInfo={userInfo}
-                roleLabel={isAdmin() ? 'Administrator' : 'Member'}
+                userInfo={user}
+                roleLabel={isAdmin ? 'Administrator' : 'Member'}
                 onSignOut={handleSignOut}
                 extraItems={
                   <>
@@ -82,7 +71,7 @@ const AuctionNavbar = () => {
                         <span>Settings</span>
                       </Link>
                     </DropdownMenuItem>
-                    {isAdmin() && (
+                    {isAdmin && (
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
@@ -98,9 +87,9 @@ const AuctionNavbar = () => {
                 trigger={
                   <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary transition-colors outline-hidden">
                     <UserAvatar
-                      src={userInfo?.profilePicture}
-                      firstName={userInfo?.firstName}
-                      lastName={userInfo?.lastName}
+                      src={user?.profilePictureUrl}
+                      firstName={user?.firstName}
+                      lastName={user?.lastName}
                       username={user?.username}
                       size={32}
                     />
@@ -115,7 +104,7 @@ const AuctionNavbar = () => {
           ) : (
             <>
               <Button variant="ghost" size="sm" asChild>
-                <Link href="/login">Sign in</Link>
+                <Link href={ROUTES.signIn}>Sign in</Link>
               </Button>
               <Button variant="gold" size="sm" className="gap-1.5" asChild>
                 <Link href="/signup">
@@ -155,20 +144,20 @@ const AuctionNavbar = () => {
               <>
                 <div className="flex items-center gap-3 py-1">
                   <UserAvatar
-                    src={userInfo?.profilePicture}
-                    firstName={userInfo?.firstName}
-                    lastName={userInfo?.lastName}
+                    src={user?.profilePictureUrl}
+                    firstName={user?.firstName}
+                    lastName={user?.lastName}
                     username={user?.username}
                     size={36}
                   />
                   <div>
                     <p className="text-sm font-medium text-foreground">{displayName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {isAdmin() ? 'Administrator' : 'Member'}
+                      {isAdmin ? 'Administrator' : 'Member'}
                     </p>
                   </div>
                 </div>
-                {isAdmin() && (
+                {isAdmin && (
                   <Button variant="outline" size="sm" asChild className="w-full justify-start">
                     <Link href="/admin/users" onClick={() => setMobileOpen(false)}>
                       <LayoutDashboard className="mr-2 h-4 w-4" />
@@ -195,7 +184,7 @@ const AuctionNavbar = () => {
             ) : (
               <>
                 <Button variant="ghost" size="sm" asChild className="w-full">
-                  <Link href="/login" onClick={() => setMobileOpen(false)}>
+                  <Link href={ROUTES.signIn} onClick={() => setMobileOpen(false)}>
                     Sign in
                   </Link>
                 </Button>

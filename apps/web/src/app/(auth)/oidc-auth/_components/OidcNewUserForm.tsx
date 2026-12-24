@@ -21,8 +21,8 @@ import {
   cn,
 } from '@oxneer/ui';
 import { authApi, usersApi } from '@oxneer/api/legacy';
-import { useAuthStore } from '@/store/authStore';
-import { authUserFromLoginResponse, establishAuthSession } from '@/lib/auth-session';
+import { useSession } from '@/hooks/useSession';
+import { afterSignInPath } from '@/lib/routes';
 import { parseApiError } from '@/lib/api-errors';
 import { USERNAME_RULES, PASSWORD_PATTERN, PASSWORD_RULES, PASSWORD_ERROR } from '@/lib/validation';
 import { OidcStepIndicator } from '@/components/common/wizard/OidcStepIndicator';
@@ -49,7 +49,7 @@ export function OidcNewUserForm({
   picture,
 }: OidcNewUserFormProps) {
   const router = useRouter();
-  const { setUser, setUserInfo } = useAuthStore();
+  const { refresh } = useSession();
 
   const [step, setStep] = useState<Step>('details');
   const [isLoading, setIsLoading] = useState(false);
@@ -217,13 +217,10 @@ export function OidcNewUserForm({
         password,
         profilePicture: profilePicture ?? null,
       });
-      const loginData = await authApi.login({ username: username.trim(), password });
-      const { redirectPath } = await establishAuthSession(
-        setUser,
-        setUserInfo,
-        authUserFromLoginResponse(loginData),
-      );
-      router.replace(redirectPath);
+      await authApi.login({ username: username.trim(), password });
+      const signedIn = await refresh();
+      if (!signedIn) throw new Error('The sign-in left no session');
+      router.replace(afterSignInPath(signedIn, null));
     } catch (err) {
       const parsed = parseApiError(err);
       setError(parsed.general ?? 'Registration failed. Please try again.');
@@ -564,7 +561,7 @@ export function OidcNewUserForm({
               <p className="mt-4 text-center text-sm text-muted-foreground">
                 <button
                   type="button"
-                  onClick={() => router.replace('/login')}
+                  onClick={() => router.replace('/sign-in')}
                   className="text-primary hover:underline"
                 >
                   Use a different account

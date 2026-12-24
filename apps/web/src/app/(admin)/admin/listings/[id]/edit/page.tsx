@@ -15,7 +15,7 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';
 import { parseApiError } from '@/lib/api-errors';
-import { useAuthStore } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import { ListingStepIndicator } from '@/components/common/wizard/ListingStepIndicator';
 import { Step1Details, ListingDetails } from '../../_components/Step1Details';
 import { Step2Media } from '../../_components/Step2Media';
@@ -43,7 +43,7 @@ function propsToFieldValues(properties: EmbeddedProp[]): Record<string, unknown>
 export default function EditListingPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user } = useSession();
   const username = user?.username ?? 'unknown';
 
   const [loading, setLoading] = useState(true);

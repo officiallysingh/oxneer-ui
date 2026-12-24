@@ -48,7 +48,7 @@ test('expired session shows the API error, then redirects to login with the same
     timeout: 15_000,
   });
 
-  await page.waitForURL(/\/login/, { timeout: 10_000 });
+  await page.waitForURL(/\/sign-in/, { timeout: 10_000 });
   await expect(page.getByText(/your session has expired/i).first()).toBeVisible();
   await expect(page.getByText(/access denied/i).first()).toBeVisible();
 });
@@ -76,5 +76,5 @@ test('sign out calls POST /logout', async ({ page, context }) => {
   await expect
     .poll(() => logoutCalls, { timeout: 10_000 })
     .toEqual([{ method: 'POST', status: 204 }]);
-  await page.waitForURL(/\/login/, { timeout: 10_000 });
+  await page.waitForURL(/\/sign-in/, { timeout: 10_000 });
 });

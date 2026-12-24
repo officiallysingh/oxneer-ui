@@ -1,4 +1,11 @@
-import { isPathOfThisSite, signInUrl } from '../routes';
+import type { SessionInfo } from '@oxneer/api';
+import { recordedAnswer } from '@oxneer/api/testing';
+
+import { afterSignInPath, isPathOfThisSite, signInUrl } from '../routes';
+
+/** A user with auction permissions who is not the superadmin. */
+const auctioneer = recordedAnswer('020-me-auctioneer.json').body as SessionInfo;
+const superadmin: SessionInfo = { ...auctioneer, permissions: ['platform.superadmin'] };
 
 describe('signInUrl', () => {
   test('carries the page to come back to', () => {
@@ -36,5 +43,33 @@ describe('isPathOfThisSite', () => {
     '',
   ])('%s is not', (text) => {
     expect(isPathOfThisSite(text)).toBe(false);
+  });
+});
+
+describe('afterSignInPath', () => {
+  test('goes back to the page the person came from', () => {
+    expect(afterSignInPath(auctioneer, '/auctions/a1?tab=steps')).toBe('/auctions/a1?tab=steps');
+  });
+
+  test('never leaves this site', () => {
+    expect(afterSignInPath(auctioneer, 'https://elsewhere.test')).toBe('/');
+    expect(afterSignInPath(auctioneer, '//elsewhere.test')).toBe('/');
+  });
+
+  test('is the start page when the person came from nowhere', () => {
+    expect(afterSignInPath(auctioneer, null)).toBe('/');
+    expect(afterSignInPath(superadmin, null)).toBe('/admin');
+  });
+
+  test('is the password change first, whatever page was asked for', () => {
+    const withMailedPassword = { ...superadmin, promptChangePassword: true };
+
+    expect(afterSignInPath(withMailedPassword, '/admin/users')).toBe('/change-password');
+  });
+
+  test('does not send anyone to verify a mobile number', () => {
+    const mobileNotVerified = { ...auctioneer, mobileNoVerified: false };
+
+    expect(afterSignInPath(mobileNotVerified, null)).toBe('/');
   });
 });

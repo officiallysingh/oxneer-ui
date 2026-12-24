@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-10.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-09. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-11.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-10. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -652,11 +652,40 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-10 Session and `/sign-in`
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status S9.1, S9.2, S1.1 (the mobile gate goes), S7.2 (a password change ends the session); csrf document part 2 (the file-by-file list); guide, "Signing in and the session".
 - **Files:** `apps/web/src/app/(auth)/sign-in/**` (moved from `login`; a minimal password form here, track 10 completes it), `apps/web/src/lib/routes.ts`, `apps/web/src/queries/session.ts`, `apps/web/src/hooks/useSession.ts`, every file that links to `/login`, `store/authStore.ts` and `lib/auth-session.ts` (deleted), `nginx/default.conf` if it names `/login`.
 - **Do:** the session is the `me` query. Sign in by form post, sign out by `POST /logout`. The two 401s and the password-change 403 are routed as designed. `callbackUrl` is accepted only as a path of this site.
 - **Done when:** in the browser: sign in as the seed admin at `/sign-in`; `/login` is not a page; sign in as the same user in a second browser, and the first lands on `/sign-in` with the backend's reason at its next call; sign out works.
+- **Done:**
+  - `app/(auth)/sign-in/` (moved from `login` with `git mv`): `page.tsx`, `_components/SignInForm.tsx` (username and password, react-hook-form with zod, `FormField`), `_hooks/useSignIn.ts`. The form shows the backend's sentence for a refused sign-in, shows once why the last session ended, and sends someone already signed in on their way.
+  - `queries/session.ts`: `sessionQueries.me()`, the one read of who is signed in. A visitor's 401 (`insufficient-authentication-exception`) is the answer "nobody"; the 401 of a session that ended (`unauthorized`) is thrown and routed.
+  - `hooks/useSession.ts`: `useSession()` (`user`, `isSignedIn`, `isLoading`, `isError`, `refresh`) and `useSignOut(then)` (`POST /logout`; a session that is already gone counts as signed out; `hasSignedOut` keeps a guard from sending the person elsewhere).
+  - `lib/routes.ts`: `ROUTES`, `CALLBACK_PARAM`, `signInUrl`, `isPathOfThisSite`, `afterSignInPath(user, callbackUrl)` (password change first; then the page asked for, if it is a path of this site; then `/admin` for the superadmin and `/` for everyone else). Nobody is sent to `/verify` any more (S1.1).
+  - `lib/query-client.ts`: `forgetUser(client)` (the session becomes "nobody", everything read for the user is dropped), used by sign-in, sign-out and the session-ended route.
+  - `lib/permissions.ts` exists with `isSuperadmin(user)` only; T00-11 completes it. The admin layout's gate is still "superadmin only" until then.
+  - `store/authStore.ts` and `lib/auth-session.ts` are deleted. Their 19 users read the session from `useSession`: the admin layout, sidebar, top bar and user menu, the public header, navbar and footer, the invitation pages, the two listing forms, and track 10's screens (`change-password`, `verify`, `oidc-auth`, `profile`), which keep their look and their legacy calls.
+  - Every link to the page `/login` now names `/sign-in`, also in the legacy client. `nginx/default.conf` does not name it. The calls `POST /login` and `POST /logout` keep their names.
+- **Checked, in the browser against the real backend** (Edge, driven by Playwright; two separate browser contexts as the two browsers): 17 of 17.
+  - A visitor to `/admin/users` lands on `/sign-in?callbackUrl=%2Fadmin%2Fusers`; the seed administrator signs in there and lands on `/admin/users`. Without a page asked for, on `/admin`.
+  - Empty fields are asked for before any call. A refused sign-in shows "Bad credentials".
+  - The same user signs in from a second browser; the first, at its next call, lands on `/sign-in` with "Session expired: you signed in from another device or browser, or your account was changed", keeps the page to return to, and no longer shows the reason after a reload.
+  - Sign out lands on `/sign-in`; `/admin/users` then asks to sign in again.
+  - Phone width (390): nothing overflows. Dark and light looked at in screenshots. The keyboard goes username, password, show password, sign in. No console error or warning in any of the three browsers (the browser's own line for a 401 answer left out).
+  - `/login` shows no sign-in form. It is answered by the catch-all of the invitation links ("Invalid link", status 200), as every unknown address is; see "Found on the way".
+  - The other converted pages were opened as a visitor and as the administrator (`/signup`, `/profile`, `/change-password`, `/verify`, `/admin`, `/admin/listings/new`): each lands where it did before and none has an error of its own.
+- **Checked otherwise:** `npx jest` in `apps/web`: 292 tests pass, 26 of them new (`afterSignInPath`, `useSession`, `useSignOut`, `SignInForm` in strict mode on recorded answers). `npm test -w @oxneer/api`: 242 pass. `npm run typecheck` and `npm run lint` pass (no error; no new warning). `check-ui-rules.js` on the new and changed screens: 0 violations.
+- **Not checked in the browser:** the route of the password-change 403 and the sign-in of a user with a mailed password. Both need a user whose password came by mail; the unit tests cover them, and track 10 checks them with the mail helper of T00-19.
+- **Found on the way:**
+  - **Two defects the browser found, both fixed with a test that fails without the fix.** (1) React runs an effect twice in development; the second run found no reason in `sessionStorage` and wiped the one the first run had taken, so the reason never showed. The form's tests now run in `StrictMode`. (2) After a sign-out the admin layout's guard saw "nobody is signed in" and replaced `/sign-in` with `/sign-in?callbackUrl=…`.
+  - **Until track 10, the sign-in page has only the password form.** Sign-in by one-time code, by Google, and "forgot password" were on the old form (`components/auth/LoginForm.tsx`); that file compiles and is no longer shown. `/oidc-auth` still works when opened by the backend.
+  - **`.next/types` held route types of an old build** (2026-11-23) that still named the login page, so `tsc` failed. `npx next typegen` in `apps/web` writes them again. The folder is not in git.
+  - **The legacy client decided "session expired" or "not signed in" by the store in `localStorage`.** It now decides by the backend's code (`unauthorized`). Its wording is unchanged.
+  - **`e2e/session-expiry.spec.ts` cannot pass any more:** it is a mocked spec that put the old store into `localStorage`. T00-19 deletes it; only its `/login` became `/sign-in`.
+  - **Not of this track, already in ui-status:** a visitor's start page is sent to `/sign-in` after 1.5 s, because the page still calls `GET /auctions/public` (now `/auctions/visible`, part J) and the legacy client answers every 401 with that redirect. Signed in, the same call is a 404. The profile's `GET /master/banks/` is a 404 as well.
+  - **Read in the code, not tried:** the legacy axios client sets the names of the CSRF cookie and header but not `withXSRFToken`, and axios sends the header to another origin only with it. If so, every legacy write from `localhost:3000` to `localhost:8090` is refused with 403 until its screen moves to the new client.
+  - **Every unknown address is a page** (the catch-all `(main)/[...slug]` of the invitation links answers it with "Invalid link" and status 200). A real 404 needs the catch-all to call `notFound()` for a path it does not know; that page belongs to track 40.
+  - The avatar takes a name that is `null` (the backend leaves out or nulls a name it does not have).
 
 ### T00-11 Permissions
 

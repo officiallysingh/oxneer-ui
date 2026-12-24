@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore, useAuthHydrated } from '@/store/authStore';
+import { usePathname, useRouter } from 'next/navigation';
+import { useSession, useSignOut } from '@/hooks/useSession';
+import { isSuperadmin } from '@/lib/permissions';
+import { ROUTES, signInUrl } from '@/lib/routes';
 import { useUIStore } from '@/store/uiStore';
-import { Sheet, SheetContent, SheetTitle, toast, cn } from '@oxneer/ui';
-import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
+import { Button, Sheet, SheetContent, SheetTitle, cn } from '@oxneer/ui';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopbar } from '@/components/admin/AdminTopbar';
 import { PageLoadingScreen } from '@/components/common/PageLoadingScreen';
@@ -13,34 +14,42 @@ import { PageErrorProvider } from '@/components/common/admin/PageErrorBanner';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user, clearUser, isAdmin, userInfo } = useAuthStore();
-  const hydrated = useAuthHydrated();
+  const pathname = usePathname();
+  const { user, isLoading, isError, refresh } = useSession();
+  const { signOut, hasSignedOut } = useSignOut();
+  const mayEnter = isSuperadmin(user);
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, toggleSidebarCollapsed, closeSidebar } =
     useUIStore();
 
   React.useEffect(() => {
-    if (hydrated && (!user || !isAdmin())) router.replace('/login');
-  }, [hydrated, user, isAdmin, router]);
+    // After a sign-out the person is already on the way to the sign-in page, with no page to return to.
+    if (isLoading || isError || hasSignedOut) return;
+    if (!user) router.replace(signInUrl(pathname));
+    else if (!mayEnter) router.replace(ROUTES.home);
+  }, [isLoading, isError, hasSignedOut, user, mayEnter, pathname, router]);
 
-  if (!hydrated || !user || !isAdmin()) {
+  if (isError) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+        <p className="text-sm text-muted-foreground">
+          The server could not be reached. Check your connection and try again.
+        </p>
+        <Button variant="outline" onClick={() => void refresh().catch(() => undefined)}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  if (isLoading || !user || !mayEnter) {
     return <PageLoadingScreen message="Checking access..." />;
   }
 
-  const handleSignOut = async () => {
-    try {
-      await authApi.logout();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to sign out. Please try again.'));
-    }
-    clearUser();
-    router.push('/login');
-  };
-
   const sidebarProps = {
     username: user.username,
-    userInfo: userInfo ?? null,
+    userInfo: user,
     collapsed: sidebarCollapsed,
-    onSignOut: handleSignOut,
+    onSignOut: signOut,
   };
 
   return (
@@ -67,11 +76,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-full">
         <AdminTopbar
           username={user.username}
-          userInfo={userInfo ?? null}
+          userInfo={user}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={toggleSidebar}
           onToggleCollapse={toggleSidebarCollapsed}
-          onSignOut={handleSignOut}
+          onSignOut={signOut}
         />
         <PageErrorProvider>
           {/* `relative` keeps absolutely positioned descendants (e.g. Radix's hidden form inputs)

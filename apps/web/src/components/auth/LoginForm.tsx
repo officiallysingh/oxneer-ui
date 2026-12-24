@@ -16,9 +16,9 @@ import {
 } from 'lucide-react';
 import { Button, Input, Label, Separator, cn } from '@oxneer/ui';
 import { authApi, clearSessionError, readSessionError } from '@oxneer/api/legacy';
-import { useAuthStore } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
+import { afterSignInPath } from '@/lib/routes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { authUserFromLoginResponse, establishAuthSession } from '@/lib/auth-session';
 import { TextCaptcha, type TextCaptchaHandle } from './TextCaptcha';
 import { OtpBlock } from './OtpBlock';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -34,7 +34,14 @@ type LoginStep = 'identity' | 'password' | 'otp' | 'forgot' | 'forgot_otp' | 'fo
 
 export function LoginForm() {
   const router = useRouter();
-  const { setUser, setUserInfo } = useAuthStore();
+  const { refresh } = useSession();
+
+  /** Where the person who has just signed in goes. */
+  const redirectPathAfterSignIn = async (): Promise<string> => {
+    const signedIn = await refresh();
+    if (!signedIn) throw new Error('The sign-in left no session');
+    return afterSignInPath(signedIn, callbackUrl);
+  };
   const loginCaptchaRef = useRef<TextCaptchaHandle>(null);
   const { resendCooldown, setResendCooldown } = useResendCooldown();
 
@@ -89,14 +96,8 @@ export function LoginForm() {
     }
     setIsLoading(true);
     try {
-      const data = await authApi.login({ username: loginIdentifier.trim(), password });
-      const { redirectPath } = await establishAuthSession(
-        setUser,
-        setUserInfo,
-        authUserFromLoginResponse(data),
-        callbackUrl,
-      );
-      router.push(redirectPath);
+      await authApi.login({ username: loginIdentifier.trim(), password });
+      router.push(await redirectPathAfterSignIn());
     } catch {
       setError('Invalid credentials. Please try again.');
     } finally {
@@ -126,13 +127,7 @@ export function LoginForm() {
     setError(null);
     try {
       await authApi.verifyOtp({ username: loginIdentifier.trim(), code: otp, purpose: 'LOGIN' });
-      const { redirectPath } = await establishAuthSession(
-        setUser,
-        setUserInfo,
-        { username: loginIdentifier.trim(), roles: [], authenticated: true },
-        callbackUrl,
-      );
-      router.push(redirectPath);
+      router.push(await redirectPathAfterSignIn());
     } catch {
       setError('Invalid or expired OTP. Please try again.');
     } finally {

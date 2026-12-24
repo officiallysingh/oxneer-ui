@@ -1,10 +1,22 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { AuthForm } from '@/components/auth/AuthForm';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@oxneer/ui';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from '@oxneer/ui';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
+import { SignInForm } from './_components/SignInForm';
 
-export default function LoginPage() {
+/** Shaped like the form: two labelled fields and the button. */
+function SignInFormSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-11 w-full" />
+    </div>
+  );
+}
+
+export default function SignInPage() {
   return (
     <div className="min-h-screen flex">
       <AuthSidePanel
@@ -24,10 +36,13 @@ export default function LoginPage() {
           <Card className="border-0 shadow-xl">
             <CardHeader className="space-y-1 text-center pb-4">
               <CardTitle className="text-2xl font-bold">Sign in to your account</CardTitle>
-              <CardDescription>Choose your preferred sign-in method below</CardDescription>
+              <CardDescription>Enter your username and password</CardDescription>
             </CardHeader>
             <CardContent>
-              <AuthForm mode="login" />
+              {/* The form reads the page to come back to from the address. */}
+              <Suspense fallback={<SignInFormSkeleton />}>
+                <SignInForm />
+              </Suspense>
               <div className="mt-6 text-center text-sm">
                 <span className="text-muted-foreground">{"Don't have an account? "}</span>
                 <Link

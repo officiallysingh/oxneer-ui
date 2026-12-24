@@ -25,8 +25,11 @@ declare module '@tanstack/react-query' {
 /** The key of the session read (`GET /users/me/info`); everything about the session hangs under it. */
 export const SESSION_KEY = ['session'] as const;
 
-/** Where the sign-in page finds why the session ended. Kept for the tab only. */
-const SIGN_IN_NOTICE = 'oxneer.sign-in-notice';
+/**
+ * Where the sign-in page finds why the session ended. Kept for the tab only. The legacy client
+ * (`@oxneer/api/legacy`) writes the same key, so the page shows the reason whichever client met it.
+ */
+const SIGN_IN_NOTICE = 'oxneer.session-error';
 
 const UNANSWERED_READ_IS_REPEATED = 2;
 
@@ -53,6 +56,15 @@ export function createQueryClient(routesFor: (client: QueryClient) => ProblemRou
   return client;
 }
 
+/**
+ * Forgets what was read for the user who is gone: nobody is signed in, and nothing else is kept.
+ * The session keeps its place in the cache, so whatever shows it learns at once.
+ */
+export function forgetUser(client: QueryClient): void {
+  client.setQueryData(SESSION_KEY, null);
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+}
+
 /** The sentence the sign-in page shows once, after a session ended. */
 export function takeSignInNotice(): string | null {
   const notice = window.sessionStorage.getItem(SIGN_IN_NOTICE);
@@ -72,8 +84,7 @@ export function browserProblemRoutes(
 
   return {
     sessionEnded(why) {
-      // What the cache holds was read for the user who is gone.
-      client.clear();
+      forgetUser(client);
       window.sessionStorage.setItem(SIGN_IN_NOTICE, why);
       toSignIn();
     },

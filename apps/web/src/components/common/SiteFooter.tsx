@@ -12,7 +12,7 @@ const footerColumns: { title: string; links: { label: string; href: string }[] }
   {
     title: 'Account',
     links: [
-      { label: 'Sign in', href: '/login' },
+      { label: 'Sign in', href: '/sign-in' },
       { label: 'Create account', href: '/signup' },
       { label: 'Profile', href: '/profile' },
     ],

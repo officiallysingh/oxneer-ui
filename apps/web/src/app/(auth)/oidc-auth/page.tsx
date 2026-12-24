@@ -4,14 +4,14 @@ import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { Button, Card, CardContent } from '@oxneer/ui';
-import { useAuthStore } from '@/store/authStore';
-import { establishAuthSession } from '@/lib/auth-session';
+import { useSession } from '@/hooks/useSession';
+import { afterSignInPath } from '@/lib/routes';
 import { OidcNewUserForm } from './_components/OidcNewUserForm';
 
 function OidcAuthInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const { setUser, setUserInfo } = useAuthStore();
+  const { refresh } = useSession();
 
   const authenticated = params.get('authenticated') === 'true';
   const isNewUser = params.get('newUser') === 'true';
@@ -36,14 +36,12 @@ function OidcAuthInner() {
 
     (async () => {
       try {
-        const { userInfo, redirectPath } = await establishAuthSession(setUser, setUserInfo, {
-          username,
-          authenticated: true,
-        });
-        if (userInfo.promptChangePassword || promptChangePassword) {
+        const signedIn = await refresh();
+        if (!signedIn) throw new Error(`No session for ${username}`);
+        if (promptChangePassword) {
           router.replace('/change-password');
         } else {
-          router.replace(redirectPath);
+          router.replace(afterSignInPath(signedIn, null));
         }
       } catch {
         setErrorMsg('Failed to load user info. Please try again.');
@@ -69,7 +67,7 @@ function OidcAuthInner() {
         <Card className="w-full max-w-sm border-0 shadow-xl">
           <CardContent className="pt-6 text-center space-y-4">
             <p className="text-destructive text-sm">{errorMsg}</p>
-            <Button variant="outline" onClick={() => router.replace('/login')}>
+            <Button variant="outline" onClick={() => router.replace('/sign-in')}>
               Back to login
             </Button>
           </CardContent>

@@ -1,17 +1,24 @@
 /** The app's own addresses that code navigates to. */
+import type { SessionInfo } from '@oxneer/api';
+
+import { isSuperadmin } from './permissions';
+
 export const ROUTES = {
+  home: '/',
   signIn: '/sign-in',
   changePassword: '/change-password',
+  admin: '/admin',
 } as const;
 
-const RETURN_TO = 'callbackUrl';
+/** The query parameter of the sign-in page that names the page to come back to. */
+export const CALLBACK_PARAM = 'callbackUrl';
 
 /** The sign-in page, with the page to come back to after signing in. */
 export function signInUrl(returnTo?: string): string {
   if (!returnTo || !isPathOfThisSite(returnTo) || returnTo.startsWith(ROUTES.signIn)) {
     return ROUTES.signIn;
   }
-  return `${ROUTES.signIn}?${RETURN_TO}=${encodeURIComponent(returnTo)}`;
+  return `${ROUTES.signIn}?${CALLBACK_PARAM}=${encodeURIComponent(returnTo)}`;
 }
 
 /**
@@ -20,4 +27,14 @@ export function signInUrl(returnTo?: string): string {
  */
 export function isPathOfThisSite(text: string): boolean {
   return /^\/(?![/\\])/.test(text);
+}
+
+/**
+ * Where a person goes once signed in: to the password change when a mailed password must be
+ * replaced, else back to the page they came from, else to their start page.
+ */
+export function afterSignInPath(user: SessionInfo, callbackUrl: string | null): string {
+  if (user.promptChangePassword) return ROUTES.changePassword;
+  if (callbackUrl && isPathOfThisSite(callbackUrl)) return callbackUrl;
+  return isSuperadmin(user) ? ROUTES.admin : ROUTES.home;
 }

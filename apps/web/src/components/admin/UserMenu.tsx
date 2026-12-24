@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { SessionInfo } from '@oxneer/api';
 import { LogOut } from 'lucide-react';
 import {
   DropdownMenu,
@@ -13,11 +14,8 @@ import {
 } from '@oxneer/ui';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 
-export interface UserInfoLike {
-  firstName?: string;
-  lastName?: string;
-  profilePicture?: string | null;
-}
+/** What the menus show of the signed-in user. */
+export type UserInfoLike = Pick<SessionInfo, 'firstName' | 'lastName' | 'profilePictureUrl'>;
 
 interface UserMenuProps {
   /** Full trigger element (avatar + name + chevron). Wrapped in DropdownMenuTrigger. */
@@ -49,7 +47,7 @@ export function UserMenu({
         <DropdownMenuLabel className="font-normal">
           <div className="flex items-center gap-3 py-1">
             <UserAvatar
-              src={userInfo?.profilePicture}
+              src={userInfo?.profilePictureUrl}
               firstName={userInfo?.firstName}
               lastName={userInfo?.lastName}
               username={displayName}

@@ -201,7 +201,7 @@ export function SignupForm() {
         password: signupPassword,
         profilePicture: profilePicture ?? null,
       });
-      router.push('/login?registered=1');
+      router.push('/sign-in?registered=1');
     } catch (err) {
       const parsed = parseApiError(err);
       if (Object.keys(parsed.fieldErrors).length > 0) {

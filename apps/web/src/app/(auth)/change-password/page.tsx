@@ -16,18 +16,18 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  toast,
 } from '@oxneer/ui';
-import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
-import { useAuthStore, useAuthHydrated } from '@/store/authStore';
+import { authApi } from '@oxneer/api/legacy';
+import { useSession, useSignOut } from '@/hooks/useSession';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { PASSWORD_PATTERN, PASSWORD_ERROR, PASSWORD_RULES } from '@/lib/validation';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-  const { user, userInfo, setUserInfo, clearUser, needsChangePassword } = useAuthStore();
-  const hydrated = useAuthHydrated();
+  const { user, isLoading: sessionIsLoading, refresh } = useSession();
+  const { signOut } = useSignOut();
+  const hydrated = !sessionIsLoading;
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -39,14 +39,14 @@ export default function ChangePasswordPage() {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!user?.authenticated) {
-      router.replace('/login');
+    if (!user) {
+      router.replace('/sign-in');
       return;
     }
-    if (userInfo && !needsChangePassword()) {
+    if (!user.promptChangePassword) {
       router.replace('/');
     }
-  }, [hydrated, user, userInfo, needsChangePassword, router]);
+  }, [hydrated, user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,9 +68,7 @@ export default function ChangePasswordPage() {
     setIsLoading(true);
     try {
       await authApi.changePassword({ currentPassword, newPassword });
-      if (userInfo) {
-        setUserInfo({ ...userInfo, promptChangePassword: false });
-      }
+      await refresh();
       router.push('/');
     } catch (err: unknown) {
       console.error('Change password failed:', err);
@@ -85,7 +83,7 @@ export default function ChangePasswordPage() {
     }
   };
 
-  if (!hydrated || !user?.authenticated) {
+  if (!hydrated || !user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
@@ -216,19 +214,7 @@ export default function ChangePasswordPage() {
               </form>
 
               <p className="mt-4 text-center text-sm text-muted-foreground">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await authApi.logout();
-                    } catch (err) {
-                      toast.error(getApiErrorMessage(err, 'Failed to sign out. Please try again.'));
-                    }
-                    clearUser();
-                    router.push('/login');
-                  }}
-                  className="text-primary hover:underline"
-                >
+                <button type="button" onClick={signOut} className="text-primary hover:underline">
                   Sign out and use another account
                 </button>
               </p>

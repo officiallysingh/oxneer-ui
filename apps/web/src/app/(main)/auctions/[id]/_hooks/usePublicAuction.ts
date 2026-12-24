@@ -10,7 +10,7 @@ import {
 } from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { isStatusDone } from '@/components/common/workflow-steps';
-import { useAuthStore } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 
 function httpStatus(err: unknown): number | undefined {
   return (err as { response?: { status?: number } })?.response?.status;
@@ -19,8 +19,7 @@ function httpStatus(err: unknown): number | undefined {
 /** The public auction, the signed-in user's participation in it, and joining it. */
 export function usePublicAuction(id: string) {
   const router = useRouter();
-  const { user } = useAuthStore();
-  const isLoggedIn = !!user?.authenticated;
+  const { isSignedIn: isLoggedIn } = useSession();
 
   const [auction, setAuction] = useState<AuctionVM | null>(null);
   const [participant, setParticipant] = useState<ParticipantVM | null>(null);
@@ -63,7 +62,7 @@ export function usePublicAuction(id: string) {
 
   const join = async () => {
     if (!isLoggedIn) {
-      router.push(`/login?callbackUrl=/auctions/${id}`);
+      router.push(`/sign-in?callbackUrl=/auctions/${id}`);
       return;
     }
     setJoining(true);

@@ -1,14 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { usersApi } from '@oxneer/api/legacy';
-import { parseApiError } from '@/lib/api-errors';
-import { useAuthStore } from '@/store/authStore';
+import { isApiProblem } from '@oxneer/api';
+import { useSession } from '@/hooks/useSession';
 
-/** Loads the signed-in user's details fresh from the server into the auth store,
- *  so the profile form never edits a stale copy saved at sign-in. */
+/** Reads the signed-in user's details fresh from the server, so the profile form never edits
+ *  a copy that was read some time ago. */
 export function useSelfInfo(enabled: boolean) {
-  const { userInfo, setUserInfo } = useAuthStore();
+  const { user: userInfo, refresh } = useSession();
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -16,16 +15,14 @@ export function useSelfInfo(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    usersApi
-      .getSelfInfo()
-      .then((info) => {
+    refresh()
+      .then(() => {
         if (cancelled) return;
-        setUserInfo(info);
         setError(null);
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         if (cancelled) return;
-        setError(parseApiError(err).general ?? 'Your profile couldn’t be loaded.');
+        setError(isApiProblem(err) ? err.detail : 'Your profile couldn’t be loaded.');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -33,7 +30,7 @@ export function useSelfInfo(enabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [enabled, attempt, setUserInfo]);
+  }, [enabled, attempt, refresh]);
 
   const retry = useCallback(() => {
     setLoading(true);

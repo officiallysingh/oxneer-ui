@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { participantsApi } from '@oxneer/api/legacy';
 import type { AuctionVM } from '@oxneer/api/legacy';
-import { useAuthStore } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import { parseApiError } from '@/lib/api-errors';
 import {
   Loader2,
@@ -33,7 +33,7 @@ interface InvitationActionCardProps {
 }
 
 export function InvitationActionCard({ auctionId, auction, link }: InvitationActionCardProps) {
-  const { user } = useAuthStore();
+  const { user } = useSession();
   const { action } = link;
 
   const [code, setCode] = useState('');

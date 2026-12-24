@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usersApi, authApi } from '@oxneer/api/legacy';
-import { useAuthStore, useAuthHydrated } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import {
   AlertCircle,
   CheckCircle2,
@@ -268,9 +268,9 @@ function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose: () =>
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, setUserInfo } = useAuthStore();
-  const hydrated = useAuthHydrated();
-  const signedIn = hydrated && !!user?.authenticated;
+  const { user, isLoading: sessionIsLoading, refresh } = useSession();
+  const hydrated = !sessionIsLoading;
+  const signedIn = hydrated && !!user;
   const profile = useSelfInfo(signedIn);
   const userInfo = profile.userInfo;
   const [pwdOpen, setPwdOpen] = useState(false);
@@ -298,8 +298,8 @@ export default function ProfilePage() {
   }, [userInfo]);
 
   useEffect(() => {
-    if (hydrated && !user?.authenticated) {
-      router.replace('/login');
+    if (hydrated && !user) {
+      router.replace('/sign-in');
     }
   }, [hydrated, user, router]);
 
@@ -324,7 +324,7 @@ export default function ProfilePage() {
     setSavingPic(true);
     try {
       await usersApi.updateSelf({ profilePicture: dataUrl ?? null });
-      if (userInfo) setUserInfo({ ...userInfo, profilePicture: dataUrl ?? null });
+      await refresh();
     } catch {
       setPicError('Failed to update profile picture.');
     } finally {
@@ -345,15 +345,7 @@ export default function ProfilePage() {
         lastName: lastName.trim() || undefined,
         mobileNo: mobileNo.trim() || undefined,
       });
-      if (userInfo) {
-        setUserInfo({
-          ...userInfo,
-          emailId: email.trim() || userInfo.emailId,
-          firstName: firstName.trim() || undefined,
-          lastName: lastName.trim() || undefined,
-          mobileNo: mobileNo.trim() || undefined,
-        });
-      }
+      await refresh();
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
@@ -374,7 +366,7 @@ export default function ProfilePage() {
             {/* Avatar — pencil icon overlay, no text link */}
             <div className="relative shrink-0">
               <AvatarUpload
-                value={userInfo?.profilePicture}
+                value={userInfo?.profilePictureUrl ?? undefined}
                 onChange={handleAvatarChange}
                 fallbackText={displayName.charAt(0).toUpperCase()}
                 label=""

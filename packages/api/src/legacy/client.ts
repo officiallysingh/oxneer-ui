@@ -13,7 +13,7 @@ const getBaseUrl = () => {
 /** Origin of the API — use it for non-axios calls, e.g. `fetch(\`${API_BASE}/logout\`)`. */
 export const API_BASE = getBaseUrl();
 
-/** sessionStorage key holding the error returned when the session expires (shown on /login). */
+/** sessionStorage key holding the error returned when the session expires (shown on /sign-in). */
 export const SESSION_ERROR_KEY = 'oxneer.session-error';
 
 export function readSessionError(): string | null {
@@ -87,16 +87,13 @@ export const SESSION_ERROR_EVENT = 'oxneer:session-error';
 /** Cheap authenticated endpoint used to tell an expired session from a permission denial. */
 const SESSION_PROBE_PATH = '/api/v1/users/me/info';
 
-/** True when a signed-in user is persisted — tells "session expired" from "not signed in". */
-function hasSignedInUser(): boolean {
-  try {
-    const raw = window.localStorage.getItem('auth-store');
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { state?: { user?: { authenticated?: boolean } } };
-    return parsed.state?.user?.authenticated === true;
-  } catch {
-    return false;
-  }
+/**
+ * Tells "session expired" from "not signed in" by the backend's code: `unauthorized` is the one
+ * answer a session that ended gets; a visitor gets `insufficient-authentication-exception`.
+ */
+function isSessionEnd(error: unknown): boolean {
+  const body = (error as { response?: { data?: { code?: unknown } } }).response?.data;
+  return body?.code === 'unauthorized';
 }
 
 let redirectingToLogin = false;
@@ -139,9 +136,9 @@ function isSessionAlive(): Promise<boolean> {
   return sessionProbe;
 }
 
-/** Stores/announces the session error (shown as a toast and on /login), then redirects there. */
+/** Stores/announces the session error (shown as a toast and on /sign-in), then redirects there. */
 function handleSessionExpired(error: unknown, status: number) {
-  const signedIn = hasSignedInUser();
+  const signedIn = isSessionEnd(error);
   if (signedIn || status === 401) {
     const serverMessage = getApiErrorMessage(error, 'Please sign in again.');
     const message = signedIn
@@ -160,7 +157,7 @@ function handleSessionExpired(error: unknown, status: number) {
     redirectingToLogin = true;
     // Give the toast a moment to render before the page unloads.
     window.setTimeout(() => {
-      if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
+      if (!window.location.pathname.startsWith('/sign-in')) window.location.href = '/sign-in';
     }, 1500);
   }
 }
@@ -172,7 +169,7 @@ function handleSessionExpired(error: unknown, status: number) {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/sign-in')) {
       const status: number | undefined = error.response?.status;
       const expired = status === 401 || (status === 403 && !(await isSessionAlive()));
       if (expired && status) handleSessionExpired(error, status);

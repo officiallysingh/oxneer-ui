@@ -20,7 +20,7 @@ const Header = () => {
             <Link href="#auctions" className="hover:text-primary transition-colors">
               Auctions
             </Link>
-            <Link href="/login" className="hover:text-primary transition-colors">
+            <Link href="/sign-in" className="hover:text-primary transition-colors">
               Sign In
             </Link>
           </nav>

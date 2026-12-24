@@ -3,14 +3,15 @@ import React from 'react';
 import { cn } from '@oxneer/ui';
 interface UserAvatarProps {
   src?: string | null;
-  firstName?: string;
-  lastName?: string;
+  /** The backend leaves a name it does not have as null. */
+  firstName?: string | null;
+  lastName?: string | null;
   username?: string;
   size?: number;
   className?: string;
 }
 
-function initialsOf(firstName?: string, lastName?: string, username?: string) {
+function initialsOf(firstName?: string | null, lastName?: string | null, username?: string) {
   const f = firstName?.trim()?.[0];
   const l = lastName?.trim()?.[0];
   if (f || l) return `${f ?? ''}${l ?? ''}`.toUpperCase();

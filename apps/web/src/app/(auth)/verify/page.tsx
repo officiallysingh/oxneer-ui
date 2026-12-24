@@ -16,7 +16,7 @@ import {
   cn,
 } from '@oxneer/ui';
 import { authApi } from '@oxneer/api/legacy';
-import { useAuthStore, useAuthHydrated } from '@/store/authStore';
+import { useSession } from '@/hooks/useSession';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
@@ -26,8 +26,9 @@ type VerifyStep = 'email_send' | 'email_otp' | 'mobile_send' | 'mobile_otp' | 'd
 
 export default function VerifyPage() {
   const router = useRouter();
-  const { user, userInfo, setUserInfo, needsVerification } = useAuthStore();
-  const hydrated = useAuthHydrated();
+  const { user, isLoading: sessionIsLoading, refresh } = useSession();
+  const userInfo = user;
+  const hydrated = !sessionIsLoading;
 
   const needsEmail = !!(userInfo && !userInfo.emailIdVerified);
   const needsMobile = !!(userInfo && !userInfo.mobileNoVerified);
@@ -49,14 +50,14 @@ export default function VerifyPage() {
   // Redirect if not logged in or already verified
   useEffect(() => {
     if (!hydrated) return;
-    if (!user?.authenticated) {
-      router.replace('/login');
+    if (!user) {
+      router.replace('/sign-in');
       return;
     }
-    if (userInfo && !needsVerification()) {
+    if (user.emailIdVerified && user.mobileNoVerified) {
       router.replace('/');
     }
-  }, [hydrated, user, userInfo, needsVerification, router]);
+  }, [hydrated, user, router]);
 
   // Cooldown timer
   useEffect(() => {
@@ -65,7 +66,7 @@ export default function VerifyPage() {
     return () => clearInterval(t);
   }, [resendCooldown]);
 
-  if (!hydrated || !user?.authenticated) {
+  if (!hydrated || !user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
@@ -113,7 +114,7 @@ export default function VerifyPage() {
     setIsVerifying(true);
     try {
       await authApi.verifyOtp({ username: emailAddress, code: otp, purpose: 'EMAIL_VERIFICATION' });
-      if (userInfo) setUserInfo({ ...userInfo, emailIdVerified: true });
+      await refresh();
       setOtp('');
       setError(null);
       // Move to mobile step if needed, else done
@@ -156,7 +157,7 @@ export default function VerifyPage() {
         code: otp,
         purpose: 'MOBILE_VERIFICATION',
       });
-      if (userInfo) setUserInfo({ ...userInfo, mobileNoVerified: true });
+      await refresh();
       setStep('done');
       router.push('/');
     } catch {

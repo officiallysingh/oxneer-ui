@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-12.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-11. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-13.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-12. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -719,10 +719,27 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-12 Errors on screen
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status part 1 S3, S9.3; guide, "Errors"; brief section 5.
 - **Files:** `apps/web/src/components/common/admin/{ProblemState.tsx,ConflictDialog.tsx,ChangedElsewhereNotice.tsx}`, `apps/web/src/lib/forms/show-on-fields.ts`, tests; `lib/api-errors.ts` stays until its 47 users are converted (T00-90 deletes it).
 - **Done when:** each component is seen in the browser in dark and light, at desktop and phone width; `showOnFields` has unit tests with recorded violations, nested paths included.
+- **Done:**
+  - `components/common/admin/ProblemState.tsx`: in place of a page's or a list's content when its read failed. By the answer's status: not found (the way back, no "Try again"), a missing permission (`NoAccess`, never the backend's "Access Denied"), a 403 with a code of the backend's own (its `detail`), no connection, 503 ("Try again in a moment"), a server fault (no technical text; the `code` for the bug report), and any other refusal with the backend's `detail`. A fault of the page itself (no `ApiProblem`) shows no technical text either. Props: `problem`, `what`, `onRetry?`, `back?`.
+  - `ConflictDialog.tsx`: after a save refused with `resource-changed`. "Reload and keep my changes" (where the keyboard starts) or "Discard my changes"; it closes by one of the two only, and both are disabled while the reload runs.
+  - `ChangedElsewhereNotice.tsx`: above a form whose record changed while it was open.
+  - `lib/forms/show-on-fields.ts`, completed: every message of a field that broke two rules (joined with " · ", a repeated one once), nested paths and places in a list, the form's own name for a property (`fieldOf`), the cursor into the first field, and the violations without a field given back.
+- **Where it differs from the design's listing:** `ChangedElsewhereNotice` takes `onReloadKeepingMine` besides `onReload`. The listing's one "Reload" would drop what the person typed without asking. A form passes it while it holds unsaved changes (`edit.isDirty ? edit.reloadKeepingTyped : undefined`), and the notice then offers "Reload and keep my changes" and "Discard my changes".
+- **Checked, in the browser against the real backend** (Edge by Playwright): 18 of 18, run twice. No screen uses the components yet, so a temporary page (`/admin/zz-preview`, deleted again, never committed) fed them with real answers and ran a real edit through `useVersionedEdit`:
+  - `GET /users/ffffffffffffffffffffffff`: "This user was not found". A client pointed at a closed port: "The server could not be reached". `GET /users?sort=nope,asc`: "This list could not be loaded" with "Invalid sort property: nope, allowed values are username, emailId, firstName, lastName". As the auctioneer, `GET /scheduler/config`: "You don't have access to this scheduler", and the problem routing's "You don't have permission for this" once.
+  - A participant's last name saved as "K2": the backend's message appears beside the field (and is a regular expression: BF-00-21).
+  - The same user changed through a second read and write: the notice appears and the form is not refilled. Typing switches it to the keep-or-discard form. A save: 409, the dialog, nothing saved. Escape does not close it. "Reload and keep my changes": the other's first name is in, the typed last name is kept, the next save goes through, and the backend holds both. Again with "Discard my changes": the form shows the backend's record.
+  - Each component in dark and light, at 1440 and 390 wide: 28 screenshots looked at; nothing overflows at 390; no console error or warning.
+- **Checked otherwise:** `npx jest` in `apps/web`: 388 tests pass, 26 of them new, on recorded refusals (`178-user-patch-invalid`, `022-create-auction-invalid`, `081`, `148`, `182`). 14 rules were broken once each: 13 were noticed, and the fourteenth showed that turning `units[2].name` into `units.2.name` was not needed (react-hook-form reads both), so that code is gone. `npm run typecheck`, `npm run lint` (no error, no new warning), `check-ui-rules.js`: 0 violations.
+- **Found on the way:**
+  - **BF-00-21:** a pattern violation's message is the regular expression.
+  - On a phone the footer of an alert dialog stacks its buttons without a gap unless one of them is the primitive's own Cancel; `ConflictDialog` sets the gap itself.
+  - The warning colour as text on its own tint fails contrast in the light theme (`design/contrast.md`), so both components write their text in the foreground colour and use the warning colour for the border and the icon only.
+  - `lib/api-errors.ts` stays for its 47 users, as the task says.
 
 ### T00-13 Shared auction display
 

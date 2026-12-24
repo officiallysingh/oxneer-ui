@@ -197,6 +197,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** `overlay.mjs`, table `TYPES_THE_DOCUMENT_LEAVES_OUT`, types `Evaluation.result` as a string. `subject` and the other four stay `unknown`; no screen of track 00 reads them.
 - **status:** open
 
+### BF-00-21
+
+- **found:** 2026-12-24, T00-12. `PATCH /api/v1/users/{id}` with `{"lastName": "K2"}` and a current `If-Match`: 400 `method-argument-not-valid-exception`, violation `"message": "must match \"^[A-Za-z]+(?: [A-Za-z]+)*$\""`, `"details": "Invalid value for property lastName"`. A wrong `mobileNo` answers `must match "^[6-9]\d{9}$"` (recorded answer `178-user-patch-invalid.json`, and seen again today in the browser). The guide (`UI-BACKEND-INTEGRATION.md`, "Errors") says of a violation: "`message` is the text … Put each message beside its field."
+- **kind:** a bug.
+- **change:** give every pattern constraint of a request a message for a person, as the other constraints have ("Opening price must be greater than 0"): for example "Use letters only, with one space between names" and "Enter a 10-digit mobile number that starts with 6, 7, 8 or 9". The user requests show it (`firstName`, `lastName`, `mobileNo`); the same default message comes from every `@Pattern` without a `message`.
+- **why:** the UI shows the message beside the field as it comes and must not parse or replace it, so a person reads a regular expression.
+- **meanwhile:** no workaround in the code. A form that checks the same rule itself (its zod schema) shows its own sentence first, so the backend's is seen only where the form's check is missing or weaker; the user form of T00-23 checks these three fields.
+- **status:** open
+
 ## Track 10
 
 (none yet)

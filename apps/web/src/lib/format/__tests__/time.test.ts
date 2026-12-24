@@ -7,6 +7,7 @@ import {
   formatDate,
   formatDateTime,
   formatTimeOfDay,
+  serverClockOffset,
   showSameClock,
 } from '../time';
 
@@ -105,5 +106,29 @@ describe('the auction’s own time beside the viewer’s', () => {
 describe('deviceTimeZone', () => {
   test('names a zone a time can be shown in', () => {
     expect(() => formatDateTime(TEN_IN_INDIA, deviceTimeZone())).not.toThrow();
+  });
+});
+
+describe('serverClockOffset', () => {
+  const answeredAt = new Date('2026-12-24T13:00:00+05:30').getTime();
+
+  test('is how far the server is ahead of a device that runs behind', () => {
+    expect(serverClockOffset('2026-12-24T13:00:40+05:30', answeredAt)).toBe(40_000);
+  });
+
+  test('is negative for a device that runs ahead', () => {
+    expect(serverClockOffset('2026-12-24T12:59:45+05:30', answeredAt)).toBe(-15_000);
+  });
+
+  test('is nothing where the two clocks agree, whatever offset the server writes in', () => {
+    expect(serverClockOffset('2026-12-24T07:30:00Z', answeredAt)).toBe(0);
+  });
+
+  test('is measured against the device’s time now when no arrival time is given', () => {
+    jest.useFakeTimers().setSystemTime(answeredAt);
+
+    expect(serverClockOffset('2026-12-24T13:00:05+05:30')).toBe(5_000);
+
+    jest.useRealTimers();
   });
 });

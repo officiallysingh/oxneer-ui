@@ -137,23 +137,7 @@ export function formatCompactMoney(value: string | number, currency = 'INR'): st
   }
 }
 
-const SECOND_MS = 1_000;
-const MINUTE_MS = 60 * SECOND_MS;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-/** Remaining time at the precision people care about: "4d 20h", "3h 12m",
- *  and seconds only in the last hour ("12m 05s"). Returns "" once elapsed. */
-export function formatTimeLeft(ms: number): string {
-  if (!(ms > 0)) return '';
-  const days = Math.floor(ms / DAY_MS);
-  const hours = Math.floor((ms % DAY_MS) / HOUR_MS);
-  const minutes = Math.floor((ms % HOUR_MS) / MINUTE_MS);
-  const seconds = Math.floor((ms % MINUTE_MS) / SECOND_MS);
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
-}
+export { formatTimeLeft } from '@/lib/format/duration';
 
 /** Compact time-only variant — used for "last evaluated 12:34:56" style timestamps. */
 export function formatTime(iso?: string | null): string {

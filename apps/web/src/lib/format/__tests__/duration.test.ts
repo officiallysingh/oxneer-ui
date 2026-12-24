@@ -3,6 +3,7 @@ import { recordedAnswer, recordedAnswerFiles } from '@oxneer/api/testing';
 import {
   durationToSeconds,
   formatDuration,
+  formatTimeLeft,
   toDuration,
   toDurationInput,
   type DurationInput,
@@ -103,5 +104,36 @@ describe('the durations the backend recorded', () => {
 
     expect(formatDuration(iso)).toMatch(/^\d/);
     expect(durationToSeconds(toDuration(toDurationInput(iso)))).toBe(seconds);
+  });
+});
+
+describe('formatTimeLeft', () => {
+  const SECOND = 1_000;
+  const MINUTE = 60 * SECOND;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+
+  test('days and hours while more than a day is left', () => {
+    expect(formatTimeLeft(4 * DAY + 20 * HOUR + 39 * MINUTE)).toBe('4d 20h');
+    expect(formatTimeLeft(DAY)).toBe('1d 0h');
+  });
+
+  test('hours and minutes within the last day', () => {
+    expect(formatTimeLeft(3 * HOUR + 12 * MINUTE + 40 * SECOND)).toBe('3h 12m');
+    expect(formatTimeLeft(DAY - 1)).toBe('23h 59m');
+  });
+
+  test('minutes and seconds within the last hour', () => {
+    expect(formatTimeLeft(12 * MINUTE + 5 * SECOND)).toBe('12m 05s');
+    expect(formatTimeLeft(HOUR - 1)).toBe('59m 59s');
+  });
+
+  test('a started second is not rounded up', () => {
+    expect(formatTimeLeft(1_999)).toBe('0m 01s');
+    expect(formatTimeLeft(999)).toBe('0m 00s');
+  });
+
+  test.each([0, -1, -5 * 60_000, Number.NaN])('nothing once the time has passed (%p)', (left) => {
+    expect(formatTimeLeft(left)).toBe('');
   });
 });

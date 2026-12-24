@@ -94,3 +94,14 @@ export function formatAuctionTime(
   if (showSameClock(instant, viewerZone, auctionZone)) return null;
   return formatDateTime(instant, auctionZone);
 }
+
+/**
+ * How far the server's clock is ahead of this device's, in milliseconds. Every end is counted
+ * down against the device's time plus this, never against the device's clock alone.
+ *
+ * @param serverTime the `serverTime` of an answer
+ * @param receivedAt the device's time when that answer arrived
+ */
+export function serverClockOffset(serverTime: Instant, receivedAt: number = Date.now()): number {
+  return new Date(serverTime).getTime() - receivedAt;
+}

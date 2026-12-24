@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-13.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-12. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-14.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-13. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -743,10 +743,23 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-13 Shared auction display
 
-- **Status:** todo
+- **Status:** done (2026-12-24), with one check still owed at T00-21 (below)
 - **Sources:** ui-status part 1 S1, S6, A.5, A.7; guide, "Statuses and who sees what"; brief, "Statuses of an auction".
 - **Files:** `apps/web/src/lib/auction/status.ts` (the ten statuses, final ones, what each `details` holds) with tests, `components/common/admin/AuctionStatusBadge.tsx`, `components/common/{DateTime.tsx,Countdown.tsx,Money.tsx}`.
 - **Done when:** a page of the ten seeded auctions (T00-21; until then the recorded answers in a test) shows ten correct badges; the countdown runs to `closesAt`.
+- **Done:**
+  - `lib/auction/status.ts`: the ten statuses in order (`AUCTION_STATUSES`), the final ones, `statusNameOf` and `statusLabelOf` (the backend's own word), `statusDetailsOf` (what each status carries, typed per status: the confirmation deadline and `onLapse` of CLOSED, the winner's own participant id, cause and reason of CANCELLED and FAILED, the missed step of UNFULFILLED) and `causeInWords`. Every detail can be missing, because the backend leaves out what the viewer may not read; a cause this version does not know is read as missing, never as a known one.
+  - `components/common/admin/AuctionStatusBadge.tsx`: `AuctionStatusBadge` takes the `status` object of any view. "Completed" is gone. The look, by DESIGN.md's tones: Draft muted; Scheduled and Published info; Live success with a pulsing icon; **Closed warning** (no ending: the award waits for the auctioneer); Awarded and Settled success; Cancelled and Unfulfilled destructive; **Failed quiet (outline)**. Ten different icons tell statuses of one tone apart. Closed, Settled, Failed and Unfulfilled had no look before; the brief says "design them", so these four are a choice of this task: one line per status in `STATUS_LOOK` changes it.
+  - `components/common/{DateTime,Countdown,Money}.tsx`. `DateTime`: the viewer's zone, and with `auctionZone` both times where the clocks differ, each kept whole so a phone breaks the line between them. `Countdown`: to the instant of the last answer (it follows a close that a soft close moved), once a second, against the server's clock where `clockOffsetMs` is given. `Money`: the currency's own decimals, a dash for a price the viewer may not read.
+  - `lib/format`: `formatTimeLeft` moved here from `components/common/admin/format.ts` (which now only passes it on to its users), and `serverClockOffset(serverTime, receivedAt)` for the guide's rule "count down with server time".
+- **Files beyond the task's list:** `hooks/useViewerTimeZone.ts` (the device's zone, safe to render on the server).
+- **Kept for the screens on the legacy client:** `StatusBadge({ value })` in the same file, for the admin auction list and card, the participant's action panel and the public card. It now knows the ten statuses too. Tracks 20 and 40 move those screens to `AuctionStatusBadge`; T00-90 deletes `StatusBadge` and the passed-on `formatTimeLeft`.
+- **Not done here:** ui-status A.5's tabs and A.7 (the list counts down to `schedule.endTime`) are the list's own: T00-25 and track 20. The pieces they need are these.
+- **Checked:** `npx jest` in `apps/web`: 470 tests pass, 82 of them new. Ten recorded auctions, one per status, show ten badges with the right word, tone and icon; `statusDetailsOf` is run on the recorded statuses as the auctioneer, the winner, another participant and a visitor read them; the countdown runs to the recorded live auction's `closesAt` second by second, says "Ended", follows a moved close, and counts against the server's clock for a device that is behind or ahead. 26 rules broken once each: 25 noticed; the last is the icon's `aria-hidden`, which lucide sets by itself. `npm run typecheck`, `npm run lint` (no error, no new warning), `check-ui-rules.js` (nothing in these files).
+- **Looked at in the browser, not checked against the backend:** the dev database holds no auction before T00-21, so a temporary page (deleted again, never committed) showed the components with fixed values in Edge: 17 of 17. Ten badges in two sizes, dark and light, at 1440 and 390 wide; the countdown moving and reaching its end; a viewer in India and one in Dubai (one time, and both times); nothing overflows at 390; no console error or warning, hydration included. **Owed at T00-21:** the page of the ten seeded auctions, and the countdown to a real live auction's `closesAt`.
+- **Found on the way:**
+  - A page rendered on the server writes a time in UTC (named as such) until the browser takes over, because the server does not know the viewer's zone. Today's screens read their data in the browser, so nobody sees it.
+  - The warning pill (Closed) is below the contrast target in the light theme, as DESIGN.md already says of every tinted pill (`design/contrast.md`: 2.68). It is the shared `Pill`'s, not changed here.
 
 ### T00-14 Files on an address
 

@@ -96,3 +96,23 @@ export function toDuration({ amount, unit }: DurationInput): string {
       return `PT${amount}S`;
   }
 }
+
+const SECOND_MS = 1_000;
+const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * The time left until an instant, at the precision a person cares about: "4d 20h", "3h 12m", and
+ * seconds only in the last hour ("12m 05s"). Empty once the time has passed.
+ */
+export function formatTimeLeft(milliseconds: number): string {
+  if (!(milliseconds > 0)) return '';
+  const days = Math.floor(milliseconds / DAY_MS);
+  const hours = Math.floor((milliseconds % DAY_MS) / HOUR_MS);
+  const minutes = Math.floor((milliseconds % HOUR_MS) / MINUTE_MS);
+  const seconds = Math.floor((milliseconds % MINUTE_MS) / SECOND_MS);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+}

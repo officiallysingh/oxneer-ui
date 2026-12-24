@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/register",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#registration-ticket-invalid",
+    "status": 400,
+    "instance": "/api/v1/users/register",
+    "method": "POST",
+    "code": "registration-ticket-invalid",
+    "title": "Bad Request",
+    "detail": "The email address of this registration is not verified, or its verification has expired. Verify the email address again",
+    "timestamp": "2026-12-25T04:02:22.2202726+05:30"
+  }
+}

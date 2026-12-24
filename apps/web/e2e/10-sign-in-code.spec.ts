@@ -2,6 +2,7 @@
  * Signing in with a one-time code, through the form, on the real backend: the code is read from
  * the mail the backend sent (ui-status S2, design brief R2).
  */
+import { uniqueName } from '@oxneer/api/testing';
 import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
@@ -75,10 +76,12 @@ test('a login name without an account gets the same answer, and a mobile number 
   ).toBeVisible();
   expect(codesAskedFor).toBe(0);
 
-  await page.getByLabel('Username or email').fill('nobody_of_this_name');
+  // A new name at every run: the backend counts the codes of a name, five an hour.
+  const nobody = uniqueName('e2e_nobody');
+  await page.getByLabel('Username or email').fill(nobody);
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByRole('status')).toHaveText(
-    'If nobody_of_this_name has an account, a code is on its way to its email.',
+    `If ${nobody} has an account, a code is on its way to its email.`,
   );
   expect(codesAskedFor).toBe(1);
 });

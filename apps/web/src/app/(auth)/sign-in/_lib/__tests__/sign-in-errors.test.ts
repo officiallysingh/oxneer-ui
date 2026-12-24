@@ -1,6 +1,8 @@
 import { ApiProblem } from '@oxneer/api';
 
-import { SessionNotKept, sentenceOfFailedSignIn } from '../sign-in-errors';
+import { SessionNotKept } from '@/components/auth/session-not-kept';
+
+import { sentenceOfFailedSignIn } from '../sign-in-errors';
 
 function problem(status: number, code: string, detail: string): ApiProblem {
   return new ApiProblem({ status, code, title: 'Refused', detail });

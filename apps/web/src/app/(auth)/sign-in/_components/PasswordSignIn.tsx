@@ -2,12 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@oxneer/ui';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { AuthNotice } from '@/components/auth/AuthNotice';
+import { PasswordField } from '@/components/auth/PasswordField';
 import { FormField } from '@/components/common/admin/FormField';
 
 import type { PasswordSignIn as PasswordSignInState } from '../_hooks/useSignIn';
@@ -26,7 +26,6 @@ interface PasswordSignInProps {
 
 /** Sign-in with a login name and a password. */
 export function PasswordSignIn({ signIn }: PasswordSignInProps) {
-  const [showsPassword, setShowsPassword] = useState(false);
   const form = useForm<PasswordSignInValues>({
     resolver: zodResolver(passwordSignInSchema),
     defaultValues: { username: '', password: '' },
@@ -59,39 +58,13 @@ export function PasswordSignIn({ signIn }: PasswordSignInProps) {
           />
         )}
       />
-      <Controller
+      <PasswordField
         control={form.control}
         name="password"
-        render={({ field, fieldState }) => (
-          <FormField
-            id="sign-in-password"
-            label="Password"
-            type={showsPassword ? 'text' : 'password'}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            error={fieldState.error?.message}
-            autoComplete="current-password"
-            disabled={isBusy}
-            suffix={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setShowsPassword((shown) => !shown)}
-                aria-label={showsPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showsPassword}
-              >
-                {showsPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
-                )}
-              </Button>
-            }
-          />
-        )}
+        id="sign-in-password"
+        label="Password"
+        autoComplete="current-password"
+        disabled={isBusy}
       />
 
       <Button type="submit" className="h-11 w-full text-base font-medium" disabled={isBusy}>

@@ -489,6 +489,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** nothing needed. The screens send an email only (`ProveEmail` refuses anything else before the call).
 - **status:** open
 
+### BF-10-06
+
+- **found:** 2026-12-25, T10-04. `POST /api/v1/users/register` answered 201 with the new id, and `GET /api/v1/users/me/info` with the same cookies answered 401 `insufficient-authentication-exception`: a registration opens no session. `POST /login` with the new username and password then answered 200.
+- **kind:** something a screen needs that no call gives.
+- **change:** let a successful registration open the session of the new user (as a sign-in does), or say in the guide that the UI signs in after it.
+- **why:** brief R4 says "The account is ready at once: the person is signed in and goes on". The guide's registration paragraph is silent on the session.
+- **meanwhile:** after the 201 the page calls `POST /login` with the password the person just typed (`signInAs` in `apps/web/src/components/auth/useRegistration.ts`). When that call fails, the person lands on the sign-in page with "Your account is ready. Sign in to continue."
+- **status:** open
+
 ## Track 20
 
 (none yet)

@@ -5,14 +5,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
-import { verifyEmailUrl } from '@/components/auth/auth-routes';
-import { isEmailNotVerified } from '@/components/auth/sign-in-refusal';
 import { useSession } from '@/hooks/useSession';
 import { forgetUser } from '@/lib/query-client';
 
-import { SessionNotKept } from '../_lib/sign-in-errors';
+import { verifyEmailUrl } from './auth-routes';
+import { SessionNotKept } from './session-not-kept';
+import { isEmailNotVerified } from './sign-in-refusal';
 
-/** What every way of signing in does once the backend took the proof, and when it refused an unverified email. */
+/**
+ * What every way of signing in does once the backend took the proof, and when it refused an
+ * unverified email. The sign-up uses it too: it signs the new person in.
+ */
 export function useSignedInUser(callbackUrl: string | null) {
   const queryClient = useQueryClient();
   const router = useRouter();

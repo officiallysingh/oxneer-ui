@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/register",
+  "status": 201,
+  "etag": "\"0\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2d9d768efd73db607bc589"
+  }
+}

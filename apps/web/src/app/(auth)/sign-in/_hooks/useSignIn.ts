@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { afterSignInPath } from '@/lib/routes';
 
-import { useSignedInUser } from './useSignedInUser';
+import { useSignedInUser } from '@/components/auth/useSignedInUser';
 
 /**
  * Signs in with a password, reads who that is, and goes where they belong: the password change,

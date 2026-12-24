@@ -13,7 +13,7 @@ import { useCodeRequest } from '@/components/auth/useCodeRequest';
 import { api } from '@/lib/api';
 import { afterSignInPath } from '@/lib/routes';
 
-import { useSignedInUser } from './useSignedInUser';
+import { useSignedInUser } from '@/components/auth/useSignedInUser';
 
 /**
  * Where a person goes after a sign-in with a code. Never to the password change: the backend

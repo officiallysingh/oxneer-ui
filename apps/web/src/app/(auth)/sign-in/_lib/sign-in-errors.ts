@@ -2,16 +2,9 @@
 import { isApiProblem } from '@oxneer/api';
 
 import { sentenceOfCodeProblem } from '@/components/auth/code-problems';
+import { SessionNotKept } from '@/components/auth/session-not-kept';
 import { isEmailNotVerified, sentenceOfRefusedSignIn } from '@/components/auth/sign-in-refusal';
 import { isRoutedProblem } from '@/lib/problem-routing';
-
-/** The browser took the sign-in but sends no session back: it does not keep the API's cookie. */
-export class SessionNotKept extends Error {
-  constructor() {
-    super('You signed in, but this browser did not keep the session. Allow cookies and try again.');
-    this.name = 'SessionNotKept';
-  }
-}
 
 const UNEXPECTED = 'Sign-in failed. Try again.';
 

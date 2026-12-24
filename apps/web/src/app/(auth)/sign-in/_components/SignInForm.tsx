@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { AuthNotice } from '@/components/auth/AuthNotice';
+import { OrDivider } from '@/components/auth/OrDivider';
 import { useSession } from '@/hooks/useSession';
 import { takeSignInNotice } from '@/lib/query-client';
 import { afterSignInPath, CALLBACK_PARAM } from '@/lib/routes';
@@ -62,11 +63,7 @@ export function SignInForm() {
         <CodeSignIn codeSignIn={codeSignIn} />
       )}
 
-      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <OrDivider />
       <Button
         type="button"
         variant="outline"

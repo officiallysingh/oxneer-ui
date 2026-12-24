@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/me/info",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#insufficient-authentication-exception",
+    "status": 401,
+    "instance": "/api/v1/users/me/info",
+    "method": "GET",
+    "code": "insufficient-authentication-exception",
+    "title": "Unauthorized",
+    "detail": "Full authentication is required to access this resource",
+    "timestamp": "2026-12-24T14:48:30.9714968+05:30"
+  }
+}

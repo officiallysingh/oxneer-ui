@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/generate",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#csrf-token-invalid",
+    "status": 403,
+    "instance": "/api/v1/verification-codes/generate",
+    "method": "POST",
+    "code": "csrf-token-invalid",
+    "title": "Forbidden",
+    "detail": "Your page has no valid security token. Reload the page and try again",
+    "timestamp": "2026-12-24T14:48:30.990007+05:30"
+  }
+}

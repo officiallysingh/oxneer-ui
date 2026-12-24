@@ -1,0 +1,27 @@
+/** Reads the answers recorded from the real backend (openapi/answers), for tests. */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ANSWERS = path.join(__dirname, '..', '..', 'openapi', 'answers');
+
+export interface RecordedAnswer {
+  method: string;
+  path: string;
+  status: number;
+  etag: string | null;
+  body: unknown;
+}
+
+export function recordedAnswer(file: string): RecordedAnswer {
+  return JSON.parse(fs.readFileSync(path.join(ANSWERS, file), 'utf8')) as RecordedAnswer;
+}
+
+/** The recorded answer as the `Response` a `fetch` would give. */
+export function responseOf(answer: RecordedAnswer): Response {
+  const isProblem = answer.status >= 400;
+  const headers = new Headers({
+    'Content-Type': isProblem ? 'application/problem+json' : 'application/json',
+  });
+  if (answer.etag) headers.set('ETag', answer.etag);
+  return new Response(JSON.stringify(answer.body), { status: answer.status, headers });
+}

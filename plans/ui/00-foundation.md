@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-06.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-05. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-07.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-06. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -571,11 +571,20 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-06 Client: CSRF, time zone, Problem, cookies
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status S9.1 to S9.4, part 1 S3 and S6; csrf document part 1; guide, "Request conventions" and "Errors"; BF-00-08, BF-00-18.
 - **Files:** `packages/api/src/{client.ts,problem.ts,cookies.ts}`, `packages/api/src/__tests__/{client,problem}.test.ts`.
 - **Do:** `createApiClient` with the three middlewares of the design. `ApiProblem` with `is(...)`, `violations` (through `fieldOf`), and the typed list of codes the UI acts on.
 - **Done when:** unit tests cover: token read from the cookie, token fetched when absent, one retry on `csrf-token-invalid`, `X-Time-Zone` on every call, a recorded 400 turned into field violations, the two 401 forms. A Node script signs in and changes a record through the client against the running backend.
+- **Done:**
+  - `client.ts`: `createApiClient({ baseUrl, timeZone?, cookies? })` and the type `Api`. The middlewares are registered as `throwProblems`, `sendTimeZone`, `sendCsrfToken`: openapi-fetch gives an answer to the last one first, so a refused token is replaced and the call repeated before the refusal can become a problem. The design's listing had them the other way round.
+  - `problem.ts`: `ApiProblem` (`status`, `code`, `title`, `detail`, `violations`, `is(…)`), `isApiProblem`, `fieldOf`, and `PROBLEM_CODES`, the typed list a track adds a code to when a screen starts to act on it. Two codes are the client's own: `network-error` (no answer came, status 0) and `not-a-problem` (an answer that is no Problem, such as a proxy's error page).
+  - `cookies.ts`: `CookieSource` (read one cookie, and the `fetch` that keeps them), `browserCookies` (the default) and `CookieJar` for Node.
+  - **Tests against the running backend** are a second Jest project: `npm run test:live -w @oxneer/api` runs `src/__live__/*.test.ts`; `npm test` runs only the ones that need no backend. `__live__/backend.ts` gives a live test its session, a unique name, and the seeded administrator. That password is not in this repo: it comes from `OXNEER_ADMIN_PASSWORD`, or is read from `../oxneer/.claude/CLAUDE.md`.
+- **Checked:** `npm test -w @oxneer/api`: 218 tests pass (25 new: 12 for problems, 13 for the client; 190 recorded answers). Each of eight behaviours of the client was broken alone (no retry, no token fetched, a token on reads, no time zone, problems not thrown, any 403 repeated, the token request not shared, a network error not wrapped) and the unit tests failed every time. `npm run test:live -w @oxneer/api`: 10 tests pass against the backend: the 401 of no session and of a wrong password; sign-in by form post; the session read with `X-Time-Zone: Asia/Tokyo` echoed; a user created (201 with its `id`), changed with its `ETag`, refused with the old one (409 `resource-changed`), refused for a bad mobile number (400 with the violation on `mobileNo`); a change sent with a token that is not the cookie's, refused by the backend, repeated by the client and saved; sign-out. `typecheck`, `lint` and `api:check` pass.
+- **Found on the way:**
+  - Two answers were recorded for the tests and added to `openapi/answers`: a call without a session (`189`), and a change without a token (`190`). The second sets a new token cookie when the browser has none; the design's table says that answer sets no cookie, which holds only when one is there.
+  - **A form body must name its encoding.** openapi-fetch sends `application/x-www-form-urlencoded` only when a check of the headers holds (`headers.get instanceof Function`), and inside Jest it does not, so the sign-in went out as JSON and was refused as "Bad credentials". The sign-in passes `bodySerializer` itself (`__live__/backend.ts` now, `session.ts` from T00-07), which is right everywhere.
 
 ### T00-07 Versioned reads and writes; first endpoint functions
 

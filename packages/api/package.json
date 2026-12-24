@@ -9,7 +9,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest --selectProjects unit",
+    "test:live": "jest --selectProjects live --runInBand --testTimeout=30000",
     "api:pull": "node openapi/generate.mjs --pull",
     "api:generate": "node openapi/generate.mjs",
     "api:check": "node openapi/generate.mjs --check"

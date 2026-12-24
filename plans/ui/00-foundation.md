@@ -4,14 +4,14 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-01.
+- **Next task:** T00-02.
 - **State:** the design below is approved (2026-12-24). No code of this track exists yet.
 - **Prototypes:** the overlay, the contract check, the seed, the mail sink and 157 recorded answers are in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\overlay.mjs`, `gen\contract.mjs`, `gen\gen.mjs`, `gen\src\wire.ts`, `gen\src\hard-case.ts`, `seed.mjs`, `probe-lib.mjs`, `smtp-sink.mjs`, `wire\`). A reboot can clear that folder. T00-02 to T00-04 copy them into the repo; if the folder is gone, they are rebuilt from the design.
 - **The database `oxneer`** holds the design's test data (`probe.*` users, "Probe …" auctions and listings). T00-02 resets it.
 
 ## Questions for the user
 
-(none yet)
+- **T00-01:** `shadcn` and `context7` are switched off in your `.claude/settings.local.json` (`disabledMcpjsonServers`). Both work on this machine. Enable them with `/mcp` if you want sessions to use them; no task of this track depends on them.
 
 ## Shared changes needed
 
@@ -506,11 +506,12 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-01 Repo guide
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** build-workflow.md (prompt 1: "pointer to backend docs in CLAUDE.md and MCP servers that start on this machine").
-- **Files:** `CLAUDE.md` (add a section; leave the user's uncommitted "Git rules" block as it is and do not commit it for them: stage only the added lines), `.claude/skills/run-web/SKILL.md`, `.mcp.json`.
-- **Do:** point `CLAUDE.md` at `plans/ui/README.md` and at the backend's documents; correct the `run-web` skill to `/sign-in` and the real backend; find out why `shadcn` and `context7` do not start (`cmd /c npx` in `.mcp.json`) and fix it, or write a finding for the user if it needs their machine.
-- **Done when:** a new session that reads only `CLAUDE.md` finds the plan and the backend guide; `.mcp.json` parses; the result for the two MCP servers is written here.
+- **Files:** `CLAUDE.md`.
+- **Done:** `CLAUDE.md` has the section "Current work: the plan in `plans/ui`", which names `plans/ui/README.md` and the backend's documents. Only that section was committed; the user's uncommitted "Git rules" block is still uncommitted.
+- **MCP servers:** `.mcp.json` is right. Both `shadcn@4.23.0 mcp` and `@upstash/context7-mcp@4.5.1` start with the configured command and answer `initialize` (7 and 3 seconds). They are absent from sessions because `.claude/settings.local.json` (the user's own, not in git) lists them under `disabledMcpjsonServers`. That is the user's setting, so it was left alone: see "Questions for the user".
+- **Moved:** correcting the `run-web` skill (`/sign-in`, the real backend) is part of T00-26, when the page and `scripts/backend.mjs` exist.
 
 ### T00-02 Backend script with mail sink
 
@@ -697,6 +698,7 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 - **Status:** todo
 - **Sources:** T00-22 to T00-25.
 - **Files:** `.claude/skills/admin-screen/SKILL.md`, `.claude/skills/run-web/SKILL.md`, `CLAUDE.md`.
+- **Do:** also correct the `run-web` skill: `/sign-in` instead of `/login`, the backend started by `scripts/backend.mjs`, a seeded user instead of a mocked API (moved here from T00-01).
 - **Done when:** the skill names the real files of the Users feature for a query, a versioned form, an action table and a journey spec, and `CLAUDE.md` names the commands `backend`, `api:pull`, `api:check`, `seed:demo`.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`

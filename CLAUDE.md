@@ -2,6 +2,20 @@
 
 Auction platform. Zustand stores live in `apps/web/src/store`.
 
+## Current work: the plan in `plans/ui`
+
+The UI is being brought up to the backend's current API. Before any task read `plans/ui/README.md` (the decisions, the tracks, the rules, how the backend runs on this machine), then the track file you work in. Its "Resume here" says where to go on.
+
+The backend is `../oxneer`, served at `http://localhost:8090`. Never change a file there: what has to change is written into `plans/ui/BACKEND-FINDINGS.md` and told to the user. Its documents, in `../oxneer/docs/`, are the source for every screen:
+
+- `ui-integration/ui-status.md`: what each screen must change, with file and line.
+- `UI-BACKEND-INTEGRATION.md`: sessions, errors by `code`, `ETag` and `If-Match`, time, money, statuses, polling, email links.
+- `ui-integration/setup.md`, `auctioneer.md`, `participant.md`, `offers.md`, `payments.md`: the journeys, call by call.
+- `UI-DESIGN-BRIEF.md`: the screens as they should be.
+- `UI-CHANGES.md`: what changed in the API, newest first.
+
+Where a document and the running backend disagree, the backend counts, and the disagreement is a finding.
+
 ## Commands (run from repo root)
 
 - `npm run e2e -w @oxneer/web` runs Playwright (`apps/web/e2e`)

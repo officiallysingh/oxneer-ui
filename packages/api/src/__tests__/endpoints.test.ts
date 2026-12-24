@@ -14,8 +14,8 @@ import {
   updateUser,
 } from '../users';
 import { nameOf } from '../wire';
-import { clientAnswering } from './fake-backend';
-import { recordedAnswer } from './recorded';
+import { clientAnswering } from '../testing/fake-backend';
+import { recordedAnswer } from '../testing/recorded';
 
 describe('the session', () => {
   test('signIn posts the credentials as a form', async () => {

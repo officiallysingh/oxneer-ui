@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-08.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-07. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-09.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-08. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -606,11 +606,23 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-08 Display helpers for wire values
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status part 1 S6; guide, "Time and zones", "Money"; brief section 5.
 - **Files:** `apps/web/src/lib/format/{money.ts,time.ts,duration.ts,page.ts}` with tests; delete what they replace in `components/common/admin/format.ts` once nothing uses it.
 - **Do:** money by the currency's decimals and the auction's rounding; a time in the viewer's zone and, where it differs, in the auction's zone; ISO-8601 durations to words and back; page helpers.
 - **Done when:** unit tests pass, with cases from the recorded answers.
+- **Done:** `apps/web/src/lib/format` (import from `@/lib/format`), pure functions without React:
+  - `money.ts`: `formatMoney(amount, currency)` ("₹10,300.00", rupees grouped the Indian way), `currencyDecimals`, `currencySymbol`, `fitsCurrency` (no more decimals than the currency has, for an input, before the backend's `offer-price-too-precise`), `roundMoney(amount, currency, mode)` for the four modes, `ROUNDING_MODES` and `isRoundingMode` (the wire has the mode as a plain string).
+  - `time.ts`: `formatDateTime(instant, timeZone)` ("20 Dec 2026, 11:30 AM IST"), `formatDate`, `formatTimeOfDay`, `showSameClock`, `formatAuctionTime(instant, viewerZone, auctionZone)` (null when the viewer's clock already shows the same), `deviceTimeZone`. The zone is always an argument, so the server's render and the browser's cannot differ by accident; T00-13's `DateTime` gives it.
+  - `duration.ts`: `durationToSeconds`, `formatDuration` ("1 hour 30 minutes"; `PT72H` reads "3 days"), `toDurationInput` and `toDuration` for a form's number and unit.
+  - `page.ts`: `toPageQuery` (page, size, `sort` as `username,asc`), `tablePagingOf` (what `DataTable` takes with `manualPagination`), `rowRangeOf`, `pageIndexWithin` (the page to show after a row was removed).
+  - `@oxneer/api/testing` (new export of the api package, for tests only): `recordedAnswer`, `recordedAnswerFiles`, `responseOf`, `FakeBackend`, `clientAnswering`. A test in `apps/web` reads the recorded answers through it.
+  - `components/common/admin/format.ts` is **not** deleted: 29 files of screens that belong to other tracks import it (`resolveStr` 144 times, `formatDateTime` 58, `formatMoney` 56). Its header now points to `@/lib/format`. A track replaces the imports of the screens it rebuilds; T00-90 deletes the file once nothing imports it.
+- **Checked:** `npx jest src/lib/format` in `apps/web`: 109 tests pass. From recorded answers: the opening price, start time, currency, zone and rounding mode of the recorded LIVE auction; every duration found in the 193 answers is read, shown and written back with the same length; the users list's page. Three answers were recorded from the running backend for this (`191` rounding modes, `192` currencies, `193` time zones) and pass the contract test: `roundMoney` gives the backend's own twelve examples (three per mode), `currencyDecimals` and `currencySymbol` what the backend names for INR and USD, and each of the four zones an auction can have shows the clock of the offset the backend names. `npm test -w @oxneer/api`: 242 pass. `typecheck`, `lint`, `api:check` pass. No screen changed, so there was nothing to open in the browser.
+- **Found on the way:**
+  - `auction.settings.currency`, `timeZone` and `roundingMode` were optional in the types although every auction has them. Added to the overlay's `ALWAYS_SENT` (BF-00-15, extended); the type test fails without the entry.
+  - `Asia/Singapore` has no short name in the browser's data for `en-IN`: it is shown as "GMT+8" (Kolkata "IST", Dubai "GST", UTC "UTC").
+  - Not written, because the task does not ask for it and no screen of this track needs it: turning the value of a date-and-time input into a time with an offset in the **auction's** zone. `new Date(value).toISOString()` does it for the viewer's zone. Track 20 (the schedule step) decides whether the schedule is entered in the auction's zone, and adds the helper to `time.ts` through "Shared changes needed".
 
 ### T00-09 Server state: provider, polling, problem routing, versioned edit
 

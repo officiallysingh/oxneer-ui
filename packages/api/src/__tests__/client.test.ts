@@ -1,7 +1,7 @@
 import { createApiClient } from '../client';
 import { ApiProblem } from '../problem';
-import { CSRF_PATH, FakeBackend } from './fake-backend';
-import { recordedAnswer, responseOf } from './recorded';
+import { CSRF_PATH, FakeBackend } from '../testing/fake-backend';
+import { recordedAnswer, responseOf } from '../testing/recorded';
 
 const BASE_URL = 'http://backend.test';
 

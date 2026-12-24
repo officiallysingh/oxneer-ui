@@ -93,6 +93,7 @@ const ANSWER_STATUS = {
 const ALWAYS_SENT = {
   AuctionVM: ['id', 'type', 'title', 'settings', 'categories', 'subCategories'],
   SimpleAuctionVM: ['status', 'direction', 'accessibility'],
+  AuctionSettingsVM: ['currency', 'timeZone', 'roundingMode'],
   PageMetaData: [
     'currentPage',
     'pageSize',

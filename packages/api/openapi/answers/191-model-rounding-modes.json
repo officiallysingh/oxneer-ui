@@ -1,0 +1,96 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/monetary-rounding-modes?currency=INR",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "value": "HALF_UP",
+      "label": "Nearest, halves up",
+      "summary": "Standard rounding. A half goes up.",
+      "description": "Rounds to the nearest unit. When the dropped part is exactly half, it rounds up.",
+      "useWhen": "Most auctions: fees, deposits and percentage prices.",
+      "recommended": true,
+      "examples": [
+        {
+          "calculated": "24.671",
+          "rounded": "24.67"
+        },
+        {
+          "calculated": "24.675",
+          "rounded": "24.68"
+        },
+        {
+          "calculated": "24.685",
+          "rounded": "24.69"
+        }
+      ]
+    },
+    {
+      "value": "HALF_EVEN",
+      "label": "Nearest, halves to even",
+      "summary": "Banker’s rounding. Fairest over many amounts.",
+      "description": "Rounds to the nearest unit. An exact half goes to the even digit, so totals don’t drift.",
+      "useWhen": "Many small amounts added up, like charges across many participants.",
+      "recommended": false,
+      "examples": [
+        {
+          "calculated": "24.671",
+          "rounded": "24.67"
+        },
+        {
+          "calculated": "24.675",
+          "rounded": "24.68"
+        },
+        {
+          "calculated": "24.685",
+          "rounded": "24.68"
+        }
+      ]
+    },
+    {
+      "value": "UP",
+      "label": "Always up",
+      "summary": "Any leftover fraction rounds up.",
+      "description": "Never rounds down: any amount beyond the last unit goes up to the next one.",
+      "useWhen": "An amount must never fall short, like a minimum deposit you collect.",
+      "recommended": false,
+      "examples": [
+        {
+          "calculated": "24.671",
+          "rounded": "24.68"
+        },
+        {
+          "calculated": "24.675",
+          "rounded": "24.68"
+        },
+        {
+          "calculated": "24.685",
+          "rounded": "24.69"
+        }
+      ]
+    },
+    {
+      "value": "DOWN",
+      "label": "Always down",
+      "summary": "Drops the leftover fraction.",
+      "description": "Never rounds up: anything beyond the last unit is dropped.",
+      "useWhen": "An amount must never be overcharged, like a refund or a cap.",
+      "recommended": false,
+      "examples": [
+        {
+          "calculated": "24.671",
+          "rounded": "24.67"
+        },
+        {
+          "calculated": "24.675",
+          "rounded": "24.67"
+        },
+        {
+          "calculated": "24.685",
+          "rounded": "24.68"
+        }
+      ]
+    }
+  ]
+}

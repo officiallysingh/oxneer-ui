@@ -145,11 +145,11 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 
 ### BF-00-15
 
-- **found:** 2026-12-24, design. `AuctionVM` and `SimpleAuctionVM` mark no property as required, so every field of an auction is optional in generated types, `id` and `status` included. Added in T00-03: the same holds for every list. The 13 `PageResource…` schemas require neither `content` nor `page`, and `PageMetaData` requires none of its fields, while each of the nine recorded list answers carries all of them (an empty list too: `"content": []`, `"totalRecords": 0`).
+- **found:** 2026-12-24, design. `AuctionVM` and `SimpleAuctionVM` mark no property as required, so every field of an auction is optional in generated types, `id` and `status` included. Added in T00-03: the same holds for every list. The 13 `PageResource…` schemas require neither `content` nor `page`, and `PageMetaData` requires none of its fields, while each of the nine recorded list answers carries all of them (an empty list too: `"content": []`, `"totalRecords": 0`). Added in T00-08: `AuctionSettingsVM` requires nothing either, while each of the 61 recorded auctions names its `currency`, `timeZone` and `roundingMode` (all three are mandatory when an auction is created).
 - **kind:** a document that is silent.
-- **change:** mark what every auction answer carries as required; on every page schema `content` and `page`, and on `PageMetaData` its counts and flags.
+- **change:** mark what every auction answer carries as required; on every page schema `content` and `page`, and on `PageMetaData` its counts and flags; on `AuctionSettingsVM` `currency`, `timeZone` and `roundingMode`.
 - **why:** every read of `auction.status`, and every list's `content` and `page.totalRecords`, would need a null check.
-- **meanwhile:** `overlay.mjs`, table `ALWAYS_SENT` (`id`, `type`, `title`, `settings`, `categories`, `subCategories`, `status`, `direction`, `accessibility`; for `PageMetaData`: `currentPage`, `pageSize`, `totalPages`, `totalRecords`, `hasNext`, `hasPrevious`, `isFirst`, `isLast`) and `ALWAYS_SENT_BY_A_LIST` (`content`, `page`). The contract test fails if one of them is ever absent.
+- **meanwhile:** `overlay.mjs`, table `ALWAYS_SENT` (`id`, `type`, `title`, `settings`, `categories`, `subCategories`, `status`, `direction`, `accessibility`; for `PageMetaData`: `currentPage`, `pageSize`, `totalPages`, `totalRecords`, `hasNext`, `hasPrevious`, `isFirst`, `isLast`; for `AuctionSettingsVM`: `currency`, `timeZone`, `roundingMode`) and `ALWAYS_SENT_BY_A_LIST` (`content`, `page`). The contract test fails if one of them is ever absent.
 - **status:** open
 
 ### BF-00-16

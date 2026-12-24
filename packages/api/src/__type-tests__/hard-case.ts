@@ -96,3 +96,9 @@ export function countAuctions(answer: Schemas['PageResourceAuctionVM']): number 
   const page: Page<Auction> = answer;
   return page.content.length + page.page.totalRecords;
 }
+
+/** An auction always names its currency, its zone and its rounding; money and times are shown by them. */
+export function moneySettingsOf(auction: Auction): [string, string, string] {
+  const { currency, timeZone, roundingMode } = auction.settings;
+  return [currency, timeZone, roundingMode];
+}

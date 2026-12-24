@@ -1,5 +1,5 @@
 import { ApiProblem, fieldOf, isApiProblem, problemOfAnswer, problemOfNoAnswer } from '../problem';
-import { recordedAnswer } from './recorded';
+import { recordedAnswer } from '../testing/recorded';
 
 function recordedProblem(file: string): ApiProblem {
   const answer = recordedAnswer(file);

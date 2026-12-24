@@ -1,5 +1,9 @@
 /** Shared enum/string formatting helpers for admin screens.
  *
+ *  For money, times, durations and pages a screen that is brought up to the current API uses
+ *  `@/lib/format` instead: money with the currency's decimals, a time in a named zone. The
+ *  helpers here stay until no screen imports them (plans/ui/00-foundation.md, T00-08).
+ *
  *  Backend enums arrive in three shapes:
  *  1. plain string  — `"PUBLIC"`
  *  2. enum object   — `{ PUBLIC: "Open to all" }` (the enum *key* is the canonical value)

@@ -12,6 +12,14 @@ export interface RecordedAnswer {
   body: unknown;
 }
 
+/** The file names of every recorded answer, in the order they were recorded. */
+export function recordedAnswerFiles(): string[] {
+  return fs
+    .readdirSync(ANSWERS)
+    .filter((file) => file.endsWith('.json'))
+    .sort();
+}
+
 export function recordedAnswer(file: string): RecordedAnswer {
   return JSON.parse(fs.readFileSync(path.join(ANSWERS, file), 'utf8')) as RecordedAnswer;
 }

@@ -4999,8 +4999,11 @@ export interface components {
         AuctionSettingsVM: {
             /** @description The usernames of the auction's auctioneers, as the create and the update send them, sorted. Only on the administrator's views (GET /auctions, GET /auctions/{id}), which also carry them as users in auctioneers; absent on the visible views */
             auctioneers?: string[] | null;
-            /** @description Currency unit for monetary values */
-            currency?: string | null;
+            /**
+             * @description Currency unit for monetary values
+             * @example INR
+             */
+            currency: string;
             /** @description Until when people can enter the auction, given with the publish: AT_START, AT_CLOSE (the scheduled close) or BEFORE_CLOSE with its lead. Absent in a draft, and in a published auction that takes nobody in once it has started whatever is chosen */
             entryClose?: components["schemas"]["EntryClose"] | null;
             /**
@@ -5014,12 +5017,18 @@ export interface components {
             missedDeadlineAction?: Labelled<"END_AUCTION" | "AWAIT_DECISION"> | null;
             /** @description How long before each step deadline of a phase participants are reminded; set with the phase's rules, changed with PATCH …/pre-auction-rules and …/post-auction-rules */
             reminderLeads?: components["schemas"]["ReminderLeads"] | null;
-            /** @description Rounding mode used for monetary calculations */
-            roundingMode?: string | null;
+            /**
+             * @description Rounding mode used for monetary calculations
+             * @example HALF_UP
+             */
+            roundingMode: string;
             /** @description The email about the start: absent for none, PT0S at the start (to the participants who may make offers), at least PT5M for that long before it (to every participant who joined) */
             startEmailLead?: string | null;
-            /** @description Time zone for date and time values */
-            timeZone?: string | null;
+            /**
+             * @description Time zone for date and time values
+             * @example Asia/Kolkata
+             */
+            timeZone: string;
         };
         AuctionSetupSummary: {
             /** @description Whether the publish must say until when people can enter the auction (entryClose): true where it is a choice, which is where the mechanism takes someone who enters after the start and no mandatory pre-auction step has a deadline of its own. False once the auction is published */

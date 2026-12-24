@@ -80,3 +80,5 @@ oxneer/
 .claude/settings.local.json
 # Playwright MCP screenshots and logs
 .playwright-mcp/
+# The local backend run by scripts/backend.mjs: its state, logs and caught mail
+.backend/

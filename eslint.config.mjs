@@ -7,4 +7,6 @@ export default defineConfig([
   ...reactLibrary,
   // Agent tooling / hook scripts (CommonJS, run directly by node)
   globalIgnores(['.claude/**']),
+  // Command-line scripts report to the terminal.
+  { files: ['scripts/**'], rules: { 'no-console': 'off' } },
 ]);

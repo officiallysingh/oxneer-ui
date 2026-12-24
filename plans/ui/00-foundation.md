@@ -4,10 +4,10 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-02.
-- **State:** the design below is approved (2026-12-24). No code of this track exists yet.
+- **Next task:** T00-03.
+- **State:** the design below is approved (2026-12-24). Done: T00-01, T00-02. The backend is run with `node scripts/backend.mjs start` (see T00-02).
 - **Prototypes:** the overlay, the contract check, the seed, the mail sink and 157 recorded answers are in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\overlay.mjs`, `gen\contract.mjs`, `gen\gen.mjs`, `gen\src\wire.ts`, `gen\src\hard-case.ts`, `seed.mjs`, `probe-lib.mjs`, `smtp-sink.mjs`, `wire\`). A reboot can clear that folder. T00-02 to T00-04 copy them into the repo; if the folder is gone, they are rebuilt from the design.
-- **The database `oxneer`** holds the design's test data (`probe.*` users, "Probe …" auctions and listings). T00-02 resets it.
+- **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
 ## Questions for the user
 
@@ -15,7 +15,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Shared changes needed
 
-(none: this track owns the shared files)
+- **`README.md`, "Running the backend on this machine"** (the user's file): the steps by hand are replaced by `node scripts/backend.mjs build | start | stop | reset`. Step 2's command needs `-DskipITs` (BF-00-01), and step 5's ready line is the one that ends with "Mongock has finished" (BF-00-19).
 
 ## Design
 
@@ -515,11 +515,20 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-02 Backend script with mail sink
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** `README.md`, "Running the backend on this machine"; design, "End-to-end"; BF-00-01, BF-00-02, BF-00-09.
-- **Files:** `scripts/backend.mjs`, `scripts/mail-sink.mjs`, root `package.json` (`backend` script; dev dependencies `mongodb`), `.gitignore` (the sink's mail folder and the backend log).
-- **Do:** `status`, `start` (sink, then backend with the five arguments on a JDK 27 it finds, wait for "Mongock has finished"), `stop` (only the processes whose ids it recorded), `reset` (stop, drop only the database `oxneer`, start). Try `./mvnw install -DskipTests -DskipITs` and `-Dmaven.test.skip.exec` style commands only as far as they write nothing but `target/`; write the command that builds without the integration tests into the script and into BF-00-01.
-- **Done when:** from a stopped state `node scripts/backend.mjs start` ends with the ready line; `reset` leaves a database with only the seed users (`GET /api/v1/users` as superadmin shows one user); creating a user puts a welcome mail into the sink's folder; `git -C ../oxneer status --short` is empty.
+- **Files:** `scripts/backend.mjs`, `scripts/mail-sink.mjs`, root `package.json` (`backend` script; dev dependency `mongodb`), `.gitignore` (`.backend/`), `eslint.config.mjs` (`console` allowed in `scripts/`).
+- **Done:** `node scripts/backend.mjs status | start | stop | reset | build` (also `npm run backend -- <command>`).
+  - `start`: the mail sink on 2525, then the backend with the five launch arguments on a JDK 27 it finds (`OXNEER_JAVA_HOME`, `JAVA_HOME`, the usual install folders). It returns when the data migration has ended: 51 seconds on an existing database, 96 on a new one. It refuses when port 8090 is held by a backend it did not start.
+  - `stop`: ends only the two processes it recorded, and only if their command line is still the one it started them with.
+  - `reset`: stop, drop the database `oxneer` (the name is fixed in the script), start.
+  - `build`: `mvnw install -DskipTests -DskipITs`; ends the build if an integration test starts.
+  - State, logs and caught mail are in `.backend/` (not in git): `backend.log`, `mail/<time>-<number>-<recipient>.eml`.
+- **Checked:** `build` succeeded with no integration test run. After `reset`: sign-in as `superadmin` works at once, `GET /api/v1/users` lists only `system`, there is no auction; creating a user put "Welcome to Oxneer" into `.backend/mail`. `stop` freed both ports; a second `start` said it was already running. `git -C ../oxneer status --short` is empty.
+- **Found on the way:**
+  - The Maven wrapper for Windows (`mvnw.cmd`) writes nothing and ends at once when it is started without a console, so `start` puts a small Node process into the background that runs it (`run-backend`, the script's own command).
+  - The ready line of the build workflow comes too early on a new database: BF-00-19.
+  - Why `-DskipTests` ran the integration tests: BF-00-01, now with its cause.
 
 ### T00-03 Snapshot, overlay, generated types
 

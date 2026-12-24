@@ -24,11 +24,11 @@ All were found on 2026-12-24 while designing track 00, before its first task, ag
 
 ### BF-00-01
 
-- **found:** 2026-12-24, design. `./mvnw install -DskipTests` in `../oxneer` (JDK 27) started 3,927 integration tests through `maven-failsafe-plugin:3.6.1`; all errored (no Docker) and the build failed at module `app`. `mvn help:evaluate -Dexpression=skipTests -DskipTests` answers `true`, and no pom sets `skipITs`. `build-workflow.md`, "Running the backend without Docker", says this command skips them.
-- **kind:** a document that is wrong (or a build bug).
-- **change:** say which command builds without the integration tests on a machine without Docker, or make `-DskipTests` skip them.
-- **why:** every session that builds the backend loses minutes and ends with a failed build that looks like a broken backend.
-- **meanwhile:** the other modules install and the app starts with `./mvnw spring-boot:run -pl app`. T00-02 looks for the right command and writes it into `scripts/backend.mjs`.
+- **found:** 2026-12-24, design; cause found in T00-02. `./mvnw install -DskipTests` in `../oxneer` (JDK 27) started 3,927 integration tests through `maven-failsafe-plugin:3.6.1`; all errored (no Docker) and the build failed at module `app`. `build-workflow.md`, "Running the backend without Docker", says this command skips them. The cause: the plugin's resolved configuration (`./mvnw -X -pl app failsafe:integration-test -DskipTests`) lists `skip`, `skipExec` and `skipITs` and no `skipTests`, so that property does not reach it. With `-DskipITs` it prints "Tests are skipped."
+- **kind:** a document that is wrong.
+- **change:** in `build-workflow.md` (and wherever else the command is given) write `./mvnw install -DskipTests -DskipITs`, or set `skipITs` from `skipTests` in the parent pom so that the documented command is enough.
+- **why:** every session that builds the backend as documented loses minutes and ends with a failed build that looks like a broken backend.
+- **meanwhile:** `node scripts/backend.mjs build` runs `install -DskipTests -DskipITs` (checked: build success in 2:14, "Tests are skipped" in every module, no integration test started) and ends the build at once if an integration test starts all the same.
 - **status:** open
 
 ### BF-00-02
@@ -177,6 +177,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **change:** name the two codes in the guide as the way to tell "the session ended" from "not signed in", and give the first the usual Problem form.
 - **why:** the UI tells the two apart by `code`; if that is not a promise, the "you were signed out because…" message breaks silently.
 - **meanwhile:** `apps/web/src/lib/problem-routing.ts` relies on the two codes.
+- **status:** open
+
+### BF-00-19
+
+- **found:** 2026-12-24, T00-02. `build-workflow.md` says the backend is ready at the log line "Mongock has finished". On a new database that text first appears as "Mongock has finished the system update execution" (`SystemUpdateExecutor`), 40 seconds before the data migration ends with the line "Mongock has finished" (`MigrateExecutorBase`). Tomcat answers from before the first of the two, so in between `POST /login` as `superadmin` answers 401 `bad-credentials-exception` (log: "User not found with Login name: superadmin").
+- **kind:** a document that is unclear; and the backend takes requests before its seed data exists.
+- **change:** name the exact line in `build-workflow.md` (the one that ends with "Mongock has finished"). Better: a readiness call that answers 200 only after the migration, so that a script need not read a log.
+- **why:** a test run or a seed that starts at the first line fails with a wrong-password error, which sends the reader looking in the wrong place.
+- **meanwhile:** `scripts/backend.mjs` waits for a log line that ends with ": Mongock has finished".
 - **status:** open
 
 ## Track 10

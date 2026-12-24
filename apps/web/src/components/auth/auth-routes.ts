@@ -1,5 +1,7 @@
 /** The addresses of the screens around signing in, and how one hands the person to the next. */
-import { CALLBACK_PARAM, isPathOfThisSite } from '@/lib/routes';
+import type { SessionInfo } from '@oxneer/api';
+
+import { afterSignInPath, CALLBACK_PARAM, isPathOfThisSite } from '@/lib/routes';
 
 import { emailOfLoginName } from './login-name';
 
@@ -27,4 +29,16 @@ export function verifyEmailUrl({ loginName, callbackUrl }: VerifyEmailHandover):
 
   const text = query.toString();
   return text ? `${AUTH_ROUTES.verifyEmail}?${text}` : AUTH_ROUTES.verifyEmail;
+}
+
+/**
+ * Where a person goes after a sign-in without the password: a one-time code, or Google. Never
+ * to the password change: the backend holds only a session that was opened with the mailed
+ * password, and the account's `promptChangePassword` is true for all of them (BF-10-03).
+ */
+export function afterSignInWithoutPasswordPath(
+  user: SessionInfo,
+  callbackUrl: string | null,
+): string {
+  return afterSignInPath({ ...user, promptChangePassword: false }, callbackUrl);
 }

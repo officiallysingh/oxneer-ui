@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { AuthNotice } from '@/components/auth/AuthNotice';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { OrDivider } from '@/components/auth/OrDivider';
 import { useSession } from '@/hooks/useSession';
 import { takeSignInNotice } from '@/lib/query-client';
@@ -72,6 +73,7 @@ export function SignInForm() {
       >
         {method === 'password' ? 'Sign in with a one-time code' : 'Sign in with a password'}
       </Button>
+      <GoogleSignInButton />
     </div>
   );
 }

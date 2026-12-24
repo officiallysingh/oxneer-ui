@@ -74,6 +74,12 @@ describe('registrationOf', () => {
     expect(registrationOf(ASHA, proof)).not.toHaveProperty('mobileNo');
   });
 
+  test('a picture goes with the person, and none is no field', () => {
+    const picture = 'data:image/png;base64,iVBORw0KGgo=';
+    expect(registrationOf(ASHA, proof, picture)).toMatchObject({ profilePicture: picture });
+    expect(registrationOf(ASHA, proof, null)).not.toHaveProperty('profilePicture');
+  });
+
   test('spaces around the names are not sent', () => {
     const typed = { ...ASHA, firstName: ' Asha ', username: ' asha.rao ' };
     expect(registrationOf(typed, proof)).toMatchObject({ firstName: 'Asha', username: 'asha.rao' });

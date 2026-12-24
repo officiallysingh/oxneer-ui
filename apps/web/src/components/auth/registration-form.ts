@@ -53,7 +53,12 @@ export interface ProvenEmail {
   registrationTicket: string;
 }
 
-export function registrationOf(values: RegistrationValues, proof: ProvenEmail): Registration {
+export function registrationOf(
+  values: RegistrationValues,
+  proof: ProvenEmail,
+  /** A picture as a data URL (the one Google has of the person), or none. */
+  profilePicture: string | null = null,
+): Registration {
   const mobileNo = values.mobileNo.trim();
   return {
     username: values.username.trim(),
@@ -63,6 +68,7 @@ export function registrationOf(values: RegistrationValues, proof: ProvenEmail): 
     // Left out when there is none: an empty mobile number is refused.
     ...(mobileNo === '' ? {} : { mobileNo }),
     password: values.password,
+    ...(profilePicture ? { profilePicture } : {}),
     registrationTicket: proof.registrationTicket,
   };
 }

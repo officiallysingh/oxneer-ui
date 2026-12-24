@@ -2,11 +2,12 @@
 
 import { Button } from '@oxneer/ui';
 import { Check, Loader2 } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useController, type Control } from 'react-hook-form';
 
 import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
 import { FormField } from '@/components/common/admin/FormField';
+import { TextAction } from '@/components/common/admin/TextAction';
 import { PASSWORD_RULES, USERNAME_RULES } from '@/lib/validation';
 
 import { PasswordField } from './PasswordField';
@@ -23,6 +24,8 @@ interface SignUpDetailsFormProps {
   /** The email, proven by its code or by Google. It is shown and cannot be changed here. */
   proof: ProvenEmail;
   initialValues?: Partial<RegistrationValues>;
+  /** The picture Google has of the person, as a data URL. They can leave it out. */
+  picture?: string | null;
   callbackUrl: string | null;
   onProofExpired: (typed: RegistrationValues) => void;
 }
@@ -34,12 +37,16 @@ interface SignUpDetailsFormProps {
 export function SignUpDetailsForm({
   proof,
   initialValues,
+  picture = null,
   callbackUrl,
   onProofExpired,
 }: SignUpDetailsFormProps) {
+  const [leavesPictureOut, setLeavesPictureOut] = useState(false);
+  const profilePicture = leavesPictureOut ? null : picture;
   const { form, availability, submit, isBusy } = useRegistration({
     proof,
     initialValues,
+    profilePicture,
     callbackUrl,
     onProofExpired,
   });
@@ -47,6 +54,23 @@ export function SignUpDetailsForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
+      {profilePicture && (
+        <div className="flex items-center gap-3">
+          {/* A data URL: there is nothing for the image optimizer to fetch. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={profilePicture}
+            alt="Your picture from Google"
+            className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
+          />
+          <div className="text-sm">
+            <p className="text-foreground">Your picture from Google</p>
+            <TextAction tone="muted" onClick={() => setLeavesPictureOut(true)} disabled={isBusy}>
+              Remove picture
+            </TextAction>
+          </div>
+        </div>
+      )}
       <FormField
         id="sign-up-email"
         label="Email"

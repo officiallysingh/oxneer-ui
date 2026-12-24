@@ -1,28 +1,13 @@
 'use client';
 
-import {
-  sendSignInCode,
-  signInWithCode,
-  type CodeCredentials,
-  type SessionInfo,
-} from '@oxneer/api';
+import { sendSignInCode, signInWithCode, type CodeCredentials } from '@oxneer/api';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
+import { afterSignInWithoutPasswordPath } from '@/components/auth/auth-routes';
 import { useCodeRequest } from '@/components/auth/useCodeRequest';
-import { api } from '@/lib/api';
-import { afterSignInPath } from '@/lib/routes';
-
 import { useSignedInUser } from '@/components/auth/useSignedInUser';
-
-/**
- * Where a person goes after a sign-in with a code. Never to the password change: the backend
- * holds only a session that was opened with the mailed password, and the account's
- * `promptChangePassword` is true for both (BF-10-03).
- */
-function afterCodeSignInPath(user: SessionInfo, callbackUrl: string | null): string {
-  return afterSignInPath({ ...user, promptChangePassword: false }, callbackUrl);
-}
+import { api } from '@/lib/api';
 
 /** Signing in with a one-time code: asking for the code, and signing in with it. */
 export function useCodeSignIn(callbackUrl: string | null) {
@@ -37,7 +22,7 @@ export function useCodeSignIn(callbackUrl: string | null) {
       await signInWithCode(api, credentials);
       return readSignedInUser();
     },
-    onSuccess: (user) => router.replace(afterCodeSignInPath(user, callbackUrl)),
+    onSuccess: (user) => router.replace(afterSignInWithoutPasswordPath(user, callbackUrl)),
     onError: (error, credentials) => leaveForVerification(error, credentials.username),
   });
 

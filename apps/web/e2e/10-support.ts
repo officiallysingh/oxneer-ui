@@ -3,7 +3,7 @@
  * sign-in refuses, and the sign-in form itself. These specs sign in through the form, where every
  * other spec takes the session of an API client.
  */
-import { createUser, type UserCreation } from '@oxneer/api';
+import { createUser, sendVerificationCode, verifyEmailCode, type UserCreation } from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
 import type { Page } from '@playwright/test';
 
@@ -91,4 +91,18 @@ export async function askForSignInCode(page: Page, loginName: string): Promise<v
 export async function enterCode(page: Page, code: string, submit: string): Promise<void> {
   await page.getByLabel('Code from the email').fill(code);
   await page.getByRole('button', { name: submit, exact: true }).click();
+}
+
+/**
+ * Proves an email nobody has by the code of its mail, as the sign-up does, and answers the
+ * registration ticket. A return from Google brings a ticket of the same kind.
+ */
+export async function registrationTicketFor(email: string): Promise<string> {
+  const { api } = visitorSession();
+  const inbox = inboxOf(email);
+  await sendVerificationCode(api, email);
+  const code = codeIn(await inbox.next('verification code'));
+  const { registrationTicket } = await verifyEmailCode(api, { email, code });
+  if (registrationTicket === null) throw new Error(`${email} has an account: there is no ticket.`);
+  return registrationTicket;
 }

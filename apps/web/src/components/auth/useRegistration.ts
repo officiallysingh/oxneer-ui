@@ -38,6 +38,8 @@ interface RegistrationOptions {
   proof: ProvenEmail;
   /** What the person had typed before, or what Google knows of them. */
   initialValues?: Partial<RegistrationValues>;
+  /** A picture to register the person with, as a data URL. */
+  profilePicture?: string | null;
   /** The page the person was heading for, to go to once they are signed in. */
   callbackUrl: string | null;
   /** The proof of the email is used up or older than 15 minutes: the email is proven again. */
@@ -62,6 +64,7 @@ function hasCode(error: unknown, code: string): boolean {
 export function useRegistration({
   proof,
   initialValues,
+  profilePicture = null,
   callbackUrl,
   onProofExpired,
 }: RegistrationOptions): RegistrationForm {
@@ -127,7 +130,7 @@ export function useRegistration({
 
   const registration = useMutation({
     mutationFn: async (values: RegistrationValues) => {
-      await registerAccount(api, registrationOf(values, proof));
+      await registerAccount(api, registrationOf(values, proof, profilePicture));
       return signInAs(values);
     },
     onSuccess: (user) => {

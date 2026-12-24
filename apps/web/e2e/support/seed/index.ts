@@ -4,9 +4,18 @@
  * (a second sign-in of a user ends the first).
  */
 import type { ApiSession } from '../session';
+import {
+  SEEDABLE_STATUSES,
+  seedAuction,
+  type SeedableStatus,
+  type SeededAuction,
+  type SeedTimes,
+} from './auctions';
 import { seedListing, type SeededListing } from './listings';
 import { AUCTIONS_ADMIN_ROLE, seedParticipant, seedStaffUser, type SeededUser } from './users';
 
+export { SEEDABLE_STATUSES } from './auctions';
+export type { SeedableStatus, SeededAuction, SeedTimes } from './auctions';
 export type { SeededListing } from './listings';
 export type { SeededUser } from './users';
 
@@ -17,6 +26,17 @@ export interface Seed {
   participants(): Promise<[SeededUser, SeededUser]>;
   /** A new listing on every call: an auction takes a listing no other auction has. */
   listing(label?: string): Promise<SeededListing>;
+  /**
+   * A new auction in that status, run by this seed's auctioneer and joined by its participants.
+   * For a test that changes the auction. About a second up to PUBLISHED and CANCELLED, ten for
+   * LIVE, half a minute for the others.
+   */
+  auction(status: SeedableStatus, times?: SeedTimes): Promise<SeededAuction>;
+  /**
+   * One auction of each of the ten statuses, made at once and once for this seed (half a minute
+   * together). For tests that only read: a test must not change one of these.
+   */
+  auctionsToRead(): Promise<Record<SeedableStatus, SeededAuction>>;
 }
 
 /** The names of a seed's users start with these words, so a person sees where a user came from. */
@@ -33,11 +53,12 @@ export function createSeed(
 ): Seed {
   let auctioneer: Promise<SeededUser> | undefined;
   let participants: Promise<[SeededUser, SeededUser]> | undefined;
+  let auctionsToRead: Promise<Record<SeedableStatus, SeededAuction>> | undefined;
 
   const newParticipant = (firstName: string) =>
     seedParticipant({ namePrefix: names.participant, firstName, lastName: 'Bidder' });
 
-  return {
+  const seed: Seed = {
     auctioneer() {
       auctioneer ??= seedStaffUser(seededAdministrator, {
         namePrefix: names.auctioneer,
@@ -56,5 +77,31 @@ export function createSeed(
     listing(label) {
       return seedListing(seededAdministrator, label);
     },
+
+    async auction(status, times) {
+      const cast = {
+        seededAdministrator,
+        auctioneer: await seed.auctioneer(),
+        participants: await seed.participants(),
+      };
+      return seedAuction(cast, status, times);
+    },
+
+    auctionsToRead() {
+      auctionsToRead ??= oneOfEach((status) => seed.auction(status));
+      return auctionsToRead;
+    },
   };
+  return seed;
+}
+
+/** One auction of each status, all made at the same time. */
+export async function oneOfEach(
+  make: (status: SeedableStatus) => Promise<SeededAuction>,
+): Promise<Record<SeedableStatus, SeededAuction>> {
+  const auctions = await Promise.all(SEEDABLE_STATUSES.map(make));
+  return Object.fromEntries(auctions.map((auction) => [auction.status, auction])) as Record<
+    SeedableStatus,
+    SeededAuction
+  >;
 }

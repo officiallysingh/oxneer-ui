@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-21.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-20. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-22.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-21. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -743,7 +743,7 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-13 Shared auction display
 
-- **Status:** done (2026-12-24), with one check still owed at T00-21 (below)
+- **Status:** done (2026-12-24); the check owed at T00-21 is paid (below)
 - **Sources:** ui-status part 1 S1, S6, A.5, A.7; guide, "Statuses and who sees what"; brief, "Statuses of an auction".
 - **Files:** `apps/web/src/lib/auction/status.ts` (the ten statuses, final ones, what each `details` holds) with tests, `components/common/admin/AuctionStatusBadge.tsx`, `components/common/{DateTime.tsx,Countdown.tsx,Money.tsx}`.
 - **Done when:** a page of the ten seeded auctions (T00-21; until then the recorded answers in a test) shows ten correct badges; the countdown runs to `closesAt`.
@@ -757,6 +757,7 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 - **Not done here:** ui-status A.5's tabs and A.7 (the list counts down to `schedule.endTime`) are the list's own: T00-25 and track 20. The pieces they need are these.
 - **Checked:** `npx jest` in `apps/web`: 470 tests pass, 82 of them new. Ten recorded auctions, one per status, show ten badges with the right word, tone and icon; `statusDetailsOf` is run on the recorded statuses as the auctioneer, the winner, another participant and a visitor read them; the countdown runs to the recorded live auction's `closesAt` second by second, says "Ended", follows a moved close, and counts against the server's clock for a device that is behind or ahead. 26 rules broken once each: 25 noticed; the last is the icon's `aria-hidden`, which lucide sets by itself. `npm run typecheck`, `npm run lint` (no error, no new warning), `check-ui-rules.js` (nothing in these files).
 - **Looked at in the browser, not checked against the backend:** the dev database holds no auction before T00-21, so a temporary page (deleted again, never committed) showed the components with fixed values in Edge: 17 of 17. Ten badges in two sizes, dark and light, at 1440 and 390 wide; the countdown moving and reaching its end; a viewer in India and one in Dubai (one time, and both times); nothing overflows at 390; no console error or warning, hydration included. **Owed at T00-21:** the page of the ten seeded auctions, and the countdown to a real live auction's `closesAt`.
+- **Paid at T00-21, in the browser against the real backend** (Edge, signed in as the demo auctioneer, on a temporary page that is deleted again): 26 of 26. For each of the ten seeded auctions the badge shows the status and the word the backend answers, in both sizes; FAILED reads "No offers were made" and CANCELLED "Cancelled by the auctioneer" from the real `details`; the countdown of a live auction with 55 minutes left went down three seconds in three seconds and stood within a second of the backend's `closesAt`; the opening price reads `₹10,000.00`, a start `31 Dec 2026, 7:34 PM IST`; nothing is wider than the screen at 1440 and 390 in both themes; no console message, no refused call.
 - **Added in T00-15:** the fifth cause of a failed auction, `NO_SECOND_OFFER` (BF-00-26: the guide's table of statuses leaves it out).
 - **Found on the way:**
   - A page rendered on the server writes a time in UTC (named as such) until the browser takes over, because the server does not know the viewer's zone. Today's screens read their data in the browser, so nobody sees it.
@@ -954,10 +955,23 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-21 Seed: an auction in each status
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, the recipe table; setup.md; auctioneer.md, "Status → actions → endpoints".
 - **Files:** `apps/web/e2e/support/seed/auctions.ts`, `apps/web/e2e/00-seed-statuses.spec.ts`, `scripts/*.sh` (the seven old seed scripts, deleted), `scripts/add-form-step-to-published.mjs` (deleted if it uses the old API).
 - **Done when:** the spec seeds the ten statuses at once and checks each through `GET /auctions/{id}`, in under two minutes; `seed:demo` leaves one auction of each status for looking at screens.
+- **Done:**
+  - `e2e/support/seed/auctions.ts`: `seedAuction(cast, status, times?)` makes a new auction and brings it to the status through the API, as the design's table says: the auctioneer creates it on a new listing, sets the offer rules (open, steps of 100), one terms step before the auction and the rules after it, schedules and publishes; the two participants join, accept the terms and offer; the backend's own clock opens and closes it. The rules after the close decide the end: none gives SETTLED, an award confirmation CLOSED, a mandatory offline payment AWARDED, that payment with 3 seconds and `END_AUCTION` UNFULFILLED; no offer gives FAILED. It answers only when `GET /auctions/{id}` says the auction is there, and fails at once when the auction ends in another final status.
+  - `seed.auction(status)` is a new auction for a test that changes it; `seed.auctionsToRead()` is one of each of the ten, made at once and once for a worker, for tests that only read.
+  - `seed:demo` leaves one auction of each status too (the published one starts in a week, the live one runs 12 hours). A later run keeps each auction that is still in its status and makes the others anew.
+  - `e2e/00-seed-statuses.spec.ts`: the ten at once, each read back through `GET /auctions/{id}` with its status and title, within the two minutes; the ten are made once for a worker, and `seed.auction` gives another one.
+  - The seven `scripts/*.sh` and `scripts/add-form-step-to-published.mjs` are deleted: all eight spoke the API of before (`POST /auctions/{id}/workflow`, `/meta-data/components`), and no document names them.
+- **Where the typed client corrected the prototype:** the rules before and after the auction take no `If-Match` (the offer rules and the schedule do); the offer options are a family by mechanism, so the seed reads price, round and price rule from the `OPEN` member with discrete prices.
+- **Mine to decide, each easy to change:**
+  - The two participants join and offer one after the other, the first before the second, so the second is always the one who leads at the close.
+  - `SeedTimes` (how far ahead a waiting auction starts, how long a live one runs) is a parameter: an hour each in tests, a week and 12 hours in the demo.
+- **Checked:** `npm run e2e -w @oxneer/web`: 10 passed in 36 seconds on 3 workers; the ten statuses together take 27 to 30 seconds, also when two workers seed ten each at the same time. `npm run seed:demo`: the ten auctions in 28 seconds; again: all kept, 2 seconds; with two kept auctions in another status and one that does not exist: those three made anew, seven kept. Nine mistakes planted in the seed one at a time (no award confirmation, no offers on the one to be settled, one participant only, a live auction of 15 seconds, the ten made again on every call, a draft told as scheduled, answering before the auction is there, a payment deadline of three days, no cancel) each failed the spec. `npm run typecheck`, `npm run lint` (52 and 1 warnings, as before) and `npx jest` in `apps/web` (956) pass.
+- **T00-13's owed check is paid here:** see its record.
+- **In the dev database now:** the demo's ten auctions, and the seeded auctions of the test runs of this task (about 150, each on a listing of its own, run by `e2e_auctioneer.*` users). `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean database with the demo data only.
 
 ### T00-22 Pattern: users list
 

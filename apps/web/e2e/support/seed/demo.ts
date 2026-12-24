@@ -1,0 +1,148 @@
+/**
+ * `npm run seed:demo`: people and a listing to look at the screens with, on the backend that runs
+ * now. Run again, it keeps every one that still works and makes only what is missing (after a
+ * reset of the database: everything).
+ *
+ * The names and the passwords it made are kept in `.backend/seed/demo.json`, which git ignores.
+ * No password is printed and none is fixed in this repo.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { isApiProblem, signOut } from '@oxneer/api';
+import { BASE_URL, seedAdmin } from '@oxneer/api/testing';
+import { type ApiSession, signedInSession, userOf } from '../session';
+import { createSeed, type SeededListing, type SeededUser, type SeedNames } from './index';
+
+const KEPT_FILE = path.join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  '..',
+  '.backend',
+  'seed',
+  'demo.json',
+);
+
+const DEMO_NAMES: SeedNames = { auctioneer: 'demo_auctioneer', participant: 'demo_bidder' };
+
+type KeptUser = Omit<SeededUser, 'session'>;
+
+interface Kept {
+  auctioneer?: KeptUser;
+  participants?: KeptUser[];
+  listing?: SeededListing;
+}
+
+export interface DemoSeed {
+  auctioneer: SeededUser;
+  participants: [SeededUser, SeededUser];
+  listing: SeededListing;
+}
+
+function readKept(): Kept {
+  if (!fs.existsSync(KEPT_FILE)) return {};
+  return JSON.parse(fs.readFileSync(KEPT_FILE, 'utf8')) as Kept;
+}
+
+function keep({ auctioneer, participants, listing }: DemoSeed): void {
+  const withoutSession = ({ username, emailId, password }: SeededUser): KeptUser => ({
+    username,
+    emailId,
+    password,
+  });
+  const kept: Kept = {
+    auctioneer: withoutSession(auctioneer),
+    participants: participants.map(withoutSession),
+    listing,
+  };
+  fs.mkdirSync(path.dirname(KEPT_FILE), { recursive: true });
+  fs.writeFileSync(KEPT_FILE, `${JSON.stringify(kept, null, 2)}\n`);
+}
+
+/** The kept user signed in, or nothing when the backend no longer takes the name and password. */
+async function stillSignsIn(user: KeptUser | undefined): Promise<SeededUser | undefined> {
+  if (!user) return undefined;
+  try {
+    const session = await signedInSession({ username: user.username, password: user.password });
+    return { ...user, session };
+  } catch (problem) {
+    if (isApiProblem(problem) && problem.status === 401) return undefined;
+    throw problem;
+  }
+}
+
+async function bothStillSignIn(
+  users: KeptUser[] | undefined,
+): Promise<[SeededUser, SeededUser] | undefined> {
+  const [first, second] = await Promise.all([stillSignsIn(users?.[0]), stillSignsIn(users?.[1])]);
+  return first && second ? [first, second] : undefined;
+}
+
+async function stillThere(
+  seededAdministrator: ApiSession,
+  listing: SeededListing | undefined,
+): Promise<SeededListing | undefined> {
+  if (!listing) return undefined;
+  try {
+    await seededAdministrator.api.GET('/api/v1/listings/{id}', {
+      params: { path: { id: listing.id } },
+    });
+    return listing;
+  } catch (problem) {
+    if (isApiProblem(problem) && problem.status === 404) return undefined;
+    throw problem;
+  }
+}
+
+async function signedInAsSeededAdministrator(): Promise<ApiSession> {
+  try {
+    return await signedInSession(seedAdmin());
+  } catch (problem) {
+    // The status is 0 when no answer came at all.
+    if (isApiProblem(problem) && problem.status !== 0) throw problem;
+    throw new Error(
+      `The backend does not answer at ${BASE_URL}. Start it with "npm run backend -- start".`,
+      { cause: problem },
+    );
+  }
+}
+
+/** `report` is told each line of what was made or kept; the script prints them. */
+export async function seedDemo(report: (line: string) => void): Promise<DemoSeed> {
+  const seededAdministrator = await signedInAsSeededAdministrator();
+  const seed = createSeed(seededAdministrator, DEMO_NAMES);
+  const kept = readKept();
+
+  const keptAuctioneer = await stillSignsIn(kept.auctioneer);
+  const keptParticipants = await bothStillSignIn(kept.participants);
+  const keptListing = await stillThere(seededAdministrator, kept.listing);
+
+  const demo: DemoSeed = {
+    auctioneer: keptAuctioneer ?? (await seed.auctioneer()),
+    participants: keptParticipants ?? (await seed.participants()),
+    listing: keptListing ?? (await seed.listing('Demo phone')),
+  };
+  keep(demo);
+
+  const made = (wasKept: unknown) => (wasKept ? 'kept' : 'new');
+  const { roles } = await userOf(demo.auctioneer.session);
+  report(
+    `Auctioneer   ${demo.auctioneer.username} (${made(keptAuctioneer)}; roles: ${(roles ?? []).join(', ')})`,
+  );
+  for (const participant of demo.participants) {
+    report(`Participant  ${participant.username} (${made(keptParticipants)})`);
+  }
+  report(`Listing      ${demo.listing.name} (${made(keptListing)})`);
+  report(`Each user signed in just now. Their passwords are in ${KEPT_FILE}`);
+
+  // The sessions were only needed to make and to check; nobody stays signed in.
+  const sessions = [
+    seededAdministrator,
+    demo.auctioneer.session,
+    ...demo.participants.map((user) => user.session),
+  ];
+  await Promise.all(sessions.map((session) => signOut(session.api)));
+  return demo;
+}

@@ -4,6 +4,7 @@
  */
 import { test as base } from '@playwright/test';
 import { SEEDED_ADMINISTRATOR } from './global-setup';
+import { createSeed, type Seed } from './seed';
 import { type ApiSession, giveSessionTo, keptSession, userOf, visitorSession } from './session';
 
 interface TestFixtures {
@@ -19,6 +20,11 @@ interface WorkerFixtures {
    * worker uses that one session, so a test never signs this user in or out.
    */
   seededAdministrator: ApiSession;
+  /**
+   * What a test needs to be there before it starts. One for each worker: its auctioneer and its
+   * participants are made when a test first asks for them and are shared by the worker's tests.
+   */
+  seed: Seed;
 }
 
 // A fixture hands its value over through its second parameter. It is named `provide` here and not
@@ -34,6 +40,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         );
       });
       await provide(session);
+    },
+    { scope: 'worker' },
+  ],
+
+  seed: [
+    async ({ seededAdministrator }, provide) => {
+      await provide(createSeed(seededAdministrator));
     },
     { scope: 'worker' },
   ],

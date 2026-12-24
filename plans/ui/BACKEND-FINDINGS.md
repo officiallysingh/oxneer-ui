@@ -341,6 +341,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** `overlay.mjs` sets `CodeVerifiedAnswer` on the operation.
 - **status:** open
 
+### BF-00-37
+
+- **found:** 2026-12-24, T00-20. A password a person chooses must match `^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[A-Za-z\d@$!%*?&^]{6,12}$` (`UserRegistrationRQ.password`, `ChangePasswordRQ.newPassword`): at most 12 characters, and of the signs only `@$!%*?&^`. A password of 19 characters was refused with 400 `method-argument-not-valid-exception` at `password`; the message is the pattern itself.
+- **kind:** the backend looks wrong.
+- **change:** raise the upper limit (64 or more) and take any printable sign; answer a sentence a person can read in place of the pattern.
+- **why:** a password manager's password (20 characters, or one with `#` or `-`) is refused, so people are pushed to shorter ones; and the answer cannot be shown to a person as it is.
+- **meanwhile:** none in code. The seed makes passwords of 12 characters. Track 10's forms have to say the rule in words of their own before the person sends.
+- **status:** open
+
 ## Track 10
 
 (none yet)

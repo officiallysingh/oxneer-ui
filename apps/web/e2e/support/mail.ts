@@ -59,6 +59,13 @@ export function codeIn(mail: Mail): string {
   return code;
 }
 
+/** The password of a welcome mail: the one the backend made for a user an administrator created. */
+export function passwordIn(mail: Mail): string {
+  const password = /\bUsername\s+\S+\s+Password\s+(\S+)/.exec(mail.text)?.[1];
+  if (!password) throw new Error(`No password in the mail "${mail.subject}" to ${mail.to}.`);
+  return password;
+}
+
 /** The files of the mails to an address, oldest first (a file's name starts with its time). */
 function filesTo(recipient: string): string[] {
   if (!fs.existsSync(MAIL_FOLDER)) return [];

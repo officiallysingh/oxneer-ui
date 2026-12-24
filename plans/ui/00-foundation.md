@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-20.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-19. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-21.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-20. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -931,10 +931,26 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-20 Seed: users and listings
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "End-to-end" (the rules the seed follows).
 - **Files:** `apps/web/e2e/support/seed/{index.ts,users.ts,listings.ts}`, `scripts/seed-demo.ts`, root `package.json` (`seed:demo`).
 - **Done when:** on a reset database `npm run seed:demo` creates an administrator with the role `auctions.admin`, two participants and a listing, all able to sign in; running it twice does not fail.
+- **Done:**
+  - `e2e/support/seed/users.ts`: `seedStaffUser(administrator, {namePrefix, firstName, lastName, role})`: the administrator creates the user with the id of the role, the mailed password is read from the welcome mail (`passwordIn` in `mail.ts`), the user proves the email with the mailed code, signs in with the mailed password, replaces it and signs in again. `seedParticipant({namePrefix, firstName, lastName})`: proves an email as a visitor, registers with the ticket of that proof, signs in. Both answer `{username, emailId, password, session}`. A username is the prefix, a dot and eight random letters (the backend takes one dot and one underscore); the mail goes to `<username>@oxneer.test`, which the sink keeps.
+  - `e2e/support/seed/listings.ts`: `seedListing(seededAdministrator, label?)`: a new listing with a unique name and description under the first sub-category the backend has.
+  - `e2e/support/seed/index.ts`: `createSeed(seededAdministrator, names?)` answers `seed.auctioneer()` and `seed.participants()` (each made on first use and then the same for that seed) and `seed.listing()` (a new one on every call). The fixture `seed` is one for each Playwright worker, so each worker has users of its own.
+  - `e2e/support/seed/demo.ts` and `scripts/seed-demo.ts` (`npm run seed:demo`): an auctioneer, two participants and a listing on the running backend. Their names and passwords are kept in `.backend/seed/demo.json` (not in git); no password is printed or fixed in the repo. A later run signs each kept user in and reads the kept listing; what still works is kept, what does not is made anew (after a reset: everything).
+  - `e2e/00-seed.spec.ts`, four tests: the seeded auctioneer has the role, is not sent to the password change and opens the admin console; a worker's auctioneer and participants are made once and are three people; a participant is signed in, has no staff role and opens the profile; two listings are two, and the backend reads one back by its name.
+- **Files beyond the task's list:** `e2e/support/seed/demo.ts` (the work of the script: `scripts/` is not type-checked, `apps/web` is), `e2e/00-seed.spec.ts`, `e2e/support/{fixtures,mail}.ts` (the fixture `seed`, `passwordIn`), `package-lock.json` (one line).
+- **Mine to decide, each easy to change:**
+  - `seed:demo` runs with `jiti`, declared as a dev dependency of the root. It was in the workspace already (ESLint and Tailwind bring it, 2.7.0), so nothing was downloaded. Node alone cannot run the script: the API package's files import each other without a file ending.
+  - The demo users have random names (`demo_auctioneer.rbgaemys`), not fixed ones: a fixed name is taken after the kept file is lost, and then the run would fail.
+  - When one of the two kept participants no longer signs in, both are made anew.
+  - The task says "administrator with the role `auctions.admin`"; the seed calls that user the auctioneer, as the backend's guides do, and keeps "seeded administrator" for `superadmin`.
+- **Found by a refusal:** a staff user who has not proved the email cannot sign in (leaving the proof out failed the spec); a password longer than 12 characters is refused (BF-00-37).
+- **Checked:** `node scripts/backend.mjs reset` (94 seconds), then `npm run seed:demo`: exit 0 in 4 seconds, the auctioneer with the role `auctions.admin`, two participants and a listing, all "new". Again: exit 0 in 2 seconds, all "kept". With a wrong password for one kept participant and a kept listing that does not exist: the auctioneer kept, two new participants, a new listing. At an address where no backend answers: exit 1 with "The backend does not answer at … Start it with …". In the browser (Edge) the three demo users signed in through the sign-in form with their kept passwords: the auctioneer came to `/admin/auctions`, each participant to the home page, none to the password change. (Those two pages then show calls the backend refuses, `GET /api/v1/auctions` with 400 and `GET /api/v1/auctions/public` with 403: the old screens of T00-25 and of track 40, both in ui-status.) `npm run e2e -w @oxneer/web`: 8 passed in 20 seconds on 3 workers, on the reset database. Nine mistakes planted in the seed one at a time (no role, another role, the mailed password kept, the email not proved, names swapped, a new auctioneer on every call, both participants one person, a listing told by another name, the username read as the password) each failed the spec. `npm run typecheck`, `npm run lint` (52 and 1 warnings, as before) and `npx jest` in `apps/web` (956) pass.
+- **In the dev database now:** it was reset for this task, so the catalogues, the form, the draft auction and the `check.*` and `live.*` users of the earlier tasks are gone. It holds what the backend seeds, the demo users and listing, and the `e2e_*` users and listings of the test runs.
+- **Found on the way:** **BF-00-37** (a password may have at most 12 characters and few signs).
 
 ### T00-21 Seed: an auction in each status
 

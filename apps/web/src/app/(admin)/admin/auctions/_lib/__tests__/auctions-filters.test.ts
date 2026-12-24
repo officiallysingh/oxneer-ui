@@ -1,4 +1,4 @@
-import type { CategoryVM } from '@oxneer/api';
+import type { CategoryVM } from '@oxneer/api/legacy';
 import {
   EMPTY_FILTERS,
   filtersToSearchParams,

@@ -1,4 +1,4 @@
-import type { AuctionVM, AuctionUnitVM, PolicyItemRQ } from '@oxneer/api';
+import type { AuctionVM, AuctionUnitVM, PolicyItemRQ } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import type { BasicsState, OfferState, PriceWindow, SelectedListing, WizardState } from './types';
 import { initialWizardState } from './types';

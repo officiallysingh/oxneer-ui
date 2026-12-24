@@ -1,6 +1,6 @@
 'use client';
 
-import type { AreaVM, CityVM, StateVM } from '@oxneer/api';
+import type { AreaVM, CityVM, StateVM } from '@oxneer/api/legacy';
 import type { LazyChildren as Level } from '@/hooks/admin';
 import { countLabel } from '@/lib/tree-helpers';
 import { AreaChips, ExpandToggle, NestedState, TreeRowActions } from '@/components/common/master';

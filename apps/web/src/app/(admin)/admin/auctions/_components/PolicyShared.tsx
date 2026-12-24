@@ -8,7 +8,7 @@ import type {
   PolicyEvaluationMap,
   PolicyHeadRQ,
   PolicyItemRQ,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { resolveStr as resolveStrShared } from '@/components/common/admin/format';
 
 // Re-export the shared resolveStr under the same local name so existing

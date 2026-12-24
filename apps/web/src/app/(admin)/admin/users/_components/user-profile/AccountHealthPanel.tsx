@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { accountHealthChecks } from '../../_lib/account-health';
 import { cn } from '@oxneer/ui';
 

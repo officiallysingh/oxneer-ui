@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { auctionsApi, getApiErrorMessage, type AuctionVM } from '@oxneer/api';
+import { auctionsApi, getApiErrorMessage, type AuctionVM } from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { auctionTitle } from '../_lib/auction-display';
 

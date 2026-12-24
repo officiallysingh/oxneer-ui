@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, RefreshCw } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';

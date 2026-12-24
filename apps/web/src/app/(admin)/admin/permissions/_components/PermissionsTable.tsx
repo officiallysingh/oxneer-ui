@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import { Button, cn } from '@oxneer/ui';
 import { Pill } from '@/components/common/admin/Pill';
 import Tip from '@/components/common/admin/Tip';

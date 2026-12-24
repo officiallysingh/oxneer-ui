@@ -8,7 +8,7 @@
  */
 
 // ── Re-exports from @oxneer/api so consumers need only one import ───────────────
-export { IFSC_REGEX, ACCOUNT_NO_REGEX } from '@oxneer/api';
+export { IFSC_REGEX, ACCOUNT_NO_REGEX } from '@oxneer/api/legacy';
 
 export const IFSC_TIP = 'Format: 4 letters + 0 + 6 alphanumeric · e.g. ICIC0000733';
 export const ACCOUNT_NO_TIP = '9–18 digit bank account number · e.g. 123456789012';

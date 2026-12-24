@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Plus, RefreshCw } from 'lucide-react';
-import { adminApi, type RoleVM } from '@oxneer/api';
+import { adminApi, type RoleVM } from '@oxneer/api/legacy';
 import { Button, toast } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';

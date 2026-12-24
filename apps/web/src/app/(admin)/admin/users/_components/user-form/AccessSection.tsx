@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import { Label } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import { FormSection } from '@/components/common/admin/FormSection';

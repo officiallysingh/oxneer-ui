@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-05.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-04. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-06.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-05. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -561,11 +561,13 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-05 Move today's modules to `legacy`
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "What is deleted".
 - **Files:** `packages/api/src/legacy/**` (moved from `packages/api/src/*.ts`), `packages/api/src/index.ts`, `packages/api/package.json` (`exports`), every import of `@oxneer/api` in `apps/web` (changed to `@oxneer/api/legacy` by a codemod).
 - **Do:** a pure move. No behaviour changes.
 - **Done when:** `npm run typecheck`, `npm run lint` and `npx jest` in `apps/web` pass; `git diff --stat` shows only moves and import paths.
+- **Done:** the eleven axios modules and their index are in `packages/api/src/legacy/`, reached as `@oxneer/api/legacy`. `@oxneer/api` itself now exports the new layer only (so far `types.ts` and `wire.ts`). In `apps/web` 229 imports in 224 files name `@oxneer/api/legacy`.
+- **Checked:** `typecheck` and `lint` pass (no error), `npx jest` in `apps/web` passes (73 tests), the api package's tests pass (193). The staged diff is eleven renames without a changed line, the two index files, `exports` in `package.json`, and one changed import line per place. The dev server compiles `/login`, `/` and `/admin/users` with the moved modules, and `/login` opens in the browser with no console error.
 
 ### T00-06 Client: CSRF, time zone, Problem, cookies
 

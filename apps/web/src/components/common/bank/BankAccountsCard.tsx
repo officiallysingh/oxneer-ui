@@ -13,7 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { BankDetailVM } from '@oxneer/api';
+import type { BankDetailVM } from '@oxneer/api/legacy';
 import {
   Button,
   DropdownMenu,

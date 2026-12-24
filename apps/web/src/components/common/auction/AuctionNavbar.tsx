@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { User, LogOut, LayoutDashboard, Menu, X, ChevronDown, Settings } from 'lucide-react';
 import { Button, DropdownMenuItem, DropdownMenuSeparator, toast } from '@oxneer/ui';
 import { useAuthStore } from '@/store/authStore';
-import { authApi, getApiErrorMessage } from '@oxneer/api';
+import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
 import { ThemeToggle } from '@/components/common/Header/ThemeToggle';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { UserMenu } from '@/components/admin/UserMenu';

@@ -15,7 +15,7 @@ import {
   InputOTPSlot,
   cn,
 } from '@oxneer/ui';
-import { authApi } from '@oxneer/api';
+import { authApi } from '@oxneer/api/legacy';
 import { useAuthStore, useAuthHydrated } from '@/store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BrandLogo } from '@/components/common/BrandLogo';

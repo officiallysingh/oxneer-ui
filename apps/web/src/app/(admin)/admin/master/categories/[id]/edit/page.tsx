@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import React from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { masterApi } from '@oxneer/api';
+import { masterApi } from '@oxneer/api/legacy';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button, Input, Label } from '@oxneer/ui';
 import Link from 'next/link';

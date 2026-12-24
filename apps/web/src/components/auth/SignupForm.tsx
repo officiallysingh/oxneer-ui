@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
   cn,
 } from '@oxneer/ui';
-import { authApi, usersApi } from '@oxneer/api';
+import { authApi, usersApi } from '@oxneer/api/legacy';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseApiError } from '@/lib/api-errors';
 import { USERNAME_RULES, PASSWORD_PATTERN, PASSWORD_RULES, PASSWORD_ERROR } from '@/lib/validation';

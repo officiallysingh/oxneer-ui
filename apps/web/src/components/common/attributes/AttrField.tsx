@@ -25,7 +25,7 @@ import {
   YearPicker,
   cn,
 } from '@oxneer/ui';
-import type { PropertyDef } from '@oxneer/api';
+import type { PropertyDef } from '@oxneer/api/legacy';
 import { AddressField } from '@/components/common/admin/AddressField';
 import { CoordinatesMapField } from '@/components/common/admin/CoordinatesMapField';
 import { SegmentedControl } from '@/components/common/admin/SegmentedControl';

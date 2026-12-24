@@ -1,6 +1,6 @@
 'use client';
 
-import { API_BASE } from '@oxneer/api';
+import { API_BASE } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 
 interface GoogleSignInButtonProps {

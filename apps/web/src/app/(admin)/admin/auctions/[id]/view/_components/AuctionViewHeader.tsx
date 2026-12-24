@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Clock, Copy, MoreHorizontal, Pencil, Ban, Trash2 } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import {
   Button,
   DropdownMenu,

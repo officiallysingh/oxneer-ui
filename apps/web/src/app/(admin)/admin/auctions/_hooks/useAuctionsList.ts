@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { auctionsApi, type AuctionVM } from '@oxneer/api';
+import { auctionsApi, type AuctionVM } from '@oxneer/api/legacy';
 import { useFetchPaginatedList } from '@/hooks/admin';
 import { toApiFilter, type AuctionsFilters } from '../_lib/auctions-filters';
 

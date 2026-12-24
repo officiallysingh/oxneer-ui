@@ -1,6 +1,6 @@
 'use client';
 
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import { Sheet, SheetContent } from '@oxneer/ui';
 import type { ResourceGroup } from '@/lib/access/permission-matrix';
 import type { PermissionEditorTarget } from '../_lib/permission-form';

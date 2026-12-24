@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { type AuctionWorkflowStep, type PropertyDef } from '@oxneer/api';
+import { type AuctionWorkflowStep, type PropertyDef } from '@oxneer/api/legacy';
 import { Button, Input, Label, cn } from '@oxneer/ui';
 import { Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { resolveStr, formatLabel } from '@/components/common/admin/format';

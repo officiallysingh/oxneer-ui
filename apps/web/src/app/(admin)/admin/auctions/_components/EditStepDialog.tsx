@@ -22,7 +22,7 @@ import {
   ManagedTypeVM,
   PolicyHeadRQ,
   WorkflowStepPhase,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { DismissibleError } from './AuctionShared';
 import {
   resolveStr,

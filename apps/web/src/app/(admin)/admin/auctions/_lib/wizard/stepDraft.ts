@@ -4,7 +4,7 @@ import type {
   PolicyHeadRQ,
   WorkflowStepPhase,
   WorkflowStepType,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import {
   formatOffsetDuration,
   parseOffsetDuration,

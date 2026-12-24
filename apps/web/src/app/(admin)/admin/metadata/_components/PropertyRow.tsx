@@ -3,8 +3,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Trash2, Plus } from 'lucide-react';
 import { Input, Label, Button, cn } from '@oxneer/ui';
-import { metadataApi } from '@oxneer/api';
-import type { PropertyDef, ValidatorDef, DataType, PropertyType } from '@oxneer/api';
+import { metadataApi } from '@oxneer/api/legacy';
+import type { PropertyDef, ValidatorDef, DataType, PropertyType } from '@oxneer/api/legacy';
 import { ValidatorRow } from './ValidatorRow';
 import { AttributeEditor } from './AttributeEditor';
 import { PROPERTY_TYPES, HAS_CHILDREN, emptyProperty, extractDataTypeKey } from './types';

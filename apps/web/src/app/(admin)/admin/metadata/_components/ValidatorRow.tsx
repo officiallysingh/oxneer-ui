@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { Input, cn } from '@oxneer/ui';
-import type { ValidatorDef } from '@oxneer/api';
+import type { ValidatorDef } from '@oxneer/api/legacy';
 import type { KV } from './types';
 
 interface ValidatorRowProps {

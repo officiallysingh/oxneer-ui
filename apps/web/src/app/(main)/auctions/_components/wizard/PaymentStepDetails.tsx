@@ -1,6 +1,6 @@
 'use client';
 
-import { AuctionWorkflowStep } from '@oxneer/api';
+import { AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import { CreditCard, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { resolveStr, formatLabel } from '@/components/common/admin/format';

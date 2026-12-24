@@ -7,7 +7,7 @@ import {
   masterApi,
   type BankDetailVM,
   type BankVM,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { accountLabel } from './bank-utils';
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { listingsApi, masterApi, metadataApi, CategoryVM, ManagedTypeVM } from '@oxneer/api';
+import { listingsApi, masterApi, metadataApi, CategoryVM, ManagedTypeVM } from '@oxneer/api/legacy';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';

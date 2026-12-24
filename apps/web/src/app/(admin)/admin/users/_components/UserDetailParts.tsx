@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { TagList } from '@/components/common/admin/TagList';
 import { VerificationMark } from './VerificationMark';
 

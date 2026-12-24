@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight, Lock } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { cn, Skeleton } from '@oxneer/ui';
 import { StatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { formatCompactMoney, formatMoney, resolveStr } from '@/components/common/admin/format';

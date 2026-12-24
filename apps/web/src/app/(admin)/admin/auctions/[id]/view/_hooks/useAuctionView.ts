@@ -6,7 +6,7 @@ import {
   type AuctionVM,
   type AuctionWorkflowStep,
   type PolicyItemRQ,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { parseApiError } from '@/lib/api-errors';
 import { mapAuctionToWizardState } from '../../../_lib/wizard/editWizardMapping';

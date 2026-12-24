@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Globe, Lock } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 import {
   formatClock,

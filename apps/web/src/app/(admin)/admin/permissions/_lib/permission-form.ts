@@ -1,4 +1,4 @@
-import type { PermissionVM } from '@oxneer/api';
+import type { PermissionVM } from '@oxneer/api/legacy';
 import {
   ACTION_LABELS,
   actionOf,

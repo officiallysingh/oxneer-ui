@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { Switch, cn } from '@oxneer/ui';
-import type { PolicyHeadRQ } from '@oxneer/api';
+import type { PolicyHeadRQ } from '@oxneer/api/legacy';
 import { formatMoney } from '../../../_lib/wizard/summary';
 import { emptyHead } from '../../../_lib/wizard/stepDraft';
 import { inputClass, selectClass } from '../ui/wizard-ui';

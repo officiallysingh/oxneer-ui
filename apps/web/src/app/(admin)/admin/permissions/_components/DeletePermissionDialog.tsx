@@ -1,6 +1,6 @@
 'use client';
 
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import { TypeToConfirmDialog } from '@/components/common/admin/TypeToConfirmDialog';
 import { RoleLinkBadge } from './RoleLinkBadge';
 

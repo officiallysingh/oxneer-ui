@@ -7,7 +7,7 @@ import {
   type RoleVM,
   type UserDetailVM,
   type UserUpdateReq,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { plural } from '../_lib/user-display';
 

@@ -10,7 +10,7 @@ import {
   IndianRupee,
   ArrowRight,
 } from 'lucide-react';
-import { auctionsApi, type PolicyEvaluation, type PolicyEvaluationMap } from '@oxneer/api';
+import { auctionsApi, type PolicyEvaluation, type PolicyEvaluationMap } from '@oxneer/api/legacy';
 import { Badge, Button, cn } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';

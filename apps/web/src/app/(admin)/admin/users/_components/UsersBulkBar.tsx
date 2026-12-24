@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, X } from 'lucide-react';
-import type { RoleVM } from '@oxneer/api';
+import type { RoleVM } from '@oxneer/api/legacy';
 import {
   Button,
   DropdownMenu,

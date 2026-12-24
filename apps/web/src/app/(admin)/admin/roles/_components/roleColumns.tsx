@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
-import type { RoleVM } from '@oxneer/api';
+import type { RoleVM } from '@oxneer/api/legacy';
 import { Badge, Button } from '@oxneer/ui';
 import { resourcesCovered, type PermissionGroups } from '@/lib/access/permission-matrix';
 import { RoleActionsMenu, type RoleRowHandlers } from './RoleActionsMenu';

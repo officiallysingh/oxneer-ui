@@ -6,7 +6,7 @@ import {
   blobsApi,
   type AuctionWorkflowStep,
   type WorkflowStepPhase,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { parseApiError } from '@/lib/api-errors';
 import { isPostStep } from '../_lib/wizard/workflow';
 import {

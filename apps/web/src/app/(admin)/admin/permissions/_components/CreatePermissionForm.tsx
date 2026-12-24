@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Check, Info, Loader2 } from 'lucide-react';
-import { adminApi, type PermissionVM } from '@oxneer/api';
+import { adminApi, type PermissionVM } from '@oxneer/api/legacy';
 import { Badge, Button, Label, toast, cn } from '@oxneer/ui';
 import { FormField } from '@/components/common/admin/FormField';
 import { SaveButton } from '@/components/common/admin/SaveButton';

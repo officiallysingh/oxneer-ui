@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Lock } from 'lucide-react';
-import { usersApi, type UserDetailVM } from '@oxneer/api';
+import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@oxneer/ui';
 import { PageLoading } from '@/components/common/admin/SectionCard';
 import { useBankAccounts } from '@/components/common/bank';

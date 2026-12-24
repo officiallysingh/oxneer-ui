@@ -1,4 +1,4 @@
-import type { CategoryVM, ListingsFilter } from '@oxneer/api';
+import type { CategoryVM, ListingsFilter } from '@oxneer/api/legacy';
 
 export type AvailableFilter = 'all' | 'true' | 'false';
 

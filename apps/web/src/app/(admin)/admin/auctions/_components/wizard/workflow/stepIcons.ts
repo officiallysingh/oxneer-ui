@@ -6,7 +6,7 @@ import {
   SquarePen,
   type LucideIcon,
 } from 'lucide-react';
-import type { WorkflowStepType } from '@oxneer/api';
+import type { WorkflowStepType } from '@oxneer/api/legacy';
 
 export const STEP_ICON: Record<WorkflowStepType, LucideIcon> = {
   TNC_FORM_STEP: FileText,

@@ -18,7 +18,7 @@ import {
   TooltipTrigger,
   toast,
 } from '@oxneer/ui';
-import { authApi, getApiErrorMessage } from '@oxneer/api';
+import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
 import { useAuthStore, useAuthHydrated } from '@/store/authStore';
 import { AuthSidePanel } from '@/components/auth/AuthSidePanel';
 import { BrandLogo } from '@/components/common/BrandLogo';

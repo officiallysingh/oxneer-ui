@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { Label, cn } from '@oxneer/ui';
-import { masterApi, AreaVM } from '@oxneer/api';
+import { masterApi, AreaVM } from '@oxneer/api/legacy';
 import { CoordinatesMapField } from './CoordinatesMapField';
 
 // ── Types ─────────────────────────────────────────────────────────────────────

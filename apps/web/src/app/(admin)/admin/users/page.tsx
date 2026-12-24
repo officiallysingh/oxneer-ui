@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RowSelectionState } from '@tanstack/react-table';
 import { Download, Loader2, RefreshCw, UserPlus } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { Button, toast } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { listingsApi, metadataApi, ListingVM, ManagedTypeVM } from '@oxneer/api';
+import { listingsApi, metadataApi, ListingVM, ManagedTypeVM } from '@oxneer/api/legacy';
 import { Dialog, DialogContent, DialogTitle } from '@oxneer/ui';
 import { ListingDetailContent } from './ListingDetailContent';
 

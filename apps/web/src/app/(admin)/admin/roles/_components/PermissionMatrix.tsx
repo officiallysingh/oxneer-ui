@@ -1,6 +1,6 @@
 'use client';
 
-import type { PermissionVM } from '@oxneer/api';
+import type { PermissionVM } from '@oxneer/api/legacy';
 import { Checkbox, cn } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import {

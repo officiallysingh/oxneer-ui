@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react';
-import type { SetupStepSummary } from '@oxneer/api';
+import type { SetupStepSummary } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 import { useAuctionWizard, type AuctionWizardContextValue } from '../../../_context';
 import Tip from '@/components/common/admin/Tip';

@@ -10,7 +10,7 @@ import {
   ListingCategoryRef,
   CategoryVM,
   ManagedTypeVM,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';

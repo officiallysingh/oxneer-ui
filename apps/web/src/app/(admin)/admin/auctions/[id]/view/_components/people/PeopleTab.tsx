@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Plus, RefreshCw, Send, Users } from 'lucide-react';
-import type { AuctionWorkflowStep } from '@oxneer/api';
+import type { AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { Button, Card, Skeleton } from '@oxneer/ui';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { SegmentedControl, type SegmentOption } from '@/components/common/admin/SegmentedControl';

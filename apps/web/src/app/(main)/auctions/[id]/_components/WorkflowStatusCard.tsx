@@ -1,6 +1,6 @@
 'use client';
 
-import { type AuctionWorkflowStep, type ParticipantWorkflowStepStatus } from '@oxneer/api';
+import { type AuctionWorkflowStep, type ParticipantWorkflowStepStatus } from '@oxneer/api/legacy';
 import { Button, cn } from '@oxneer/ui';
 import { CheckCircle2, Circle, ClipboardList } from 'lucide-react';
 import { formatDateTime } from '@/components/common/admin/format';

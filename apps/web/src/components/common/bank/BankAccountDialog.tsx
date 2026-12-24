@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
-import { bankDetailsApi, type BankDetailVM, type BankVM } from '@oxneer/api';
+import { bankDetailsApi, type BankDetailVM, type BankVM } from '@oxneer/api/legacy';
 import {
   Button,
   Dialog,

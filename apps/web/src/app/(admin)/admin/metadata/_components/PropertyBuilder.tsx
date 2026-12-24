@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Plus, Puzzle } from 'lucide-react';
 import { Button } from '@oxneer/ui';
-import type { PropertyDef } from '@oxneer/api';
+import type { PropertyDef } from '@oxneer/api/legacy';
 import { PropertyRow } from './PropertyRow';
 import { emptyProperty, sanitizeProperties } from './types';
 import { ComponentPicker } from './ComponentPicker';

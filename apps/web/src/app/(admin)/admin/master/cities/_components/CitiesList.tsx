@@ -1,7 +1,7 @@
 'use client';
 
 import { Building2 } from 'lucide-react';
-import type { AreaVM, CityVM } from '@oxneer/api';
+import type { AreaVM, CityVM } from '@oxneer/api/legacy';
 import type { LazyChildren } from '@/hooks/admin';
 import { countLabel } from '@/lib/tree-helpers';
 import { AreaChips, ExpandToggle, NestedState, TreeRowActions } from '@/components/common/master';

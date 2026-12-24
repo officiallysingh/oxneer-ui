@@ -1,4 +1,4 @@
-import type { PropertyDef } from '@oxneer/api';
+import type { PropertyDef } from '@oxneer/api/legacy';
 import { inactiveReason, resolveAttrs } from '../protocol';
 import {
   coerceValue,

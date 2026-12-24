@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { listingsApi, type ListingVM } from '@oxneer/api';
+import { listingsApi, type ListingVM } from '@oxneer/api/legacy';
 import { useFetchPaginatedList } from '@/hooks/admin';
 import { toListingsQuery, type ListingsFilters } from '../_lib/listings-filters';
 

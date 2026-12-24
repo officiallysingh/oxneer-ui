@@ -10,7 +10,7 @@ import {
   type AddWorkflowStepRQ,
   type PolicyItemRQ,
   type WorkflowStepPhase,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import {
   AUCTION_TYPE,
   buildOfferRules,

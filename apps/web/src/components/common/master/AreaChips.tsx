@@ -1,6 +1,6 @@
 'use client';
 
-import type { AreaVM } from '@oxneer/api';
+import type { AreaVM } from '@oxneer/api/legacy';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 

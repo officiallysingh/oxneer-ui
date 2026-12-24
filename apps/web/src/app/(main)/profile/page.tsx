@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { usersApi, authApi } from '@oxneer/api';
+import { usersApi, authApi } from '@oxneer/api/legacy';
 import { useAuthStore, useAuthHydrated } from '@/store/authStore';
 import {
   AlertCircle,

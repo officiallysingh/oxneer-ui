@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { auctionsApi } from '@oxneer/api';
+import { auctionsApi } from '@oxneer/api/legacy';
 import { STATUS_TABS, type StatusTabId } from '../_lib/auctions-filters';
 
 export type StatusCounts = Partial<Record<StatusTabId, number>>;

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
-import { usersApi, type UserDetailVM } from '@oxneer/api';
+import { usersApi, type UserDetailVM } from '@oxneer/api/legacy';
 import { Button, toast } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import { FormErrorSummary } from '@/components/common/admin/FormErrorSummary';

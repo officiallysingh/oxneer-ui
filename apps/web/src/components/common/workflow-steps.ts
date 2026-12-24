@@ -2,7 +2,7 @@ import type {
   AuctionWorkflowStep,
   ParticipantVM,
   ParticipantWorkflowStepStatus,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { formatLabel, resolveStr } from '@/components/common/admin/format';
 
 /** Human labels for the workflow step types an auction can ask participants to complete. */

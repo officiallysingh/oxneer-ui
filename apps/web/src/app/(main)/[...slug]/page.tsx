@@ -2,8 +2,8 @@
 
 import { use, useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { auctionsApi } from '@oxneer/api';
-import type { AuctionVM } from '@oxneer/api';
+import { auctionsApi } from '@oxneer/api/legacy';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import {
   InvitationActionCard,
   type InvitationLink,

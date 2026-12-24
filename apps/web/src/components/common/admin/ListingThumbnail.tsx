@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
-import { blobsApi } from '@oxneer/api';
+import { blobsApi } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 
 /** Fetches a listing's thumbnail via GET /api/v1/blobs/listing/{id}/thumbnail and renders it.

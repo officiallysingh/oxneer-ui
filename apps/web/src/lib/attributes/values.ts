@@ -1,4 +1,4 @@
-import type { PropertyDef, PropertyType } from '@oxneer/api';
+import type { PropertyDef, PropertyType } from '@oxneer/api/legacy';
 
 /** Pure helpers shared by the attribute form renderer and the listing value renderer. */
 

@@ -1,11 +1,8 @@
-export * from './client';
-export * from './auth';
-export * from './users';
-export * from './admin';
-export * from './master';
-export * from './listings';
-export * from './metadata';
-export * from './blobs';
-export * from './auctions';
-export * from './participants';
-export * from './bankDetails';
+/**
+ * The API layer: types generated from the backend's document, the helpers that read its wire
+ * forms, and (task by task) the client and the endpoint functions.
+ *
+ * Today's axios modules are in `@oxneer/api/legacy` until every screen has moved off them.
+ */
+export * from './types';
+export * from './wire';

@@ -1,4 +1,4 @@
-import type { PermissionVM } from '@oxneer/api';
+import type { PermissionVM } from '@oxneer/api/legacy';
 
 /**
  * Permission names follow `<resource>.<action>`, e.g. `master.data.categories.view`.

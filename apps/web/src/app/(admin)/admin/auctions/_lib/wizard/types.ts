@@ -1,4 +1,4 @@
-import type { ListingSummaryVM } from '@oxneer/api';
+import type { ListingSummaryVM } from '@oxneer/api/legacy';
 
 export type AuctionMechanism = 'OPEN' | 'CLOCK' | 'SEALED';
 export type OfferVisibilityChoice = 'FULL' | 'RANK' | 'NOTHING';

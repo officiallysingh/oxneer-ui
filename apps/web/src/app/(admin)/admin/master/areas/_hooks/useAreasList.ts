@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { getApiErrorMessage, masterApi, type AreaVM } from '@oxneer/api';
+import { getApiErrorMessage, masterApi, type AreaVM } from '@oxneer/api/legacy';
 import { useAllStates, useFetchPaginatedList } from '@/hooks/admin';
 
 export const AREAS_PAGE_SIZE = 16;

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore, useAuthHydrated } from '@/store/authStore';
 import { useUIStore } from '@/store/uiStore';
 import { Sheet, SheetContent, SheetTitle, toast, cn } from '@oxneer/ui';
-import { authApi, getApiErrorMessage } from '@oxneer/api';
+import { authApi, getApiErrorMessage } from '@oxneer/api/legacy';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopbar } from '@/components/admin/AdminTopbar';
 import { PageLoadingScreen } from '@/components/common/PageLoadingScreen';

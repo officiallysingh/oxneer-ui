@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, BankVM } from '@oxneer/api';
+import { masterApi, BankVM } from '@oxneer/api/legacy';
 import { Loader2 } from 'lucide-react';
 import {
   Button,

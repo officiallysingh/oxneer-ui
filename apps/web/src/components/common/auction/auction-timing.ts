@@ -1,4 +1,4 @@
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { formatDateTime, formatTimeLeft } from '@/components/common/admin/format';
 
 export type AuctionPhase = 'unscheduled' | 'upcoming' | 'live' | 'ended';

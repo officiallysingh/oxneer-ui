@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { toast } from '@oxneer/ui';
-import { SESSION_ERROR_EVENT } from '@oxneer/api';
+import { SESSION_ERROR_EVENT } from '@oxneer/api/legacy';
 
 /**
  * Surfaces API errors raised when the session expires (401, or a 403 whose

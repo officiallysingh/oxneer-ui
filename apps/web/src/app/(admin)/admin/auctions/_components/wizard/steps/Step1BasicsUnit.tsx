@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
 import { Switch, Tooltip, TooltipContent, TooltipTrigger, cn } from '@oxneer/ui';
-import type { ListingSummaryVM } from '@oxneer/api';
+import type { ListingSummaryVM } from '@oxneer/api/legacy';
 import { ListingPicker } from '../basics/ListingPicker';
 import { ListingViewDialog } from '../../../../listings/_components/ListingViewDialog';
 import type { SelectOption } from '../../../_components/AuctionShared';

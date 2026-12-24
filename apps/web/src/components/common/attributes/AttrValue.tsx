@@ -32,7 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@oxneer/ui';
-import type { PropertyDef, PropertyType } from '@oxneer/api';
+import type { PropertyDef, PropertyType } from '@oxneer/api/legacy';
 import { ICON_REGISTRY } from '@/components/common/iconRegistry';
 import { resolveAttrs } from '@/lib/attributes/protocol';
 import {

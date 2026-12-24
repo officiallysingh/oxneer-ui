@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { metadataApi, ManagedTypeVM } from '@oxneer/api';
+import { metadataApi, ManagedTypeVM } from '@oxneer/api/legacy';
 import { Loader2, Trash2, RefreshCw, Plus, Pencil, Eye, Copy } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { BankDetailVM } from '@oxneer/api';
+import type { BankDetailVM } from '@oxneer/api/legacy';
 import {
   AlertDialog,
   AlertDialogCancel,

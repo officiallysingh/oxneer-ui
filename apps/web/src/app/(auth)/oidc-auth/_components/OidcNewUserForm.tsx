@@ -20,7 +20,7 @@ import {
   InputOTPSlot,
   cn,
 } from '@oxneer/ui';
-import { authApi, usersApi } from '@oxneer/api';
+import { authApi, usersApi } from '@oxneer/api/legacy';
 import { useAuthStore } from '@/store/authStore';
 import { authUserFromLoginResponse, establishAuthSession } from '@/lib/auth-session';
 import { parseApiError } from '@/lib/api-errors';

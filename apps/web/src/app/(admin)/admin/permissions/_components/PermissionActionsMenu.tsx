@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, Copy, MoreVertical, Pencil, Trash2 } from 'lucide-react';
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import {
   Button,
   DropdownMenu,

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Lock, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, cn } from '@oxneer/ui';
-import type { AuctionWorkflowStep, WorkflowStepPhase, WorkflowStepType } from '@oxneer/api';
+import type { AuctionWorkflowStep, WorkflowStepPhase, WorkflowStepType } from '@oxneer/api/legacy';
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import {
   allowedStepTypesAt,

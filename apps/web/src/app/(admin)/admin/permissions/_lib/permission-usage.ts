@@ -1,4 +1,4 @@
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 
 /** Permission id → the roles that include it. */
 export function rolesByPermission(roles: RoleVM[]): Map<string, RoleVM[]> {

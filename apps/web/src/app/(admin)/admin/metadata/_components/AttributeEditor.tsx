@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Info, Trash2 } from 'lucide-react';
-import type { PropertyType } from '@oxneer/api';
+import type { PropertyType } from '@oxneer/api/legacy';
 import {
   Button,
   Input,

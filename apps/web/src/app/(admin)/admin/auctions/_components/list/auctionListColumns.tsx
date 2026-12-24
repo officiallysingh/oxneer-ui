@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import { StatusBadge } from '@/components/common/admin/AuctionStatusBadge';

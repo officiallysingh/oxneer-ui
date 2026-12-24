@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { metadataApi, PropertyDef } from '@oxneer/api';
+import { metadataApi, PropertyDef } from '@oxneer/api/legacy';
 import { Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button, Input, Label, cn } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';

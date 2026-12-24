@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { masterApi, BankVM } from '@oxneer/api';
+import { masterApi, BankVM } from '@oxneer/api/legacy';
 import { Landmark } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import PageHeader from '@/components/common/admin/PageHeader';

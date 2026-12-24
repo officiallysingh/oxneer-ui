@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { StatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { AuctionActionsMenu, type AuctionRowHandlers } from './AuctionActionsMenu';
 import {

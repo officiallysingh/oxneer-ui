@@ -12,7 +12,7 @@ import {
   DialogFooter,
   cn,
 } from '@oxneer/ui';
-import { metadataApi, type ComponentVM, type PropertyDef } from '@oxneer/api';
+import { metadataApi, type ComponentVM, type PropertyDef } from '@oxneer/api/legacy';
 import { normalizeProperties } from './types';
 
 interface ComponentPickerProps {

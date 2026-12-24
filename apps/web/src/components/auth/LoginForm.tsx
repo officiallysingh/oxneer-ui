@@ -15,7 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Button, Input, Label, Separator, cn } from '@oxneer/ui';
-import { authApi, clearSessionError, readSessionError } from '@oxneer/api';
+import { authApi, clearSessionError, readSessionError } from '@oxneer/api/legacy';
 import { useAuthStore } from '@/store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authUserFromLoginResponse, establishAuthSession } from '@/lib/auth-session';

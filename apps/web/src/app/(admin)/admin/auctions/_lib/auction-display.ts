@@ -1,4 +1,4 @@
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 
 /** What an admin may do to an auction in its current status. Mirrors the API:

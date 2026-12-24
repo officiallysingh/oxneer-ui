@@ -1,7 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getApiErrorMessage, masterApi, type AreaVM, type CityVM, type StateVM } from '@oxneer/api';
+import {
+  getApiErrorMessage,
+  masterApi,
+  type AreaVM,
+  type CityVM,
+  type StateVM,
+} from '@oxneer/api/legacy';
 import { useLazyChildren } from '@/hooks/admin';
 import { filterByName } from '@/lib/tree-helpers';
 

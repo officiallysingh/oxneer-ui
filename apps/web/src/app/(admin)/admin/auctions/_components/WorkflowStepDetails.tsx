@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CreditCard, Landmark, ShieldCheck, UserCheck, FileText, Upload } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { AuctionWorkflowStep } from '@oxneer/api';
+import { AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, cn } from '@oxneer/ui';
 import { resolveStr, fmtLabel, paymentStepData, formatOffsetLabel } from './PolicyShared';
 import { PropertyFormPreview } from '@/app/(admin)/admin/metadata/_components/PropertyFormPreview';

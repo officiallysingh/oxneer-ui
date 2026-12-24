@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Copy, KeyRound, Pencil } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import { copyText } from '@/lib/clipboard';
 import { UserActionsMenu, type UserRowHandlers } from '../UserActionsMenu';

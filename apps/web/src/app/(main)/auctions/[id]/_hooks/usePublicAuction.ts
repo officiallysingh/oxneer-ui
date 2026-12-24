@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { auctionsApi, participantsApi, type AuctionVM, type ParticipantVM } from '@oxneer/api';
+import {
+  auctionsApi,
+  participantsApi,
+  type AuctionVM,
+  type ParticipantVM,
+} from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { isStatusDone } from '@/components/common/workflow-steps';
 import { useAuthStore } from '@/store/authStore';

@@ -1,6 +1,6 @@
 'use client';
 
-import { type AuctionWorkflowStep, type ParticipantVM } from '@oxneer/api';
+import { type AuctionWorkflowStep, type ParticipantVM } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 import { CheckCircle2, ChevronRight } from 'lucide-react';
 import { isStepCompleted, stepTitle } from '@/components/common/workflow-steps';

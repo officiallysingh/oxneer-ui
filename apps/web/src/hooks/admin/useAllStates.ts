@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, type StateVM } from '@oxneer/api';
+import { masterApi, type StateVM } from '@oxneer/api/legacy';
 
 /**
  * Every state, loaded once, for the state pickers in the address dialogs.

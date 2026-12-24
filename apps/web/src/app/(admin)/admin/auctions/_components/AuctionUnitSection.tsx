@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Eye, Layers, Package } from 'lucide-react';
-import { listingsApi, blobsApi, AuctionVM, AuctionUnitVM } from '@oxneer/api';
+import { listingsApi, blobsApi, AuctionVM, AuctionUnitVM } from '@oxneer/api/legacy';
 import { Badge, Button } from '@oxneer/ui';
 import { ListingViewDialog } from '../../listings/_components/ListingViewDialog';
 import { formatLabel, resolveStr } from '@/components/common/admin/format';

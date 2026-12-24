@@ -18,8 +18,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { Button, toast, cn } from '@oxneer/ui';
-import { blobsApi, BlobVM, BlobProperties } from '@oxneer/api';
-import type { BlobPropertyPatch } from '@oxneer/api';
+import { blobsApi, BlobVM, BlobProperties } from '@oxneer/api/legacy';
+import type { BlobPropertyPatch } from '@oxneer/api/legacy';
 
 interface UploadedFile {
   file: File;

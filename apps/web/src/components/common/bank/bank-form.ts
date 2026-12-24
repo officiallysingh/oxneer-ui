@@ -1,4 +1,4 @@
-import type { BankDetailCreationRQ, BankDetailUpdationRQ, BankDetailVM } from '@oxneer/api';
+import type { BankDetailCreationRQ, BankDetailUpdationRQ, BankDetailVM } from '@oxneer/api/legacy';
 import {
   ACCOUNT_NO_ERROR,
   hasCheque,

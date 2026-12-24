@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { masterApi } from '@oxneer/api';
+import { masterApi } from '@oxneer/api/legacy';
 import { Loader2 } from 'lucide-react';
 import {
   Button,

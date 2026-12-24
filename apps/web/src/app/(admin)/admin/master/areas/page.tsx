@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { AreaVM } from '@oxneer/api';
+import type { AreaVM } from '@oxneer/api/legacy';
 import { MapPinned } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import { SearchInput } from '@/components/common/admin/SearchInput';

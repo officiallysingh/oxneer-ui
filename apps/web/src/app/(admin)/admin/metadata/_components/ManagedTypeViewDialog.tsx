@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { metadataApi, ManagedTypeVM } from '@oxneer/api';
+import { metadataApi, ManagedTypeVM } from '@oxneer/api/legacy';
 import { Dialog, DialogContent, DialogTitle, cn } from '@oxneer/ui';
 import { TagList } from '@/components/common/admin/TagList';
 import { PropertyFormPreview, ListingViewPreview } from './PropertyFormPreview';

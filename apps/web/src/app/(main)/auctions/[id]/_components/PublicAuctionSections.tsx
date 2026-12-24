@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { type AuctionVM, type AuctionWorkflowStep } from '@oxneer/api';
+import { type AuctionVM, type AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { stepTitle, stepTypeLabel } from '@/components/common/workflow-steps';
 import { WorkflowStagesTimeline } from '@/app/(admin)/admin/auctions/_components/timeline/WorkflowStagesTimeline';

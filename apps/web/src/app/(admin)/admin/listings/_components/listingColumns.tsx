@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Eye, Loader2, Pencil, Trash2 } from 'lucide-react';
-import type { ListingVM } from '@oxneer/api';
+import type { ListingVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import { CategoryIcon } from '@/components/common/CategoryIcon';

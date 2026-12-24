@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
-import type { PropertyDef } from '@oxneer/api';
+import type { PropertyDef } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 import { resolveStr } from '@/components/common/admin/format';
 import { useManagedType } from '@/hooks/useManagedType';

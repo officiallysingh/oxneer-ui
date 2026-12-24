@@ -1,4 +1,4 @@
-import type { AuctionWorkflowStep, PolicyHeadRQ } from '@oxneer/api';
+import type { AuctionWorkflowStep, PolicyHeadRQ } from '@oxneer/api/legacy';
 import { paymentStepData, resolveStr } from '../../_components/PolicyShared';
 import { formatMoney, offsetLabelParts } from './summary';
 

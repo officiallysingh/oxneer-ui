@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { getApiErrorMessage, masterApi, type CategoryVM, type SubCategoryVM } from '@oxneer/api';
+import {
+  getApiErrorMessage,
+  masterApi,
+  type CategoryVM,
+  type SubCategoryVM,
+} from '@oxneer/api/legacy';
 import { useLazyChildren } from '@/hooks/admin';
 
 const loadSubCategories = (categoryId: string) => masterApi.getSubCategoriesByCategory(categoryId);

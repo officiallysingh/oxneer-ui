@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { metadataApi, ComponentVM } from '@oxneer/api';
+import { metadataApi, ComponentVM } from '@oxneer/api/legacy';
 import { Eye, Loader2, Trash2, RefreshCw, Plus, Pencil, Puzzle } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import { Button, cn } from '@oxneer/ui';

@@ -31,11 +31,7 @@ export type DataType =
   | 'PERIOD';
 
 export type PropertyType =
-  | 'SIMPLE_PROPERTY'
-  | 'COMPOSITE_PROPERTY'
-  | 'COMPLEX_PROPERTY'
-  | 'LIST_PROPERTY'
-  | 'SET_PROPERTY';
+  'SIMPLE_PROPERTY' | 'COMPOSITE_PROPERTY' | 'COMPLEX_PROPERTY' | 'LIST_PROPERTY' | 'SET_PROPERTY';
 
 export type ManagedTypeType = 'CATALOGUE' | 'CUSTOM_FORM';
 

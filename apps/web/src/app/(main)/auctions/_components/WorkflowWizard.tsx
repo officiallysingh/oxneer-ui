@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { participantsApi, type AuctionWorkflowStep, type ParticipantVM } from '@oxneer/api';
+import { participantsApi, type AuctionWorkflowStep, type ParticipantVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import { Loader2, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { resolveStr } from '@/components/common/admin/format';
@@ -122,7 +122,7 @@ export function WorkflowWizard({ auctionId, workflow, onClose }: WorkflowWizardP
 
       const type = resolveStepType(currentStep);
 
-      const rq: import('@oxneer/api').ParticipantWorkflowStepRQ = {
+      const rq: import('@oxneer/api/legacy').ParticipantWorkflowStepRQ = {
         id: currentStep.id,
         type,
       };

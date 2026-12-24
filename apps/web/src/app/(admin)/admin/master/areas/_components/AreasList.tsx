@@ -1,7 +1,7 @@
 'use client';
 
 import { MapPinned } from 'lucide-react';
-import type { AreaVM } from '@oxneer/api';
+import type { AreaVM } from '@oxneer/api/legacy';
 import { RowActions } from '@/components/common/admin/RowActions';
 
 interface AreasListProps {

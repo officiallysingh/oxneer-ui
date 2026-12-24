@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Check, Loader2, Lock, Search } from 'lucide-react';
-import { adminApi, type RoleVM, type RoleUpdateReq } from '@oxneer/api';
+import { adminApi, type RoleVM, type RoleUpdateReq } from '@oxneer/api/legacy';
 import {
   Button,
   Input,

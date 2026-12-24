@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import type { UserInfo } from '@oxneer/api';
+import type { UserInfo } from '@oxneer/api/legacy';
 import { useSyncExternalStore } from 'react';
 
 export interface UserRole {

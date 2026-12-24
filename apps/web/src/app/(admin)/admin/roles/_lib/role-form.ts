@@ -1,4 +1,4 @@
-import type { RoleVM } from '@oxneer/api';
+import type { RoleVM } from '@oxneer/api/legacy';
 
 export interface RoleFormValues {
   label: string;

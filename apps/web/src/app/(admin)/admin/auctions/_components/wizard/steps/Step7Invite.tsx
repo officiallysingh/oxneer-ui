@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowLeft, Check, Info, Lock, Users } from 'lucide-react';
 import { Button, toast } from '@oxneer/ui';
-import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api';
+import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { parseApiError } from '@/lib/api-errors';
 import { DismissibleError } from '../../../_components/AuctionShared';
 import { useInviteAuction } from '../../../_context';

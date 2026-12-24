@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { Button, Checkbox } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import { UserAccessTags } from './UserAccessTags';

@@ -14,7 +14,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from '@oxneer/ui';
-import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api';
+import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { parseApiError } from '@/lib/api-errors';
 import { useAuctionWizard } from '../../../_context';
 import type { WorkflowDrafts } from '../../../_hooks/useWorkflow';

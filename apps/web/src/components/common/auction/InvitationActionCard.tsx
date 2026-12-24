@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { participantsApi } from '@oxneer/api';
-import type { AuctionVM } from '@oxneer/api';
+import { participantsApi } from '@oxneer/api/legacy';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { useAuthStore } from '@/store/authStore';
 import { parseApiError } from '@/lib/api-errors';
 import {

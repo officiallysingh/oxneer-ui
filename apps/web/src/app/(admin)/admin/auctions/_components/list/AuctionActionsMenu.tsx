@@ -1,7 +1,7 @@
 'use client';
 
 import { Ban, CalendarClock, Eye, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import {
   Button,
   DropdownMenu,

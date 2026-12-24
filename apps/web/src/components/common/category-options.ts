@@ -1,4 +1,4 @@
-import type { CategoryVM } from '@oxneer/api';
+import type { CategoryVM } from '@oxneer/api/legacy';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
 
 /** Category facet options. */

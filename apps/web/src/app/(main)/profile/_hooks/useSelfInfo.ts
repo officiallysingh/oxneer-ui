@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { usersApi } from '@oxneer/api';
+import { usersApi } from '@oxneer/api/legacy';
 import { parseApiError } from '@/lib/api-errors';
 import { useAuthStore } from '@/store/authStore';
 

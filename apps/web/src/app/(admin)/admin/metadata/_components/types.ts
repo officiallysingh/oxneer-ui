@@ -1,4 +1,4 @@
-import type { PropertyType, DataType, PropertyDef, ValidatorDef } from '@oxneer/api';
+import type { PropertyType, DataType, PropertyDef, ValidatorDef } from '@oxneer/api/legacy';
 
 export interface KV {
   key: string;

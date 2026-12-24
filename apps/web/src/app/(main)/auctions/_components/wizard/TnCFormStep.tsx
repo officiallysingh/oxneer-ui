@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AuctionWorkflowStep } from '@oxneer/api';
+import { AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import { Loader2, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 

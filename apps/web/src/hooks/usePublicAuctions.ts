@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { auctionsApi, type AuctionVM, type PublicAuctionsFilter } from '@oxneer/api';
+import { auctionsApi, type AuctionVM, type PublicAuctionsFilter } from '@oxneer/api/legacy';
 
 export type PublicAuctionsQuery = Omit<PublicAuctionsFilter, 'page'>;
 

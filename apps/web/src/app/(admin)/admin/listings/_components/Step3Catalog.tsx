@@ -3,7 +3,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, ArrowRight, Loader2, Search } from 'lucide-react';
 import { Button, Label } from '@oxneer/ui';
-import { ManagedTypeVM, ManagedTypeListItemFull, PropertyDef, metadataApi } from '@oxneer/api';
+import {
+  ManagedTypeVM,
+  ManagedTypeListItemFull,
+  PropertyDef,
+  metadataApi,
+} from '@oxneer/api/legacy';
 import ReactSelect from 'react-select';
 import type { SingleValue } from 'react-select';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';

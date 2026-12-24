@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { metadataApi, ComponentVM } from '@oxneer/api';
+import { metadataApi, ComponentVM } from '@oxneer/api/legacy';
 import { normalizeProperties, sanitizeProperties } from '../../../_components/types';
 import { Loader2 } from 'lucide-react';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';

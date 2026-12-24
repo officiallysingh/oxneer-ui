@@ -8,7 +8,7 @@ import {
   type ManagedTypeListItemFull,
   type ManagedTypeVM,
   type PropertyDef,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { PropertyFormPreview } from '../../../../metadata/_components/PropertyFormPreview';
 import { PreviewDialog } from './PreviewDialog';
 

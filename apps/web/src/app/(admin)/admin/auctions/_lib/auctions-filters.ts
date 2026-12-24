@@ -1,4 +1,4 @@
-import type { AuctionsFilter } from '@oxneer/api';
+import type { AuctionsFilter } from '@oxneer/api/legacy';
 import type { SegmentOption } from '@/components/common/admin/SegmentedControl';
 import { formatDateTime } from '@/components/common/admin/format';
 

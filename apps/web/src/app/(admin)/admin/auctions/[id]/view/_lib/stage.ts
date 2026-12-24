@@ -1,4 +1,4 @@
-import type { AuctionVM, AuctionWorkflowStep } from '@oxneer/api';
+import type { AuctionVM, AuctionWorkflowStep } from '@oxneer/api/legacy';
 import type { PillTone } from '@/components/common/admin/Pill';
 import { resolveStr } from '@/components/common/admin/format';
 import { effectiveDeadlines } from '../../../_lib/wizard/deadlines';

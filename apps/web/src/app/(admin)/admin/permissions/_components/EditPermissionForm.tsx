@@ -3,7 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Copy } from 'lucide-react';
-import { adminApi, type PermissionUpdateReq, type PermissionVM, type RoleVM } from '@oxneer/api';
+import {
+  adminApi,
+  type PermissionUpdateReq,
+  type PermissionVM,
+  type RoleVM,
+} from '@oxneer/api/legacy';
 import { Button, toast } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import { FormField } from '@/components/common/admin/FormField';

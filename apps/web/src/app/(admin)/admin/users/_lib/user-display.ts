@@ -1,4 +1,4 @@
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 
 export type UserStatus = 'active' | 'disabled' | 'locked' | 'account-expired' | 'password-expired';
 

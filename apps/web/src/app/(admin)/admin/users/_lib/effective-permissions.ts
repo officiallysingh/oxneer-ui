@@ -1,4 +1,4 @@
-import type { PermissionVM, RoleVM } from '@oxneer/api';
+import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 
 export interface EffectivePermission {
   id: string;

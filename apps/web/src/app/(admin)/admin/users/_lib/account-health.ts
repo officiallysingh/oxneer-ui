@@ -1,4 +1,4 @@
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 
 export interface HealthCheck {
   label: string;

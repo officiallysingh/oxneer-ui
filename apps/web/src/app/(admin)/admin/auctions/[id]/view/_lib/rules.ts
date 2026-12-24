@@ -1,4 +1,4 @@
-import type { AuctionVM, AuctionWorkflowStep } from '@oxneer/api';
+import type { AuctionVM, AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import type { WizardState } from '../../../_lib/wizard/types';
 import {

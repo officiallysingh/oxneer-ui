@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { fullName } from '../_lib/user-display';
 import { cn } from '@oxneer/ui';

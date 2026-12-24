@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, type CategoryVM } from '@oxneer/api';
+import { masterApi, type CategoryVM } from '@oxneer/api/legacy';
 
 /** Active categories (with sub-categories) for the listings filters. */
 export function useListingCategories() {

@@ -1,6 +1,6 @@
 'use client';
 
-import type { UserDetailVM } from '@oxneer/api';
+import type { UserDetailVM } from '@oxneer/api/legacy';
 import { Checkbox, cn } from '@oxneer/ui';
 import { UserAccessTags } from './UserAccessTags';
 import { UserActionsMenu, type UserRowHandlers } from './UserActionsMenu';

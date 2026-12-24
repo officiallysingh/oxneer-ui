@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { CategoryVM, SubCategoryVM } from '@oxneer/api';
+import type { CategoryVM, SubCategoryVM } from '@oxneer/api/legacy';
 import { Button } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
 import { CategoryIcon } from '@/components/common/CategoryIcon';

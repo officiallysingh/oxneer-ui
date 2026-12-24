@@ -2,7 +2,7 @@
 
 import Select, { type MultiValue } from 'react-select';
 import { Search, X } from 'lucide-react';
-import type { CategoryVM } from '@oxneer/api';
+import type { CategoryVM } from '@oxneer/api/legacy';
 import {
   Button,
   Label,

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, Input, Label } from '@oxneer/ui';
 import { TagInput } from '@/components/common/admin/TagInput';
 import { GroupedSubcategorySelect } from '@/components/common/admin/GroupedSubcategorySelect';
-import type { CategoryVM } from '@oxneer/api';
+import type { CategoryVM } from '@oxneer/api/legacy';
 
 export interface ListingDetails {
   name: string;

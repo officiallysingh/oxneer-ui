@@ -1,6 +1,6 @@
 'use client';
 
-import { blobsApi, type ListingBlobRef, type ListingVM } from '@oxneer/api';
+import { blobsApi, type ListingBlobRef, type ListingVM } from '@oxneer/api/legacy';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, cn } from '@oxneer/ui';
 import {
   ImageIcon,

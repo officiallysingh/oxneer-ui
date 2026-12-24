@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AuctionVM } from '@oxneer/api';
+import type { AuctionVM } from '@oxneer/api/legacy';
 import { formatLabel, resolveStr } from '@/components/common/admin/format';
 
 const DIRECTION_TEXT: Record<string, string> = {

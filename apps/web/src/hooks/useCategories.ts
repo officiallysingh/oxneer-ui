@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, type CategoryVM } from '@oxneer/api';
+import { masterApi, type CategoryVM } from '@oxneer/api/legacy';
 
 /** Categories with their sub-categories, for list filters. Empty while
  *  loading or if the call fails: the filters then just offer nothing to pick. */

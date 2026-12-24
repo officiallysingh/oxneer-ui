@@ -33,7 +33,7 @@ import {
   WorkflowStepPhase,
   PolicyHeadRQ,
   AddWorkflowStepRQ,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { DismissibleError } from './AuctionShared';
 import {
   resolveStr,

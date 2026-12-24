@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@oxneer/ui';
-import type { AuctionWorkflowStep } from '@oxneer/api';
+import type { AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { paymentStepData, resolveStr } from '../../../_components/PolicyShared';
 import type { WizardState } from '../../../_lib/wizard/types';
 import {

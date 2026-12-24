@@ -1,4 +1,4 @@
-import type { ManagedTypeVM, PropertyDef } from '@oxneer/api';
+import type { ManagedTypeVM, PropertyDef } from '@oxneer/api/legacy';
 
 const INTEGER_DATA_TYPES = new Set(['BYTE', 'SHORT', 'INTEGER', 'LONG', 'BIG_INTEGER']);
 

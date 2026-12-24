@@ -9,7 +9,7 @@ import {
   ListingVM,
   ListingBlobRef,
   CategoryVM,
-} from '@oxneer/api';
+} from '@oxneer/api/legacy';
 import { Search, X, Loader2, Eye, Package, Tag } from 'lucide-react';
 import {
   Input,

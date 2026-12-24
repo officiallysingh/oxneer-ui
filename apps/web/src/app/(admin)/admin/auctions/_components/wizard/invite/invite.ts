@@ -1,4 +1,4 @@
-import type { AuctionWorkflowStep, InvitationStatus, ParticipantVM } from '@oxneer/api';
+import type { AuctionWorkflowStep, InvitationStatus, ParticipantVM } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { fmtLabel } from '../../../_components/PolicyShared';
 import { formatDateTime, formatShortDate, formatTime } from '../../../_lib/wizard/summary';

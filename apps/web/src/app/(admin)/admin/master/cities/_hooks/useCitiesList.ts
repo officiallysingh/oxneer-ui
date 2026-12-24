@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { getApiErrorMessage, masterApi, type AreaVM, type CityVM } from '@oxneer/api';
+import { getApiErrorMessage, masterApi, type AreaVM, type CityVM } from '@oxneer/api/legacy';
 import { useAllStates, useFetchPaginatedList, useLazyChildren } from '@/hooks/admin';
 
 export const CITIES_PAGE_SIZE = 16;

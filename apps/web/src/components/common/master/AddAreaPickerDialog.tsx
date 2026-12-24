@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { masterApi, StateVM, CityVM, AreaVM } from '@oxneer/api';
+import { masterApi, StateVM, CityVM, AreaVM } from '@oxneer/api/legacy';
 import { Loader2 } from 'lucide-react';
 import {
   Button,

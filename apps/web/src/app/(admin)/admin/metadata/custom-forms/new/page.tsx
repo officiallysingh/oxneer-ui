@@ -1,6 +1,6 @@
 'use client';
 
-import { metadataApi } from '@oxneer/api';
+import { metadataApi } from '@oxneer/api/legacy';
 import { MetadataForm, MetadataFormValues } from '../../_components/MetadataForm';
 import { sanitizeProperties } from '../../_components/types';
 

@@ -1,4 +1,4 @@
-import type { UsersFilter } from '@oxneer/api';
+import type { UsersFilter } from '@oxneer/api/legacy';
 import type { SegmentOption } from '@/components/common/admin/SegmentedControl';
 
 /** Search limits enforced by GET /api/v1/users. */

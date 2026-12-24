@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { masterApi } from '@oxneer/api';
+import { masterApi } from '@oxneer/api/legacy';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button, Input, Label } from '@oxneer/ui';
 import Link from 'next/link';

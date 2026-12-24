@@ -1,4 +1,4 @@
-import type { PropertyType } from '@oxneer/api';
+import type { PropertyType } from '@oxneer/api/legacy';
 
 /**
  * Attribute protocol: every `namespace:key` a property attribute can hold, which

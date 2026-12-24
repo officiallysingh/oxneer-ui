@@ -1,5 +1,6 @@
 'use client';
 
+import { TextAction } from '@/components/common/admin/TextAction';
 import { RemovableChip } from '@/components/common/admin/RemovableChip';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
 import { moreFiltersSet, statusFilterLabel, type UsersFilters } from '../_lib/users-filters';
@@ -63,13 +64,9 @@ export function ActiveFilterChips({
           variant="primary"
         />
       ))}
-      <button
-        type="button"
-        onClick={onClearAll}
-        className="text-[13px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
+      <TextAction tone="muted" onClick={onClearAll}>
         Clear all
-      </button>
+      </TextAction>
     </div>
   );
 }

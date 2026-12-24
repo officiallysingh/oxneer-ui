@@ -6,9 +6,9 @@
 import {
   getAuction,
   labelOf,
-  listAuctions,
   type Auction,
   type AuctionStatusName,
+  type Page as PageOf,
 } from '@oxneer/api';
 import type { Locator, Page, Response } from '@playwright/test';
 
@@ -36,6 +36,12 @@ const TAB_OF: Record<AuctionStatusName, { id: string; label: string }> = {
 function isRowsRead(response: Response): boolean {
   const url = new URL(response.url());
   return url.pathname === '/api/v1/auctions' && url.searchParams.get('size') !== '1';
+}
+
+/** The read behind a tab's count: one auction asked for, and the total read from the answer. */
+function isCountRead(response: Response): boolean {
+  const url = new URL(response.url());
+  return url.pathname === '/api/v1/auctions' && url.searchParams.get('size') === '1';
 }
 
 function statusesAsked(response: Response): string[] {
@@ -149,6 +155,15 @@ test('every tab counts its auctions, and shows only those', async ({
   test.setTimeout(240_000);
   await seed.auctionsToRead();
   await browseAs(seededAdministrator);
+  // What the backend answered last to the page's own count of each tab, by the statuses asked.
+  // Other tests make auctions meanwhile, and a count is up to thirty seconds old by design: a
+  // total read apart from the page would be another number.
+  const totalAnswered = new Map<string, number>();
+  page.on('response', async (response) => {
+    if (!isCountRead(response) || !response.ok()) return;
+    const answer = (await response.json()) as PageOf<Auction>;
+    totalAnswered.set(statusesAsked(response).join(), answer.page.totalRecords);
+  });
   await page.goto(AUCTIONS);
   await expect(page.locator('tbody tr').first()).toBeVisible();
 
@@ -163,16 +178,14 @@ test('every tab counts its auctions, and shows only those', async ({
 
   for (const [label, statuses] of tabs) {
     const tab = page.getByRole('tab', { name: new RegExp(`^${label}`) });
-    // The count beside the name is the backend's total for these statuses. Other tests make
-    // auctions and the clock moves them meanwhile, so the tab is given the time to follow.
-    const totalNow = async () =>
-      (await listAuctions(seededAdministrator.api, { statuses: [...statuses], size: 1 })).page
-        .totalRecords;
-    expect(await totalNow(), `auctions under ${label}`).toBeGreaterThan(0);
-    await expect(async () => {
-      const total = await totalNow();
-      await expect(tab).toHaveText(`${label}${total}`, { timeout: 1_000 });
-    }).toPass({ timeout: 45_000 });
+    // The count beside the name is the backend's total for exactly these statuses.
+    await expect
+      .poll(async () => {
+        const total = totalAnswered.get(statuses.join());
+        return total !== undefined && (await tab.textContent()) === `${label}${total}`;
+      })
+      .toBe(true);
+    expect(totalAnswered.get(statuses.join()), `auctions under ${label}`).toBeGreaterThan(0);
 
     const rows = page.waitForResponse(
       (response) => isRowsRead(response) && statusesAsked(response).join() === statuses.join(),

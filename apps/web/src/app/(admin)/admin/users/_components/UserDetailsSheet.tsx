@@ -1,5 +1,6 @@
 'use client';
 
+import { TextAction } from '@/components/common/admin/TextAction';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ExternalLink, KeyRound, Pencil } from 'lucide-react';
@@ -184,15 +185,7 @@ function DrawerSection({
         <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {title}
         </h3>
-        {onManage && (
-          <button
-            type="button"
-            onClick={onManage}
-            className="text-[13px] font-medium text-primary underline underline-offset-4"
-          >
-            Manage
-          </button>
-        )}
+        {onManage && <TextAction onClick={onManage}>Manage</TextAction>}
       </div>
       {children}
     </section>

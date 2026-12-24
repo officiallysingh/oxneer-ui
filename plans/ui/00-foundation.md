@@ -1136,6 +1136,21 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 - **`CLAUDE.md` and the user's own change:** the file held an uncommitted section of the user's ("Git rules"). The commit holds this task's lines only; that section is still in the working tree, uncommitted, as it was. It allows a push to any branch but `main`; `plans/ui/README.md` says "Never push" for these sessions. This track pushed nothing.
 - No code changed: no typecheck, lint or test depends on these three files.
 
+### End of the track: the UI review (2026-12-24)
+
+The `ui-review` skill over what the track built or converted: the Users screens, the auction list, and the shared pieces under `components/common`.
+
+- **Pass 1, tokens:** `check-ui-rules` over the Users feature, the auction list and `components/common`: 0 violations in 169 files. Six hand-rolled text buttons ("Clear all" twice, "Reset these" twice, "Undo", "Manage") are one shared `TextAction` now (`components/common/admin/TextAction.tsx`, the `Button` primitive's link variant, as the auction view page already writes such an action). Looked at in dark and light at 1440 and 390: they look as before.
+- **Pass 2, structure:** nothing to change: one `PageHeader` with one primary action on each list, statuses as pills from a tone map.
+- **Pass 3, states:** covered task by task (T00-22 to T00-25) and held by the specs: skeleton, empty with and without filters, nothing read, a later read failed, busy buttons.
+- **Pass 4, responsive and a11y:** every icon-only button of the target has an `aria-label`; every sheet and dialog has a title; nothing is wider than a phone.
+- **Left alone, on purpose:**
+  - four raw `<button>` elements that are regions and not controls a `Button` would fit: the title area of a card (`UserCard`, `AuctionCard`), a sortable header of `DataTable`, the username suggestions. Each has a focus ring.
+  - the contrast of a pill's text in the light theme (`design/contrast.md`: success 3.58, warning 2.68, destructive 4.11, info 4.40 against 4.5) and of destructive text on a card in the dark theme (3.70). These are token values in `packages/ui/src/globals.css`, which is no file of this track; every pill of the app has them.
+  - `design/DESIGN.md` still names `toast.error(getApiErrorMessage(…))` for errors. It is right for the screens tracks 10 to 50 have not converted yet, and wrong for the pattern (`ProblemState`, `tellProblem`); the line changes with T00-90.
+- **A test made honest on the way:** "every tab counts its auctions" compared the tab with a total read apart from the page, while other workers made auctions: it failed once in a full run (414 against a count read 30 seconds before). It now compares each tab with what the backend answered to the page's own count of that tab's statuses; two wrong lines planted in the counts are caught by it.
+- `npm run typecheck`, `npm run lint` (51 and 1 warnings), `npx jest` in `apps/web` (1,096), `check-ui-rules` (0) and `npm run e2e -w @oxneer/web` (42 passed, twice in a row) pass.
+
 ### T00-90 After tracks 10 to 50: delete `legacy`
 
 - **Status:** todo (starts when the five tracks are done)

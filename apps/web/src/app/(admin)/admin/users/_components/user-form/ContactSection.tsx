@@ -1,5 +1,6 @@
 'use client';
 
+import { TextAction } from '@/components/common/admin/TextAction';
 import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
@@ -51,13 +52,9 @@ export function ContactSection({ form, mode, name = 'The user', disabled }: Cont
         placeholder="name@example.com"
         suffix={
           emailChanged ? (
-            <button
-              type="button"
-              onClick={() => form.resetField('emailId')}
-              className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            >
+            <TextAction tone="muted" onClick={() => form.resetField('emailId')} className="text-xs">
               Undo
-            </button>
+            </TextAction>
           ) : undefined
         }
       >

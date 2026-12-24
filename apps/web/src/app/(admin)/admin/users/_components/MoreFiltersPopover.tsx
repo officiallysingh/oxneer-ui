@@ -1,5 +1,6 @@
 'use client';
 
+import { TextAction } from '@/components/common/admin/TextAction';
 import { ChevronDown, Filter } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@oxneer/ui';
 import { CountBadge } from '@/components/common/admin/FacetFilter';
@@ -56,14 +57,12 @@ export function MoreFiltersFields({ filters, onChange }: MoreFiltersProps) {
       ))}
       <div className="-mx-4 h-px bg-border" />
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
+        <TextAction
           onClick={() => onChange(Object.fromEntries(set.map((k) => [k, 'any' as const])))}
           disabled={set.length === 0}
-          className="text-[13px] font-medium text-primary underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline"
         >
           Reset these
-        </button>
+        </TextAction>
         <span className="text-right text-xs text-muted-foreground">
           Enabled / Disabled is in the tabs above
         </span>

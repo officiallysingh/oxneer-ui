@@ -1,5 +1,6 @@
 'use client';
 
+import { TextAction } from '@/components/common/admin/TextAction';
 import type { ReactNode } from 'react';
 import { ChevronDown, Filter } from 'lucide-react';
 import { Button, DateTimePicker, Popover, PopoverContent, PopoverTrigger } from '@oxneer/ui';
@@ -84,16 +85,15 @@ export function AuctionsMoreFiltersFields({ filters, onChange }: MoreFiltersProp
         </div>
       </FieldGroup>
       <div className="-mx-4 h-px bg-border" />
-      <button
-        type="button"
+      <TextAction
         onClick={() =>
           onChange({ accessibility: 'any', direction: 'any', fromTime: '', tillTime: '' })
         }
         disabled={active === 0}
-        className="self-start text-[13px] font-medium text-primary underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline"
+        className="self-start"
       >
         Reset these
-      </button>
+      </TextAction>
     </div>
   );
 }

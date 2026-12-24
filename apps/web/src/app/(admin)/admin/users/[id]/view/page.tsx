@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getUser, type User } from '@oxneer/api';
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@oxneer/ui';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@oxneer/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ProblemState } from '@/components/common/admin/ProblemState';
 import { PageLoading } from '@/components/common/admin/SectionCard';
-import { api } from '@/lib/api';
+import { POLL } from '@/lib/polling';
 import { useBankAccounts } from '@/components/common/bank';
 import { DeleteUserDialog } from '../../_components/DeleteUserDialog';
 import type { UserRowHandlers } from '../../_components/UserActionsMenu';
@@ -23,39 +23,37 @@ import { AccountHealthPanel } from '../../_components/user-profile/AccountHealth
 import { ProfileCard } from '../../_components/user-profile/ProfileCard';
 import { UserProfileHeader } from '../../_components/user-profile/UserProfileHeader';
 import { useUserActions } from '../../_hooks/useUserActions';
+import { userQueries } from '../../_hooks/userQueries';
 import { fullName } from '../../_lib/user-display';
 
 const USERS_PATH = '/admin/users';
+const BACK_TO_USERS = { href: USERS_PATH, label: 'Back to users' };
 
 export default function UserViewPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const queryClient = useQueryClient();
+  // Other people change a user: the page shows it without a reload.
+  const read = useQuery({ ...userQueries.detail(id), refetchInterval: POLL.adminList });
+  const user = read.data?.data ?? null;
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    getUser(api, id)
-      .then((read) => setUser(read.data))
-      .catch(() => setNotFound(true));
-  }, [id]);
 
   const bank = useBankAccounts(user?.username ? { username: user.username } : null);
   const actions = useUserActions({
-    onUpdated: (_, patch) => setUser((u) => (u ? { ...u, ...patch } : u)),
+    onUpdated: () => void queryClient.invalidateQueries({ queryKey: userQueries.all }),
   });
 
-  if (notFound) {
+  if (!user) {
+    if (!read.isError) return <PageLoading message="Loading user..." />;
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20">
-        <p className="text-muted-foreground">User not found.</p>
-        <Button variant="outline" asChild>
-          <Link href={USERS_PATH}>Back to users</Link>
-        </Button>
-      </div>
+      <ProblemState
+        problem={read.error}
+        what="user"
+        onRetry={() => void read.refetch()}
+        back={BACK_TO_USERS}
+      />
     );
   }
-  if (!user) return <PageLoading message="Loading user..." />;
 
   const editPath = `${USERS_PATH}/${user.id}/edit`;
   const handlers: Omit<UserRowHandlers, 'onView'> = {

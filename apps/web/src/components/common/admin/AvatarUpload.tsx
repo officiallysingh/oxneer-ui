@@ -4,14 +4,29 @@ import React, { useRef, useState, useCallback } from 'react';
 import { Pencil, Upload, X, ImageIcon } from 'lucide-react';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Label, cn } from '@oxneer/ui';
 
-const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+import { Picture } from '@/components/common/files/Picture';
+import {
+  PictureNotShrinkableError,
+  PROFILE_PICTURE_MAX_BYTES,
+  readAsDataUrl,
+  shrinkImage,
+} from '@/lib/files/shrink-image';
 
 interface AvatarUploadProps {
+  /** A picture chosen here and not saved yet, as a data URL. */
   value?: string | null;
+  /**
+   * The picture the backend keeps (a `profilePictureUrl`), shown while none is chosen here. Leave
+   * it out once the person has taken the picture away.
+   */
+  savedAddress?: string | null;
+  /** A chosen picture as a data URL; `undefined` when the picture is taken away. */
   onChange: (dataUrl: string | undefined) => void;
   fallbackText?: string;
   error?: string;
   label?: string;
+  /** The picture is shown but cannot be changed. */
+  disabled?: boolean;
 }
 
 // ── Image Picker Popup ────────────────────────────────────────────────────────
@@ -35,22 +50,19 @@ function ImagePickerPopup({
   const [localError, setLocalError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
-  const handleFile = useCallback((file: File) => {
+  // The backend takes a JPEG, PNG or WebP of at most 100 KB: a larger picture is made smaller here.
+  const handleFile = useCallback(async (file: File) => {
     setLocalError(null);
-    if (!file.type.startsWith('image/')) {
-      setLocalError('Please select an image file.');
-      return;
+    try {
+      const picture = await shrinkImage(file, PROFILE_PICTURE_MAX_BYTES);
+      setPreview(await readAsDataUrl(picture));
+    } catch (error) {
+      setLocalError(
+        error instanceof PictureNotShrinkableError
+          ? error.message
+          : 'This picture could not be read. Choose another one.',
+      );
     }
-    if (file.size > MAX_SIZE_BYTES) {
-      setLocalError('Image must be under 2MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      setPreview(result);
-    };
-    reader.readAsDataURL(file);
   }, []);
 
   const handleApply = () => {
@@ -139,7 +151,9 @@ function ImagePickerPopup({
                 <p className="text-sm font-medium text-foreground">
                   {dragOver ? 'Drop to upload' : 'Drag & drop or click to browse'}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">JPG, PNG, WEBP — up to 2MB</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  JPG, PNG or WebP. A large picture is made smaller.
+                </p>
               </div>
             </div>
             <input
@@ -186,8 +200,19 @@ function ImagePickerPopup({
 
 // ── AvatarUpload ──────────────────────────────────────────────────────────────
 
-export function AvatarUpload({ value, onChange, fallbackText, error, label }: AvatarUploadProps) {
+export function AvatarUpload({
+  value,
+  savedAddress,
+  onChange,
+  fallbackText,
+  error,
+  label,
+  disabled,
+}: AvatarUploadProps) {
   const [popupOpen, setPopupOpen] = useState(false);
+  const initials = (
+    <span className="text-lg font-medium text-muted-foreground select-none">{fallbackText}</span>
+  );
 
   return (
     <div className="space-y-1.5">
@@ -205,6 +230,7 @@ export function AvatarUpload({ value, onChange, fallbackText, error, label }: Av
       <button
         type="button"
         onClick={() => setPopupOpen(true)}
+        disabled={disabled}
         className="relative group w-16 h-16 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Change profile picture"
       >
@@ -212,12 +238,15 @@ export function AvatarUpload({ value, onChange, fallbackText, error, label }: Av
           // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="Profile" className="h-full w-full object-cover" />
         ) : (
-          <span className="text-lg font-medium text-muted-foreground select-none">
-            {fallbackText}
-          </span>
+          <Picture
+            address={savedAddress}
+            alt="Profile"
+            fallback={initials}
+            className="h-full w-full"
+          />
         )}
         {/* Pencil overlay */}
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-enabled:group-hover:opacity-100 transition-opacity duration-150">
           <Pencil className="h-4 w-4 text-white" />
         </div>
       </button>
@@ -229,7 +258,7 @@ export function AvatarUpload({ value, onChange, fallbackText, error, label }: Av
         onClose={() => setPopupOpen(false)}
         onSelect={(dataUrl) => onChange(dataUrl)}
         onRemove={() => onChange(undefined)}
-        hasExisting={!!value}
+        hasExisting={!!value || !!savedAddress}
       />
     </div>
   );

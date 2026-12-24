@@ -359,6 +359,33 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** the users list ends every order it sends in `username,asc` (`sortParam` in `apps/web/src/app/(admin)/admin/users/_lib/users-list.ts`), and the export sorts by `username` (`_lib/export-users.ts`). With that all 141 came once for each of the four orders. The extra property can go when the backend breaks ties itself. Every other paged list of the UI has to do the same, or wait for the fix: T00-25 checks the auction list.
 - **status:** open
 
+### BF-00-39
+
+- **found:** 2026-12-24, T00-23. `PATCH /api/v1/users/{id}` as the superadmin, on a user with the one role `auctions.admin`: `{"roles": []}` alone answers 400 `empty-update-request`; `{"roles": [], "firstName": "Probed"}` answers 200 with a new `ETag`, and the user still has the role. The same for `permissions`. `UserUpdationRQ` describes both as "New … Ids to replace this user's …"; `UserService.updateUser` (`UserService.java:870-888`) and `UserUpdationRQ.isEmpty` read them with `CollectionUtils.isNotEmpty`, so an empty list counts as not sent.
+- **kind:** a bug.
+- **change:** take a list that is sent and empty as "none": an empty `roles` takes the user's roles away, an empty `permissions` leaves only what every user has (`platform.user`). Only a field that is left out means "unchanged".
+- **why:** an administrator cannot take a user's last role away. The request that tries is answered 200 and changes nothing, so a screen that sent it would say "User saved".
+- **meanwhile:** the edit form does not send it: a save with the last role or the last permission removed is refused at the field ("The last role cannot be removed yet. Choose another role in its place."). The two rules are in `userChangeRules`, `apps/web/src/app/(admin)/admin/users/_lib/user-form.ts`, and go when this is fixed.
+- **status:** open
+
+### BF-00-40
+
+- **found:** 2026-12-24, T00-23. `POST /api/v1/users` with a username another user has: 409 `conflict`, detail "The request conflicts with existing data", no violation. The same for a `mobileNo` another user has, on `POST /users` and on `PATCH /users/{id}`. An `emailId` another user has answers "A user with this email address already exists" on both, also without a field.
+- **kind:** a bug, the same as BF-00-17 for auctions.
+- **change:** a sentence of its own for the username and for the mobile number, and better the field on the Problem for all three (BF-00-08).
+- **why:** the person reads "The request conflicts with existing data" and is not told what to change.
+- **meanwhile:** after a 409 `conflict` both forms ask `POST /users/availability` for each unique value they sent and mark the taken ones at their fields: `namingWhatIsTaken` in `apps/web/src/app/(admin)/admin/users/_hooks/userDuplicates.ts`. That is up to three more calls for a refusal, and it goes when the Problem names the field.
+- **status:** open
+
+### BF-00-41
+
+- **found:** 2026-12-24, T00-23. `PATCH /api/v1/users/{id}` with `{"mobileNo": ""}` on a user who has a number: 400 `method-argument-not-valid-exception`, violation on `mobileNo` (`must match "^[6-9]\d{9}$"`). No other value means "no number": a field left out is "unchanged". `profilePicture` has such a value ("an empty text takes it away").
+- **kind:** something a screen needs that no call gives. The number is optional when a user is created.
+- **change:** take an empty `mobileNo` as "remove the number" and clear `mobileNoVerified` with it, as an empty `profilePicture` removes the picture. `PATCH /users/me` was not probed; if it behaves alike, there too.
+- **why:** a number typed by mistake, or one the user no longer has, stays on the account. Numbers are unique (BF-00-40), so nobody else can be given it either.
+- **meanwhile:** the edit form refuses a save that empties a saved number: "A mobile number can be replaced, but not removed" (`userChangeRules`, the same file as BF-00-39). The rule goes when this is fixed.
+- **status:** open
+
 ## Track 10
 
 (none yet)

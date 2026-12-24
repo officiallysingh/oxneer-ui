@@ -21,9 +21,12 @@ export function FormErrorSummary({ errors, action }: FormErrorSummaryProps) {
   const ref = useRef<HTMLDivElement>(null);
   const count = errors.length;
 
+  // Focused when it appears, not each time a field is put right: that would take the cursor out
+  // of the field the person is typing in.
+  const isShown = count > 0;
   useEffect(() => {
-    if (count > 0) ref.current?.focus();
-  }, [count]);
+    if (isShown) ref.current?.focus();
+  }, [isShown]);
 
   if (count === 0) return null;
 

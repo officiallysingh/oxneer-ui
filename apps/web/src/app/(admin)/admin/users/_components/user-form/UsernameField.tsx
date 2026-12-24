@@ -1,69 +1,95 @@
 'use client';
 
 import { Check, Loader2 } from 'lucide-react';
-import { FormField } from '@/components/common/admin/FormField';
-import { USERNAME_RULES } from '@/lib/validation';
+import { useWatch, type UseFormReturn } from 'react-hook-form';
+
+import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
 import type { NameAvailability } from '@/hooks/admin';
-import type { UserFormState } from '../../_hooks/useUserForm';
-import { suggestUsernames } from '../../_lib/user-form';
+import { USERNAME_RULES } from '@/lib/validation';
+
+import { FIELD_LABELS, fieldId, suggestUsernames, type UserFormValues } from '../../_lib/user-form';
 
 interface UsernameFieldProps {
-  form: UserFormState;
+  form: UseFormReturn<UserFormValues>;
   availability: NameAvailability;
 }
 
 /** Username input with live availability and name-based suggestions (create only). */
 export function UsernameField({ form, availability }: UsernameFieldProps) {
-  const { values, setField } = form;
-  const username = values.username.trim();
+  const { control } = form;
+  const [typed, firstName, lastName] = useWatch({
+    control,
+    name: ['username', 'firstName', 'lastName'],
+  });
+  const username = typed.trim();
   const taken = availability === 'taken';
-  const suggestions = suggestUsernames(values.firstName, values.lastName).filter(
-    (s) => s !== username,
-  );
+  const suggestions = suggestUsernames(firstName, lastName).filter((s) => s !== username);
   const showSuggestions = suggestions.length > 0 && (!username || taken);
-  const field = form.textField('username');
 
   return (
-    <FormField
-      {...field}
-      error={field.error ?? (taken ? `@${username} is already taken` : undefined)}
+    <ControlledFormField
+      control={control}
+      name="username"
+      id={fieldId('username')}
+      label={FIELD_LABELS.username}
       required
+      marksChange={false}
       prefix="@"
       autoComplete="username"
       placeholder="rajveer.singh"
       tip={USERNAME_RULES}
       hint="Used to sign in. Can’t be changed later."
-      suffix={
-        availability === 'checking' ? (
-          <Loader2
-            className="h-3.5 w-3.5 animate-spin text-muted-foreground"
-            aria-label="Checking"
-          />
-        ) : availability === 'available' ? (
-          <span className="flex items-center gap-1 text-[12.5px] font-medium text-success">
-            <Check className="h-3.5 w-3.5" aria-hidden />
-            Available
-          </span>
-        ) : null
-      }
+      suffix={<AvailabilityMark availability={availability} username={username} />}
     >
       {showSuggestions && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[12.5px] text-muted-foreground">
             {taken ? 'Try:' : 'Suggestions:'}
           </span>
-          {suggestions.map((s) => (
+          {suggestions.map((suggestion) => (
             <button
-              key={s}
+              key={suggestion}
               type="button"
-              onClick={() => setField('username', s)}
+              onClick={() =>
+                form.setValue('username', suggestion, { shouldDirty: true, shouldValidate: true })
+              }
               className="h-7 rounded-full bg-secondary px-2.5 text-[13px] font-medium text-secondary-foreground hover:bg-secondary/80"
             >
-              {s}
+              {suggestion}
             </button>
           ))}
         </div>
       )}
-    </FormField>
+    </ControlledFormField>
   );
+}
+
+function AvailabilityMark({
+  availability,
+  username,
+}: {
+  availability: NameAvailability;
+  username: string;
+}) {
+  if (availability === 'checking') {
+    return (
+      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Checking" />
+    );
+  }
+  if (availability === 'available') {
+    return (
+      <span className="flex items-center gap-1 text-[12.5px] font-medium text-success">
+        <Check className="h-3.5 w-3.5" aria-hidden />
+        Available
+      </span>
+    );
+  }
+  if (availability === 'taken') {
+    return (
+      <span role="status" className="text-[12.5px] font-medium text-destructive">
+        @{username} is taken
+      </span>
+    );
+  }
+  return null;
 }

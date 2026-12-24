@@ -2,36 +2,37 @@
 
 import { Loader2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
+import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form';
+
+import { ControlledToggleField } from '@/components/common/admin/ControlledToggleField';
 import { FormSection } from '@/components/common/admin/FormSection';
 import { SettingRow } from '@/components/common/admin/SettingRow';
 import { ToggleField } from '@/components/common/admin/ToggleField';
-import type { UserFormState } from '../../_hooks/useUserForm';
-import type { UserFormMode } from '../../_lib/user-form';
+import { useSession } from '@/hooks/useSession';
+import { P } from '@/lib/permissions';
+
+import { FIELD_LABELS, type UserFormValues } from '../../_lib/user-form';
 
 interface SecuritySectionProps {
-  form: UserFormState;
-  mode: UserFormMode;
-  /** Edit only: sends a password reset for the saved user. */
-  onResetPassword?: () => void;
-  resetting?: boolean;
+  form: UseFormReturn<UserFormValues>;
+  /** Sends the user a new password. */
+  onResetPassword: () => void;
+  resetting: boolean;
 }
 
-export function SecuritySection({ form, mode, onResetPassword, resetting }: SecuritySectionProps) {
-  const { values, original, setField, isChanged } = form;
-  const editing = mode === 'edit';
-  const hasMobile = !!values.mobile.trim();
-  const mobileAlreadyVerified =
-    editing && hasMobile && !isChanged('mobile') && !original.askToVerifyMobile;
+const NOT_YOURS = 'You don’t have the permission to change this.';
 
-  const emailHelp =
-    editing && isChanged('email')
-      ? 'Turned on because the email changed. The new address must be confirmed.'
-      : 'The user must confirm their email before it’s marked verified.';
-  const mobileHelp = !hasMobile
-    ? 'Available once a mobile number is entered.'
-    : mobileAlreadyVerified && !values.askToVerifyMobile
-      ? 'Mobile is already verified.'
-      : 'The user must confirm their mobile before it’s marked verified.';
+/** Sign-in settings of a user who exists. Each switch needs a permission of its own. */
+export function EditSecuritySection({ form, onResetPassword, resetting }: SecuritySectionProps) {
+  const { can } = useSession();
+  const { control } = form;
+  const { defaultValues: saved } = useFormState({ control });
+  const mobileNo = useWatch({ control, name: 'mobileNo' });
+
+  const isLocked = saved?.accountNonLocked === false;
+  const hasMobile = mobileNo.trim() !== '';
+  const mobileChanged = mobileNo.trim() !== (saved?.mobileNo ?? '');
+  const mayChangeDetails = can(P.users.updateBasic);
 
   return (
     <FormSection
@@ -39,43 +40,67 @@ export function SecuritySection({ form, mode, onResetPassword, resetting }: Secu
       description="Control whether and how the user can sign in."
       dense
     >
-      <ToggleField
-        label="Enabled"
+      <ControlledToggleField
+        control={control}
+        name="enabled"
+        label={FIELD_LABELS.enabled}
         description={
-          editing
+          can(P.users.enableDisable)
             ? 'The user can sign in. When off, they’re signed out and can’t sign in.'
-            : 'The user can sign in. Turn off to create the account without allowing sign-in yet.'
+            : NOT_YOURS
         }
-        value={values.enabled}
-        onChange={(v) => setField('enabled', v)}
-        changed={isChanged('enabled')}
+        disabled={!can(P.users.enableDisable)}
       />
-      <ToggleField
-        label="Ask to verify email"
-        description={emailHelp}
-        value={values.askToVerifyEmail}
-        onChange={(v) => setField('askToVerifyEmail', v)}
-        changed={isChanged('askToVerifyEmail')}
+      {isLocked && (
+        <ControlledToggleField
+          control={control}
+          name="accountNonLocked"
+          label={FIELD_LABELS.accountNonLocked}
+          description={
+            can(P.users.unlock)
+              ? 'The account is locked after failed sign-ins. Turn on to let the user sign in again.'
+              : NOT_YOURS
+          }
+          disabled={!can(P.users.unlock)}
+        />
+      )}
+      {hasMobile &&
+        (mobileChanged ? (
+          <ToggleField
+            label={FIELD_LABELS.mobileNoVerified}
+            description="A changed number counts as not verified."
+            value={false}
+            onChange={() => undefined}
+            disabled
+          />
+        ) : (
+          <ControlledToggleField
+            control={control}
+            name="mobileNoVerified"
+            label={FIELD_LABELS.mobileNoVerified}
+            description={
+              mayChangeDetails
+                ? 'Turn on once you have confirmed the number with the user.'
+                : NOT_YOURS
+            }
+            disabled={!mayChangeDetails}
+          />
+        ))}
+      <ControlledToggleField
+        control={control}
+        name="promptChangePassword"
+        label={FIELD_LABELS.promptChangePassword}
+        description={
+          can(P.users.promptPasswordChange)
+            ? 'The user must choose a new password at the next sign-in. Turning it on signs them out.'
+            : NOT_YOURS
+        }
+        disabled={!can(P.users.promptPasswordChange)}
       />
-      <ToggleField
-        label="Ask to verify mobile"
-        description={mobileHelp}
-        value={values.askToVerifyMobile}
-        onChange={(v) => setField('askToVerifyMobile', v)}
-        disabled={!hasMobile}
-        changed={isChanged('askToVerifyMobile')}
-      />
-      <ToggleField
-        label="Prompt password change"
-        description="The user must set a new password at next sign-in."
-        value={values.promptChangePwd}
-        onChange={(v) => setField('promptChangePwd', v)}
-        changed={isChanged('promptChangePwd')}
-      />
-      {onResetPassword && (
+      {can(P.users.resetPassword) && (
         <SettingRow
           label="Password reset"
-          description="Reset the user’s password so they choose a new one."
+          description="Emails the user a new password, which they change at the next sign-in."
           control={
             <Button
               type="button"
@@ -90,6 +115,25 @@ export function SecuritySection({ form, mode, onResetPassword, resetting }: Secu
           }
         />
       )}
+    </FormSection>
+  );
+}
+
+/** What a new user starts with. The backend decides the rest, so the form promises nothing else. */
+export function NewUserSecuritySection({ form }: { form: UseFormReturn<UserFormValues> }) {
+  return (
+    <FormSection
+      title="Sign-in & security"
+      description="A password is emailed to the user. They verify their email and choose their own password at their first sign-in."
+      dense
+    >
+      <ControlledToggleField
+        control={form.control}
+        name="enabled"
+        marksChange={false}
+        label={FIELD_LABELS.enabled}
+        description="The user can sign in. Turn off to create the account without allowing sign-in yet."
+      />
     </FormSection>
   );
 }

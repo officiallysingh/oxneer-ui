@@ -35,6 +35,8 @@ interface FormFieldProps {
   maxLength?: number;
   /** Extra classes for the <input>, e.g. monospace for codes. */
   inputClassName?: string;
+  /** The input itself, for a form library that puts the cursor into the first wrong field. */
+  inputRef?: React.Ref<HTMLInputElement>;
 }
 
 /**
@@ -65,6 +67,7 @@ export function FormField({
   inputMode,
   maxLength,
   inputClassName,
+  inputRef,
 }: FormFieldProps) {
   const labelClass = error ? 'text-destructive' : disabled ? 'text-muted-foreground' : '';
   const errorId = `${id}-error`;
@@ -74,6 +77,7 @@ export function FormField({
 
   const inputProps = {
     id,
+    ref: inputRef,
     type,
     value,
     onChange: onChange

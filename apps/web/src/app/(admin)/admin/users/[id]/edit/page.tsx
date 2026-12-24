@@ -1,32 +1,40 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { getUser, type User } from '@oxneer/api';
-import ErrorAlert from '@/components/common/admin/ErrorAlert';
-import { PageLoading } from '@/components/common/admin/SectionCard';
-import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+
+import { ProblemState } from '@/components/common/admin/ProblemState';
+
 import { UsersBreadcrumb } from '../../_components/UsersBreadcrumb';
 import { UserIdentity } from '../../_components/UserIdentity';
 import { UserStatusBadge } from '../../_components/UserStatusBadge';
-import { UserForm } from '../../_components/user-form/UserForm';
+import { UserEditForm } from '../../_components/user-form/UserEditForm';
+import { UserFormSkeleton } from '../../_components/user-form/UserFormSkeleton';
+import { userQueries } from '../../_hooks/userQueries';
 import { fullName } from '../../_lib/user-display';
-import { userToFormValues } from '../../_lib/user-form';
+
+const BACK_TO_USERS = { href: '/admin/users', label: 'Back to users' };
 
 export default function EditUserPage() {
   const { id } = useParams<{ id: string }>();
-  const [user, setUser] = useState<User | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const read = useQuery(userQueries.detail(id));
 
-  useEffect(() => {
-    getUser(api, id)
-      .then((read) => setUser(read.data))
-      .catch(() => setError('Failed to load user.'));
-  }, [id]);
+  // The form stays once it is there: a later read that fails must not take away what was typed.
+  if (!read.data) {
+    if (read.isError) {
+      return (
+        <ProblemState
+          problem={read.error}
+          what="user"
+          onRetry={() => void read.refetch()}
+          back={BACK_TO_USERS}
+        />
+      );
+    }
+    return <UserFormSkeleton />;
+  }
 
-  if (error) return <ErrorAlert message={error} />;
-  if (!user) return <PageLoading message="Loading user..." />;
-
+  const user = read.data.data;
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
       <header className="flex flex-col gap-4">
@@ -43,7 +51,7 @@ export default function EditUserPage() {
           }
         />
       </header>
-      <UserForm mode="edit" user={user} initialValues={userToFormValues(user)} />
+      <UserEditForm key={id} id={id} opened={read.data} />
     </div>
   );
 }

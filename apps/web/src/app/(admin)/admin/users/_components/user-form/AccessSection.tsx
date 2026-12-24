@@ -2,43 +2,51 @@
 
 import { useMemo } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
 import { Label } from '@oxneer/ui';
+import { useController, type UseFormReturn } from 'react-hook-form';
+
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
+import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { FormSection } from '@/components/common/admin/FormSection';
 import { MultiSelect } from '@/components/common/admin/MultiSelect';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
-import type { UserFormState } from '../../_hooks/useUserForm';
+import { useAccessCatalog } from '@/hooks/admin';
+
 import {
   DIRECT_SOURCE,
   effectivePermissions,
   redundantDirectPermissions,
 } from '../../_lib/effective-permissions';
-import { fieldId, FIELD_LABELS } from '../../_lib/user-form';
-
-interface AccessSectionProps {
-  form: UserFormState;
-  roles: RoleVM[];
-  permissions: PermissionVM[];
-  roleOptions: CheckListOption[];
-  permissionOptions: CheckListOption[];
-}
+import { fieldId, FIELD_LABELS, type UserFormValues } from '../../_lib/user-form';
 
 /** Section id used by "Manage access" links (`/edit#access`). */
 export const ACCESS_SECTION_ID = 'access';
 
-export function AccessSection({
-  form,
-  roles,
-  permissions,
-  roleOptions,
-  permissionOptions,
-}: AccessSectionProps) {
-  const { values, setField, isChanged } = form;
+interface AccessSectionProps {
+  form: UseFormReturn<UserFormValues>;
+  /** Whether a choice that differs from the saved one is marked. Off in a form that creates. */
+  marksChange?: boolean;
+}
+
+/**
+ * The user's roles and permissions. Shown only to a viewer who may give them: the backend
+ * refuses a request that carries either from anyone else.
+ */
+export function AccessSection({ form, marksChange = true }: AccessSectionProps) {
+  const { control } = form;
+  const catalog = useAccessCatalog();
+  const roles = useController({ control, name: 'roles' });
+  const permissions = useController({ control, name: 'permissions' });
 
   const effective = useMemo(
-    () => effectivePermissions(values.roles, values.permissions, roles, permissions),
-    [values.roles, values.permissions, roles, permissions],
+    () =>
+      effectivePermissions(
+        roles.field.value,
+        permissions.field.value,
+        catalog.roles,
+        catalog.permissions,
+      ),
+    [roles.field.value, permissions.field.value, catalog.roles, catalog.permissions],
   );
   const redundant = redundantDirectPermissions(effective);
 
@@ -48,21 +56,20 @@ export function AccessSection({
       title="Access"
       description="Roles bundle permissions. Add individual permissions only for exceptions."
     >
+      {catalog.error && <ErrorAlert message={catalog.error} />}
       <PickerField
         field="roles"
-        changed={isChanged('roles')}
-        options={roleOptions}
-        value={values.roles}
-        onChange={(v) => setField('roles', v)}
+        picked={roles}
+        marksChange={marksChange}
+        options={catalog.roleOptions}
         placeholder="Add role…"
         noun="roles"
       />
       <PickerField
         field="permissions"
-        changed={isChanged('permissions')}
-        options={permissionOptions}
-        value={values.permissions}
-        onChange={(v) => setField('permissions', v)}
+        picked={permissions}
+        marksChange={marksChange}
+        options={catalog.permissionOptions}
         placeholder="Add permission…"
         noun="permissions"
         hint={
@@ -98,12 +105,13 @@ export function AccessSection({
   );
 }
 
+type PickedIds = ReturnType<typeof useController<UserFormValues, 'roles' | 'permissions'>>;
+
 interface PickerFieldProps {
   field: 'roles' | 'permissions';
-  changed: boolean;
+  picked: PickedIds;
+  marksChange: boolean;
   options: CheckListOption[];
-  value: string[];
-  onChange: (v: string[]) => void;
   placeholder: string;
   noun: string;
   hint?: string;
@@ -111,18 +119,20 @@ interface PickerFieldProps {
 
 function PickerField({
   field,
-  changed,
+  picked,
+  marksChange,
   options,
-  value,
-  onChange,
   placeholder,
   noun,
   hint,
 }: PickerFieldProps) {
   const id = fieldId(field);
+  const changed = marksChange && picked.fieldState.isDirty;
+  const error = picked.fieldState.error?.message;
+
   return (
     <div id={`${id}-field`} className="space-y-1.5 scroll-mt-24">
-      <Label id={`${id}-label`}>
+      <Label id={`${id}-label`} className={error ? 'text-destructive' : undefined}>
         {FIELD_LABELS[field]}
         <span className="ml-1 font-normal text-muted-foreground">(optional)</span>
         {changed && <ChangedDot />}
@@ -131,13 +141,20 @@ function PickerField({
         id={id}
         ariaLabelledBy={`${id}-label`}
         options={options}
-        value={value}
-        onChange={onChange}
+        value={picked.field.value}
+        // The ids are kept in one order, so that the same choice is the same value.
+        onChange={(ids) => picked.field.onChange([...ids].sort())}
         changed={changed}
+        error={!!error}
         placeholder={placeholder}
         searchPlaceholder={`Search ${noun}...`}
         emptyMessage={`No ${noun} found`}
       />
+      {error && (
+        <p role="alert" className="text-[12.5px] text-destructive">
+          {error}
+        </p>
+      )}
       {hint && <p className="text-[12.5px] text-muted-foreground">{hint}</p>}
     </div>
   );

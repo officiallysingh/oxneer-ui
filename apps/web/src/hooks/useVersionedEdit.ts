@@ -29,8 +29,7 @@ import {
 } from 'react-hook-form';
 import type { ZodType } from 'zod';
 
-import { showOnFields } from '@/lib/forms/show-on-fields';
-import { isRoutedProblem } from '@/lib/problem-routing';
+import { showProblemOnForm, tellReadProblem } from '@/lib/forms/show-problem';
 
 export interface VersionedEditOptions<Data, Values extends FieldValues, Key extends QueryKey> {
   /** The record as the page read it. The form is filled from it once. */
@@ -38,7 +37,11 @@ export interface VersionedEditOptions<Data, Values extends FieldValues, Key exte
   /** The read of the same record. It goes on in the background and tells of changes by others. */
   latest: UseQueryOptions<Versioned<Data>, Error, Versioned<Data>, Key>;
   toValues: (data: Data) => Values;
-  schema: ZodType<Values, Values>;
+  /**
+   * The form's rules. A function of the held values where a rule depends on what is saved:
+   * "a mobile number can be replaced, but not removed".
+   */
+  schema: FormRules<Values> | ((held: Values) => FormRules<Values>);
   /** `changed` names the fields that differ from the held version; `ifMatch` is its `ETag`. */
   save: (values: Values, changed: (keyof Values)[], ifMatch: string) => Promise<Written>;
   /** The queries that show this record, read again after a save. */
@@ -46,6 +49,8 @@ export interface VersionedEditOptions<Data, Values extends FieldValues, Key exte
   /** The app's own sentence for a save that worked: "User saved". */
   saved: string;
 }
+
+type FormRules<Values extends FieldValues> = ZodType<Values, Values>;
 
 export interface VersionedEdit<Values extends FieldValues> {
   form: UseFormReturn<Values>;
@@ -72,8 +77,6 @@ interface Held<Values> {
   replaced: string | null;
 }
 
-const UNEXPECTED = 'Something went wrong. Try again.';
-
 export function useVersionedEdit<Data, Values extends FieldValues, Key extends QueryKey>({
   opened,
   latest: latestOptions,
@@ -92,7 +95,7 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
   const [conflict, setConflict] = useState(false);
 
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(typeof schema === 'function' ? schema(held.values) : schema),
     defaultValues: held.values as DefaultValues<Values>,
   });
   const latest = useQuery(latestOptions);
@@ -110,13 +113,8 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
       toast.success(saved);
     },
     onError: (error) => {
-      if (isRoutedProblem(error)) return;
-      if (!isApiProblem(error)) return void toast.error(UNEXPECTED);
-      if (error.is('resource-changed')) return setConflict(true);
-
-      const withoutField = showOnFields(form, error.violations);
-      const everyViolationIsShown = error.violations.length > 0 && withoutField.length === 0;
-      if (!everyViolationIsShown) toast.error(error.detail);
+      if (isApiProblem(error) && error.is('resource-changed')) return setConflict(true);
+      showProblemOnForm(form, error);
     },
   });
 
@@ -135,9 +133,7 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
       await queryClient.cancelQueries({ queryKey: latestOptions.queryKey, exact: true });
       return await queryClient.fetchQuery({ ...latestOptions, staleTime: 0 });
     } catch (error) {
-      if (!isRoutedProblem(error)) {
-        toast.error(isApiProblem(error) ? error.detail : UNEXPECTED);
-      }
+      tellReadProblem(error);
       return null;
     }
   };

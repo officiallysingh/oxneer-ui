@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-23.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-22. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-24.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-23. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
 
@@ -1007,10 +1007,45 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-23 Pattern: user view, create and edit with `If-Match`
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status A2.3 to A2.6, A2.8; UI-CHANGES 2026-12-24 (`If-Match` on users; deleted users kept and marked; pictures as addresses).
 - **Files:** `admin/users/{new,[id]/edit,[id]/view}/page.tsx`, `_components/user-form/**`, `_lib/user-form.ts` (zod schema, mapping), `_hooks/useUserForm.ts` (deleted).
 - **Done when:** in two browsers the same user is opened for editing; the first save succeeds, the second opens the conflict dialog, and "reload and keep mine" saves. A 400 shows on its fields. Roles and permissions are offered only to a viewer who may give them.
+- **Done:**
+  - `UserEditForm` is `useVersionedEdit` with the user's rules: it sends only what was changed (`userChange`), with the version it holds; a refusal as `resource-changed` opens `ConflictDialog`, a newer version read in the background shows `ChangedElsewhereNotice`. After a save the person stays on the form ("User saved"), which is clean again.
+  - `UserCreateForm` with `_hooks/useUserCreation.ts`: react-hook-form with the rules of a new user, the username check on `POST /users/availability`, `createUser`, "Create & add another". It sends only what `UserCreationRQ` takes (`userCreation`).
+  - `_lib/user-form.ts`, rewritten: the form's values are named as the backend names them, so a violation finds its field without a table; `newUserRules`, `userChangeRules(held)`, `userToFormValues`, `userChange`, `userCreation`. The old form (`UserForm.tsx`, `useUserForm.ts`) is deleted.
+  - The sections take the react-hook-form form. `EditSecuritySection`: enabled, unlock (shown only for a locked account, sent as `unlock: true`), mobile verified, "ask to change the password" (sent as `promptChangePassword`), reset password. Each switch is off for a viewer without its own permission (`enable-disable`, `unlock`, `prompt-change-password`, `update.basic`), because the backend asks for each. `NewUserSecuritySection`: only "enabled", and the sentence of the brief on the mailed password. No "email verified" anywhere.
+  - A changed email warns "{name} is signed out and must verify the new address before signing in again", with Undo.
+  - The picture: the form shows the saved one through its address, sends a new one as a data URL made small enough first (`shrinkImage`, 100 KB), and an empty text to take it away. `AvatarUpload` no longer has its own 2 MB limit.
+  - The edit and the view page read through `userQueries.detail` and show `ProblemState` (not found, no access, no connection). The view page reads again every 30 seconds. `/admin/users/new` shows `NoAccess` to a viewer without `security.users.create`.
+  - `e2e/00-user-form.spec.ts`: 8 tests on the real backend. Unit tests: `_lib/__tests__/user-form.test.ts` (29), `_hooks/__tests__/userDuplicates.test.ts` (5), `hooks/admin/__tests__/useNameAvailability.test.tsx` (4), one more in `useVersionedEdit.test.tsx`.
+- **Where the pattern did not fit, and what I did** (each is small; say so if you want it otherwise):
+  - The design gates the access section with `<Can permission={P.users.updateAccess}>`. The backend gives roles and permissions only for the superadmin and system users, whatever a user holds: a users administrator who holds `security.users.update.roles-permissions` got 403 "You are not allowed to update roles". (`UserService.java:311` says the permission is "seeded still and gives nothing".) So the section is shown by `viewer.canGiveAccess`, which T00-11 made for this, and never on one's own account (`user-self-access-update-not-allowed`).
+  - `useVersionedEdit` takes its rules also as a function of the held values (`schema: (held) => rules`), for a rule that depends on what is saved. The user form needs it three times (BF-00-39, BF-00-41). One test added.
+  - The design's page shows `ProblemState` whenever the read is in error. A read that fails later (the tab is looked at again while the backend is down) would then take the form away with what was typed. The page shows the form whenever it has the user, and the problem only when it has none.
+  - The form does not wait for a fresh read when the user is in the cache. It is then filled from what the cache has and says "changed elsewhere" a moment later if that was old; a save is refused, never wrong.
+- **Shared pieces added (track 00's own folders):**
+  - `components/common/admin/ControlledFormField.tsx` and `ControlledToggleField.tsx`: `FormField` and `ToggleField` for a react-hook-form form (value, error and the "changed" mark from the form). `FormField` got `inputRef`.
+  - `lib/forms/show-problem.ts`: `showProblemOnForm` (violations to their fields, anything else as the backend's sentence, routed problems left to the app) and `tellReadProblem`. `useVersionedEdit` uses them; the creation form does too.
+  - `hooks/admin/useNameAvailability.ts` no longer calls a name "available" when the check failed (ui-status A2.6): it then says nothing. The roles and permissions forms of track 50 use the same hook and get the same.
+  - `FormErrorSummary` takes the focus when it appears, not each time a field is put right: it took the cursor out of the field being typed in.
+  - `AvatarUpload`: `savedAddress` (a picture the backend keeps), `disabled`, and the shrinking. The sign-up, the OIDC form and the profile page use it too and now send pictures of at most 100 KB; their own calls are still the legacy ones (track 10).
+- **Found on the way:**
+  - **BF-00-39:** an empty `roles` or `permissions` list counts as not sent, so the last role cannot be taken away; the request is answered 200 and changes nothing. The form refuses it at the field.
+  - **BF-00-40:** a taken username or mobile number is refused as "The request conflicts with existing data", without a field. Both forms ask the availability call which value is taken and mark it.
+  - **BF-00-41:** a mobile number cannot be removed (`mobileNo: ""` is a 400). The form says so instead of sending it.
+  - A changed mobile number is always saved as not verified, whatever is sent with it (`UserService.java:832`). The form shows the switch off and locked while the number differs, and holds "not verified" after the save.
+  - Checked and not a finding: an email another user has is refused on an update as on a creation (409, "A user with this email address already exists"), in capitals too. My first probe read the opposite; it had compared with the superadmin, who is not in the users list.
+  - Seen once and not followed: four users created at the same moment with the same mobile number answered two `conflict` and one "Someone else changed this at the same moment; reload and try again".
+- **Files beyond the list:** `users/_hooks/{useUserCreation.ts,userDuplicates.ts}`, the shared pieces above, `hooks/useVersionedEdit.ts` and its test.
+- **Not done here, by the plan:** the reset-password button and the delete zone of the edit form still call the legacy client (`useUserActions`); reset password is one of the calls ui-status A2.1 says is broken. T00-24 puts the actions on the new API. The delete zone already shows only with `security.users.delete`.
+- **Checked in the browser against the real backend** (Edge; nothing mocked): `npm run e2e -w @oxneer/web`, 28 passed in 1.4 minutes. The form spec: two browsers open one user, the first saves `{firstName}` with `If-Match: "0"` (200), the second's `{lastName}` with `"0"` is answered 409 and opens the dialog, "Reload and keep my changes" shows the first one's name with the typed one, and the save with `"1"` is answered 200; "Discard my changes" takes the other version; a form left open shows the notice after the page reads again and keeps what was typed; the form's own rule sends nothing, an email the backend refuses (two dots) shows "must be a well-formed email address" at the field, a taken email and mobile number are named at theirs; a user is created with exactly `username, emailId, firstName, lastName, enabled`, a taken username is told while typing; the superadmin gives a role and the request holds only `roles`, a users administrator sees no access section on the edit or the new page and saves a name; a 1.4 MB bitmap is sent as a JPEG under 100 KB, shown from the backend's address after a reload, and taken away; an unknown id shows "This user was not found" on the edit and the view page.
+- **How the spec reads what the page sends:** Playwright cannot read the body of a request sent as a `Request` object, so the page keeps a copy of each write (`keepWrites`, a wrapper around `fetch` that passes everything on unchanged). The statuses and the `If-Match` header are read from the real request.
+- **Looked at** in dark and light at 1440 and 390: the new form (empty, with errors, its access and security sections), the edit form (as opened, the access and security sections, changed elsewhere, the conflict dialog, after "reload and keep") and the view page. Nothing is wider than the screen; the only console message is the browser's own line for the 409.
+- **Mutations:** 21 mistakes planted one at a time, 21 caught (a change that sends every field, roles offered to everybody on either form, a duplicate not named, no problem state on the edit or the view page, no email warning, a picture that cannot be removed, is not shrunk or is not shown, a taken username not told or a free one called taken, no error summary, no error beside a field, "reload and keep" that drops and "discard" that keeps, no notice, a creation with a flag the backend does not know, a picked role lost, a changed number left verified, a lock sent).
+- **Not checked in a browser:** the unlock switch (no account is locked; `userChange` is unit-tested and T00-24 unlocks one); the switches a viewer lacks the permission for (every seeded role that opens the page holds all of them); "Create & add another"; the access section on one's own account (the superadmin is not in the list, and nobody else may give access).
+- `npm run typecheck`, `npm run lint` (51 and 1 warnings, as before), `npx jest` in `apps/web` (1,024) and `check-ui-rules` (0 in 92 files) pass.
 
 ### T00-24 Pattern: user actions by permission
 

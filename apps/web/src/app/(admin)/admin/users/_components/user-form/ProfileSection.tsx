@@ -1,25 +1,46 @@
 'use client';
 
+import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
+
 import { AvatarUpload } from '@/components/common/admin/AvatarUpload';
-import { FormField } from '@/components/common/admin/FormField';
+import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
 import { FormSection } from '@/components/common/admin/FormSection';
 import type { NameAvailability } from '@/hooks/admin';
-import type { UserFormState } from '../../_hooks/useUserForm';
-import type { UserFormMode } from '../../_lib/user-form';
+
+import {
+  FIELD_LABELS,
+  fieldId,
+  type UserFormMode,
+  type UserFormValues,
+} from '../../_lib/user-form';
 import { UsernameField } from './UsernameField';
 
 interface ProfileSectionProps {
-  form: UserFormState;
+  form: UseFormReturn<UserFormValues>;
   mode: UserFormMode;
-  usernameAvailability: NameAvailability;
+  /** The picture the backend keeps for the user (`profilePictureUrl`), when there is one. */
+  savedPictureAddress?: string | null;
+  /** Create only. */
+  usernameAvailability?: NameAvailability;
+  /** The viewer may not change names and pictures. */
+  disabled?: boolean;
 }
 
 function initialsOf(firstName: string, lastName: string): string | undefined {
   return `${firstName.trim()[0] ?? ''}${lastName.trim()[0] ?? ''}`.toUpperCase() || undefined;
 }
 
-export function ProfileSection({ form, mode, usernameAvailability }: ProfileSectionProps) {
-  const { values, setField } = form;
+export function ProfileSection({
+  form,
+  mode,
+  savedPictureAddress,
+  usernameAvailability = 'idle',
+  disabled,
+}: ProfileSectionProps) {
+  const { control } = form;
+  const [firstName, lastName] = useWatch({ control, name: ['firstName', 'lastName'] });
+  const marksChange = mode === 'edit';
+
   return (
     <FormSection
       title="Profile"
@@ -29,21 +50,32 @@ export function ProfileSection({ form, mode, usernameAvailability }: ProfileSect
           : 'Name and photo shown across the app.'
       }
     >
-      <AvatarUpload
-        value={values.profilePicture}
-        onChange={(v) => setField('profilePicture', v)}
-        fallbackText={initialsOf(values.firstName, values.lastName)}
+      <PictureField
+        form={form}
+        savedAddress={savedPictureAddress}
+        fallbackText={initialsOf(firstName, lastName)}
+        disabled={disabled}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          {...form.textField('firstName')}
+        <ControlledFormField
+          control={control}
+          name="firstName"
+          id={fieldId('firstName')}
+          label={FIELD_LABELS.firstName}
           required
+          disabled={disabled}
+          marksChange={marksChange}
           autoComplete="given-name"
           placeholder="Rajveer"
         />
-        <FormField
-          {...form.textField('lastName')}
+        <ControlledFormField
+          control={control}
+          name="lastName"
+          id={fieldId('lastName')}
+          label={FIELD_LABELS.lastName}
           required
+          disabled={disabled}
+          marksChange={marksChange}
           autoComplete="family-name"
           placeholder="Singh"
         />
@@ -51,14 +83,49 @@ export function ProfileSection({ form, mode, usernameAvailability }: ProfileSect
       {mode === 'create' ? (
         <UsernameField form={form} availability={usernameAvailability} />
       ) : (
-        <FormField
-          {...form.textField('username')}
-          onChange={undefined}
+        <ControlledFormField
+          control={control}
+          name="username"
+          id={fieldId('username')}
+          label={FIELD_LABELS.username}
           readOnly
           prefix="@"
           hint="Usernames can’t be changed after the account is created."
         />
       )}
     </FormSection>
+  );
+}
+
+interface PictureFieldProps {
+  form: UseFormReturn<UserFormValues>;
+  savedAddress?: string | null;
+  fallbackText?: string;
+  disabled?: boolean;
+}
+
+/**
+ * The form's picture is null while the saved one stays, an empty text once it is taken away, and
+ * a data URL when a new one is chosen.
+ */
+function PictureField({ form, savedAddress, fallbackText, disabled }: PictureFieldProps) {
+  const { field, fieldState } = useController({ control: form.control, name: 'profilePicture' });
+  const isTakenAway = field.value === '';
+
+  const takeAway = () => {
+    if (savedAddress) return field.onChange('');
+    // Nothing is saved, so a picture chosen here is simply dropped again.
+    form.resetField('profilePicture');
+  };
+
+  return (
+    <AvatarUpload
+      value={field.value || null}
+      savedAddress={isTakenAway ? null : savedAddress}
+      onChange={(dataUrl) => (dataUrl ? field.onChange(dataUrl) : takeAway())}
+      fallbackText={fallbackText}
+      error={fieldState.error?.message}
+      disabled={disabled}
+    />
   );
 }

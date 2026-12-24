@@ -102,8 +102,19 @@ afterEach(() => {
 
 const latest = () => queryOptions({ queryKey: PERSON_KEY, queryFn: () => backend.read() });
 
+/** A rule that depends on what is saved: a last name that is there cannot be taken away. */
+const personRulesFor = (held: Person) =>
+  personSchema.refine((person) => held.lastName === '' || person.lastName !== '', {
+    path: ['lastName'],
+    message: 'A last name can be changed but not removed',
+  });
+
 /** Opens the form as the edit page does: the record is read first, then the form is filled from it. */
-async function openForm() {
+async function openForm(
+  schema: Parameters<
+    typeof useVersionedEdit<Person, Person, typeof PERSON_KEY>
+  >[0]['schema'] = personSchema,
+) {
   const opened = await client.fetchQuery(latest());
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -114,7 +125,7 @@ async function openForm() {
         opened,
         latest: latest(),
         toValues: (person: Person) => ({ ...person }),
-        schema: personSchema,
+        schema,
         save: (values, changed, ifMatch) => {
           const change = Object.fromEntries(changed.map((name) => [name, values[name]]));
           return backend.save(change, ifMatch);
@@ -381,6 +392,29 @@ describe('the form', () => {
 
     expect(backend.saves).toEqual([]);
     expect(form.current.form.getFieldState('firstName').error?.message).toBe('Enter a first name');
+  });
+
+  test('checks a rule that depends on what is saved against the held version, also after a save', async () => {
+    backend.person = { firstName: 'Asha', lastName: '' };
+    const form = await openForm(personRulesFor);
+
+    // Nothing is saved as the last name yet, so it may stay empty.
+    type(form, 'firstName', 'Anika');
+    await submit(form);
+    expect(backend.saves).toHaveLength(1);
+
+    type(form, 'lastName', 'Rao');
+    await submit(form);
+    expect(backend.saves).toHaveLength(2);
+
+    // Now one is saved, and the form holds it.
+    type(form, 'lastName', '');
+    await submit(form);
+
+    expect(backend.saves).toHaveLength(2);
+    expect(form.current.form.getFieldState('lastName').error?.message).toBe(
+      'A last name can be changed but not removed',
+    );
   });
 
   test('does not send a form in which nothing changed', async () => {

@@ -13,7 +13,7 @@ import ReactSelect from 'react-select';
 import type { SingleValue } from 'react-select';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { PhrasesInput } from '@/components/common/admin/PhrasesInput';
-import { AttrField } from '@/components/common/attributes/AttrField';
+import { LegacyAttrField as AttrField } from '@/components/common/attributes/LegacyAttrField';
 
 interface TypeOption {
   id: string;

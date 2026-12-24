@@ -141,6 +141,7 @@ export function CoordinatesMapField({
             onFocus={() => results.length > 0 && setShowResults(true)}
             onBlur={() => setTimeout(() => setShowResults(false), 150)}
             placeholder="Search for a place or address…"
+            aria-label="Search for a place or address"
             disabled={disabled}
             className={cn(inputBase, 'pl-8 pr-16')}
           />
@@ -200,6 +201,7 @@ export function CoordinatesMapField({
             min="-90"
             max="90"
             placeholder="Latitude"
+            aria-label="Latitude"
             value={lat ?? ''}
             onChange={(e) => updateManual(e.target.value, lng != null ? String(lng) : '')}
             disabled={disabled}

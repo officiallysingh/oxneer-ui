@@ -1,0 +1,50 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/areas/pin-code/400001",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2cdac15fcc33b643802b85",
+      "name": "Mpt",
+      "pinCode": "400001",
+      "latitude": 18.9361389,
+      "longitude": 72.8377778
+    },
+    {
+      "id": "6b2cdac15fcc33b643802b9e",
+      "name": "Tajmahal",
+      "pinCode": "400001",
+      "latitude": 18.9260278,
+      "longitude": 72.8298889
+    },
+    {
+      "id": "6b2cdac15fcc33b643802ba4",
+      "name": "Mumbai Gpo",
+      "pinCode": "400001",
+      "latitude": 18.9391667,
+      "longitude": 72.8375556
+    },
+    {
+      "id": "6b2cdac15fcc33b643802bb9",
+      "name": "Bazargate",
+      "pinCode": "400001",
+      "latitude": 18.9351944,
+      "longitude": 72.8356389
+    },
+    {
+      "id": "6b2cdac15fcc33b643802bbc",
+      "name": "Stock Exchange",
+      "pinCode": "400001",
+      "latitude": 18.9366389,
+      "longitude": 72.82825
+    },
+    {
+      "id": "6b2cdac15fcc33b643802bd4",
+      "name": "Town Hall So Mumbai",
+      "pinCode": "400001",
+      "latitude": 18.94206,
+      "longitude": 72.83544
+    }
+  ]
+}

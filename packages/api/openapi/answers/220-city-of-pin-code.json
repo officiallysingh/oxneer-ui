@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/cities/pin-code/400001",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2cdaaf5fcc33b6437ed1c3",
+    "name": "Mumbai",
+    "state": {
+      "id": "6b2cdaaf5fcc33b6437ed010",
+      "code": "MH",
+      "name": "Maharashtra",
+      "isUT": false
+    }
+  }
+}

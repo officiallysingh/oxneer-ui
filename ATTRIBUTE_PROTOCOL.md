@@ -15,7 +15,7 @@ Values are always strings. Booleans are `"true"` / `"false"`.
 
 | Surface  | Renderer                                     | Reads                                    | Used by                                                                   |
 | -------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
-| **Form** | `components/common/attributes/AttrField.tsx` | `form:*` + `html:*` + `ui:*` + `style:*` | Listing wizard step 3, template form preview, workflow form-step previews |
+| **Form** | `components/common/attributes/AttrForm.tsx`  | `form:*` + `html:*` + `ui:*` + `style:*` | Listing wizard step 3, template form preview, workflow form-step previews |
 | **List** | `components/common/attributes/AttrValue.tsx` | `list:*` + `style:*` + `ui:*`            | Listing detail page / dialog, template listing-view preview               |
 
 The admin previews use the **same** renderers as the real screens, so a preview is exactly what users get.
@@ -23,7 +23,7 @@ The admin previews use the **same** renderers as the real screens, so a preview 
 ```
 attributes: Record<string, string>
         │
-        ├── resolveAttrs(attrs, 'form', type) ─► AttrField   (form inputs)
+        ├── resolveAttrs(attrs, 'form', shape) ─► AttrForm / AttrField   (form inputs)
         │
         └── resolveAttrs(attrs, 'list', type) ─► AttrValue / AttrPropertySections (listing view)
 ```
@@ -66,7 +66,29 @@ The model is the backend's, and the UI reads it as it is (`apps/web/src/lib/attr
 
 A `GROUP` must have `properties` and a `LIST` must have `items`; no other data type has either, and a list's item is never a `LIST`. A value is required when the property has a `NOT_NULL`, `NOT_EMPTY` or `NOT_BLANK` rule (an answer says it in `required`); a `ONE_OF` rule names the values to choose from.
 
-A key applies by the **shape** in the last column (`appliesTo` in `protocol.ts`). A list of single values renders each item with the **list's own** leaf attributes (`ui:*`, `html:*`, `list:display`, …).
+A key applies by the **shape** in the last column (`appliesTo` in `protocol.ts`). A list of single values renders each item with the **list's own** leaf attributes (`ui:*`, `html:*`, `list:display`, …); an attribute on the list's `items` counts before the list's.
+
+### The value of a form
+
+A form (`AttrForm`) holds the values the way the backend takes them: a map by property name, a map again for a group, an array for a list.
+
+```json
+{
+  "brand": "Apple",
+  "storage": 128,
+  "boxed": true,
+  "warranty": "P1Y6M",
+  "invoice": "6b2d049372f8aec7728feeb3",
+  "pickup": { "pinCode": "400001", "area": "Bazargate", "city": "Mumbai", "state": "Maharashtra" },
+  "display": { "size": 6.1, "type": "OLED" },
+  "colours": ["Black", "Silver"],
+  "accessories": [{ "name": "Charger", "original": true }, { "name": "Case" }]
+}
+```
+
+- The screen keeps the values, sends `valuesToSend(properties, values)` (it leaves out what is empty and what the definition does not have, and sends every list, empty when it has no entry) and gives the refusal back as `propertyErrorsOf(problem.violations).errors`. All three are in `lib/attributes/form-values.ts`.
+- **The backend judges the values.** The form does not repeat the rules; it shows the backend's sentence at the field the violation names by its path (`display.size`, `colours[1]`, `accessories[0].name`). A rule only gives a hint where an input has one: the required mark, `min` and `max` of a number (`MIN`, `MAX`), the longest text and the size of a list (`SIZE`), the options (`ONE_OF`). An `html:*` or `form:*` attribute counts before the rule's hint.
+- Numbers are numbers where JavaScript holds them exactly; money (`BIG_DECIMAL`) and a whole number too large for JavaScript stay the text that was typed, which the backend reads. Yes/no is a boolean. Dates, times and lengths of time are ISO texts (`2026-05-17`, `2025-11`, `P1Y6M`, `PT2H30M`). A file is the id of an upload at the record's place for property files (`filePlace`).
 
 The screens not yet rebuilt (the catalogue and form builders, the listing form, the wizard's review) still hold the model of before (`SIMPLE_PROPERTY`, `COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`, `SET_PROPERTY`). `apps/web/src/lib/attributes/legacy.ts` says what each of those is in the backend's model, and is deleted with the last of them.
 
@@ -313,7 +335,7 @@ All layouts collapse to one column on mobile.
 ## Adding a new key
 
 1. Add an entry to `ATTRIBUTE_PROTOCOL` in `apps/web/src/lib/attributes/protocol.ts` with `surface`, `group`, `valueType` / `options`, and `appliesTo` / `showWhen` if it belongs to a block.
-2. Read it in the renderer: `ScalarControl` / `ScalarFieldGroup` / the section components in `AttrField.tsx` (form), or `ScalarValue` / `CompositeView` / `ListView` in `AttrValue.tsx` (list). Pure helpers (parsing, formatting) go in `lib/attributes/values.ts`, with a test in `lib/attributes/__tests__`.
+2. Read it in the renderer: the control of its kind (`AttrFieldText.tsx`, `AttrFieldNumber.tsx`, `AttrFieldChoice.tsx`, …), `AttrFieldValue.tsx` for what surrounds every control (label, help, width), or `AttrFieldGroup.tsx` / `AttrFieldList.tsx` for a section (form), or `ScalarValue` / `CompositeView` / `ListView` in `AttrValue.tsx` (list). Pure helpers (parsing, formatting) go in `lib/attributes/values.ts`, with a test in `lib/attributes/__tests__`.
 3. Nothing else to wire. The attribute editor dropdown, its hints and `resolveAttrs` filtering all read the protocol.
 
 Missing keys always fall back to the defaults above, so existing properties render the same.
@@ -1035,16 +1057,21 @@ curl -s -X PATCH "http://localhost:8090/api/v1/listings/$LISTING_ID" \
 
 ## Source files
 
-| File                                                      | Purpose                                                                            |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `apps/web/src/lib/attributes/definition.ts`               | Reads a definition in the backend's model: data type, kind, shape, rules, options  |
-| `apps/web/src/lib/attributes/protocol.ts`                 | Key definitions (`ATTRIBUTE_PROTOCOL`), `resolveAttrs`, `inactiveReason`           |
-| `apps/web/src/lib/attributes/legacy.ts`                   | The model of before, for the screens not yet rebuilt                               |
-| `apps/web/src/lib/attributes/values.ts`                   | Option parsing, coercion, formatting, price, safe links, embedded-data normalizing |
-| `apps/web/src/components/common/attributes/AttrField.tsx` | Form renderer (`AttrField`, `ScalarControl`)                                       |
-| `apps/web/src/components/common/attributes/AttrValue.tsx` | Listing renderer (`AttrValue`, `AttrPropertySections`)                             |
-| `admin/metadata/_components/AttributeEditor.tsx`          | Key/value row in the property builder; reads the protocol                          |
-| `admin/metadata/_components/PropertyRow.tsx`              | Attribute rows of a property (stable rows, duplicate-safe)                         |
-| `admin/metadata/_components/PropertyFormPreview.tsx`      | Form and listing previews with sample values, using the shared renderers           |
-| `admin/listings/_components/Step3Catalog.tsx`             | Listing wizard catalog step (`AttrField`)                                          |
-| `admin/listings/_components/ListingDetailContent.tsx`     | Listing detail (`AttrPropertySections`)                                            |
+| File                                                            | Purpose                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `apps/web/src/lib/attributes/definition.ts`                     | Reads a definition in the backend's model: data type, kind, shape, rules, options  |
+| `apps/web/src/lib/attributes/protocol.ts`                       | Key definitions (`ATTRIBUTE_PROTOCOL`), `resolveAttrs`, `inactiveReason`           |
+| `apps/web/src/lib/attributes/legacy.ts`                         | The model of before, for the screens not yet rebuilt                               |
+| `apps/web/src/lib/attributes/values.ts`                         | Option parsing, coercion, formatting, price, safe links, embedded-data normalizing |
+| `apps/web/src/lib/attributes/form-values.ts`                    | The values of a form: paths, what is sent, the backend's refusals by path          |
+| `apps/web/src/lib/attributes/choices.ts`                        | The options of a property: its `ONE_OF` rule, else `style:options`                 |
+| `apps/web/src/components/common/attributes/AttrForm.tsx`        | The form of a definition: values in, values out, refusals at their fields          |
+| `apps/web/src/components/common/attributes/AttrField*.tsx`      | One property: a value (a control per kind), a group, a list                        |
+| `apps/web/src/components/common/attributes/LegacyAttrField.tsx` | `AttrField` for the screens that still hold the model of before                    |
+| `apps/web/src/components/common/admin/AddressField.tsx`         | An address, with the lookup of its PIN code                                        |
+| `apps/web/src/components/common/attributes/AttrValue.tsx`       | Listing renderer (`AttrValue`, `AttrPropertySections`)                             |
+| `admin/metadata/_components/AttributeEditor.tsx`                | Key/value row in the property builder; reads the protocol                          |
+| `admin/metadata/_components/PropertyRow.tsx`                    | Attribute rows of a property (stable rows, duplicate-safe)                         |
+| `admin/metadata/_components/PropertyFormPreview.tsx`            | Form and listing previews with sample values, using the shared renderers           |
+| `admin/listings/_components/Step3Catalog.tsx`                   | Listing wizard catalog step (`LegacyAttrField`, until track 50)                    |
+| `admin/listings/_components/ListingDetailContent.tsx`           | Listing detail (`AttrPropertySections`)                                            |

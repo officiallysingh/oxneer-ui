@@ -1,0 +1,9 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2d049372f8aec7728feeb1",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

@@ -81,6 +81,35 @@ describe('fieldOf', () => {
     );
   });
 
+  test('reads the path of a definition’s value out of the violation’s code', () => {
+    expect(fieldOf({ code: 'metadata.property.violation.brand', details: 'Enter the brand' })).toBe(
+      'brand',
+    );
+    expect(fieldOf({ code: 'metadata.property.violation.accessories[0].name' })).toBe(
+      'accessories[0].name',
+    );
+    expect(fieldOf({ code: 'metadata.property.violation.' })).toBeNull();
+  });
+
+  test('a refused record of a definition names every property at its path', () => {
+    const answer = recordedAnswer('225-listing-values-refused.json');
+
+    const problem = problemOfAnswer(answer.status, answer.body);
+
+    expect(problem.code).toBe('validation-exception');
+    expect(problem.violations).toEqual(
+      expect.arrayContaining([
+        { field: 'brand', message: 'Enter the brand' },
+        { field: 'storage', message: 'Choose a storage size' },
+        { field: 'accessories[0].name', message: 'Name the accessory' },
+        { field: 'extra', message: expect.stringContaining('is not defined') },
+        { field: 'display.size', message: expect.stringContaining('Decimal Number') },
+        { field: 'colours[1]', message: expect.stringContaining('must not be null') },
+      ]),
+    );
+    expect(problem.violations.every((violation) => violation.field !== null)).toBe(true);
+  });
+
   test('is null when the violation names no property', () => {
     expect(fieldOf({ details: 'Something else' })).toBeNull();
     expect(fieldOf({ message: 'must not be empty' })).toBeNull();

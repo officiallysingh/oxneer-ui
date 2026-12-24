@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/cities/pin-code/400001",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-expand-header",
+    "status": 400,
+    "instance": "/api/v1/master/cities/pin-code/400001",
+    "method": "GET",
+    "code": "invalid-expand-header",
+    "title": "Bad Request",
+    "detail": "Invalid Header x-expand value: [areas], allowed values are [state, *]",
+    "timestamp": "2026-12-24T17:10:03.5124438+05:30"
+  }
+}

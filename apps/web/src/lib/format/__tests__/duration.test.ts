@@ -9,11 +9,17 @@ import {
   type DurationInput,
 } from '../duration';
 
+/**
+ * A length of time in days and smaller. A text with years or months (`P1Y6M`, the value of a
+ * `PERIOD` property in a recorded listing) is a period of the calendar and has no length in seconds.
+ */
+const WRITTEN_AS_DURATION = /^P(?=[T\d])(?:\d+D)?(?:T[\d.HMS]+)?$/;
+
 /** Every text in the recorded answers that is written as a duration. */
 function recordedDurations(): string[] {
   const found = new Set<string>();
   const collect = (value: unknown): void => {
-    if (typeof value === 'string' && /^P[T\d]/.test(value)) found.add(value);
+    if (typeof value === 'string' && WRITTEN_AS_DURATION.test(value)) found.add(value);
     if (Array.isArray(value)) value.forEach(collect);
     else if (value && typeof value === 'object') Object.values(value).forEach(collect);
   };

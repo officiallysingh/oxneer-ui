@@ -9,6 +9,7 @@ export * from './client';
 export * from './cookies';
 export * from './definitions';
 export * from './files';
+export * from './places';
 export * from './problem';
 export * from './session';
 export * from './types';

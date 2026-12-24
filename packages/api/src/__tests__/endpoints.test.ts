@@ -4,6 +4,7 @@
  */
 import { getAuction, listAuctions, listAuctionsNeedingAttention } from '../auctions';
 import { getDefinitionRevision } from '../definitions';
+import { PIN_CODE, getCityOfPinCode, listAreasOfPinCode } from '../places';
 import { getSession, signIn, signOut } from '../session';
 import {
   createUser,
@@ -239,5 +240,62 @@ describe('definitions', () => {
     expect(backend.onlyCall.path).toBe(
       '/api/v1/meta-data/managed-types/6b2d003a72f8aec7728fee7d/revisions/99',
     );
+  });
+});
+
+describe('places', () => {
+  test('getCityOfPinCode asks for the city with its state', async () => {
+    const { api, backend } = clientAnswering('220-city-of-pin-code.json');
+
+    const city = await getCityOfPinCode(api, '400001');
+
+    expect(backend.onlyCall.method).toBe('GET');
+    expect(backend.onlyCall.path).toBe('/api/v1/master/cities/pin-code/400001');
+    expect(backend.onlyCall.headers.get('x-expand')).toBe('state');
+    expect(city.name).toBe('Mumbai');
+    expect(city.state?.name).toBe('Maharashtra');
+  });
+
+  test('getCityOfPinCode throws the 404 of a PIN code the backend does not know', async () => {
+    const { api } = clientAnswering('222-city-of-pin-code-not-found.json');
+
+    const call = getCityOfPinCode(api, '999999');
+
+    await expect(call).rejects.toMatchObject({ status: 404, code: 'city-not-found' });
+  });
+
+  test('the backend refuses the areas together with the city, so they are never asked for there', () => {
+    const refusal = recordedAnswer('224-city-of-pin-code-expand-refused.json');
+
+    expect(refusal.status).toBe(400);
+    expect(refusal.body).toMatchObject({ code: 'invalid-expand-header' });
+  });
+
+  test('listAreasOfPinCode answers the areas that share the PIN code', async () => {
+    const { api, backend } = clientAnswering('221-areas-of-pin-code.json');
+
+    const areas = await listAreasOfPinCode(api, '400001');
+
+    expect(backend.onlyCall.path).toBe('/api/v1/master/areas/pin-code/400001');
+    expect(areas.length).toBe(6);
+    expect(areas.every((area) => area.pinCode === '400001' && Boolean(area.name))).toBe(true);
+  });
+
+  test('listAreasOfPinCode answers none for a PIN code the backend does not know', async () => {
+    const { api } = clientAnswering('223-areas-of-pin-code-none.json');
+
+    expect(await listAreasOfPinCode(api, '999999')).toEqual([]);
+  });
+
+  test.each([
+    ['400001', true],
+    ['125076', true],
+    ['012345', false],
+    ['40000', false],
+    ['4000011', false],
+    ['40000a', false],
+    ['', false],
+  ])('%s is a whole PIN code: %s', (text, whole) => {
+    expect(PIN_CODE.test(text)).toBe(whole);
   });
 });

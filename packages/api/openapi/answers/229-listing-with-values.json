@@ -1,0 +1,68 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings/6b2d049372f8aec7728feeb1",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "id": "6b2d049372f8aec7728feeb1",
+    "name": "Recorded values 3542",
+    "tags": [],
+    "category": {
+      "id": "6b2cdaaf5fcc33b6437ecffb",
+      "name": "Electronics",
+      "icon": "FaKeyboard"
+    },
+    "subCategory": {
+      "id": "6b2cdaaf5fcc33b6437ecffc",
+      "name": "Mobile",
+      "icon": "FaMobileAlt",
+      "category": {
+        "id": "6b2cdaaf5fcc33b6437ecffb"
+      }
+    },
+    "quantity": {
+      "available": 1,
+      "reserved": {},
+      "allocated": {},
+      "settled": {}
+    },
+    "properties": {
+      "typeId": "6b2d000872f8aec7728fee79",
+      "revision": 1,
+      "values": {
+        "brand": "Apple",
+        "storage": 128,
+        "price": 79900.5,
+        "boxed": true,
+        "bought": "2025-11",
+        "warranty": "P1Y6M",
+        "invoice": "6b2d049372f8aec7728feeb3",
+        "pickup": {
+          "country": "India",
+          "pinCode": "400001",
+          "area": "Main Bazar",
+          "city": "City",
+          "state": "State",
+          "addressLine1": "Shop 4",
+          "addressLine2": "Main Road"
+        },
+        "display": {
+          "size": 6.1,
+          "type": "OLED"
+        },
+        "colours": ["Black", "Silver"],
+        "accessories": [
+          {
+            "name": "Charger",
+            "original": true
+          },
+          {
+            "name": "Case"
+          }
+        ]
+      }
+    },
+    "editable": true,
+    "available": true
+  }
+}

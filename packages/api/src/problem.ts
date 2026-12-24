@@ -24,6 +24,7 @@ export const PROBLEM_CODES = [
   'invalid-verification-code',
   // A change
   'method-argument-not-valid-exception', // carries the violations
+  'validation-exception', // carries the violations of a definition's values, each at its property
   'resource-changed', // the If-Match version is no longer the record's
   'invalid-if-match-header',
   'conflict', // a duplicate
@@ -35,6 +36,8 @@ export const PROBLEM_CODES = [
   'blob-not-found', // no such file at this address (any more)
   // Definitions
   'managed-type-revision-not-found', // the definition has no such revision
+  // Places
+  'city-not-found', // no city is known for the PIN code
   // Not from the backend
   'network-error',
   'not-a-problem',
@@ -54,8 +57,19 @@ type Violation = NonNullable<ProblemDetails['violations']>[number];
 // BF-00-08: a violation names its field only inside this sentence. This is the one place that reads it.
 const FIELD_SENTENCE = /^Invalid value for property (\S+)$/;
 
-/** The field a violation is about: `unit.openingPrice` of "Invalid value for property unit.openingPrice". */
+// BF-00-30: a value of a definition (a listing's catalogue, a form's answers) names its property
+// only at the end of its code: `company.name` of `metadata.property.violation.company.name`.
+const PROPERTY_VIOLATION = 'metadata.property.violation.';
+
+/**
+ * The field a violation is about: `unit.openingPrice` of "Invalid value for property
+ * unit.openingPrice"; for a value of a definition the property's path among the values
+ * (`company.name`, `brands[1]`).
+ */
 export function fieldOf(violation: Violation): string | null {
+  if (violation.code?.startsWith(PROPERTY_VIOLATION)) {
+    return violation.code.slice(PROPERTY_VIOLATION.length) || null;
+  }
   return FIELD_SENTENCE.exec(violation.details ?? '')?.[1] ?? null;
 }
 

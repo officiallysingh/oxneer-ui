@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/cities/pin-code/999999",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#city-not-found",
+    "status": 404,
+    "instance": "/api/v1/master/cities/pin-code/999999",
+    "method": "GET",
+    "code": "city-not-found",
+    "title": "Not Found",
+    "detail": "City not found",
+    "timestamp": "2026-12-24T17:10:03.4814765+05:30"
+  }
+}

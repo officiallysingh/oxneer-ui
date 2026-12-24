@@ -1,0 +1,53 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2d049372f8aec7728feeb1",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#validation-exception",
+    "status": 400,
+    "instance": "/api/v1/listings/6b2d049372f8aec7728feeb1",
+    "method": "PATCH",
+    "code": "validation-exception",
+    "title": "Bad Request",
+    "detail": "Some details are missing or invalid: check the highlighted fields",
+    "timestamp": "2026-12-24T17:10:03.5961721+05:30",
+    "violations": [
+      {
+        "code": "metadata.property.violation.extra",
+        "message": "Property at path: 'extra' is not defined by its managed type",
+        "details": "Property at path: 'extra' is not defined by its managed type"
+      },
+      {
+        "code": "metadata.property.violation.brand",
+        "message": "Enter the brand",
+        "details": "Enter the brand"
+      },
+      {
+        "code": "metadata.property.violation.storage",
+        "message": "Choose a storage size",
+        "details": "Choose a storage size"
+      },
+      {
+        "code": "metadata.property.violation.price",
+        "message": "Property 'Price when new' at path: 'price' must be a Exact Decimal Number, recommended for Money, Tax etc., but found as 'cheap'",
+        "details": "Property 'Price when new' at path: 'price' must be a Exact Decimal Number, recommended for Money, Tax etc., but found as 'cheap'"
+      },
+      {
+        "code": "metadata.property.violation.display.size",
+        "message": "Property 'Size (inches)' at path: 'display.size' must be a Decimal Number (Extended), but found as 'big'",
+        "details": "Property 'Size (inches)' at path: 'display.size' must be a Decimal Number (Extended), but found as 'big'"
+      },
+      {
+        "code": "metadata.property.violation.colours[1]",
+        "message": "Property 'Colours' at path: 'colours[1]' must not be null",
+        "details": "Property 'Colours' at path: 'colours[1]' must not be null"
+      },
+      {
+        "code": "metadata.property.violation.accessories[0].name",
+        "message": "Name the accessory",
+        "details": "Name the accessory"
+      }
+    ]
+  }
+}

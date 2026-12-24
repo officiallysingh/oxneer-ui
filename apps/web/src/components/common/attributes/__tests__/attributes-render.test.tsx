@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TooltipProvider } from '@oxneer/ui';
 import type { PropertyDef } from '@oxneer/api/legacy';
 import { AttrPropertySections } from '../AttrValue';
-import { AttrField } from '../AttrField';
+import { LegacyAttrField } from '../LegacyAttrField';
 
 const leaf = (name: string, attributes?: Record<string, string>, dataType = 'STRING') =>
   ({ type: 'COMPLEX_PROPERTY', name, label: name, dataType, attributes }) as PropertyDef;
@@ -68,7 +68,7 @@ describe('AttrPropertySections', () => {
   });
 });
 
-describe('AttrField', () => {
+describe('LegacyAttrField', () => {
   it('keeps radio groups independent across list items', () => {
     const list: PropertyDef = {
       type: 'LIST_PROPERTY',
@@ -79,7 +79,7 @@ describe('AttrField', () => {
     };
     function Harness() {
       const [v, setV] = useState<unknown>([{ flag: '' }, { flag: '' }]);
-      return <AttrField prop={list} value={v} onChange={setV} />;
+      return <LegacyAttrField prop={list} value={v} onChange={setV} />;
     }
     render(
       <TooltipProvider>
@@ -106,7 +106,7 @@ describe('AttrField', () => {
     };
     render(
       <TooltipProvider>
-        <AttrField prop={list} value={['a']} onChange={() => {}} />
+        <LegacyAttrField prop={list} value={['a']} onChange={() => {}} />
       </TooltipProvider>,
     );
     expect(screen.getByRole('button', { name: /Add tag/ })).toBeDisabled();

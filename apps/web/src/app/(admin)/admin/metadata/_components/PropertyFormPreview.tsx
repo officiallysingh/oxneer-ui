@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import type { PropertyDef } from '@oxneer/api/legacy';
-import { AttrField } from '@/components/common/attributes/AttrField';
+import { LegacyAttrField as AttrField } from '@/components/common/attributes/LegacyAttrField';
 import { AttrPropertySections } from '@/components/common/attributes/AttrValue';
 import {
   isListType,

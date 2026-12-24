@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs/6b2cfa7872f8aec7728fee05/download",
+  "status": 200,
+  "etag": null,
+  "body": null,
+  "bytes": {
+    "contentType": "image/png",
+    "disposition": "attachment; filename=\"front.png\"; filename*=UTF-8''front.png",
+    "size": 157
+  }
+}

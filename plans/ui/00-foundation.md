@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-14.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-13. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-15.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-14. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -763,11 +763,35 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-14 Files on an address
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** UI-CHANGES 2026-12-24 (pictures as addresses, 100 KB and 300 KB); ui-status B1.7, B4.4, A10.1 (the calls; their screens belong to tracks 20 and 50); setup.md, "Files of the auction and of its workflow".
 - **Files:** `packages/api/src/files.ts`, `apps/web/src/components/common/files/{FileUpload.tsx,FileList.tsx,Picture.tsx}`, `apps/web/src/lib/files/shrink-image.ts`, tests.
 - **Do:** first record real answers of one multipart upload, a list, a download and a delete, and add them to the contract test. Then the generic functions (address in, id out) and the components.
 - **Done when:** in the browser a file is uploaded to a draft auction, listed, downloaded and deleted; a file over the limit shows the backend's sentence by its `code`.
+- **Done:**
+  - **Recorded first:** 12 real answers on a draft auction, `194` to `205` in `packages/api/openapi/answers`: three uploads (a picture, a picture as a document, a PDF), the list, one file, the download, the 413 and the 415, a delete, the 404 after it, and an upload and a read at the workflow's place. The contract test holds all of them against the document; for a download, whose bytes are not kept, it checks that the document names a binary answer.
+  - `packages/api/src/files.ts`: a place is the address its calls start with (`filesOfAuction`, `workflowFilesOfAuction`, `filesOfListing`, `propertyFilesOfListing`), and five functions do the same at each: `uploadFile` (one multipart part `file`; `asDocument`), `listFiles`, `getFile`, `deleteFile`, `fileContentAddress`. An upload and a delete give back `{ id, etag }`.
+  - `apps/web/src/components/common/files/`: `FileUpload` (button or drop; one or several; "Keep pictures as documents" where offered; each file on its way, and a refused one with the backend's sentence), `FileList` (what the backend read each file as, a small picture, download, delete after a question, skeleton), `Picture` (an address of the API as it comes; the fallback without one and when it answers none).
+  - `apps/web/src/lib/files/shrink-image.ts`: `shrinkImage(file, maxBytes)` draws a picture smaller on a canvas until it fits (quality first, then size), with the two limits of UI-CHANGES; `readAsDataUrl` for the request.
+- **Files beyond the task's list:** `hooks/useFiles.ts` (`useFileUploads`: the line of uploads; `useFileList`: the list and delete), `queries/files.ts`, `lib/files/uploads.ts` (the line as a reducer, and what to say about a refusal), `lib/files/file-size.ts`; in `packages/api`: three file codes in `PROBLEM_CODES`, `location` and `bytes` on a recorded answer, `__live__/files.live.test.ts`.
+- **What the real backend showed:**
+  - **An upload or a delete at an auction moves the auction's version** ("1" to "10" over the check) and answers the new one. A form that edits the auction with `If-Match` has to take it: `useFileUploads` and `useFileList` call `onVersion(etag)`. **A listing's version does not move** by an upload, and that answer has no `ETag`. Both are as documented.
+  - An auction's list holds its listings' files too (`LISTING_FILE`), which can't be deleted there: the screen says which files are its own (`canDelete`).
+  - An auction's list carries no size and no upload time (as documented); a workflow's and a listing's file do. `FileList` shows a size where there is one.
+  - Pictures load as an image's source across the two ports with the session's cookie, though the answer is an attachment.
+- **Checked, in the browser against the real backend** (Edge by Playwright, signed in as the test auctioneer, on a draft auction made for it through a temporary page that is deleted again and was never committed): 30 of 30.
+  - A picture is uploaded, appears in the list as "Picture · image/png" with its small picture loaded, and the backend holds it; the auction's version moved and the screen was told the new one.
+  - Two files picked together went over the wire one after another (sent, 201, sent, 201).
+  - A picture kept as a document is sent with `document=true` and listed as "Document · image/png".
+  - A 1.4 MB picture: "Uploaded file size 1471213B exceeds maximum allowed size 1048576B", no "Try again", nothing stored. A program: "Invalid Media Type application/x-msdownload" and the accepted types under it.
+  - The download is the uploaded file byte for byte, under its name. The keyboard reaches the delete button; the question names the file; Cancel deletes nothing; four deletes later the backend holds what it held before, and the version moved again.
+  - `shrinkImage` made the 1.4 MB picture an 83 KB JPEG in the browser. Sent as picked, `PATCH /users/me` answers 400 with "The profile picture must be a JPEG, PNG or WebP image of at most 100 KB" on `profilePicture`; the shrunk one is taken, and `Picture` shows it from `/api/v1/users/me/profile-picture?v=…`. Taken away again, the fallback is back.
+  - Dark and light at 1440 and 390 wide, looked at; nothing overflows at 390; no console error or warning.
+- **Checked otherwise:** `npm run test:live -w @oxneer/api` for the files: 7 of 7 on a listing made and deleted by the run (upload, a misnamed file read by its content, as a document, download byte for byte, 413 with nothing kept, 415, delete and the 404 after it). `npm test -w @oxneer/api`: 271 pass (29 new). `npx jest` in `apps/web`: 561 pass (91 new). 41 rules broken once each: all 41 noticed. `npm run typecheck`, `npm run lint` (no error, no new warning), `check-ui-rules.js`: 0 violations.
+- **Not provoked on the real backend, covered by tests only:** the 409 of two changes at the same moment (the file then shows "Try again"; it is never sent again by itself), the 50-file limit, a video sent as a document (no real video was at hand; its refusal is shown by its `detail` like any other).
+- **Left for the tracks that own the screens:** `AvatarUpload.tsx` and `CancelChequeUpload.tsx` still take 2 MB and do not shrink (tracks 10 and 50 use `shrinkImage` there); the screens that call the old `/api/v1/blobs` (tracks 20 and 50); a place for a participant's step files and for refund receipts is one function more in `files.ts` (tracks 40 and 50).
+- **In the dev database:** the draft auction "Files check …" of the test auctioneer, with two files of its own.
+- **Found on the way:** **BF-00-22** (a file's size is a text of bytes), **BF-00-23** (the sentences of the 413 and the 415 are not written for a person), **BF-00-24** (no call gives the accepted types and sizes), **BF-00-25** (the document gives every download as `application/octet-stream`).
 
 ### T00-15 Form definitions: the backend's property model
 

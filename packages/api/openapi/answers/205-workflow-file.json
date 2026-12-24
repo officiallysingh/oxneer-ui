@@ -1,0 +1,18 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/workflow/blobs/6b2cfa7872f8aec7728fee12",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2cfa7872f8aec7728fee12",
+    "bucket": "oxneer",
+    "fileName": "terms.pdf",
+    "mediaType": "application/pdf",
+    "type": "DOCUMENT",
+    "size": "595B",
+    "classifier": "WORKFLOW_FILE",
+    "entityId": "6b2cfa7872f8aec7728fedfe",
+    "owner": "check.aucjfbpobfn",
+    "uploadedAt": "2026-12-24T16:26:56.889+05:30"
+  }
+}

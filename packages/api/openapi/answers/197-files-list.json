@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2cdad15fcc33b6438158d5",
+      "fileName": "iphone-1.jpeg",
+      "mediaType": "image/jpeg",
+      "type": "IMAGE",
+      "classifier": "LISTING_FILE",
+      "metadata": {
+        "model": "small",
+        "color": "white"
+      }
+    },
+    {
+      "id": "6b2cdad15fcc33b6438158d6",
+      "fileName": "iphone-2.jpeg",
+      "mediaType": "image/jpeg",
+      "type": "IMAGE",
+      "classifier": "LISTING_FILE",
+      "metadata": {
+        "model": "small",
+        "color": "white"
+      }
+    },
+    {
+      "id": "6b2cfa7872f8aec7728fee05",
+      "fileName": "front.png",
+      "mediaType": "image/png",
+      "type": "IMAGE",
+      "classifier": "AUCTION_FILE"
+    },
+    {
+      "id": "6b2cfa7872f8aec7728fee09",
+      "fileName": "certificate.png",
+      "mediaType": "image/png",
+      "type": "DOCUMENT",
+      "classifier": "AUCTION_FILE"
+    },
+    {
+      "id": "6b2cfa7872f8aec7728fee0d",
+      "fileName": "brochure.pdf",
+      "mediaType": "application/pdf",
+      "type": "DOCUMENT",
+      "classifier": "AUCTION_FILE"
+    }
+  ]
+}

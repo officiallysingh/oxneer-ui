@@ -24,6 +24,8 @@ interface RecordedAnswer {
   path: string;
   status: number;
   body: unknown;
+  /** A download: its bytes are not kept, so there is no body to hold against a schema. */
+  bytes?: { contentType: string; disposition: string; size: number };
 }
 
 interface Operation {
@@ -54,6 +56,11 @@ test('there are recorded answers to check', () => {
 
 test.each(answerFiles)('%s is what the corrected document says', (file) => {
   const answer = readAnswer(file);
+  if (answer.bytes) {
+    expect(documentedMediaTypes(answer)).toContain('application/octet-stream');
+    expect(answer.bytes.disposition).toMatch(/^attachment; filename="/);
+    return;
+  }
   const validate = validatorAt(schemaLocation(answer));
 
   validate(answer.body);
@@ -73,6 +80,14 @@ function correctedDocument(): OpenApiDocument {
 
 function readAnswer(file: string): RecordedAnswer {
   return JSON.parse(fs.readFileSync(path.join(ANSWERS, file), 'utf8')) as RecordedAnswer;
+}
+
+/** The media types the document gives for this answer's status. */
+function documentedMediaTypes(answer: RecordedAnswer): string[] {
+  const route = routeOf(answer);
+  if (!route) throw new Error(`The document has no ${answer.method} ${answer.path}`);
+  const responses = document.paths[route]?.[answer.method.toLowerCase()]?.responses ?? {};
+  return Object.keys(responses[String(answer.status)]?.content ?? {});
 }
 
 /** Where in the document the schema of this answer is: the path of keys that leads to it. */

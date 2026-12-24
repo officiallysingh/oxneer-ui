@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs/6b2cfa7872f8aec7728fee09",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#blob-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs/6b2cfa7872f8aec7728fee09",
+    "method": "GET",
+    "code": "blob-not-found",
+    "title": "Not Found",
+    "detail": "File not found",
+    "timestamp": "2026-12-24T16:26:56.850781+05:30"
+  }
+}

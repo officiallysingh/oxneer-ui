@@ -10,6 +10,10 @@ export interface RecordedAnswer {
   status: number;
   etag: string | null;
   body: unknown;
+  /** The `Location` of a create, where it was recorded. */
+  location?: string;
+  /** A download: the body is not kept, only what the answer said of it. */
+  bytes?: { contentType: string; disposition: string; size: number };
 }
 
 /** The file names of every recorded answer, in the order they were recorded. */
@@ -31,5 +35,6 @@ export function responseOf(answer: RecordedAnswer): Response {
     'Content-Type': isProblem ? 'application/problem+json' : 'application/json',
   });
   if (answer.etag) headers.set('ETag', answer.etag);
+  if (answer.location) headers.set('Location', answer.location);
   return new Response(JSON.stringify(answer.body), { status: answer.status, headers });
 }

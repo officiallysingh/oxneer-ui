@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs",
+  "status": 413,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#blob-max-size-exceeded",
+    "status": 413,
+    "instance": "/api/v1/auctions/6b2cfa7872f8aec7728fedfe/blobs",
+    "method": "POST",
+    "code": "blob-max-size-exceeded",
+    "title": "Content Too Large",
+    "detail": "Uploaded file size 1471213B exceeds maximum allowed size 1048576B",
+    "timestamp": "2026-12-24T16:26:56.6897719+05:30"
+  }
+}

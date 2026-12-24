@@ -29,6 +29,10 @@ export const PROBLEM_CODES = [
   'conflict', // a duplicate
   'concurrency-failure-exception',
   'optimistic-locking-failure-exception',
+  // Files
+  'blob-max-size-exceeded', // larger than its type allows
+  'blob-media-type-not-allowed', // the content is no accepted type
+  'blob-not-found', // no such file at this address (any more)
   // Not from the backend
   'network-error',
   'not-a-problem',

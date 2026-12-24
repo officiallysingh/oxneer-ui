@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/otp/generate",
+  "status": 202,
+  "etag": null,
+  "body": {
+    "successes": ["OTP has been generated successfully and sent to the registered email"]
+  }
+}

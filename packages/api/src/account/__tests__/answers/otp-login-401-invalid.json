@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/login/otp",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-otp",
+    "status": 401,
+    "instance": "/login/otp",
+    "method": "POST",
+    "code": "invalid-otp",
+    "title": "Unauthorized",
+    "detail": "Invalid OTP",
+    "timestamp": "2026-12-25T03:32:21.8094217+05:30"
+  }
+}

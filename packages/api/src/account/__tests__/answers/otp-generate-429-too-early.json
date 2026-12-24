@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/otp/generate",
+  "status": 429,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#otp-regeneration-too-early",
+    "status": 429,
+    "instance": "/otp/generate",
+    "method": "POST",
+    "code": "otp-regeneration-too-early",
+    "title": "Too Many Requests",
+    "detail": "An OTP was sent recently. You can request a new one after 1 Minute",
+    "timestamp": "2026-12-25T03:32:21.7773166+05:30"
+  }
+}

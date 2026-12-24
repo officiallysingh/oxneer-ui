@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "path": "/login/otp",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "authenticationMode": "OTP_LOGIN",
+    "authenticated": true,
+    "username": "asha.rao",
+    "promptChangePassword": false
+  }
+}

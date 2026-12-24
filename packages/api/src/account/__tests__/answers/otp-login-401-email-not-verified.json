@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/login/otp",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#email-id-not-verified-exception",
+    "status": 401,
+    "instance": "/login/otp",
+    "method": "POST",
+    "code": "email-id-not-verified-exception",
+    "title": "Unauthorized",
+    "detail": "Your email address is not verified. Verify it with the code we send to it, then sign in again",
+    "timestamp": "2026-12-25T03:32:22.5658455+05:30"
+  }
+}

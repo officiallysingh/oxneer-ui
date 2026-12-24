@@ -1,57 +1,26 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { isApiProblem } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
-import { AlertCircle, Eye, EyeOff, Info, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { z } from 'zod';
 
-import { isEmailNotVerified, sentenceOfRefusedSignIn } from '@/components/auth/sign-in-refusal';
-import { FormField } from '@/components/common/admin/FormField';
+import { AuthNotice } from '@/components/auth/AuthNotice';
 import { useSession } from '@/hooks/useSession';
-import { isRoutedProblem } from '@/lib/problem-routing';
 import { takeSignInNotice } from '@/lib/query-client';
 import { afterSignInPath, CALLBACK_PARAM } from '@/lib/routes';
 
-import { SessionNotKept, useSignIn } from '../_hooks/useSignIn';
+import { useCodeSignIn } from '../_hooks/useCodeSignIn';
+import { useSignIn } from '../_hooks/useSignIn';
+import { CodeSignIn } from './CodeSignIn';
+import { PasswordSignIn } from './PasswordSignIn';
 
-const signInSchema = z.object({
-  username: z.string().trim().min(1, 'Enter your username, email or mobile number'),
-  password: z.string().min(1, 'Enter your password'),
-});
+type SignInMethod = 'password' | 'code';
 
-type SignInValues = z.infer<typeof signInSchema>;
-
-const UNEXPECTED = 'Sign-in failed. Try again.';
-
-/**
- * What the form says about a sign-in that did not work. Nothing for an unverified email: the
- * person is on the way to the verification screen, which says it.
- */
-function refusalOf(error: unknown): string | null {
-  if (error === null || isRoutedProblem(error) || isEmailNotVerified(error)) return null;
-  if (isApiProblem(error)) return sentenceOfRefusedSignIn(error);
-  return error instanceof SessionNotKept ? error.message : UNEXPECTED;
-}
-
-/** Sign-in with a password. */
-export function SignInForm() {
-  const router = useRouter();
-  const callbackUrl = useSearchParams().get(CALLBACK_PARAM);
-  const { user } = useSession();
-  const signIn = useSignIn(callbackUrl);
+/** Why the last session ended, left by whichever call met the 401. Shown once: taking it removes it. */
+function useSignInNotice(): string | null {
   const [notice, setNotice] = useState<string | null>(null);
-  const [showsPassword, setShowsPassword] = useState(false);
-  const form = useForm<SignInValues>({
-    resolver: zodResolver(signInSchema),
-    defaultValues: { username: '', password: '' },
-  });
 
-  // Why the last session ended, left by whichever call met the 401. Shown once: taking it removes
-  // it. React runs an effect twice in development, and the second run, which finds nothing, must
+  // React runs an effect twice in development, and the second run, which finds nothing, must
   // not wipe what the first one took.
   useEffect(() => {
     const reason = takeSignInNotice();
@@ -60,91 +29,52 @@ export function SignInForm() {
     if (reason) setNotice(reason);
   }, []);
 
-  // Someone who is signed in has nothing to do here.
-  useEffect(() => {
-    if (user) router.replace(afterSignInPath(user, callbackUrl));
-  }, [user, callbackUrl, router]);
+  return notice;
+}
 
-  const refusal = refusalOf(signIn.error);
-  const isBusy = signIn.isPending || signIn.isSuccess;
+/** The sign-in page's form: with a password, or with a one-time code sent by email. */
+export function SignInForm() {
+  const router = useRouter();
+  const callbackUrl = useSearchParams().get(CALLBACK_PARAM);
+  const { user } = useSession();
+  const [method, setMethod] = useState<SignInMethod>('password');
+  const passwordSignIn = useSignIn(callbackUrl);
+  const codeSignIn = useCodeSignIn(callbackUrl);
+  const notice = useSignInNotice();
+
+  // Someone who came here signed in has nothing to do here. A sign-in made on this page goes
+  // where that sign-in sends it, which for a code is not always where this would.
+  const hasSignedInHere = !passwordSignIn.isIdle || !codeSignIn.signIn.isIdle;
+  useEffect(() => {
+    if (user && !hasSignedInHere) router.replace(afterSignInPath(user, callbackUrl));
+  }, [user, hasSignedInHere, callbackUrl, router]);
+
+  const hasFailure =
+    passwordSignIn.isError || codeSignIn.signIn.isError || codeSignIn.sendCode.isError;
 
   return (
-    <form
-      onSubmit={form.handleSubmit((values) => signIn.mutate(values))}
-      noValidate
-      className="space-y-4"
-    >
-      {notice && !refusal && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-info/30 bg-info/10 px-4 py-3 text-sm text-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden />
-          <span>{notice}</span>
-        </div>
-      )}
-      {refusal && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>{refusal}</span>
-        </div>
+    <div className="space-y-4">
+      {notice && !hasFailure && <AuthNotice tone="info">{notice}</AuthNotice>}
+
+      {method === 'password' ? (
+        <PasswordSignIn signIn={passwordSignIn} />
+      ) : (
+        <CodeSignIn codeSignIn={codeSignIn} />
       )}
 
-      <Controller
-        control={form.control}
-        name="username"
-        render={({ field, fieldState }) => (
-          <FormField
-            id="sign-in-username"
-            label="Username, email or mobile number"
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            error={fieldState.error?.message}
-            autoComplete="username"
-            disabled={isBusy}
-          />
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="password"
-        render={({ field, fieldState }) => (
-          <FormField
-            id="sign-in-password"
-            label="Password"
-            type={showsPassword ? 'text' : 'password'}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            error={fieldState.error?.message}
-            autoComplete="current-password"
-            disabled={isBusy}
-            suffix={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setShowsPassword((shown) => !shown)}
-                aria-label={showsPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showsPassword}
-              >
-                {showsPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
-                )}
-              </Button>
-            }
-          />
-        )}
-      />
-
-      <Button type="submit" className="h-11 w-full text-base font-medium" disabled={isBusy}>
-        {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-        {isBusy ? 'Signing in…' : 'Sign in'}
+      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+        <span className="h-px flex-1 bg-border" />
+        or
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 w-full"
+        onClick={() => setMethod(method === 'password' ? 'code' : 'password')}
+      >
+        {method === 'password' ? 'Sign in with a one-time code' : 'Sign in with a password'}
       </Button>
-    </form>
+    </div>
   );
 }

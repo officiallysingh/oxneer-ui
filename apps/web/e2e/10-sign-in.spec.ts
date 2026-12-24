@@ -14,7 +14,7 @@ const WRONG_PASSWORD = 'Wrong1x';
 
 /** The form's own word about a refused sign-in. The page holds other live regions (toasts, the route announcer). */
 function refusalOn(page: Page) {
-  return page.locator('form').getByRole('alert');
+  return page.getByRole('main').getByRole('alert');
 }
 
 test.describe('where a sign-in leads', () => {

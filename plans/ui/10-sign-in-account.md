@@ -10,8 +10,10 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Resume here
 
-- **Next task:** T10-02.
-- **State:** started 2026-12-25. Done: T10-01.
+- **Next task:** T10-03.
+- **State:** started 2026-12-25. Done: T10-01, T10-02.
+- **Shared by the screens of this track,** in `components/auth/`: `CodeEntry` (six digits, "Send again" with its minute, a refused code cleared), `useResendWait`, `code-problems.ts` (the sentence for a refused code of either family), `AuthNotice`, `sign-in-refusal.ts`, `login-name.ts`, `auth-routes.ts`. A test that renders `CodeEntry` calls `prepareJsdomForCodeEntry` first.
+- **Answers recorded from the backend** for the calls of this track are in `packages/api/src/account/__tests__/answers/`, read with `accountClientAnswering` of `__tests__/recorded.ts`.
 - **For the specs of this track:** `apps/web/e2e/10-support.ts` makes an account as an administrator does, in any state a sign-in refuses, and signs in through the form.
 
 ## Questions for the user
@@ -24,6 +26,10 @@ Files of track 00, which this track does not change. The user decides who makes 
 
 1. **`apps/web/src/app/(admin)/layout.tsx:32`, the page to come back to loses its query.** The guard calls `signInUrl(pathname)`, so `/admin/auctions?status=live` opened without a session comes back as `/admin/auctions` after the sign-in. Wanted: the path with its query (`usePathname` and `useSearchParams`, or `window.location` as `lib/query-client.ts` does). Found in T10-01; `e2e/10-sign-in.spec.ts` checks the query only through the address of the sign-in page.
 2. **One pattern for an email, in `lib/validation.ts`.** The same pattern stands in `admin/users/_lib/user-form.ts`, in `admin/auctions/_components/wizard/invite/InvitePanel.tsx` and now in `components/auth/login-name.ts`. Found in T10-01.
+3. **`packages/api/src/index.ts`: `export * from './account';`. Made in T10-02, one line.** The folder `packages/api/src/account/**` is this track's, and nothing of it can be imported while the package's index does not name it (the package exports `.`, `./legacy` and `./testing` only, and both the index and `package.json` are track 00's). The line changes nothing that exists. Say so if it should be done another way.
+4. **`packages/api/openapi/overlay.mjs`: the two one-time-code calls (BF-00-07).** T10-02 names this change. `POST /otp/generate` (form `username`; 202 `WriteAnswer`; 400, 429 problems) and `POST /login/otp` (form `username`, `otp`; 200 the sign-in answer; 400, 401, 429 problems), as recorded in `packages/api/src/account/__tests__/answers/otp-*.json`. Until then `account/sign-in.ts` posts to the two paths through one cast (`postForm`), and the contract test does not see them. Not made here: the overlay regenerates `schema.d.ts` and the snapshot, which every track reads.
+5. **`overlay.mjs`: `SignInAnswer.authenticationMode` is declared as `FORM_LOGIN | OTP | OIDC`.** The backend answers `OTP_LOGIN` (recorded: `otp-login-200.json`), and the guide writes `OIDC_LOGIN`. No screen reads the field; `account/sign-in.ts` types the code sign-in's answer itself.
+6. **`packages/api/src/problem.ts`, `PROBLEM_CODES`:** the codes this track acts on are compared as plain text in `components/auth/code-problems.ts` and `sign-in-refusal.ts`, because `problem.is()` takes only the listed ones: `invalid-otp`, `otp-expired`, `verification-code-expired`, `code-by-sms-not-available`, `disabled-exception`, `locked-exception`, `account-expired-exception`, `credentials-expired-exception`, and the six 429 codes of a code.
 
 ## Tasks
 
@@ -46,10 +52,20 @@ Sources name ui-status items (`S1.2`), the guide (`../oxneer/docs/UI-BACKEND-INT
 
 ### T10-02 One-time password sign-in
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** S2.1 to S2.3; guide, "Signing in and the session".
 - **Files:** `components/auth/OneTimePasswordSignIn.tsx`, `packages/api/src/account/sign-in.ts`. First record the answers of `POST /otp/generate` and `POST /login/otp` and add both calls to the overlay through "Shared changes needed" (BF-00-07).
 - **Done when:** a code read from the mail sink signs the user in; a mobile number as login name shows that the code goes to the email only; the three 429 cases (one a minute, five an hour, blocked after five wrong) each show the backend's sentence and the wait.
+- **Record (2026-12-25):**
+  - **What the backend answers** (asked, and recorded as seven files `otp-*.json`): `POST /otp/generate` 202 with one sentence for a known and an unknown name; 400 `code-by-sms-not-available` for a mobile number; 429 `otp-regeneration-too-early` within the minute ("… after 1 Minute", no time to count from: BF-10-04). `POST /login/otp` 200 with `authenticationMode: "OTP_LOGIN"`; 401 `invalid-otp` for a wrong, a used and an unknown name's code; 401 `otp-expired` (read in the backend's code, not waited for); the fifth wrong code is itself the 429 `otp-too-many-attempts`, and so is every call after it, the right code and a new code included; a password still signs in. A right code for an unverified email is 401 `email-id-not-verified-exception`, for a disabled or locked account the same refusal as a password. Five codes within the hour: asked on the backend (six codes a minute apart): the sixth answered 429 `otp-generation-limit-exhausted`, "You have exhausted the OTP generation limit. Please retry after 1 Hour".
+  - **A mailed password and a code (BF-10-03):** the sign-in answer and `GET /users/me/info` say `promptChangePassword: true` for a session opened with a code, which the backend does not hold. The page does not send such a sign-in to the password change (`afterCodeSignInPath` in `sign-in/_hooks/useCodeSignIn.ts`), as brief R2 asks.
+  - **Built:** `packages/api/src/account/sign-in.ts` (`sendSignInCode`, `signInWithCode`), with 8 tests on the recorded answers. `components/auth/CodeEntry.tsx`, the one component for typing a code, which T10-03 names: it was needed here first. `useResendWait` (the minute, by the second), `code-problems.ts`, `AuthNotice`. On the page: `SignInForm` holds the choice between `PasswordSignIn` and `CodeSignIn` (in `sign-in/_components/`, not `components/auth/OneTimePasswordSignIn.tsx`, for the reason given in T10-01); `_hooks/useCodeSignIn.ts`, and `_hooks/useSignedInUser.ts` for what both ways share.
+  - **Words:** the page's own for a wrong code, an expired code and a mobile number (brief R2); the platform's sentence for the three 429 cases, because it names the time. After a code is asked for: "If <name> has an account, a code is on its way to its email", for every name.
+  - **The wait:** "Send again in 42 s" counts a minute from the moment a code was sent. When the backend says a code is less than a minute old (the page was opened again), the page shows that sentence, lets the person type the code they have, and waits a whole minute: the answer does not say how long is left.
+  - **A refused code is cleared** and the cursor goes back into the field: the field is full, and typing into a full field changes only its last digit (found by the browser spec, which typed the right code after a wrong one and sent "000001").
+  - **Also:** the form's side of the sign-in page is the `main` landmark now.
+  - **Checked:** `npm run typecheck`, `npm run lint` (50 and 1 warnings), `check-ui-rules` on the page (0), `npx jest` in `apps/web` (1,181; new: `CodeSignIn` 15, `CodeEntry` 6, `code-problems` 11, `useResendWait` 3, `sign-in-errors` 7) and in `packages/api` (317). In the browser on the real backend, `e2e/10-sign-in-code.spec.ts`, 7 tests with codes read from the mail sink: a code signs in; a wrong code is told and the right one still signs in; an unknown name gets the same sentence and a mobile number asks nothing of the backend; a second code within the minute shows the platform's sentence and the first code signs in; the fifth wrong code blocks, the right one included; a mailed-password account lands on `/`, not on the password change; an unverified email leads to `/verify?email=…`. The whole suite: 61 passed. Looked at in dark and light at 1440 and 390, both steps: nothing wider than the screen, no console error.
+  - **Not seen in the browser:** five codes within the hour (it takes five minutes; the page shows that 429 by the same lines as the other two, held by a component test) and an expired code (five minutes; a component test).
 
 ### T10-03 Code entry and the verify-email screen
 

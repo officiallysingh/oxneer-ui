@@ -462,6 +462,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** `sign-in-refusal.ts` says "This account has expired. Contact your administrator." and "Your password has expired. Contact your administrator."
 - **status:** open
 
+### BF-10-03
+
+- **found:** 2026-12-25, T10-02. An administrator created an account (its password mailed, its email verified). Signed in with a one-time code: `POST /login/otp` answered 200 with `promptChangePassword: true`, and `GET /api/v1/users/me/info` in that session says `promptChangePassword: true`, yet the session is not held: `GET /api/v1/users/me/bank-details` answered 200. The same account signed in with the mailed password: the same `true` in both answers, and `GET /api/v1/auctions` answered 403 `password-change-required-exception`. The guide ("A mailed password is changed first") says "A sign-in by one-time code, magic link or Google is not held", and `PasswordChangedAuthorizationManager` marks only a password sign-in's session.
+- **kind:** a bug, or a document that is silent: the field tells the account's flag, and nothing tells the session's state.
+- **change:** let the sign-in answer and `GET /users/me/info` say whether **this session** is held to the password change: `promptChangePassword: false` for a session that is not held, or a field of its own beside it.
+- **why:** after a reload the UI knows only `GET /users/me/info`. It cannot tell a held session from a free one, so it cannot both keep a held person on the password change and leave a person who signed in by code alone.
+- **meanwhile:** a sign-in with a code never goes to the password change (`afterCodeSignInPath` in `apps/web/src/app/(auth)/sign-in/_hooks/useCodeSignIn.ts`). A person who signed in by code and opens `/sign-in` again is still sent to `/change-password` by track 00's `afterSignInPath`, where they can change the password or leave.
+- **status:** open
+
+### BF-10-04
+
+- **found:** 2026-12-25, T10-02. `POST /otp/generate` twice within a minute: 429 `otp-regeneration-too-early`, detail "An OTP was sent recently. You can request a new one after 1 Minute", no `Retry-After` header. The same sentence came a few seconds and half a minute after the first code. The guide ("A forgotten password", table of codes) gives "… after 42 Seconds" as the example and says "keep Resend off until then".
+- **kind:** something a screen needs that no call gives (and a document that is wrong about the sentence).
+- **change:** a `Retry-After` header with the seconds left on the 429s of a code (`…-regeneration-too-early`, `…-generation-limit-exhausted`, `…-too-many-attempts`), or the instant in the problem's body.
+- **why:** brief R2 asks for the wait as a countdown. The screen can count from the moment it asked for a code itself; when the 429 comes first (the page was opened again, the code was asked for on another screen) it does not know how long is left.
+- **meanwhile:** on that 429 the screen waits a whole minute, the longest it can be (`isAskedTooSoon` in `apps/web/src/components/auth/code-problems.ts`, used by `useCodeSignIn.ts`). For the hour-long waits it shows the sentence and counts nothing.
+- **status:** open
+
 ## Track 20
 
 (none yet)

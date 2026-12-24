@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/login/otp",
+  "status": 429,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#otp-too-many-attempts",
+    "status": 429,
+    "instance": "/login/otp",
+    "method": "POST",
+    "code": "otp-too-many-attempts",
+    "title": "Too Many Requests",
+    "detail": "Too many unsuccessful attempts. Please retry after 1 Hour",
+    "timestamp": "2026-12-25T03:32:23.2175423+05:30"
+  }
+}

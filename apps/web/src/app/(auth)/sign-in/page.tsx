@@ -25,8 +25,7 @@ export default function SignInPage() {
         description="Sign in to manage auctions, complete workflows, and participate in live bidding."
       />
 
-      {/* Right side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-background">
+      <main className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-background">
         <div className="w-full max-w-md">
           <div className="text-center mb-8 lg:hidden">
             <Link href="/" className="inline-flex items-center mb-6">
@@ -37,7 +36,9 @@ export default function SignInPage() {
           <Card className="border-0 shadow-xl">
             <CardHeader className="space-y-1 text-center pb-4">
               <CardTitle className="text-2xl font-bold">Sign in to your account</CardTitle>
-              <CardDescription>Enter your username and password</CardDescription>
+              <CardDescription>
+                With your password, or a one-time code sent to your email
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {/* The form reads the page to come back to from the address. */}
@@ -61,7 +62,7 @@ export default function SignInPage() {
             policies.
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

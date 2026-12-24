@@ -79,3 +79,16 @@ export async function signInThroughForm(
   await page.goto(ROUTES.signIn);
   await fillSignIn(page, loginName, password);
 }
+
+/** Chooses the one-time code on the sign-in page and asks for one. The page must show the form already. */
+export async function askForSignInCode(page: Page, loginName: string): Promise<void> {
+  await page.getByRole('button', { name: 'Sign in with a one-time code' }).click();
+  await page.getByLabel('Username or email').fill(loginName);
+  await page.getByRole('button', { name: 'Send code' }).click();
+}
+
+/** Types the six digits into the code entry and sends them with the button named. */
+export async function enterCode(page: Page, code: string, submit: string): Promise<void> {
+  await page.getByLabel('Code from the email').fill(code);
+  await page.getByRole('button', { name: submit, exact: true }).click();
+}

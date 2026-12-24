@@ -1,0 +1,23 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/users/me",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/users/me",
+    "method": "PATCH",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T04:54:45.8268349+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must match \"^[6-9]\\d{9}$\"",
+        "details": "Invalid value for property mobileNo"
+      }
+    ]
+  }
+}

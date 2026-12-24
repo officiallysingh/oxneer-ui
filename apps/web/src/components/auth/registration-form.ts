@@ -3,36 +3,19 @@ import type { Availability, Registration } from '@oxneer/api';
 import { z } from 'zod';
 
 import {
-  MOBILE_ERROR,
-  MOBILE_PATTERN,
   PASSWORD_ERROR,
   PASSWORD_PATTERN,
-  PERSON_NAME_PATTERN,
   USERNAME_ERROR,
   USERNAME_PATTERN,
 } from '@/lib/validation';
 
-// The backend holds the same rules, and answers a broken one with its regular expression
-// (BF-00-21). So the form says each rule in a sentence first.
-function personName(label: string) {
-  return z
-    .string()
-    .trim()
-    .min(1, `${label} is required`)
-    .min(2, `${label} needs at least 2 letters`)
-    .max(100, `${label} can have at most 100 letters`)
-    .regex(PERSON_NAME_PATTERN, 'Use letters only, with one space between names');
-}
+import { optionalMobile, personName } from './person-rules';
 
 export const registrationRules = z.object({
   firstName: personName('First name'),
   lastName: personName('Last name'),
   username: z.string().trim().min(1, 'Choose a username').regex(USERNAME_PATTERN, USERNAME_ERROR),
-  /** Optional. No code is sent to it. */
-  mobileNo: z
-    .string()
-    .trim()
-    .refine((mobileNo) => mobileNo === '' || MOBILE_PATTERN.test(mobileNo), MOBILE_ERROR),
+  mobileNo: optionalMobile,
   password: z.string().min(1, 'Choose a password').regex(PASSWORD_PATTERN, PASSWORD_ERROR),
 });
 

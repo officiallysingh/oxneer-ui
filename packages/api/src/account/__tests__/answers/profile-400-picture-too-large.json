@@ -1,0 +1,23 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/users/me",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/users/me",
+    "method": "PATCH",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T04:54:46.0422311+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The profile picture must be a JPEG, PNG or WebP image of at most 100 KB",
+        "details": "Invalid value for property profilePicture"
+      }
+    ]
+  }
+}

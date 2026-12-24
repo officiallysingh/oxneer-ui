@@ -517,6 +517,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the form refuses it before the call ("Choose a password other than the current one", `rulesOf` in `apps/web/src/components/auth/useOwnPasswordChange.ts`). A caller of the API is not stopped by that.
 - **status:** open
 
+### BF-10-09
+
+- **found:** 2026-12-25, T10-08. A participant with a saved mobile number, `PATCH /api/v1/users/me`: `{"mobileNo": ""}` answered 400 with `must match "^[6-9]\d{9}$"` at `mobileNo`; `{"mobileNo": null}` answered 400 `empty-update-request` ("Nothing to update, send at least one field to change"), and the number stayed. It is BF-00-40's second half on the person's own call.
+- **kind:** something a screen needs and no call gives.
+- **change:** let a person take their mobile number away: take `"mobileNo": ""` as "none", as `"profilePicture": ""` already is.
+- **why:** the number is optional at the sign-up and no code is sent to it; a person who gave one cannot withdraw it, only replace it with another.
+- **meanwhile:** the profile says "A mobile number can be replaced, but not removed" at the field (`profileRules` in `apps/web/src/app/(main)/profile/_lib/profile-form.ts`).
+- **status:** open
+
 ## Track 20
 
 (none yet)

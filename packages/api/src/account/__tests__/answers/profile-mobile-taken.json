@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/users/me",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/users/me",
+    "method": "PATCH",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "The request conflicts with existing data",
+    "timestamp": "2026-12-25T04:54:45.8106734+05:30"
+  }
+}

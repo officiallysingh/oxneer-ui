@@ -12,7 +12,7 @@ import { ListingStepIndicator } from '@/components/common/wizard/ListingStepIndi
 import { Step1Details, ListingDetails } from '../_components/Step1Details';
 import { Step2Media } from '../_components/Step2Media';
 import { Step3Catalog } from '../_components/Step3Catalog';
-import { buildPathWiseState } from '@/lib/pathWiseState';
+import { buildPathWiseState } from '@/lib/attributes/legacy-values';
 
 export default function NewListingPage() {
   const router = useRouter();

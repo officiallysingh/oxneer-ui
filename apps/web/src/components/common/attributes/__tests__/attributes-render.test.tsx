@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TooltipProvider } from '@oxneer/ui';
 import type { PropertyDef } from '@oxneer/api/legacy';
-import { AttrPropertySections } from '../AttrValue';
 import { LegacyAttrField } from '../LegacyAttrField';
+import { LegacyAttrPropertySections as AttrPropertySections } from '../LegacyAttrValues';
 
 const leaf = (name: string, attributes?: Record<string, string>, dataType = 'STRING') =>
   ({ type: 'COMPLEX_PROPERTY', name, label: name, dataType, attributes }) as PropertyDef;
 
-describe('AttrPropertySections', () => {
+describe('LegacyAttrPropertySections', () => {
   it('applies list:composite.layout to top-level composites', () => {
     const defs: PropertyDef[] = [
       {

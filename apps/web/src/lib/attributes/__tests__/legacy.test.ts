@@ -10,7 +10,7 @@ import {
   ruleOf,
   shapeOf,
 } from '../definition';
-import { definitionOfLegacy, shapeOfLegacyType } from '../legacy';
+import { definitionOfLegacy, isListType, resolveDataType, shapeOfLegacyType } from '../legacy';
 
 const leaf = (name: string, dataType = 'STRING', more: Partial<PropertyDef> = {}) =>
   ({ type: 'SIMPLE_PROPERTY', name, label: name, dataType, ...more }) as PropertyDef;
@@ -132,5 +132,21 @@ describe('definitionOfLegacy', () => {
     const item = itemOf(definition);
     expect(item && dataTypeOf(item)).toBe('INTEGER');
     expect(item && shapeOf(item)).toBe('VALUE');
+  });
+});
+
+describe('isListType and resolveDataType', () => {
+  it('knows the two list types of before', () => {
+    expect(isListType('LIST_PROPERTY')).toBe(true);
+    expect(isListType('SET_PROPERTY')).toBe(true);
+    expect(isListType('COMPOSITE_PROPERTY')).toBe(false);
+    expect(isListType(undefined)).toBe(false);
+  });
+
+  it('reads a data type written as its name or as a pair', () => {
+    expect(resolveDataType('STRING')).toBe('STRING');
+    expect(resolveDataType({ INTEGER: 'Integer' })).toBe('INTEGER');
+    expect(resolveDataType(undefined)).toBe('');
+    expect(resolveDataType({})).toBe('');
   });
 });

@@ -5,7 +5,7 @@ import { type AuctionWorkflowStep, type PropertyDef } from '@oxneer/api/legacy';
 import { Button, Input, Label, cn } from '@oxneer/ui';
 import { Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { resolveStr, formatLabel } from '@/components/common/admin/format';
-import { buildPathWiseState } from '@/lib/pathWiseState';
+import { buildPathWiseState } from '@/lib/attributes/legacy-values';
 import { useManagedType } from '@/hooks/useManagedType';
 
 function resolveStepType(step: AuctionWorkflowStep): string {

@@ -13,10 +13,10 @@ Values are always strings. Booleans are `"true"` / `"false"`.
 
 ## Architecture: one protocol, two surfaces, one renderer each
 
-| Surface  | Renderer                                     | Reads                                    | Used by                                                                   |
-| -------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
-| **Form** | `components/common/attributes/AttrForm.tsx`  | `form:*` + `html:*` + `ui:*` + `style:*` | Listing wizard step 3, template form preview, workflow form-step previews |
-| **List** | `components/common/attributes/AttrValue.tsx` | `list:*` + `style:*` + `ui:*`            | Listing detail page / dialog, template listing-view preview               |
+| Surface  | Renderer                                      | Reads                                    | Used by                                                                   |
+| -------- | --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| **Form** | `components/common/attributes/AttrForm.tsx`   | `form:*` + `html:*` + `ui:*` + `style:*` | Listing wizard step 3, template form preview, workflow form-step previews |
+| **List** | `components/common/attributes/AttrValues.tsx` | `list:*` + `style:*` + `ui:*`            | Listing detail page / dialog, template listing-view preview               |
 
 The admin previews use the **same** renderers as the real screens, so a preview is exactly what users get.
 
@@ -25,7 +25,7 @@ attributes: Record<string, string>
         │
         ├── resolveAttrs(attrs, 'form', shape) ─► AttrForm / AttrField   (form inputs)
         │
-        └── resolveAttrs(attrs, 'list', type) ─► AttrValue / AttrPropertySections (listing view)
+        └── resolveAttrs(attrs, 'list', shape) ─► AttrValues / AttrValue  (the values, read-only)
 ```
 
 `resolveAttrs` (in `lib/attributes/protocol.ts`) returns only the keys that:
@@ -88,9 +88,10 @@ A form (`AttrForm`) holds the values the way the backend takes them: a map by pr
 
 - The screen keeps the values, sends `valuesToSend(properties, values)` (it leaves out what is empty and what the definition does not have, and sends every list, empty when it has no entry) and gives the refusal back as `propertyErrorsOf(problem.violations).errors`. All three are in `lib/attributes/form-values.ts`.
 - **The backend judges the values.** The form does not repeat the rules; it shows the backend's sentence at the field the violation names by its path (`display.size`, `colours[1]`, `accessories[0].name`). A rule only gives a hint where an input has one: the required mark, `min` and `max` of a number (`MIN`, `MAX`), the longest text and the size of a list (`SIZE`), the options (`ONE_OF`). An `html:*` or `form:*` attribute counts before the rule's hint.
+- **The same value is shown read-only** by `AttrValues` (`definitions`, `values`, and `filePlace` to read the files): the single values and the lists in one card, each group in a section of its own, in the look the `list:` attributes ask for. Where no attribute says otherwise a value reads as its data type means it: a date as `1 Dec 2026` (`lib/attributes/calendar.ts`; nothing is converted to a time zone), a length of time in words (`1 year 6 months`, `2 hours 30 minutes`), an address in one line, a yes/no as "Yes" or "No", an option by its label, a file by its name with its download. An entry of a list takes the look its item asks for, and the list's where the item says nothing.
 - Numbers are numbers where JavaScript holds them exactly; money (`BIG_DECIMAL`) and a whole number too large for JavaScript stay the text that was typed, which the backend reads. Yes/no is a boolean. Dates, times and lengths of time are ISO texts (`2026-05-17`, `2025-11`, `P1Y6M`, `PT2H30M`). A file is the id of an upload at the record's place for property files (`filePlace`).
 
-The screens not yet rebuilt (the catalogue and form builders, the listing form, the wizard's review) still hold the model of before (`SIMPLE_PROPERTY`, `COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`, `SET_PROPERTY`). `apps/web/src/lib/attributes/legacy.ts` says what each of those is in the backend's model, and is deleted with the last of them.
+The screens not yet rebuilt (the catalogue and form builders, the listing form, the wizard's review) still hold the model of before (`SIMPLE_PROPERTY`, `COMPLEX_PROPERTY`, `COMPOSITE_PROPERTY`, `LIST_PROPERTY`, `SET_PROPERTY`). `apps/web/src/lib/attributes/legacy.ts` says what each of those is in the backend's model, `legacy-values.ts` reads and writes the record shapes of before (`embedded.properties`, `pathWiseState`), and `LegacyAttrField` and `LegacyAttrPropertySections` show an old property through the new renderers. All of them are deleted with the last of those screens.
 
 ---
 
@@ -335,7 +336,7 @@ All layouts collapse to one column on mobile.
 ## Adding a new key
 
 1. Add an entry to `ATTRIBUTE_PROTOCOL` in `apps/web/src/lib/attributes/protocol.ts` with `surface`, `group`, `valueType` / `options`, and `appliesTo` / `showWhen` if it belongs to a block.
-2. Read it in the renderer: the control of its kind (`AttrFieldText.tsx`, `AttrFieldNumber.tsx`, `AttrFieldChoice.tsx`, …), `AttrFieldValue.tsx` for what surrounds every control (label, help, width), or `AttrFieldGroup.tsx` / `AttrFieldList.tsx` for a section (form), or `ScalarValue` / `CompositeView` / `ListView` in `AttrValue.tsx` (list). Pure helpers (parsing, formatting) go in `lib/attributes/values.ts`, with a test in `lib/attributes/__tests__`.
+2. Read it in the renderer: the control of its kind (`AttrFieldText.tsx`, `AttrFieldNumber.tsx`, `AttrFieldChoice.tsx`, …), `AttrFieldValue.tsx` for what surrounds every control (label, help, width), or `AttrFieldGroup.tsx` / `AttrFieldList.tsx` for a section (form), or, for the read-only view, `AttrValueScalar.tsx` with the looks in `AttrValueLooks.tsx` and `AttrValueMedia.tsx`, `AttrValueGroup.tsx`, `AttrValueList.tsx`, and `AttrValues.tsx` for what surrounds every value (label, width). Pure helpers (parsing, formatting) go in `lib/attributes/values.ts`, with a test in `lib/attributes/__tests__`.
 3. Nothing else to wire. The attribute editor dropdown, its hints and `resolveAttrs` filtering all read the protocol.
 
 Missing keys always fall back to the defaults above, so existing properties render the same.
@@ -1057,21 +1058,25 @@ curl -s -X PATCH "http://localhost:8090/api/v1/listings/$LISTING_ID" \
 
 ## Source files
 
-| File                                                            | Purpose                                                                            |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `apps/web/src/lib/attributes/definition.ts`                     | Reads a definition in the backend's model: data type, kind, shape, rules, options  |
-| `apps/web/src/lib/attributes/protocol.ts`                       | Key definitions (`ATTRIBUTE_PROTOCOL`), `resolveAttrs`, `inactiveReason`           |
-| `apps/web/src/lib/attributes/legacy.ts`                         | The model of before, for the screens not yet rebuilt                               |
-| `apps/web/src/lib/attributes/values.ts`                         | Option parsing, coercion, formatting, price, safe links, embedded-data normalizing |
-| `apps/web/src/lib/attributes/form-values.ts`                    | The values of a form: paths, what is sent, the backend's refusals by path          |
-| `apps/web/src/lib/attributes/choices.ts`                        | The options of a property: its `ONE_OF` rule, else `style:options`                 |
-| `apps/web/src/components/common/attributes/AttrForm.tsx`        | The form of a definition: values in, values out, refusals at their fields          |
-| `apps/web/src/components/common/attributes/AttrField*.tsx`      | One property: a value (a control per kind), a group, a list                        |
-| `apps/web/src/components/common/attributes/LegacyAttrField.tsx` | `AttrField` for the screens that still hold the model of before                    |
-| `apps/web/src/components/common/admin/AddressField.tsx`         | An address, with the lookup of its PIN code                                        |
-| `apps/web/src/components/common/attributes/AttrValue.tsx`       | Listing renderer (`AttrValue`, `AttrPropertySections`)                             |
-| `admin/metadata/_components/AttributeEditor.tsx`                | Key/value row in the property builder; reads the protocol                          |
-| `admin/metadata/_components/PropertyRow.tsx`                    | Attribute rows of a property (stable rows, duplicate-safe)                         |
-| `admin/metadata/_components/PropertyFormPreview.tsx`            | Form and listing previews with sample values, using the shared renderers           |
-| `admin/listings/_components/Step3Catalog.tsx`                   | Listing wizard catalog step (`LegacyAttrField`, until track 50)                    |
-| `admin/listings/_components/ListingDetailContent.tsx`           | Listing detail (`AttrPropertySections`)                                            |
+| File                                                             | Purpose                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `apps/web/src/lib/attributes/definition.ts`                      | Reads a definition in the backend's model: data type, kind, shape, rules, options |
+| `apps/web/src/lib/attributes/protocol.ts`                        | Key definitions (`ATTRIBUTE_PROTOCOL`), `resolveAttrs`, `inactiveReason`          |
+| `apps/web/src/lib/attributes/legacy.ts`                          | The model of before, for the screens not yet rebuilt                              |
+| `apps/web/src/lib/attributes/values.ts`                          | Option parsing, formatting, price, safe links, how a value reads by its data type |
+| `apps/web/src/lib/attributes/calendar.ts`                        | How the dates and times of a property read; the months and the days               |
+| `apps/web/src/lib/attributes/legacy-values.ts`                   | The record shapes of before: `embedded.properties` read, `pathWiseState` written  |
+| `apps/web/src/lib/attributes/form-values.ts`                     | The values of a form: paths, what is sent, the backend's refusals by path         |
+| `apps/web/src/lib/attributes/choices.ts`                         | The options of a property: its `ONE_OF` rule, else `style:options`                |
+| `apps/web/src/components/common/attributes/AttrForm.tsx`         | The form of a definition: values in, values out, refusals at their fields         |
+| `apps/web/src/components/common/attributes/AttrField*.tsx`       | One property: a value (a control per kind), a group, a list                       |
+| `apps/web/src/components/common/attributes/LegacyAttrField.tsx`  | `AttrField` for the screens that still hold the model of before                   |
+| `apps/web/src/components/common/admin/AddressField.tsx`          | An address, with the lookup of its PIN code                                       |
+| `apps/web/src/components/common/attributes/AttrValues.tsx`       | The values of a record, read-only: the counterpart of `AttrForm`                  |
+| `apps/web/src/components/common/attributes/AttrValue*.tsx`       | One value: a single one (a view per look), a group, a list                        |
+| `apps/web/src/components/common/attributes/LegacyAttrValues.tsx` | `AttrValues` for the screens that still hold the model of before                  |
+| `admin/metadata/_components/AttributeEditor.tsx`                 | Key/value row in the property builder; reads the protocol                         |
+| `admin/metadata/_components/PropertyRow.tsx`                     | Attribute rows of a property (stable rows, duplicate-safe)                        |
+| `admin/metadata/_components/PropertyFormPreview.tsx`             | Form and listing previews with sample values, using the shared renderers          |
+| `admin/listings/_components/Step3Catalog.tsx`                    | Listing wizard catalog step (`LegacyAttrField`, until track 50)                   |
+| `admin/listings/_components/ListingDetailContent.tsx`            | Listing detail (`LegacyAttrPropertySections`, until track 50)                     |

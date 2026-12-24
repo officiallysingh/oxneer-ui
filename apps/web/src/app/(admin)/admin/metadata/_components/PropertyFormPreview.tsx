@@ -5,14 +5,9 @@ import { RotateCcw } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import type { PropertyDef } from '@oxneer/api/legacy';
 import { LegacyAttrField as AttrField } from '@/components/common/attributes/LegacyAttrField';
-import { AttrPropertySections } from '@/components/common/attributes/AttrValue';
-import {
-  isListType,
-  joinMulti,
-  parseList,
-  parseOptions,
-  resolveDataType,
-} from '@/lib/attributes/values';
+import { LegacyAttrPropertySections as AttrPropertySections } from '@/components/common/attributes/LegacyAttrValues';
+import { isListType, resolveDataType } from '@/lib/attributes/legacy';
+import { joinMulti, parseList, parseOptions } from '@/lib/attributes/values';
 
 interface PropertyFormPreviewProps {
   properties: PropertyDef[];

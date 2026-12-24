@@ -21,6 +21,17 @@ export function shapeOfLegacyType(type: PropertyType | undefined): PropertyShape
   return type ? SHAPE_OF_LEGACY_TYPE[type] : undefined;
 }
 
+export function isListType(type: PropertyType | string | undefined): boolean {
+  return type === 'LIST_PROPERTY' || type === 'SET_PROPERTY';
+}
+
+/** The name of a data type, written as the name alone (a builder screen) or as a pair (an answer). */
+export function resolveDataType(dataType: unknown): string {
+  if (typeof dataType === 'string') return dataType;
+  if (typeof dataType === 'object' && dataType !== null) return Object.keys(dataType)[0] ?? '';
+  return '';
+}
+
 /**
  * An old property as a definition of the backend's model, so that the old screens render through
  * the same form fields: a composite's children (`value`) become a group's `properties`, a list's

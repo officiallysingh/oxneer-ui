@@ -12,7 +12,7 @@ import {
 
 import { dataTypeOf, ruleOf } from '@/lib/attributes/definition';
 import { textOf } from '@/lib/attributes/form-values';
-import { DAY_OPTIONS, MONTH_OPTIONS } from '@/lib/attributes/values';
+import { DAY_OPTIONS, MONTH_OPTIONS } from '@/lib/attributes/calendar';
 
 import { ChoiceControl } from './AttrFieldChoice';
 import { boxClassOf, isLocked, namingOf, numberOf, type AttrControlProps } from './AttrFieldParts';

@@ -314,6 +314,24 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** `AttrFieldFile` (`apps/web/src/components/common/attributes/AttrFieldFile.tsx`) reads the chosen file and says "This file can no longer be used. Upload it again." at its field when the read answers `blob-not-found`; the save itself is answered as a general problem. Taking a file away only takes its id out of the value.
 - **status:** open
 
+### BF-00-34
+
+- **found:** 2026-12-24, T00-17. A record's value of the data type `BIG_DECIMAL` is answered as a JSON number: a listing saved with `"price": "12345678901234567.89"` answers `"price" : 12345678901234567.89` (`GET /api/v1/listings/{id}`, `x-expand: true`). The backend kept every digit; a browser's `JSON.parse` reads the number as a double and gives `12345678901234568`. `"79900.50"` comes back as `79900.5`. The same holds for `BIG_INTEGER` and for a `LONG` above 2^53.
+- **kind:** a call that answers in a form a browser cannot read exactly.
+- **change:** answer the values of `BIG_DECIMAL`, `BIG_INTEGER` and `LONG` properties as text (the backend already reads them from text), or say in `UI-BACKEND-INTEGRATION.md` that a property value has at most 15 significant digits and refuse a longer one.
+- **why:** the page shows a price that is not the one that was saved, and the form sends the rounded number back when the record is saved again without touching the field.
+- **meanwhile:** none that is exact. `AttrValues` shows what the browser read; the form (`numberValueOf` in `apps/web/src/lib/attributes/form-values.ts`) keeps money as the text typed and sends that, so a value is exact until it is read back. A designer gives a price its two decimals with `list:display: price`.
+- **status:** open
+
+### BF-00-35
+
+- **found:** 2026-12-24, T00-17. A revision (`GET /api/v1/meta-data/managed-types/{id}/revisions/{revision}`) answers `typeId`, `revision`, `createdAt`, `properties` and not the name of the catalogue or the form. It is the only read of a definition a participant or a visitor has: `GET /api/v1/meta-data/managed-types/{id}` and `…/summaries` answer 401 to a visitor and 403 `authorization-denied-exception` to a participant (tried as both; an auctioneer reads them).
+- **kind:** a screen needs something no call gives.
+- **change:** add `name` (and `type`, `CATALOGUE` or `FORM`) to `ManagedTypeRevisionVM`.
+- **why:** the page of a listing shows its catalogue values under the catalogue's name ("Mobile phones"), and a participant's form step is headed by the form's name; without it the heading is a general word.
+- **meanwhile:** `AttrValues` takes its heading from the screen (`title`). A screen whose viewer may read the type passes its name; any other screen passes none or a word of its own. No workaround in code.
+- **status:** open
+
 ## Track 10
 
 (none yet)

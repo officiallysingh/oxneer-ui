@@ -1,6 +1,13 @@
-import type { PropertyDef, PropertyType } from '@oxneer/api/legacy';
+import type { DataTypeName } from '@oxneer/api';
 
-/** Pure helpers shared by the attribute form renderer and the listing value renderer. */
+import { formatDuration } from '@/lib/format';
+
+import { formatCalendar } from './calendar';
+
+/**
+ * Pure helpers of the attribute protocol's values: the options and lists a designer writes into
+ * an attribute, and how a stored value reads on a page (`list:format`, a price, a data type).
+ */
 
 export interface AttrOption {
   label: string;
@@ -11,35 +18,15 @@ export type AttrTone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | '
 
 const TONES: AttrTone[] = ['primary', 'success', 'warning', 'danger', 'info', 'muted'];
 
-export const INTEGER_DATA_TYPES = new Set(['BYTE', 'SHORT', 'INTEGER', 'LONG', 'BIG_INTEGER']);
-export const DECIMAL_DATA_TYPES = new Set(['FLOAT', 'DOUBLE', 'BIG_DECIMAL']);
-
-export function isListType(type: PropertyType | string | undefined): boolean {
-  return type === 'LIST_PROPERTY' || type === 'SET_PROPERTY';
-}
-
-/** Data types arrive either as "STRING" or as `{ STRING: "Text" }`. */
-export function resolveDataType(dataType: unknown): string {
-  if (typeof dataType === 'string') return dataType;
-  if (typeof dataType === 'object' && dataType !== null)
-    return Object.keys(dataType as Record<string, unknown>)[0] ?? '';
-  return '';
-}
-
-export function isRequired(prop: PropertyDef): boolean {
-  if (prop.required) return true;
-  return (prop.validators ?? []).some((v) => {
-    const t = v.type as unknown;
-    if (typeof t === 'string') return t === 'NOT_NULL';
-    if (typeof t === 'object' && t !== null) return 'NOT_NULL' in (t as object);
-    return false;
-  });
-}
-
-export function isEmptyValue(value: unknown): boolean {
+/**
+ * There is nothing to show for the value: none, a text of spaces, a list without an entry that
+ * has something, a map (a group, an address) without a part that has. A `false` and a `0` are values.
+ */
+export function hasNothingToShow(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   if (typeof value === 'string') return value.trim() === '';
-  if (Array.isArray(value)) return value.length === 0;
+  if (Array.isArray(value)) return value.every(hasNothingToShow);
+  if (typeof value === 'object') return Object.values(value).every(hasNothingToShow);
   return false;
 }
 
@@ -127,32 +114,6 @@ export function parseToneMap(raw: string | undefined): Record<string, AttrTone> 
     if ((TONES as string[]).includes(tone)) out[opt.label] = tone as AttrTone;
   }
   return out;
-}
-
-/** Converts form strings to the JSON type the backend expects for the data type. */
-export function coerceValue(prop: PropertyDef, value: unknown): unknown {
-  if (value === undefined || value === null) return value;
-  const dataType = resolveDataType(prop.dataType as unknown);
-
-  if (dataType === 'BOOLEAN') {
-    if (typeof value === 'boolean') return value;
-    if (typeof value === 'string') return value === '' ? value : value === 'true';
-    if (typeof value === 'number') return value !== 0;
-  }
-
-  if (INTEGER_DATA_TYPES.has(dataType) && typeof value === 'string') {
-    if (value === '') return value;
-    const parsed = Number.parseInt(value, 10);
-    return Number.isFinite(parsed) ? parsed : value;
-  }
-
-  if (DECIMAL_DATA_TYPES.has(dataType) && typeof value === 'string') {
-    if (value === '' || value.endsWith('.')) return value;
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : value;
-  }
-
-  return value;
 }
 
 // ── Display formatting ───────────────────────────────────────────────────────
@@ -289,6 +250,24 @@ export function formatPrice(raw: string, opts: PriceOptions = {}): string {
   }
 }
 
+/**
+ * A value's text as a page shows it: the label of its option, then `list:format`, then cut to
+ * `list:truncate` characters (or to `max`, where the look has a length of its own).
+ */
+export function shownTextOf(
+  raw: string,
+  attrs: Readonly<Record<string, string>>,
+  options: AttrOption[] | null,
+  max: number | undefined = toNumber(attrs['list:truncate'] ?? '') ?? undefined,
+): string {
+  const currency = attrs['list:price.currency'];
+  const formatted = formatValue(optionLabel(raw, options), attrs['list:format'], {
+    decimals: toNumber(attrs['list:decimals'] ?? '') ?? undefined,
+    currency: currency === 'custom' ? undefined : currency,
+  });
+  return truncate(formatted, max);
+}
+
 export function truncate(value: string, max: number | undefined): string {
   if (!max || max <= 0 || value.length <= max) return value;
   return `${value.slice(0, max).trimEnd()}…`;
@@ -303,37 +282,6 @@ export function safeHref(raw: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return null;
   // bare domain such as "example.com/page"
   return /^[\w-]+(\.[\w-]+)+/.test(v) ? `https://${v}` : null;
-}
-
-const MONTHS = [
-  'JANUARY',
-  'FEBRUARY',
-  'MARCH',
-  'APRIL',
-  'MAY',
-  'JUNE',
-  'JULY',
-  'AUGUST',
-  'SEPTEMBER',
-  'OCTOBER',
-  'NOVEMBER',
-  'DECEMBER',
-] as const;
-const DAYS = [
-  'MONDAY',
-  'TUESDAY',
-  'WEDNESDAY',
-  'THURSDAY',
-  'FRIDAY',
-  'SATURDAY',
-  'SUNDAY',
-] as const;
-
-export const MONTH_OPTIONS: AttrOption[] = MONTHS.map((m) => ({ value: m, label: titleCase(m) }));
-export const DAY_OPTIONS: AttrOption[] = DAYS.map((d) => ({ value: d, label: titleCase(d) }));
-
-function titleCase(s: string): string {
-  return s.charAt(0) + s.slice(1).toLowerCase();
 }
 
 export function parseDuration(val: string): { hours: number; minutes: number; seconds: number } {
@@ -356,106 +304,67 @@ export function parsePeriod(val: string): { years: number; months: number; days:
   };
 }
 
+const ADDRESS_PARTS = [
+  'addressLine1',
+  'addressLine2',
+  'landmark',
+  'area',
+  'city',
+  'state',
+  'country',
+  'pinCode',
+] as const;
+
 /**
- * Human text for structured data types (coordinates, address, duration, …).
- * Returns null when the data type has no special formatting.
+ * How a value of a data type reads where no attribute says otherwise: an address in one line,
+ * coordinates, a length of time in words, a date. Null when the data type has no text of its own
+ * (a text, a number) or the value is not what the data type holds.
  */
-export function formatByDataType(dataType: string, value: unknown): string | null {
-  if (dataType === 'COORDINATES' && typeof value === 'object' && value !== null) {
-    const c = value as Record<string, unknown>;
-    return `${c['latitude'] ?? '—'}, ${c['longitude'] ?? '—'}`;
-  }
-  if (dataType === 'ADDRESS' && typeof value === 'object' && value !== null) {
-    const a = value as Record<string, unknown>;
-    const parts = [
-      a['addressLine1'],
-      a['addressLine2'],
-      a['area'],
-      a['city'],
-      a['state'],
-      a['country'],
-      a['pinCode'] ?? a['pincode'],
-    ].filter((p) => typeof p === 'string' && p.trim());
-    return parts.join(', ') || null;
-  }
+export function formatByDataType(dataType: DataTypeName, value: unknown): string | null {
+  if (dataType === 'COORDINATES') return isMap(value) ? coordinatesOf(value) : null;
+  if (dataType === 'ADDRESS') return isMap(value) ? addressOf(value) : null;
+  if (typeof value === 'number') return formatCalendar(dataType, String(value));
   if (typeof value !== 'string') return null;
-  if (dataType === 'DURATION' && /^PT/.test(value)) {
-    const { hours, minutes, seconds } = parseDuration(value);
-    const parts = [hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`];
-    return parts.filter(Boolean).join(' ') || '0s';
-  }
-  if (dataType === 'PERIOD' && /^P/.test(value)) {
-    const { years, months, days } = parsePeriod(value);
-    const parts = [years && `${years}y`, months && `${months}mo`, days && `${days}d`];
-    return parts.filter(Boolean).join(' ') || '0d';
-  }
-  if (dataType === 'MONTH') return optionLabel(value, MONTH_OPTIONS);
-  if (dataType === 'DAY_OF_WEEK') return optionLabel(value, DAY_OPTIONS);
-  return null;
+  if (dataType === 'DURATION') return durationOf(value);
+  if (dataType === 'PERIOD') return formatPeriod(value);
+  return formatCalendar(dataType, value);
 }
 
-// ── Embedded listing data ────────────────────────────────────────────────────
-
-/** Shape of `listing.embedded.properties` returned by the API. */
-export interface EmbeddedProp {
-  type?: string;
-  name?: string;
-  label?: string;
-  dataType?: unknown;
-  value?: unknown;
+function isMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isEmbeddedPropArray(v: unknown): v is EmbeddedProp[] {
-  return (
-    Array.isArray(v) &&
-    v.length > 0 &&
-    v.every((x) => typeof x === 'object' && x !== null && 'name' in x && 'value' in x)
+function coordinatesOf(value: Record<string, unknown>): string {
+  return `${value['latitude'] ?? '—'}, ${value['longitude'] ?? '—'}`;
+}
+
+function addressOf(value: Record<string, unknown>): string | null {
+  const parts = ADDRESS_PARTS.map((part) => value[part]).filter(
+    (part) => typeof part === 'string' && part.trim() !== '',
   );
+  return parts.join(', ') || null;
 }
 
-function normalizeEmbeddedValue(prop: EmbeddedProp): unknown {
-  const v = prop.value;
-  if (prop.type === 'COMPOSITE_PROPERTY') {
-    return Array.isArray(v) ? embeddedToValues(v as EmbeddedProp[]) : (v ?? {});
+function durationOf(text: string): string | null {
+  try {
+    return formatDuration(text);
+  } catch {
+    // `formatDuration` refuses a text that is no duration; such a value is shown as it is.
+    return null;
   }
-  if (isListType(prop.type) && Array.isArray(v)) {
-    return v.map((item) => {
-      if (isEmbeddedPropArray(item)) return embeddedToValues(item);
-      if (typeof item === 'object' && item !== null && 'value' in item && !('name' in item))
-        return (item as { value: unknown }).value;
-      return item;
-    });
-  }
-  return v;
 }
 
-/** `[{ name, value }]` (recursively) → `{ name: value }`, the same shape the form edits. */
-export function embeddedToValues(props: EmbeddedProp[]): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const p of props) {
-    if (p.name) out[p.name] = normalizeEmbeddedValue(p);
-  }
-  return out;
+const PERIOD = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/;
+
+/** A period of the calendar in words: `P1Y6M` is "1 year 6 months". Null for any other text. */
+export function formatPeriod(text: string): string | null {
+  const [whole, years, months, days] = PERIOD.exec(text) ?? [];
+  if (whole === undefined || whole === 'P') return null;
+  const parts = [wordsOf(years, 'year'), wordsOf(months, 'month'), wordsOf(days, 'day')];
+  return parts.filter((part) => part !== null).join(' ') || '0 days';
 }
 
-/** Fallback definitions when the managed type can't be loaded (no attributes). */
-export function defsFromEmbedded(props: EmbeddedProp[]): PropertyDef[] {
-  return props
-    .filter((p) => p.name)
-    .map((p) => ({
-      type: (p.type ?? 'SIMPLE_PROPERTY') as PropertyType,
-      name: p.name!,
-      label: p.label ?? p.name!,
-      dataType: p.dataType as PropertyDef['dataType'],
-      value:
-        p.type === 'COMPOSITE_PROPERTY' && Array.isArray(p.value)
-          ? defsFromEmbedded(p.value as EmbeddedProp[])
-          : undefined,
-    }));
-}
-
-/** Managed-type defs first (they carry attributes), then any extra embedded props. */
-export function mergeDefs(defs: PropertyDef[], embedded: EmbeddedProp[]): PropertyDef[] {
-  const known = new Set(defs.map((d) => d.name));
-  return [...defs, ...defsFromEmbedded(embedded.filter((p) => p.name && !known.has(p.name)))];
+function wordsOf(amount: string | undefined, unit: string): string | null {
+  if (amount === undefined || Number(amount) === 0) return null;
+  return `${Number(amount)} ${Number(amount) === 1 ? unit : `${unit}s`}`;
 }

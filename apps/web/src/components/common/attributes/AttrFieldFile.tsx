@@ -1,16 +1,14 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { isApiProblem, type FilePlace } from '@oxneer/api';
-import { Button, Skeleton } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
+import type { FilePlace } from '@oxneer/api';
+import { Button } from '@oxneer/ui';
 
-import { FileList } from '@/components/common/files/FileList';
 import { FileUpload } from '@/components/common/files/FileUpload';
 import { useFileUploads } from '@/hooks/useFiles';
 import { textOf } from '@/lib/attributes/form-values';
-import { fileQueries } from '@/queries/files';
 
+import { FileOfId } from './AttrFileOfId';
 import { useAttrForm, useIsOnScreen, useLatest } from './AttrFormContext';
 import { isLocked, type AttrControlProps } from './AttrFieldParts';
 
@@ -48,7 +46,11 @@ function FileOfPlace(props: AttrControlProps & { place: FilePlace }) {
       {fileId && (
         <div className="flex items-start gap-2 rounded-md border border-border px-3">
           <div className="min-w-0 flex-1">
-            <ChosenFile place={place} fileId={fileId} />
+            <FileOfId
+              place={place}
+              fileId={fileId}
+              whenGone="This file can no longer be used. Upload it again."
+            />
           </div>
           {!locked && !required && (
             <Button
@@ -78,21 +80,4 @@ function FileOfPlace(props: AttrControlProps & { place: FilePlace }) {
       )}
     </div>
   );
-}
-
-function ChosenFile({ place, fileId }: { place: FilePlace; fileId: string }) {
-  const file = useQuery(fileQueries.one(place, fileId));
-
-  if (file.isPending) return <Skeleton className="my-3 h-10 w-full" />;
-  if (file.isError) {
-    const isGone = isApiProblem(file.error) && file.error.is('blob-not-found');
-    return (
-      <p role="alert" className="py-3 text-sm text-destructive">
-        {isGone
-          ? 'This file can no longer be used. Upload it again.'
-          : 'The file could not be read. Reload the page to try again.'}
-      </p>
-    );
-  }
-  return <FileList files={[file.data]} place={place} />;
 }

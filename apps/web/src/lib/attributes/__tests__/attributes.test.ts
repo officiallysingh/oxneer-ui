@@ -1,14 +1,14 @@
-import type { PropertyDef } from '@oxneer/api/legacy';
 import {
-  coerceValue,
-  embeddedToValues,
+  formatByDataType,
+  formatPeriod,
   formatPrice,
   formatValue,
+  hasNothingToShow,
   joinMulti,
-  mergeDefs,
   parseOptions,
   parseToneMap,
   safeHref,
+  shownTextOf,
   splitMulti,
   truncate,
 } from '../values';
@@ -47,23 +47,6 @@ describe('multi values and tone maps', () => {
       active: 'success',
       old: 'danger',
     });
-  });
-});
-
-describe('coerceValue', () => {
-  const prop = (dataType: string) =>
-    ({ type: 'COMPLEX_PROPERTY', name: 'x', label: 'X', dataType }) as PropertyDef;
-
-  it('converts numeric and boolean strings', () => {
-    expect(coerceValue(prop('INTEGER'), '42')).toBe(42);
-    expect(coerceValue(prop('FLOAT'), '3.5')).toBe(3.5);
-    expect(coerceValue(prop('BOOLEAN'), 'true')).toBe(true);
-  });
-
-  it('keeps partial input while the user types', () => {
-    expect(coerceValue(prop('FLOAT'), '3.')).toBe('3.');
-    expect(coerceValue(prop('INTEGER'), '')).toBe('');
-    expect(coerceValue(prop('BOOLEAN'), '')).toBe('');
   });
 });
 
@@ -109,36 +92,143 @@ describe('safeHref', () => {
   });
 });
 
-describe('embedded listing data', () => {
-  const embedded = [
-    { type: 'COMPLEX_PROPERTY', name: 'brand', label: 'Brand', value: 'Samsung' },
-    {
-      type: 'COMPOSITE_PROPERTY',
-      name: 'dims',
-      label: 'Dimensions',
-      value: [{ type: 'COMPLEX_PROPERTY', name: 'width', label: 'Width', value: 7.9 }],
-    },
-    {
-      type: 'LIST_PROPERTY',
-      name: 'specs',
-      label: 'Specs',
-      value: [[{ type: 'COMPLEX_PROPERTY', name: 'k', label: 'K', value: 'v' }], { k: 'w' }],
-    },
-  ];
-
-  it('normalizes composites and list items to plain objects', () => {
-    expect(embeddedToValues(embedded)).toEqual({
-      brand: 'Samsung',
-      dims: { width: 7.9 },
-      specs: [{ k: 'v' }, { k: 'w' }],
-    });
+describe('hasNothingToShow', () => {
+  it.each([
+    undefined,
+    null,
+    '',
+    '   ',
+    [],
+    ['', null],
+    {},
+    { city: '', area: '  ' },
+    [{ name: '' }],
+  ])('has nothing to show for %j', (value) => {
+    expect(hasNothingToShow(value)).toBe(true);
   });
 
-  it('keeps managed defs and appends unknown embedded props', () => {
-    const defs = [{ type: 'COMPLEX_PROPERTY', name: 'brand', label: 'Make', dataType: 'STRING' }];
-    const merged = mergeDefs(defs as PropertyDef[], embedded);
-    expect(merged.map((d) => d.name)).toEqual(['brand', 'dims', 'specs']);
-    expect(merged[0]!.label).toBe('Make');
-    expect(merged[1]!.value?.map((c) => c.name)).toEqual(['width']);
+  it.each([false, 0, 'x', ['', 'Black'], { city: 'Mumbai', area: '' }, [{ original: false }]])(
+    'has something to show for %j',
+    (value) => {
+      expect(hasNothingToShow(value)).toBe(false);
+    },
+  );
+});
+
+describe('formatByDataType', () => {
+  it('writes an address in one line, in the order it is read aloud', () => {
+    const address = {
+      country: 'India',
+      pinCode: '400001',
+      area: 'Bazargate',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      addressLine1: 'Shop 4',
+      addressLine2: 'Main Road',
+      landmark: 'Opposite the post office',
+    };
+    expect(formatByDataType('ADDRESS', address)).toBe(
+      'Shop 4, Main Road, Opposite the post office, Bazargate, Mumbai, Maharashtra, India, 400001',
+    );
+  });
+
+  it('leaves out the parts of an address that are not filled', () => {
+    expect(formatByDataType('ADDRESS', { city: 'Mumbai', area: ' ', pinCode: '400001' })).toBe(
+      'Mumbai, 400001',
+    );
+    expect(formatByDataType('ADDRESS', {})).toBeNull();
+    expect(formatByDataType('ADDRESS', 'Mumbai')).toBeNull();
+  });
+
+  it('writes coordinates as latitude, longitude', () => {
+    expect(formatByDataType('COORDINATES', { latitude: 18.93, longitude: 72.83 })).toBe(
+      '18.93, 72.83',
+    );
+    expect(formatByDataType('COORDINATES', { latitude: 18.93 })).toBe('18.93, —');
+    expect(formatByDataType('COORDINATES', [18.93, 72.83])).toBeNull();
+  });
+
+  it('writes a length of time in words', () => {
+    expect(formatByDataType('DURATION', 'PT2H30M')).toBe('2 hours 30 minutes');
+    expect(formatByDataType('PERIOD', 'P1Y6M')).toBe('1 year 6 months');
+  });
+
+  it('shows a text that is no length of time as it is (null)', () => {
+    expect(formatByDataType('DURATION', 'two hours')).toBeNull();
+    expect(formatByDataType('DURATION', 'P1Y6M')).toBeNull();
+    expect(formatByDataType('PERIOD', 'PT2H')).toBeNull();
+  });
+
+  it('writes the dates and times of the calendar', () => {
+    expect(formatByDataType('LOCAL_DATE', '2026-12-01')).toBe('1 Dec 2026');
+    expect(formatByDataType('YEAR_MONTH', '2025-11')).toBe('Nov 2025');
+    expect(formatByDataType('MONTH', 'MAY')).toBe('May');
+  });
+
+  it('reads a year kept as a number', () => {
+    expect(formatByDataType('YEAR', 2026)).toBe('2026');
+  });
+
+  it('has no text of its own for a text, a number and a yes or no', () => {
+    expect(formatByDataType('STRING', 'Apple')).toBeNull();
+    expect(formatByDataType('INTEGER', 128)).toBeNull();
+    expect(formatByDataType('BIG_DECIMAL', '79900.50')).toBeNull();
+    expect(formatByDataType('BOOLEAN', true)).toBeNull();
+  });
+});
+
+describe('formatPeriod', () => {
+  it.each([
+    ['P1Y6M', '1 year 6 months'],
+    ['P2Y', '2 years'],
+    ['P1M', '1 month'],
+    ['P10D', '10 days'],
+    ['P1Y1M1D', '1 year 1 month 1 day'],
+    ['P0Y3M', '3 months'],
+    ['P0D', '0 days'],
+  ])('%s reads "%s"', (text, shown) => {
+    expect(formatPeriod(text)).toBe(shown);
+  });
+
+  it.each(['P', 'PT2H', '1 year', 'P1.5Y', ''])('does not read "%s"', (text) => {
+    expect(formatPeriod(text)).toBeNull();
+  });
+});
+
+describe('shownTextOf', () => {
+  const options = [{ label: 'Like new', value: 'USED' }];
+
+  it('shows the label of the option the value is', () => {
+    expect(shownTextOf('USED', {}, options)).toBe('Like new');
+    expect(shownTextOf('NEW', {}, options)).toBe('NEW');
+    expect(shownTextOf('USED', {}, null)).toBe('USED');
+  });
+
+  it('applies the format with its decimals and its currency', () => {
+    expect(shownTextOf('apple', { 'list:format': 'uppercase' }, null)).toBe('APPLE');
+    expect(shownTextOf('12.5', { 'list:format': 'percentage', 'list:decimals': '2' }, null)).toBe(
+      '12.50%',
+    );
+    const price = shownTextOf(
+      '5',
+      { 'list:format': 'currency', 'list:price.currency': 'INR' },
+      null,
+    );
+    expect(price).toContain('₹');
+  });
+
+  it("formats the number alone where the currency is the designer's own", () => {
+    const attrs = { 'list:format': 'currency', 'list:price.currency': 'custom' };
+    // Without a currency of its own the format falls back to the default one.
+    expect(shownTextOf('5', attrs, null)).toContain('$');
+  });
+
+  it('cuts the text to list:truncate, or to the length the look gives', () => {
+    expect(shownTextOf('A long description', { 'list:truncate': '6' }, null)).toBe('A long…');
+    expect(shownTextOf('A long description', { 'list:truncate': '6' }, null, 3)).toBe('A l…');
+    expect(shownTextOf('A long description', {}, null)).toBe('A long description');
+    expect(shownTextOf('A long description', { 'list:truncate': 'few' }, null)).toBe(
+      'A long description',
+    );
   });
 });

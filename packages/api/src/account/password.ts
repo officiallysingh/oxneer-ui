@@ -1,4 +1,4 @@
-/** A person's own password: set again after it was forgotten, without a session. */
+/** A person's own password: changed while signed in, and set again after it was forgotten. */
 import type { Api } from '../client';
 import type { Schemas } from '../types';
 import { dataOf } from '../versioned';
@@ -42,4 +42,18 @@ export type PasswordRecovery = Schemas['PasswordRecoveryRQ'];
 export async function recoverPassword(api: Api, recovery: PasswordRecovery): Promise<string> {
   const answer = await api.POST('/api/v1/users/password-recovery', { body: recovery });
   return sentenceOf(dataOf(answer));
+}
+
+export type OwnPasswordChange = Schemas['ChangePasswordRQ'];
+
+/**
+ * Changes the password of the person who is signed in. It is the one call, beside reading the
+ * session and signing out, that a session held to the change of a mailed password can make.
+ * The change ends every session of the person, this one too: they sign in with the new password.
+ *
+ * A wrong current password is the 400 `password-change-old-password-wrong`; a new password that
+ * breaks the rule is a 400 with its field.
+ */
+export async function changeOwnPassword(api: Api, change: OwnPasswordChange): Promise<void> {
+  await api.PUT('/api/v1/users/me/password', { body: change });
 }

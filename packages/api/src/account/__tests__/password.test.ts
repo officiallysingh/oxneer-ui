@@ -1,5 +1,5 @@
 /** A forgotten password, against the answers recorded from the backend. */
-import { recoverPassword, sendPasswordRecoveryCode } from '../password';
+import { changeOwnPassword, recoverPassword, sendPasswordRecoveryCode } from '../password';
 import { accountClientAnswering } from './recorded';
 
 const RECOVERY = { loginName: 'asha.rao@example.com', code: '482913', newPassword: 'Example1' };
@@ -70,5 +70,38 @@ describe('recoverPassword', () => {
 
     const fields = refusal.violations.map((violation: { field: string }) => violation.field);
     expect(fields.sort()).toEqual(['code', 'newPassword']);
+  });
+});
+
+describe('changeOwnPassword', () => {
+  const CHANGE = { oldPassword: 'Mailed1x', newPassword: 'Example1' };
+
+  test('puts the current and the new password', async () => {
+    const { api, backend } = accountClientAnswering('password-change-200.json');
+
+    await changeOwnPassword(api, CHANGE);
+
+    expect(backend.onlyCall.method).toBe('PUT');
+    expect(backend.onlyCall.path).toBe('/api/v1/users/me/password');
+    expect(JSON.parse(backend.onlyCall.body)).toEqual(CHANGE);
+  });
+
+  test('a wrong current password is a refusal of its own, not a lost session', async () => {
+    const { api } = accountClientAnswering('password-change-400-old-wrong.json');
+
+    await expect(changeOwnPassword(api, CHANGE)).rejects.toMatchObject({
+      status: 400,
+      code: 'password-change-old-password-wrong',
+      detail: 'The current password is not correct',
+    });
+  });
+
+  test('a broken rule comes with its field', async () => {
+    const { api } = accountClientAnswering('password-change-400-not-valid.json');
+
+    const refusal = await changeOwnPassword(api, CHANGE).catch((problem) => problem);
+
+    const fields = refusal.violations.map((violation: { field: string }) => violation.field);
+    expect(fields.sort()).toEqual(['newPassword', 'oldPassword']);
   });
 });

@@ -51,16 +51,23 @@ function millisOf(instant: Instant): number {
 }
 
 /**
- * A list of auctions: fast while one of them is live, not at all once every one is final,
- * and otherwise like any admin list. An empty page may get its first auction any time.
+ * A list of auctions: fast while one of them is live or about to start, not at all once every
+ * one is final, and otherwise like any admin list. An empty page may get its first auction any
+ * time.
  */
-export function auctionListInterval(page: Page<Auction> | undefined): number | false {
+export function auctionListInterval(page: Page<Auction> | undefined, now: number): number | false {
   if (!page || page.content.length === 0) return POLL.adminList;
 
   const statuses = page.content.map((auction) => nameOf(auction.status.type));
   if (statuses.includes('LIVE')) return POLL.liveList;
+  if (page.content.some((auction) => isAboutToStart(auction, now))) return POLL.liveList;
   if (statuses.every(isFinalStatus)) return false;
   return POLL.adminList;
+}
+
+/** Published and in its last minute before the start, or past it with the status still to follow. */
+function isAboutToStart(auction: Auction, now: number): boolean {
+  return nameOf(auction.status.type) === 'PUBLISHED' && startsSoon(auction, now);
 }
 
 /**
@@ -73,7 +80,7 @@ export function auctionViewInterval(auction: Auction | undefined, now: number): 
   const status = nameOf(auction.status.type);
   if (isFinalStatus(status)) return false;
   if (status === 'LIVE') return POLL.liveView;
-  if (status === 'PUBLISHED' && startsSoon(auction, now)) return POLL.liveView;
+  if (isAboutToStart(auction, now)) return POLL.liveView;
   return POLL.auctionView;
 }
 

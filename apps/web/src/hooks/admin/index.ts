@@ -11,3 +11,4 @@ export { useAllStates } from './useAllStates';
 export type { LazyChildren } from './useLazyChildren';
 export type { NameAvailability } from './useNameAvailability';
 export { useRowSelectionOf } from './useRowSelectionOf';
+export { usePageOf } from './usePageOf';

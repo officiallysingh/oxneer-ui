@@ -1,21 +1,5 @@
-import type { Page, User } from '@oxneer/api';
-
 import { EMPTY_FILTERS } from '../users-filters';
-import {
-  DEFAULT_SORT,
-  isBeyondLastPage,
-  lastPageOf,
-  sortOfTable,
-  tableSortOf,
-  usersListQuery,
-} from '../users-list';
-
-function pageOf(users: number, totalPages: number): Page<User> {
-  return {
-    content: Array.from({ length: users }, (_, index) => ({ id: String(index) }) as User),
-    page: { totalPages } as Page<User>['page'],
-  };
-}
+import { DEFAULT_SORT, sortOfTable, tableSortOf, usersListQuery } from '../users-list';
 
 describe('usersListQuery', () => {
   it('asks for the page, its size and the default order, and leaves out what is not set', () => {
@@ -100,22 +84,5 @@ describe('the order and the table headers', () => {
     ]);
     expect(tableSortOf({ property: 'firstName', descending: true })).toEqual([]);
     expect(tableSortOf(DEFAULT_SORT)).toEqual([]);
-  });
-});
-
-describe('a page behind the end of the list', () => {
-  it('is an empty page after the last one', () => {
-    expect(isBeyondLastPage(pageOf(0, 8), 8)).toBe(true);
-    expect(lastPageOf(pageOf(0, 8))).toBe(7);
-  });
-
-  it('is not a page that holds users, nor the last page itself', () => {
-    expect(isBeyondLastPage(pageOf(3, 9), 8)).toBe(false);
-    expect(isBeyondLastPage(pageOf(0, 9), 8)).toBe(false);
-  });
-
-  it('is not the first page of a list without users', () => {
-    expect(isBeyondLastPage(pageOf(0, 0), 0)).toBe(false);
-    expect(lastPageOf(pageOf(0, 0))).toBe(0);
   });
 });

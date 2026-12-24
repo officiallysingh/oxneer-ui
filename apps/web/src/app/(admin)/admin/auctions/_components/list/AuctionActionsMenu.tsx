@@ -1,7 +1,7 @@
 'use client';
 
 import { Ban, CalendarClock, Eye, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api/legacy';
+import type { Auction } from '@oxneer/api';
 import {
   Button,
   DropdownMenu,
@@ -15,12 +15,12 @@ import { auctionTitle, permittedActions } from '../../_lib/auction-display';
 
 /** Everything a row or card can do to an auction. Built once by the page. */
 export interface AuctionRowHandlers {
-  onView: (auction: AuctionVM) => void;
-  onEdit: (auction: AuctionVM) => void;
-  onSchedule: (auction: AuctionVM) => void;
-  onPublish: (auction: AuctionVM) => void;
-  onCancel: (auction: AuctionVM) => void;
-  onDelete: (auction: AuctionVM) => void;
+  onView: (auction: Auction) => void;
+  onEdit: (auction: Auction) => void;
+  onSchedule: (auction: Auction) => void;
+  onPublish: (auction: Auction) => void;
+  onCancel: (auction: Auction) => void;
+  onDelete: (auction: Auction) => void;
   busyIds: ReadonlySet<string>;
 }
 
@@ -30,7 +30,7 @@ const TRIGGER_CLASS = {
 } as const;
 
 interface AuctionActionsMenuProps {
-  auction: AuctionVM;
+  auction: Auction;
   handlers: AuctionRowHandlers;
   /** `row`: compact ghost trigger. `card`: 44px touch target for phone cards. */
   variant?: 'row' | 'card';

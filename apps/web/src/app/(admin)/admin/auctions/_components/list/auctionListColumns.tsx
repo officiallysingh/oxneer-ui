@@ -2,10 +2,10 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api/legacy';
+import type { Auction } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
-import { StatusBadge } from '@/components/common/admin/AuctionStatusBadge';
+import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { auctionTitle, permittedActions } from '../../_lib/auction-display';
 import { AuctionActionsMenu, type AuctionRowHandlers } from './AuctionActionsMenu';
 import {
@@ -15,8 +15,8 @@ import {
   AuctionScheduleCell,
 } from './AuctionListCells';
 
-/** No column is sortable: the API always orders by start time, newest first. */
-export function buildAuctionListColumns(handlers: AuctionRowHandlers): ColumnDef<AuctionVM>[] {
+/** No column sorts: the list comes by its start, the latest first (the sort by title is T20-02). */
+export function buildAuctionListColumns(handlers: AuctionRowHandlers): ColumnDef<Auction>[] {
   return [
     {
       id: 'auction',
@@ -30,7 +30,7 @@ export function buildAuctionListColumns(handlers: AuctionRowHandlers): ColumnDef
       header: 'Status',
       size: 130,
       enableSorting: false,
-      cell: ({ row }) => <StatusBadge value={row.original.status} size="sm" />,
+      cell: ({ row }) => <AuctionStatusBadge status={row.original.status} size="sm" />,
     },
     {
       id: 'schedule',

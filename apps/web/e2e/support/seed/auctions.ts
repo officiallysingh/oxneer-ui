@@ -56,6 +56,8 @@ export const TIMES_IN_TESTS: SeedTimes = { startsFarAheadMs: 60 * 60_000, staysL
 const STARTS_SOON_MS = 8_000;
 /** Long enough for two offers, short enough for a test. */
 const OFFERS_SHORTLY = 'PT15S';
+/** Long enough to open a screen on the auction and see it wait, before its start is watched. */
+const STARTS_WHILE_WATCHED_MS = 12_000;
 const OPENING_PRICE = 10_000;
 const LOOK_AGAIN_AFTER_MS = 1_000;
 const WAIT_FOR_A_STATUS_MS = 90_000;
@@ -347,6 +349,20 @@ async function offer(participant: ApiSession, auctionId: string): Promise<void> 
   });
 }
 
+interface Setup {
+  afterTheClose: AfterTheClose;
+  startsInMs: number;
+  takesOffersFor: string;
+}
+
+/** The rules and the schedule: all a draft needs to be published. */
+async function setUp(auctioneer: ApiSession, auctionId: string, setup: Setup): Promise<void> {
+  await setOfferRules(auctioneer, auctionId);
+  await setPreAuctionRules(auctioneer, auctionId);
+  await setPostAuctionRules(auctioneer, auctionId, setup.afterTheClose);
+  await schedule(auctioneer, auctionId, setup.startsInMs, setup.takesOffersFor);
+}
+
 /** Takes the auction as far as people take it; the backend's clock does the rest. */
 async function bringTo(
   status: SeedableStatus,
@@ -359,15 +375,11 @@ async function bringTo(
   const [first, second] = cast.participants;
   if (status === 'DRAFT') return;
 
-  await setOfferRules(auctioneer, auctionId);
-  await setPreAuctionRules(auctioneer, auctionId);
-  await setPostAuctionRules(auctioneer, auctionId, recipe.afterTheClose);
-  await schedule(
-    auctioneer,
-    auctionId,
-    recipe.startsSoon ? STARTS_SOON_MS : times.startsFarAheadMs,
-    status === 'LIVE' || !recipe.startsSoon ? times.staysLiveFor : OFFERS_SHORTLY,
-  );
+  await setUp(auctioneer, auctionId, {
+    afterTheClose: recipe.afterTheClose,
+    startsInMs: recipe.startsSoon ? STARTS_SOON_MS : times.startsFarAheadMs,
+    takesOffersFor: status === 'LIVE' || !recipe.startsSoon ? times.staysLiveFor : OFFERS_SHORTLY,
+  });
   if (status === 'SCHEDULED') return;
 
   await publish(auctioneer, auctionId);
@@ -399,6 +411,25 @@ export async function seedAuction(
   await bringTo(status, draft.id, cast, times);
   await untilStatus(cast.auctioneer.session, draft.id, status);
   return { ...draft, status };
+}
+
+/**
+ * A PUBLISHED auction that starts in twelve seconds, takes offers for fifteen and gets none. The
+ * backend's clock makes it LIVE and then FAILED: for a test that watches a screen follow it.
+ * It answers at once, while the auction still waits for its start.
+ */
+export async function seedAuctionAboutToRun(cast: AuctionCast): Promise<SeededAuction> {
+  const auctioneer = cast.auctioneer.session;
+  const draft = await createDraft(cast, 'PUBLISHED');
+  await setUp(auctioneer, draft.id, {
+    afterTheClose: 'NOTHING',
+    startsInMs: STARTS_WHILE_WATCHED_MS,
+    takesOffersFor: OFFERS_SHORTLY,
+  });
+  await publish(auctioneer, draft.id);
+  // The entry closes at the start, so both join before it, as for every seeded auction that runs.
+  for (const participant of cast.participants) await join(participant.session, draft.id);
+  return { ...draft, status: 'PUBLISHED' };
 }
 
 /** The status the auction has now, as its auctioneer reads it; nothing when it is gone. */

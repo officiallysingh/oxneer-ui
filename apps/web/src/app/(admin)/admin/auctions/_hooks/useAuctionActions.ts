@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { auctionsApi, getApiErrorMessage, type AuctionVM } from '@oxneer/api/legacy';
+
+/** What an action needs of the auction it acts on: a row of the list has it. */
+type ActedOn = Pick<AuctionVM, 'id' | 'title'>;
 import { toast } from '@oxneer/ui';
 import { auctionTitle } from '../_lib/auction-display';
 
@@ -31,7 +34,7 @@ export function useAuctionActions({
     });
 
   const run = async (
-    auction: AuctionVM,
+    auction: ActedOn,
     request: () => Promise<void>,
     success: string,
     failure: string,
@@ -50,7 +53,7 @@ export function useAuctionActions({
     }
   };
 
-  const publish = async (auction: AuctionVM) => {
+  const publish = async (auction: ActedOn) => {
     const done = await run(
       auction,
       () => auctionsApi.publishAuction(auction.id),
@@ -64,7 +67,7 @@ export function useAuctionActions({
     return done;
   };
 
-  const cancel = async (auction: AuctionVM, reason: string) => {
+  const cancel = async (auction: ActedOn, reason: string) => {
     const done = await run(
       auction,
       () => auctionsApi.cancelAuction(auction.id, reason),
@@ -78,7 +81,7 @@ export function useAuctionActions({
     return done;
   };
 
-  const remove = async (auction: AuctionVM) => {
+  const remove = async (auction: ActedOn) => {
     const done = await run(
       auction,
       () => auctionsApi.deleteAuction(auction.id),

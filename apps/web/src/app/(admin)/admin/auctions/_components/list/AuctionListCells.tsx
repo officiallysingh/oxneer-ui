@@ -1,100 +1,88 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Globe, Lock } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api/legacy';
-import { cn } from '@oxneer/ui';
-import {
-  formatClock,
-  formatDate,
-  formatLabel,
-  formatMoney,
-  formatTimeLeft,
-  resolveStr,
-} from '@/components/common/admin/format';
-import {
-  auctionCurrency,
-  auctionStatus,
-  auctionTitle,
-  openingPrice,
-} from '../../_lib/auction-display';
-import { useNow } from '@/hooks/useNow';
+import { labelOf, nameOf, type Auction } from '@oxneer/api';
+
+import { Countdown } from '@/components/common/Countdown';
+import { Money } from '@/components/common/Money';
+import { useViewerTimeZone } from '@/hooks/useViewerTimeZone';
+import { statusNameOf } from '@/lib/auction/status';
+import { formatDate, formatTimeOfDay } from '@/lib/format';
+
+import { auctionTitle, shortWordOf } from '../../_lib/auction-display';
 
 /** Title, reference id and auction type. */
-export function AuctionIdentity({ auction }: { auction: AuctionVM }) {
-  const kind = formatLabel(auction.format ?? auction.type);
+export function AuctionIdentity({ auction }: { auction: Auction }) {
+  const kind = auction.type ? labelOf(auction.type) : '';
   return (
     // Capped so a long title truncates instead of pushing the actions off-screen.
     <div className="min-w-0 max-w-[22rem]">
       <p className="truncate text-sm font-medium text-foreground">{auctionTitle(auction)}</p>
       <p className="truncate text-xs text-muted-foreground">
         {auction.referenceId && <span className="font-mono">{auction.referenceId}</span>}
-        {auction.referenceId && kind !== '—' && <span aria-hidden> · </span>}
-        {kind !== '—' && kind}
+        {auction.referenceId && kind && <span aria-hidden> · </span>}
+        {kind}
       </p>
     </div>
   );
 }
 
-/** Start date and time, with a countdown to the close while the auction is live. */
-export function AuctionScheduleCell({ auction }: { auction: AuctionVM }) {
-  const now = useNow(60_000);
+/**
+ * The start in the viewer's time. While the auction is live, the time left until its close:
+ * `closesAt` of the last read, which a soft close moves, not the scheduled end.
+ */
+export function AuctionScheduleCell({ auction }: { auction: Auction }) {
+  const viewerZone = useViewerTimeZone();
   const start = auction.schedule?.startTime;
   if (!start) {
     return <span className="whitespace-nowrap text-sm text-muted-foreground">Not scheduled</span>;
   }
 
-  const end = auction.schedule?.endTime;
-  const live = auctionStatus(auction) === 'LIVE';
-  const timeLeft = live && end ? formatTimeLeft(new Date(end).getTime() - now.getTime()) : '';
+  const closesAt = statusNameOf(auction.status) === 'LIVE' ? auction.closesAt : null;
 
   return (
     <div className="whitespace-nowrap text-sm tabular-nums">
-      <p className="text-foreground">{formatDate(start)}</p>
-      <p className={cn('text-xs', timeLeft ? 'text-success' : 'text-muted-foreground')}>
-        {timeLeft ? `Ends in ${timeLeft}` : formatClock(start)}
-      </p>
+      <p className="text-foreground">{formatDate(start, viewerZone)}</p>
+      {closesAt ? (
+        <p className="text-xs text-success">
+          Ends in <Countdown to={closesAt} ended="a moment" />
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">{formatTimeOfDay(start, viewerZone)}</p>
+      )}
     </div>
   );
 }
 
-/** Opening price in the auction's currency; "—" until the unit is set up. */
-export function AuctionPriceCell({ auction }: { auction: AuctionVM }) {
-  const price = openingPrice(auction);
-  if (price === undefined) return <span className="text-sm text-muted-foreground">—</span>;
+/** The opening price of the auction's unit, in the auction's own currency; a dash until it is set. */
+export function AuctionPriceCell({ auction }: { auction: Auction }) {
   return (
-    <span className="whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
-      {formatMoney(price, auctionCurrency(auction))}
-    </span>
+    <Money
+      amount={auction.unit?.openingPrice}
+      currency={auction.settings.currency}
+      className="text-sm font-medium text-foreground"
+    />
   );
 }
 
 /** Who can join and which way prices move, as two quiet tags. Neither is a status,
- *  so they stay neutral; the icons tell the values apart. */
-export function AuctionProtocolTags({ auction }: { auction: AuctionVM }) {
-  const access = resolveStr(auction.accessibility);
-  const direction = resolveStr(auction.direction);
+ *  so they stay neutral; the icons tell the values apart. The backend's sentence is the tooltip. */
+export function AuctionProtocolTags({ auction }: { auction: Auction }) {
+  const { accessibility, direction } = auction;
   return (
     <div className="flex gap-1.5 whitespace-nowrap">
-      {access && (
+      {accessibility && (
         <ProtocolTag
-          icon={access === 'PRIVATE' ? Lock : Globe}
-          label={formatLabel(access)}
-          title={
-            access === 'PRIVATE'
-              ? 'Private: only invited participants can join'
-              : 'Public: anyone can join'
-          }
+          icon={nameOf(accessibility) === 'PRIVATE' ? Lock : Globe}
+          label={shortWordOf(accessibility)}
+          title={labelOf(accessibility)}
         />
       )}
       {direction && (
         <ProtocolTag
-          icon={direction === 'REVERSE' ? ArrowDown : ArrowUp}
-          label={formatLabel(direction)}
-          title={
-            direction === 'REVERSE'
-              ? 'Reverse: sellers bid down, lowest price wins'
-              : 'Forward: buyers bid up, highest price wins'
-          }
+          icon={nameOf(direction) === 'REVERSE' ? ArrowDown : ArrowUp}
+          label={shortWordOf(direction)}
+          title={labelOf(direction)}
         />
       )}
     </div>

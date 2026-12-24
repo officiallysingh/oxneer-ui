@@ -1,7 +1,7 @@
 'use client';
 
-import type { AuctionVM } from '@oxneer/api/legacy';
-import { StatusBadge } from '@/components/common/admin/AuctionStatusBadge';
+import type { Auction } from '@oxneer/api';
+import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { AuctionActionsMenu, type AuctionRowHandlers } from './AuctionActionsMenu';
 import {
   AuctionIdentity,
@@ -11,7 +11,7 @@ import {
 } from './AuctionListCells';
 
 interface AuctionCardProps {
-  auction: AuctionVM;
+  auction: Auction;
   handlers: AuctionRowHandlers;
 }
 
@@ -30,7 +30,7 @@ export function AuctionCard({ auction, handlers }: AuctionCardProps) {
         <AuctionActionsMenu auction={auction} handlers={handlers} variant="card" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <StatusBadge value={auction.status} size="sm" />
+        <AuctionStatusBadge status={auction.status} size="sm" />
         <AuctionProtocolTags auction={auction} />
       </div>
       <div className="flex items-end justify-between gap-3">

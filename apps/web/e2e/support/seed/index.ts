@@ -7,6 +7,7 @@ import type { ApiSession } from '../session';
 import {
   SEEDABLE_STATUSES,
   seedAuction,
+  seedAuctionAboutToRun,
   type SeedableStatus,
   type SeededAuction,
   type SeedTimes,
@@ -33,6 +34,11 @@ export interface Seed {
    */
   auction(status: SeedableStatus, times?: SeedTimes): Promise<SeededAuction>;
   /**
+   * A new PUBLISHED auction that starts in twelve seconds and fails fifteen seconds later, with no
+   * offer made. For a test that watches a screen follow the status. It answers at once.
+   */
+  auctionAboutToRun(): Promise<SeededAuction>;
+  /**
    * One auction of each of the ten statuses, made at once and once for this seed (half a minute
    * together). For tests that only read: a test must not change one of these.
    */
@@ -58,6 +64,12 @@ export function createSeed(
   const newParticipant = (firstName: string) =>
     seedParticipant({ namePrefix: names.participant, firstName, lastName: 'Bidder' });
 
+  const cast = async () => ({
+    seededAdministrator,
+    auctioneer: await seed.auctioneer(),
+    participants: await seed.participants(),
+  });
+
   const seed: Seed = {
     auctioneer() {
       auctioneer ??= seedStaffUser(seededAdministrator, {
@@ -79,12 +91,11 @@ export function createSeed(
     },
 
     async auction(status, times) {
-      const cast = {
-        seededAdministrator,
-        auctioneer: await seed.auctioneer(),
-        participants: await seed.participants(),
-      };
-      return seedAuction(cast, status, times);
+      return seedAuction(await cast(), status, times);
+    },
+
+    async auctionAboutToRun() {
+      return seedAuctionAboutToRun(await cast());
     },
 
     auctionsToRead() {

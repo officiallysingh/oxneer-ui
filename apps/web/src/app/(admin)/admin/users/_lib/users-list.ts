@@ -1,5 +1,5 @@
 /** The users list as one call: its filters, its order and its page. */
-import type { Page, User, UserQuery, UserSortProperty } from '@oxneer/api';
+import type { UserQuery, UserSortProperty } from '@oxneer/api';
 import type { SortingState } from '@tanstack/react-table';
 
 import { toUserQuery, type UsersFilters } from './users-filters';
@@ -81,17 +81,4 @@ export function usersListQuery({
   pageSize,
 }: UsersListRequest): UserQuery {
   return { ...toUserQuery(filters), sort: sortParam(sort), page: pageIndex, size: pageSize };
-}
-
-/** The last page that holds users; the first one when there are none. */
-export function lastPageOf(page: Page<User>): number {
-  return Math.max(0, page.page.totalPages - 1);
-}
-
-/**
- * Whether the page asked for is behind the end of the list. The backend answers such a page
- * empty; it happens when the last users of the last page are deleted while it is shown.
- */
-export function isBeyondLastPage(page: Page<User>, pageIndex: number): boolean {
-  return page.content.length === 0 && pageIndex > lastPageOf(page);
 }

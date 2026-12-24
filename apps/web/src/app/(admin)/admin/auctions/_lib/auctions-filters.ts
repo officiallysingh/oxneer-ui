@@ -1,4 +1,5 @@
-import type { AuctionsFilter } from '@oxneer/api/legacy';
+import type { AuctionQuery, AuctionStatusName } from '@oxneer/api';
+
 import type { SegmentOption } from '@/components/common/admin/SegmentedControl';
 import { formatDateTime } from '@/components/common/admin/format';
 
@@ -9,19 +10,31 @@ export const MAX_PHRASE_LENGTH = 100;
 export type AccessFilter = 'any' | 'PUBLIC' | 'PRIVATE';
 export type DirectionFilter = 'any' | 'FORWARD' | 'REVERSE';
 
-export type StatusTabId =
-  'all' | 'draft' | 'scheduled' | 'published' | 'live' | 'closed' | 'cancelled';
+export type StatusTabId = 'all' | 'draft' | 'upcoming' | 'live' | 'closed' | 'awarded' | 'ended';
 
-/** Status tabs above the list; each maps to the backend statuses it shows. */
-export const STATUS_TABS: readonly { id: StatusTabId; label: string; statuses: string[] }[] = [
+interface StatusTab {
+  id: StatusTabId;
+  label: string;
+  /** The backend's statuses the tab shows; none for "All". */
+  statuses: readonly AuctionStatusName[];
+}
+
+/**
+ * The tabs above the list, as the design brief names them ("Useful tabs"), in the order an
+ * auction goes through its statuses. Each of the ten statuses is under one tab. What is not
+ * published yet is a draft to the auctioneer, scheduled or not. CLOSED and AWARDED are named by
+ * what they ask for: a closed auction waits for the decision on its award, an awarded one for
+ * the winner's steps. The four endings share a tab. The badge of each row tells apart what a
+ * tab holds together.
+ */
+export const STATUS_TABS: readonly StatusTab[] = [
   { id: 'all', label: 'All', statuses: [] },
-  { id: 'draft', label: 'Draft', statuses: ['DRAFT'] },
-  { id: 'scheduled', label: 'Scheduled', statuses: ['SCHEDULED'] },
-  { id: 'published', label: 'Published', statuses: ['PUBLISHED'] },
+  { id: 'draft', label: 'Drafts', statuses: ['DRAFT', 'SCHEDULED'] },
+  { id: 'upcoming', label: 'Upcoming', statuses: ['PUBLISHED'] },
   { id: 'live', label: 'Live', statuses: ['LIVE'] },
-  // Completed and awarded are both finished auctions; one tab keeps the bar short.
-  { id: 'closed', label: 'Closed', statuses: ['COMPLETED', 'AWARDED'] },
-  { id: 'cancelled', label: 'Cancelled', statuses: ['CANCELLED'] },
+  { id: 'closed', label: 'Waiting for my decision', statuses: ['CLOSED'] },
+  { id: 'awarded', label: 'Needs settling', statuses: ['AWARDED'] },
+  { id: 'ended', label: 'Ended', statuses: ['SETTLED', 'FAILED', 'UNFULFILLED', 'CANCELLED'] },
 ];
 
 export interface AuctionsFilters {
@@ -159,18 +172,22 @@ export function localToIso(localValue: string): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
-export function statusesOf(tab: StatusTabId): string[] {
-  return STATUS_TABS.find((t) => t.id === tab)?.statuses ?? [];
+export function statusesOf(tab: StatusTabId): AuctionStatusName[] {
+  return [...(STATUS_TABS.find((t) => t.id === tab)?.statuses ?? [])];
 }
 
-export function toApiFilter(
-  filters: AuctionsFilters,
-): Omit<AuctionsFilter, 'page' | 'size' | 'sort' | 'expand'> {
+/** A filter that is not set is left out, so that one list is one query whatever set it. */
+function unlessEmpty<Value>(values: readonly Value[]): Value[] | undefined {
+  return values.length > 0 ? [...values] : undefined;
+}
+
+/** The filters as `GET /auctions` takes them, without the page. */
+export function toAuctionQuery(filters: AuctionsFilters): AuctionQuery {
   return {
-    phrases: filters.phrases,
-    statuses: statusesOf(filters.status),
-    categories: filters.categories,
-    subCategories: filters.subCategories,
+    phrases: unlessEmpty(filters.phrases),
+    statuses: unlessEmpty(statusesOf(filters.status)),
+    categories: unlessEmpty(filters.categories),
+    subCategories: unlessEmpty(filters.subCategories),
     accessibility: filters.accessibility === 'any' ? undefined : filters.accessibility,
     direction: filters.direction === 'any' ? undefined : filters.direction,
     fromTime: localToIso(filters.fromTime),

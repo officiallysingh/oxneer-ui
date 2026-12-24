@@ -1,43 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { auctionsApi } from '@oxneer/api/legacy';
-import { STATUS_TABS, type StatusTabId } from '../_lib/auctions-filters';
+import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 
+import { STATUS_TABS, type StatusTabId } from '../_lib/auctions-filters';
+import { auctionQueries } from './auctionQueries';
+
+/** The auctions each status tab stands for, among all auctions. A tab whose count is not read has none. */
 export type StatusCounts = Partial<Record<StatusTabId, number>>;
 
-/** One size-1 page request per tab (the API has no counts endpoint);
- *  a failed request leaves that tab without a count. */
-async function fetchStatusCounts(): Promise<StatusCounts> {
-  const entries = await Promise.all(
-    STATUS_TABS.map(async (tab) => {
-      try {
-        const res = await auctionsApi.getAuctions({ statuses: tab.statuses, page: 0, size: 1 });
-        return [tab.id, res.page?.totalRecords ?? 0] as const;
-      } catch {
-        return [tab.id, undefined] as const;
-      }
-    }),
-  );
-  return Object.fromEntries(entries);
+// The backend has no call that counts: one auction is asked for per tab, and its total is read.
+const COUNT_OF_EACH_TAB = STATUS_TABS.map((tab) => auctionQueries.count(tab.statuses));
+
+function countsByTab(counts: UseQueryResult<number>[]): StatusCounts {
+  return Object.fromEntries(STATUS_TABS.map((tab, index) => [tab.id, counts[index]?.data]));
 }
 
-/** Total auctions per status tab, across all auctions (not the current filters). */
-export function useAuctionStatusCounts() {
-  const [counts, setCounts] = useState<StatusCounts>({});
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchStatusCounts().then((c) => {
-      if (!cancelled) setCounts(c);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [version]);
-
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
-
-  return { counts, reload };
+/** The total of each status tab, whatever the other filters are. Read again every 30 seconds. */
+export function useAuctionStatusCounts(): StatusCounts {
+  return useQueries({ queries: COUNT_OF_EACH_TAB, combine: countsByTab });
 }

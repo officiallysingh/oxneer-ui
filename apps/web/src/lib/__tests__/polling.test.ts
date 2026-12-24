@@ -45,24 +45,36 @@ describe('the table', () => {
 });
 
 describe('auctionListInterval', () => {
+  const start = Date.parse(published.schedule?.startTime ?? '');
+  const longBefore = start - 61 * SECOND;
+
   test('is the admin list’s before the first answer', () => {
-    expect(auctionListInterval(undefined)).toBe(POLL.adminList);
+    expect(auctionListInterval(undefined, longBefore)).toBe(POLL.adminList);
   });
 
   test('is the admin list’s for a list that can still change', () => {
-    expect(auctionListInterval(mixedList)).toBe(POLL.adminList);
+    expect(auctionListInterval(mixedList, 0)).toBe(POLL.adminList);
   });
 
   test('is fast while one auction is live', () => {
-    expect(auctionListInterval(pageOf(failed, live, published))).toBe(POLL.liveList);
+    expect(auctionListInterval(pageOf(failed, live, published), longBefore)).toBe(POLL.liveList);
+  });
+
+  test('is slow for a published auction long before its start', () => {
+    expect(auctionListInterval(pageOf(failed, published), longBefore)).toBe(POLL.adminList);
+  });
+
+  test('is fast in the last minute before a published auction starts, and until its status follows', () => {
+    expect(auctionListInterval(pageOf(failed, published), start - 60 * SECOND)).toBe(POLL.liveList);
+    expect(auctionListInterval(pageOf(failed, published), start + 5 * SECOND)).toBe(POLL.liveList);
   });
 
   test('stops once every auction is final', () => {
-    expect(auctionListInterval(pageOf(failed, failed))).toBe(false);
+    expect(auctionListInterval(pageOf(failed, failed), start)).toBe(false);
   });
 
   test('goes on for an empty list, which may get its first auction', () => {
-    expect(auctionListInterval(pageOf())).toBe(POLL.adminList);
+    expect(auctionListInterval(pageOf(), start)).toBe(POLL.adminList);
   });
 });
 

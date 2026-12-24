@@ -1,5 +1,6 @@
-import type { AuctionVM } from '@oxneer/api/legacy';
-import { resolveStr } from '@/components/common/admin/format';
+import { labelOf, nameOf, type Auction, type Labelled } from '@oxneer/api';
+
+import { statusNameOf } from '@/lib/auction/status';
 
 /** What an admin may do to an auction in its current status. Mirrors the API:
  *  updates are allowed only before publishing (`SimpleAuctionVM.isUpdateAllowed`),
@@ -13,12 +14,8 @@ export interface AuctionPermittedActions {
   delete: boolean;
 }
 
-export function auctionStatus(auction: Pick<AuctionVM, 'status'>): string {
-  return resolveStr(auction.status).toUpperCase();
-}
-
-export function permittedActions(auction: Pick<AuctionVM, 'status'>): AuctionPermittedActions {
-  const status = auctionStatus(auction);
+export function permittedActions(auction: Pick<Auction, 'status'>): AuctionPermittedActions {
+  const status = statusNameOf(auction.status);
   const beforePublish = status === 'DRAFT' || status === 'SCHEDULED';
   return {
     edit: beforePublish,
@@ -29,20 +26,23 @@ export function permittedActions(auction: Pick<AuctionVM, 'status'>): AuctionPer
   };
 }
 
-export function auctionTitle(auction: Pick<AuctionVM, 'title'>): string {
+/**
+ * The backend's label of an access and of a direction is a sentence ("Public - Any registered
+ * user can view and participate"): right for a choice, too long for a tag in a row. The tag
+ * shows one word, and the sentence is its tooltip.
+ */
+const SHORT_WORDS: Record<string, string> = {
+  PUBLIC: 'Public',
+  PRIVATE: 'Private',
+  FORWARD: 'Forward',
+  REVERSE: 'Reverse',
+};
+
+/** One word for an access or a direction; the backend's label for a value not known here. */
+export function shortWordOf(value: Labelled<string>): string {
+  return SHORT_WORDS[nameOf(value)] ?? labelOf(value);
+}
+
+export function auctionTitle(auction: { title?: string | null }): string {
   return auction.title?.trim() || 'Untitled auction';
-}
-
-export function auctionCurrency(auction: Pick<AuctionVM, 'regionalSettings'>): string {
-  return resolveStr(auction.regionalSettings?.currency) || 'INR';
-}
-
-/** Opening price of the auction's unit, when it has been set up. */
-export function openingPrice(auction: Pick<AuctionVM, 'unit'>): number | undefined {
-  const price = auction.unit?.openingPrice;
-  return typeof price === 'number' ? price : undefined;
-}
-
-export function plural(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }

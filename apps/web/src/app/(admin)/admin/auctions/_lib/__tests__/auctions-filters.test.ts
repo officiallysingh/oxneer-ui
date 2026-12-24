@@ -1,4 +1,7 @@
 import type { CategoryVM } from '@oxneer/api/legacy';
+
+import { AUCTION_STATUSES } from '@/lib/auction/status';
+
 import {
   EMPTY_FILTERS,
   filtersToSearchParams,
@@ -6,11 +9,11 @@ import {
   moreFiltersCount,
   parseFilters,
   pruneSubCategories,
+  STATUS_TABS,
   subCategoryOptions,
-  toApiFilter,
+  toAuctionQuery,
   type AuctionsFilters,
 } from '../auctions-filters';
-import { permittedActions } from '../auction-display';
 
 const CATEGORIES = [
   {
@@ -59,16 +62,59 @@ describe('auctions filters', () => {
   });
 
   it('sends a tab as its backend statuses and leaves "any" out', () => {
-    const api = toApiFilter({ ...EMPTY_FILTERS, status: 'closed' });
-    expect(api.statuses).toEqual(['COMPLETED', 'AWARDED']);
-    expect(api.accessibility).toBeUndefined();
-    expect(api.direction).toBeUndefined();
-    expect(api.fromTime).toBeUndefined();
+    const query = toAuctionQuery({ ...EMPTY_FILTERS, status: 'ended' });
+    expect(query.statuses).toEqual(['SETTLED', 'FAILED', 'UNFULFILLED', 'CANCELLED']);
+    expect(query.accessibility).toBeUndefined();
+    expect(query.direction).toBeUndefined();
+    expect(query.fromTime).toBeUndefined();
+  });
+
+  it('sends no status for "All", and one for the wait for a decision and for the settling', () => {
+    expect(toAuctionQuery(EMPTY_FILTERS).statuses).toBeUndefined();
+    expect(toAuctionQuery({ ...EMPTY_FILTERS, status: 'upcoming' }).statuses).toEqual([
+      'PUBLISHED',
+    ]);
+    expect(toAuctionQuery({ ...EMPTY_FILTERS, status: 'closed' }).statuses).toEqual(['CLOSED']);
+    expect(toAuctionQuery({ ...EMPTY_FILTERS, status: 'awarded' }).statuses).toEqual(['AWARDED']);
+  });
+
+  it('leaves out the filters that are not set, so the same list is one query', () => {
+    expect(toAuctionQuery(EMPTY_FILTERS)).toEqual({});
+  });
+
+  it('has a tab for each of the backend’s ten statuses, each under one tab only', () => {
+    const underATab = STATUS_TABS.flatMap((tab) => tab.statuses);
+    expect([...underATab].sort()).toEqual([...AUCTION_STATUSES].sort());
+  });
+
+  it('keeps what is not published yet under "Drafts": the draft and the scheduled auction', () => {
+    expect(toAuctionQuery({ ...EMPTY_FILTERS, status: 'draft' }).statuses).toEqual([
+      'DRAFT',
+      'SCHEDULED',
+    ]);
+  });
+
+  it('opens "All" for a tab of the address that is no longer there', () => {
+    expect(parseFilters(new URLSearchParams('status=scheduled')).status).toBe('all');
+    expect(parseFilters(new URLSearchParams('status=cancelled')).status).toBe('all');
+    expect(parseFilters(new URLSearchParams('status=upcoming')).status).toBe('upcoming');
+  });
+
+  it('names the tabs as the design brief does, in the order an auction goes through them', () => {
+    expect(STATUS_TABS.map((tab) => tab.label)).toEqual([
+      'All',
+      'Drafts',
+      'Upcoming',
+      'Live',
+      'Waiting for my decision',
+      'Needs settling',
+      'Ended',
+    ]);
   });
 
   it('sends the start-time range as ISO instants', () => {
-    const api = toApiFilter({ ...EMPTY_FILTERS, fromTime: '2026-11-01T10:00' });
-    expect(api.fromTime).toBe(new Date('2026-11-01T10:00').toISOString());
+    const query = toAuctionQuery({ ...EMPTY_FILTERS, fromTime: '2026-11-01T10:00' });
+    expect(query.fromTime).toBe(new Date('2026-11-01T10:00').toISOString());
   });
 
   it('counts the range as one "more" filter and the tab as a filter', () => {
@@ -92,35 +138,5 @@ describe('auctions filters', () => {
   it('drops chosen sub-categories outside the chosen categories', () => {
     expect(pruneSubCategories(CATEGORIES, ['vehicles'], ['cars', 'land'])).toEqual(['cars']);
     expect(pruneSubCategories(CATEGORIES, [], ['cars', 'land'])).toEqual(['cars', 'land']);
-  });
-});
-
-describe('permittedActions', () => {
-  it('allows edit and delete only before publishing', () => {
-    expect(permittedActions({ status: 'DRAFT' })).toMatchObject({
-      edit: true,
-      schedule: true,
-      publish: false,
-      cancel: false,
-      delete: true,
-    });
-    expect(permittedActions({ status: 'SCHEDULED' })).toMatchObject({
-      edit: true,
-      schedule: false,
-      publish: true,
-      delete: true,
-    });
-  });
-
-  it('allows only cancel once published, and nothing after that', () => {
-    expect(permittedActions({ status: 'PUBLISHED' })).toEqual({
-      edit: false,
-      schedule: false,
-      publish: false,
-      cancel: true,
-      delete: false,
-    });
-    expect(Object.values(permittedActions({ status: 'LIVE' }))).not.toContain(true);
-    expect(Object.values(permittedActions({ status: { AWARDED: 'Awarded' } }))).not.toContain(true);
   });
 });

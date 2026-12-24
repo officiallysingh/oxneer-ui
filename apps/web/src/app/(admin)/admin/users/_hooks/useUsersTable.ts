@@ -15,11 +15,12 @@ import {
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_SORT,
-  isBeyondLastPage,
-  lastPageOf,
   usersListQuery,
   type UsersSort,
 } from '../_lib/users-list';
+import { usePageOf } from '@/hooks/admin';
+import { isBeyondLastPage, lastPageOf } from '@/lib/pages';
+
 import { userQueries } from './userQueries';
 
 /** The users each status tab stands for, in all of the list. A tab whose count is not read has none. */
@@ -43,13 +44,8 @@ export function useUsersTable(filters: UsersFilters) {
   const queryClient = useQueryClient();
   const [sort, setSort] = useState<UsersSort>(DEFAULT_SORT);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [turnedTo, setTurnedTo] = useState({ list: '', pageIndex: 0 });
-
-  // A page number belongs to the list it was turned in: other filters, another order or another
-  // page size begin at the first page.
-  const listKey = JSON.stringify([filters, sort, pageSize]);
-  const pageIndex = turnedTo.list === listKey ? turnedTo.pageIndex : 0;
-  const setPageIndex = (next: number) => setTurnedTo({ list: listKey, pageIndex: next });
+  // Other filters, another order or another page size are another list: it begins at its first page.
+  const { pageIndex, setPageIndex, pageKey } = usePageOf(JSON.stringify([filters, sort, pageSize]));
 
   const list = useQuery(userQueries.list(usersListQuery({ filters, sort, pageIndex, pageSize })));
   const counts = useQueries({ queries: COUNT_OF_EACH_TAB, combine: countsByTab });
@@ -69,7 +65,7 @@ export function useUsersTable(filters: UsersFilters) {
     totalPages: page?.page.totalPages ?? 0,
     counts,
     /** Names the rows on the screen: this page of this list. */
-    pageKey: `${listKey}/${pageIndex}`,
+    pageKey,
     pageIndex,
     setPageIndex,
     pageSize,

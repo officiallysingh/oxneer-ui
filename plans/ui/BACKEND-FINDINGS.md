@@ -1,0 +1,204 @@
+# Backend findings
+
+**No session changes `../oxneer`:** no code, no configuration, no document, not even a one-line fix. What has to change there is written here and told to the user in the chat. The backend's owner makes the change in the backend project.
+
+A workaround in the UI is always a finding too, with the place of the workaround in the code, so that it is removed when the backend is fixed.
+
+## Format
+
+Each finding has these fields:
+
+- **id:** `BF-<track>-<number>`, for example `BF-20-03`.
+- **found:** the date, the task id, and how to see it: the request sent, what the backend answered, and what the guide or ui-status says instead (file and section).
+- **kind:** a bug / a document that is wrong or silent / something a screen needs that no call gives.
+- **change:** the change asked for.
+- **why:** what it costs the UI as it is.
+- **meanwhile:** "blocked", or the workaround and where it is in the code.
+- **status:** open / answered / fixed in `<backend commit>`.
+
+A session writes only in its own track's section.
+
+## Track 00
+
+All were found on 2026-12-24 while designing track 00, before its first task, against the backend at `3e9781c2` (branch `parminder`). "The recorded answers" are the 157 real answers kept for the contract test (`packages/api/openapi/answers/` after T00-04).
+
+### BF-00-01
+
+- **found:** 2026-12-24, design. `./mvnw install -DskipTests` in `../oxneer` (JDK 27) started 3,927 integration tests through `maven-failsafe-plugin:3.6.1`; all errored (no Docker) and the build failed at module `app`. `mvn help:evaluate -Dexpression=skipTests -DskipTests` answers `true`, and no pom sets `skipITs`. `build-workflow.md`, "Running the backend without Docker", says this command skips them.
+- **kind:** a document that is wrong (or a build bug).
+- **change:** say which command builds without the integration tests on a machine without Docker, or make `-DskipTests` skip them.
+- **why:** every session that builds the backend loses minutes and ends with a failed build that looks like a broken backend.
+- **meanwhile:** the other modules install and the app starts with `./mvnw spring-boot:run -pl app`. T00-02 looks for the right command and writes it into `scripts/backend.mjs`.
+- **status:** open
+
+### BF-00-02
+
+- **found:** 2026-12-24, design. With `JAVA_HOME` on JDK 26 the build fails: "release version 27 not supported" (`pom.xml`, `java.version` 27). `build-workflow.md` names no JDK.
+- **kind:** a document that is silent.
+- **change:** name JDK 27 in the build workflow.
+- **why:** the error does not say what to install.
+- **meanwhile:** `scripts/backend.mjs` sets `JAVA_HOME` to a JDK 27 it finds; `plans/ui/README.md` says so.
+- **status:** open
+
+### BF-00-03
+
+- **found:** 2026-12-24, design. `GET /api/v1/auctions/{id}` with `x-expand: *` answers `"type": {"SOFT_CLOSE_POLICY": "Soft Close Policy"}`, `"phase": {"AUCTION": "…"}`, `"mechanism": {"OPEN": "…"}`, `"endMode": {"DURATION": "…"}`. `/v3/api-docs` types all of these as a string enum, because the schemas (`Policy`, `Step`, `Protocol`, `Unit`, `Schedule`, `PaymentHead`, `RefundTerms` and their subtypes) are shared by requests and answers. 31 such properties carry the remark "A response writes it as an object…"; 10 do not: `Schedule.endMode`, the `participantVisibility` and `offerVisibility` of the three protocols, `ClockProtocol.format` and `onThreshold`, `ClockBasedPriceChangePolicy.basis`.
+- **kind:** a document that is wrong.
+- **change:** separate request and answer schemas for these types, the answer one with the labelled form `AuctionStatus.type` already has.
+- **why:** types generated from the document are wrong for every policy, step, protocol and unit an answer carries.
+- **meanwhile:** `packages/api/openapi/overlay.mjs` splits the 51 shared schemas into an answer and a request form and retypes the 88 enums; the 10 without the remark are in its table `LABELLED_WITHOUT_MARKER`.
+- **status:** open
+
+### BF-00-04
+
+- **found:** 2026-12-24, design. The 12 polymorphic bases in `/v3/api-docs` (`Policy`, `Step`, `StepRQ`, `Unit`, `Protocol`, `Validator`, `OfferRQ`, `Offer`, `OfferOptions`, `OfferPriceOptions`, `PriceBasis`, `StepEvidence`) have `discriminator.propertyName` and no `mapping`. A generator then takes the schema's name as the value (`"StepBasedOfferPricePolicy"`), while the wire says `STEP_BASED_OFFER_PRICE_POLICY`. For some no rule gives the name: `PRE_AUCTION_PAYMENT_STEP` is `PrePaymentStep`, `SEALED_OFFER` is `PriceBasis.Sealed`. Five bases list no values at all.
+- **kind:** a document that is silent.
+- **change:** a discriminator `mapping` on each base (springdoc takes it from `@Schema(discriminatorMapping = …)`).
+- **why:** no client can be generated for the polymorphic bodies without reading the backend's `@JsonSubTypes`.
+- **meanwhile:** `overlay.mjs` gives each subtype its own kind from the tables `KIND_EXCEPTIONS` and `KINDS_WITHOUT_ENUM`, copied from the `@JsonSubTypes` annotations, and fails when a value has no subtype.
+- **status:** open
+
+### BF-00-05
+
+- **found:** 2026-12-24, design. Every create, change and action answers `{"successes": ["…"], "id": "…"}` (`id` on a create). In `/v3/api-docs` 127 such operations have either no schema for the 2xx answer, an empty object, or `APIResponse` (`{errorCount, errors, values}`).
+- **kind:** a document that is wrong.
+- **change:** one schema for the write answer on all of them.
+- **why:** the answer of a change is untyped, and `id` is what a create is read for.
+- **meanwhile:** `overlay.mjs` sets `WriteAnswer` on these operations.
+- **status:** open
+
+### BF-00-06
+
+- **found:** 2026-12-24, design. `PATCH /api/v1/auctions/{id}` with `{"title": "…"}` and `If-Match` answers 200, yet `AuctionUpdationRQ` marks `title`, `description`, `accessibility`, `direction` as required; so do 17 other `PATCH` bodies. A field that a `PATCH` removes (`settings.startEmailLead`) is not nullable in the document.
+- **kind:** a document that is wrong.
+- **change:** no `required` on a `PATCH` body; `null` allowed where a `PATCH` removes a value.
+- **why:** generated types force the UI to send every field in a partial change.
+- **meanwhile:** `overlay.mjs` removes `required` from the 18 `PATCH` bodies. Nullable removals are added per field when a track needs one.
+- **status:** open
+
+### BF-00-07
+
+- **found:** 2026-12-24, design. `/v3/api-docs` has no `POST /login`, `POST /logout`, `POST /otp/generate`, `POST /login/otp`, and declares the header `X-Time-Zone` on no operation.
+- **kind:** a document that is silent.
+- **change:** document the four calls and the header.
+- **why:** the sign-in calls are the only ones the client types by hand.
+- **meanwhile:** `overlay.mjs` adds `/login` and `/logout` with the answers recorded from the backend; track 10 adds the two one-time-password calls. The client sends `X-Time-Zone` on every call.
+- **status:** open
+
+### BF-00-08
+
+- **found:** 2026-12-24, design. `POST /api/v1/auctions` with an opening price of -1 answers 400 with `"violations": [{"code": "400", "message": "Opening price must be greater than 0", "details": "Invalid value for property unit.openingPrice"}]`. The field is named only inside the sentence of `details`. `UI-BACKEND-INTEGRATION.md`, "Errors", says to show a violation on its field.
+- **kind:** something a screen needs that no call gives.
+- **change:** a `field` property on each violation (`"field": "unit.openingPrice"`).
+- **why:** the UI has to read the field out of an English sentence.
+- **meanwhile:** `fieldOf(violation)` in `packages/api/src/problem.ts` reads it with one pattern, in this one place.
+- **status:** open
+
+### BF-00-09
+
+- **found:** 2026-12-24, design. Started with `--oxneer.auction.minimum-publish-lead-time=PT5S` the backend publishes an auction that starts 8 seconds later; with the four `spring.mail.*` arguments every email goes to a local sink. Both work. `build-workflow.md` names neither.
+- **kind:** a document that is silent.
+- **change:** say in the build workflow that tests may rely on these launch arguments, so that they are not renamed without notice.
+- **why:** the whole end-to-end setup stands on them: without the first an auction cannot go live within an hour of its publishing, without the others codes and mailed passwords cannot be read.
+- **meanwhile:** `scripts/backend.mjs` starts the backend with them.
+- **status:** open
+
+### BF-00-10
+
+Merged into BF-00-09 before it was written (the mail settings and the publish lead are one request). The number is not reused.
+
+### BF-00-11
+
+- **found:** 2026-12-24, design. (a) `UI-BACKEND-INTEGRATION.md`, "Environments and tools", names Swagger under the `docker` profile; `springdoc` is enabled only in `application-local.yml`. (b) The guide says the superadmin's password is in `users.csv`; it is in the backend's `README.md` and `.claude/CLAUDE.md`.
+- **kind:** a document that is wrong.
+- **change:** correct both sentences.
+- **why:** a reader looks in the wrong place.
+- **meanwhile:** `plans/ui/README.md` names the right places.
+- **status:** open
+
+### BF-00-12
+
+- **found:** 2026-12-24, design. Answers carry `null` for an absent value (`"referenceId": null`, `"mobileNo": null`, `"latestPossibleClose": null`, `"tncBlobId": null`, `"bankDetail": null`); the document types these as plain strings or objects. And three fields the document requires are left out or null: `AuctionStatus.changedBy` and `AuctionStatus.details` (a participant is not told), `UserSummary.mobileNo`.
+- **kind:** a document that is wrong.
+- **change:** mark what can be `null` as nullable, and take the three fields out of `required`.
+- **why:** generated types say `string` where the value is `null`.
+- **meanwhile:** `overlay.mjs` makes every field of an answer that is not required nullable (742 properties) and corrects the three in its table `NOT_ALWAYS_SENT`.
+- **status:** open
+
+### BF-00-13
+
+- **found:** 2026-12-24, design. `POST /api/v1/auctions/{id}/pre-auction-rules` with a step that has no `name`, `description` or `phase` answers 201 (the guide's own examples in `setup.md` leave them out), yet every policy and step subtype requires the three in the document.
+- **kind:** a document that is wrong.
+- **change:** in the request schemas, do not require what the backend fills in.
+- **why:** generated request types demand fields the guide says to leave out.
+- **meanwhile:** `overlay.mjs`, table `DEFAULTED_IN_REQUESTS`.
+- **status:** open
+
+### BF-00-14
+
+- **found:** 2026-12-24, design. (a) `GET /api/v1/auctions/{id}/offer-options` and `GET …/participants/me/offer-options` have a description and no schema for their 200 answer, although the schema `OfferOptions` exists. (b) `POST /api/v1/verification-codes/generate` answers 200; the document says 201.
+- **kind:** a document that is wrong or silent.
+- **change:** the schema on the two answers; the right status on the third.
+- **why:** the offer options are the most polled answer of the product and would be untyped.
+- **meanwhile:** `overlay.mjs`, tables `ANSWERS_WITHOUT_SCHEMA` and `ANSWER_STATUS`.
+- **status:** open
+
+### BF-00-15
+
+- **found:** 2026-12-24, design. `AuctionVM` and `SimpleAuctionVM` mark no property as required, so every field of an auction is optional in generated types, `id` and `status` included.
+- **kind:** a document that is silent.
+- **change:** mark what every auction answer carries as required.
+- **why:** every read of `auction.status` would need a null check.
+- **meanwhile:** `overlay.mjs`, table `ALWAYS_SENT` (`id`, `type`, `title`, `settings`, `categories`, `subCategories`, `status`, `direction`, `accessibility`). The contract test fails if one of them is ever absent.
+- **status:** open
+
+### BF-00-16
+
+- **found:** 2026-12-24, design. `GET /api/v1/auctions` answers items with `status`, `protocol`, `schedule`, `closesAt`, `entryClosesAt`, `updateAllowed`; the document types the items of `PageResourceAuctionVM` as the bare `AuctionVM`, which has none of them.
+- **kind:** a document that is wrong.
+- **change:** type the list's items as the single answer is typed (`oneOf` of the auction subtypes).
+- **why:** the list could not show a status.
+- **meanwhile:** `overlay.mjs`, table `LIST_ITEMS`.
+- **status:** open
+
+### BF-00-17
+
+- **found:** 2026-12-24, design. `POST /api/v1/auctions` with a description another auction has answers 409 `conflict` with the detail "The request conflicts with existing data". A duplicate title answers "An auction with this title already exists". `setup.md`, "Create", says to show a `conflict` on its field.
+- **kind:** a bug.
+- **change:** the description's own sentence, as the title has, or better a `field` on the Problem (see BF-00-08).
+- **why:** the screen cannot tell the user which field to change.
+- **meanwhile:** the detail is shown as a toast; track 20 shows a title conflict on the title field by its sentence.
+- **status:** open
+
+### BF-00-18
+
+- **found:** 2026-12-24, design. Signing in a second time as the same user, then `GET /api/v1/users/me/info` with the first session: 401 with `"type": "about:blank"`, `"code": "unauthorized"`, a `timestamp` in UTC, and the detail "Session expired: you signed in from another device or browser, or your account was changed". A call without a session answers 401 `insufficient-authentication-exception` in the usual form. `UI-BACKEND-INTEGRATION.md`, "Signing in and the session", was not found to name `unauthorized` as the code of an ended session.
+- **kind:** a document that is silent.
+- **change:** name the two codes in the guide as the way to tell "the session ended" from "not signed in", and give the first the usual Problem form.
+- **why:** the UI tells the two apart by `code`; if that is not a promise, the "you were signed out because…" message breaks silently.
+- **meanwhile:** `apps/web/src/lib/problem-routing.ts` relies on the two codes.
+- **status:** open
+
+## Track 10
+
+(none yet)
+
+## Track 20
+
+(none yet)
+
+## Track 30
+
+(none yet)
+
+## Track 40
+
+(none yet)
+
+## Track 50
+
+(none yet)
+
+## Track 60
+
+(none yet)

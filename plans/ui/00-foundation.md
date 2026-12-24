@@ -1,0 +1,707 @@
+# Track 00: foundation
+
+The API layer, server state, permissions, the test setup, and one feature (Users) converted end to end as the pattern. This track runs first and alone. The rules and permissions of `README.md` apply.
+
+## Resume here
+
+- **Next task:** T00-01.
+- **State:** the design below is approved (2026-12-24). No code of this track exists yet.
+- **Prototypes:** the overlay, the contract check, the seed, the mail sink and 157 recorded answers are in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`gen\overlay.mjs`, `gen\contract.mjs`, `gen\gen.mjs`, `gen\src\wire.ts`, `gen\src\hard-case.ts`, `seed.mjs`, `probe-lib.mjs`, `smtp-sink.mjs`, `wire\`). A reboot can clear that folder. T00-02 to T00-04 copy them into the repo; if the folder is gone, they are rebuilt from the design.
+- **The database `oxneer`** holds the design's test data (`probe.*` users, "Probe …" auctions and listings). T00-02 resets it.
+
+## Questions for the user
+
+(none yet)
+
+## Shared changes needed
+
+(none: this track owns the shared files)
+
+## Design
+
+Approved on 2026-12-24. Every statement about the backend was checked against it running (`3e9781c2`), unless it is listed under "Not checked".
+
+### What I checked against the running backend
+
+I ended the IntelliJ run and started the backend from the command line with five launch arguments (mail to a local sink, publish lead 5 seconds). No file in `../oxneer` changed (`git status` there is empty). I recorded 157 real answers and wrote four prototypes in the scratchpad. They are the starting point of the tasks below.
+
+| Assumption                                             | Result                                                                                                                                                                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The launch arguments work                              | **Yes.** Mail arrives in the sink (welcome mail with the password, code mails). An auction starting 8 seconds after publishing is accepted                                                                                       |
+| An auction can reach every status through the API      | **Yes, all ten.** DRAFT, SCHEDULED, PUBLISHED, CANCELLED in about 1 second; LIVE in 10; FAILED, CLOSED, AWARDED, SETTLED in 27; UNFULFILLED in 30. Five built at once still take 27 seconds                                      |
+| The document describes the answers                     | **No.** 58 of 87 answers that have a schema do not match it, and 34 more have no schema. With the overlay prototype (117 lines) 156 of 157 match                                                                                 |
+| Generated types work for the hard case                 | **Yes, after the overlay.** A file using an auction, its status, a policy, a step, `If-Match` and a Problem compiles under `strict`, and four deliberate mistakes in it are compile errors                                       |
+| `If-Match`                                             | Missing: 400 `bad-request`. Not an ETag: 400 `invalid-if-match-header`. Stale: 409 `resource-changed`. Accepted: the answer carries the new `ETag`                                                                               |
+| One version per auction                                | **Yes.** Offer rules, pre-auction rules, schedule and publish each raise the same ETag (`"1"` to `"8"`), and `GET …/policies`, `…/workflow`, `…/setup-summary` answer with it                                                    |
+| CSRF                                                   | Missing or wrong token: 403 `csrf-token-invalid`, and that answer sets no new cookie. `GET /api/v1/csrf` gives one                                                                                                               |
+| A 401 means one thing                                  | **No, two.** Not signed in: `insufficient-authentication-exception`. Session ended (second sign-in, or own password change): `code: unauthorized`, `type: about:blank`, time in UTC. Wrong password: `bad-credentials-exception` |
+| Earlier claim: the ended-session 401 has a text status | **Wrong.** `status` is the number 401. Removed from the findings                                                                                                                                                                 |
+| A violation names its field                            | **Only in a sentence:** `{"code": "400", "message": "…", "details": "Invalid value for property unit.openingPrice"}`                                                                                                             |
+| Time zone                                              | Times come in the zone of `X-Time-Zone`, which the answer echoes. Unknown zone: 400 `invalid-time-zone-header`. No header: `Asia/Kolkata`                                                                                        |
+| Permissions in `GET /users/me/info`                    | Names, with implied ones already included (46 for the role `auctions.admin`). `superadmin` has exactly one: `platform.superadmin`                                                                                                |
+| A user made by an administrator                        | First sign-in is refused (401 `email-id-not-verified-exception`) until the email code is verified. Then every call is 403 `password-change-required-exception` until the password is changed, and that change ends the session   |
+| Lists                                                  | No `ETag`. Auctions sort by `title` only. A list item has no `unit` without `x-expand`                                                                                                                                           |
+
+Facts that shape the test setup, found by running into them:
+
+- **Creating a user takes role ids**, not names (404 `role-not-found` for a name).
+- **Two auctions on one listing cannot be created at the same moment** (409 `concurrency-failure-exception`). Each auction reserves stock of its listing.
+- **The role `auctions.admin` cannot create a listing** (403).
+- **An auction's description is unique**, like its title.
+- **An open offer must send `roundVersion` and `priceRulePolicyId`** from the offer options (409 `open-offer-needs-seen-state` otherwise).
+- **`openapi-typescript` 7 fails with TypeScript 7.** It works with 5.9, which this repo uses.
+
+Not checked, and so each is the first step of the task that needs it: one-time-password and Google sign-in, uploads, online payments, clock and sealed auctions, private invitations, the 15-minute idle expiry, whether a role change ends the user's session.
+
+### The API layer
+
+#### Layout
+
+```
+packages/api/
+  openapi/
+    oxneer.json          the backend's document as fetched (committed; its diff is the list of API changes)
+    overlay.mjs          the corrections, each table named after its finding
+    generate.mjs         oxneer.json -> overlay -> src/generated/schema.d.ts
+    answers/*.json       real answers recorded by the seed run, for the contract test
+  src/
+    generated/schema.d.ts   never edited
+    wire.ts              Labelled, nameOf, labelOf, isKind, KindOf, Page
+    problem.ts           ApiProblem, problem codes, fieldOf(violation)
+    client.ts            createApiClient: openapi-fetch plus CSRF, time zone, Problem
+    versioned.ts         Versioned<T>, Written, the two helpers that read ETag
+    cookies.ts           cookie jar for Node (seed and tests); the browser needs none
+    types.ts             named types: Auction, Policy, Step, User, …
+    session.ts users.ts auctions.ts    endpoint functions (track 00 writes these three)
+    <area>/              endpoint functions of tracks 10 to 50, one folder each
+    legacy/              today's axios modules, until every track has moved off them
+    index.ts
+```
+
+Scripts: `npm run api:pull` (fetch and regenerate), `npm run api:check` (fails when the committed types differ from what the snapshot generates).
+
+#### What the overlay corrects
+
+Each rule exists because a real answer failed without it. The contract test (`answers/*.json` against the corrected document, in Jest) is the judge: it already caught one wrong guess of mine (`protocol` is not present on a draft).
+
+| Rule                                                                                                                    | Size                     | Finding        |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------ | -------------- |
+| An enum that an answer writes as `{"NAME": "Label"}` is typed so. 10 of them lack even the document's own remark        | 88 properties            | BF-00-03       |
+| Each subtype names its own kind; the base becomes the union                                                             | 12 families, 69 subtypes | BF-00-04       |
+| A schema used by requests and answers is split: `Policy` for answers, `PolicyInput` for requests                        | 51 schemas               | BF-00-03       |
+| A request does not require what the backend fills in (`name`, `description`, `phase`)                                   | policies and steps       | BF-00-13       |
+| An absent field of an answer is `null`                                                                                  | 742 properties           | BF-00-12       |
+| A change answers `{successes, id?}`                                                                                     | 127 operations           | BF-00-05       |
+| A `PATCH` body requires nothing                                                                                         | 18 operations            | BF-00-06       |
+| `POST /login` and `POST /logout` are added                                                                              | 2 operations             | BF-00-07       |
+| The offer options get their schema; the auction list's items are full auctions; the auction's fixed fields are required | 3 tables                 | BF-00-14 to 16 |
+
+#### The real types of the hard case
+
+Generated from the corrected document, comments removed:
+
+```ts
+// an answer
+SoftClosePolicy: {
+  id?: string | null;
+  name: string;
+  type: Labelled<'SOFT_CLOSE_POLICY'>;
+  description: string;
+  order?: number | null;
+  phase: Labelled<'PARTICIPATION' | 'AUCTION' | 'CLEARING'>;
+  reference: Labelled<'FROM_AUCTION_END_TIME' | 'FROM_LATEST_OFFER_TIME'>;
+  duration: string;
+  limit?: number | null;
+};
+// the same thing in a request
+SoftClosePolicyInput: {
+  name?: string;
+  type: 'SOFT_CLOSE_POLICY';
+  description?: string;
+  order?: number;
+  phase?: 'PARTICIPATION' | 'AUCTION' | 'CLEARING';
+  reference: 'FROM_AUCTION_END_TIME' | 'FROM_LATEST_OFFER_TIME';
+  duration: string;
+  limit?: number;
+};
+Policy: AwardConfirmationPolicy | ClockBasedPriceChangePolicy | … | WinnerDeterminationPolicy; // 14
+Step: BankDetailFormStep | FormStep | ParticipationFormStep | PostPaymentStep | PrePaymentStep | TnCFormStep;
+AuctionStatus: {
+  type: Labelled<'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'LIVE' | 'CANCELLED' | 'CLOSED' | 'FAILED' | 'AWARDED' | 'SETTLED' | 'UNFULFILLED'>;
+  changedAt: string;
+  changedBy?: string | null; // a participant is not told
+  details?: { [key: string]: string } | null; // cause, reason, confirmationDueAt, onLapse, stepId, winnerParticipantId
+};
+ProblemDetails: {
+  type: string; status: number; code: string; title: string; timestamp: string;
+  detail?: string | null; instance?: string | null; method?: string | null;
+  violations?: { code?: string | null; message?: string | null; details?: string | null }[] | null;
+};
+```
+
+`wire.ts`, written by hand:
+
+```ts
+/** An enum as an answer writes it: one entry, the name and its label, e.g. {"LIVE": "Live"}. */
+export type Labelled<Name extends string> = Name extends string
+  ? { readonly [K in Name]: string }
+  : never;
+export function nameOf<Name extends string>(value: Labelled<Name>): Name;
+export function labelOf<Name extends string>(value: Labelled<Name>): string;
+/** Narrows a policy, step, unit or offer option to the subtype its `type` names. */
+export function isKind<T extends { type: unknown }, K extends KindOf<T>>(
+  value: T,
+  kind: K,
+): value is Extract<T, { type: Labelled<K> | K }>;
+```
+
+In use (this compiles; the three marked lines are compile errors, as they should be):
+
+```ts
+const status = nameOf(auction.status.type); // 'DRAFT' | 'SCHEDULED' | …
+status === 'FINISHED'; // error: no such status
+for (const policy of auction.policies ?? []) {
+  if (isKind(policy, 'SOFT_CLOSE_POLICY')) show(policy.duration, labelOf(policy.reference));
+  policy.duration; // error: only a soft close has it
+}
+await api.PATCH('/api/v1/auctions/{id}', {
+  params: { path: { id } },
+  body: { title },
+}); // error: If-Match is missing
+```
+
+`problem.ts`: one class for every failed call.
+
+```ts
+export class ApiProblem extends Error {
+  readonly status: number; // 409
+  readonly code: string; // 'resource-changed'
+  readonly detail: string; // the backend's sentence, shown to the user
+  readonly violations: FieldViolation[]; // [{ field: 'unit.openingPrice', message: 'Opening price must be greater than 0' }]
+  is(...codes: ProblemCode[]): boolean;
+}
+```
+
+`fieldOf` reads the field from the sentence "Invalid value for property …" in this one place (BF-00-08). `ProblemCode` is a typed list of the codes the UI acts on (`resource-changed`, `csrf-token-invalid`, `unauthorized`, `insufficient-authentication-exception`, `password-change-required-exception`, `email-id-not-verified-exception`, `authorization-denied-exception`, `conflict`, `concurrency-failure-exception`, …); any other code is still a string and shows its `detail`.
+
+#### The client
+
+```ts
+export function createApiClient({ baseUrl, timeZone, cookies }: ClientOptions) {
+  const api = createClient<paths>({
+    baseUrl,
+    credentials: 'include',
+    fetch: cookies?.fetch,
+  });
+  api.use(sendTimeZone(timeZone), sendCsrfToken(baseUrl, cookies), throwProblems());
+  return api;
+}
+```
+
+- **`sendCsrfToken`:** on every call that is not a `GET`, read `XSRF-TOKEN` from the cookie; if there is none, `GET /api/v1/csrf` first. On 403 `csrf-token-invalid`, fetch a new token and send the call once more.
+- **`throwProblems`:** an answer that is not 2xx becomes a thrown `ApiProblem`. The client decides nothing else. What a 401 means is decided by the session (see the routing table below).
+- **The same client runs in Node** for the seed and the tests, with `cookies.ts` as the cookie jar. The prototype did 157 calls this way.
+
+Endpoint functions take the client first, are a few lines each, and exist only for calls a screen or the seed makes:
+
+```ts
+export type User = Schemas['UserDetailVM'];
+export type UserChange = Schemas['UserUpdationRQ'];
+
+export async function getUser(api: Api, id: string): Promise<Versioned<User>> {
+  return versioned(
+    await api.GET('/api/v1/users/{id}', {
+      params: {
+        path: { id },
+        header: { 'x-expand': ['roles', 'permissions'] },
+      },
+    }),
+  );
+}
+export async function updateUser(
+  api: Api,
+  id: string,
+  change: UserChange,
+  ifMatch: string,
+): Promise<Written> {
+  return written(
+    await api.PATCH('/api/v1/users/{id}', {
+      params: { path: { id }, header: { 'If-Match': ifMatch } },
+      body: change,
+    }),
+  );
+}
+```
+
+`Versioned<T>` is `{ data: T; etag: string }`. `Written` is `{ id?: string; etag: string | null }`.
+
+### How a screen reads, changes and polls: Users
+
+Users is the pattern screen. Its list polls (the guide gives administration lists 30 seconds), and its edit form changes with `If-Match`.
+
+`users/_hooks/userQueries.ts`:
+
+```ts
+export const userQueries = {
+  all: ['users'] as const,
+  list: (filters: UserFilters) =>
+    queryOptions({
+      queryKey: ['users', 'list', filters],
+      queryFn: () => listUsers(api, filters),
+      placeholderData: keepPreviousData,
+      refetchInterval: POLL.adminList, // 30 s; stops in a hidden tab, refetches on focus
+    }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: ['users', 'detail', id],
+      queryFn: () => getUser(api, id),
+    }),
+};
+```
+
+`users/[id]/edit/page.tsx`, the whole page:
+
+```tsx
+export default function EditUserPage() {
+  const { id } = useParams<{ id: string }>();
+  const user = useQuery(userQueries.detail(id));
+
+  if (user.isPending) return <UserFormSkeleton />;
+  if (user.isError) return <ProblemState problem={user.error} what="user" />; // 404 not found, 403 no access
+  return <UserEditForm id={id} opened={user.data} />;
+}
+```
+
+`users/_components/user-form/UserEditForm.tsx`:
+
+```tsx
+export function UserEditForm({ id, opened }: { id: string; opened: Versioned<User> }) {
+  const { can } = useSession();
+  const edit = useVersionedEdit({
+    opened,
+    latest: userQueries.detail(id),
+    toValues: userToFormValues,
+    schema: userFormSchema,
+    save: (values, changed, ifMatch) => updateUser(api, id, userChange(values, changed), ifMatch),
+    invalidates: userQueries.all,
+    saved: 'User saved',
+  });
+
+  return (
+    <form onSubmit={edit.submit} noValidate>
+      {edit.changedElsewhere && <ChangedElsewhereNotice what="user" onReload={edit.reload} />}
+      <ProfileSection form={edit.form} />
+      <ContactSection form={edit.form} />
+      <Can permission={P.users.updateAccess}>
+        <AccessSection form={edit.form} />
+      </Can>
+      <StickyActionBar>
+        <Button type="button" variant="ghost" onClick={edit.discard} disabled={!edit.isDirty}>
+          Discard
+        </Button>
+        <SaveButton pending={edit.isSaving} disabled={!edit.isDirty || !can(P.users.updateBasic)} />
+      </StickyActionBar>
+      <ConflictDialog
+        open={edit.conflict}
+        what="user"
+        onReloadKeepingMine={edit.reloadKeepingTyped}
+        onDiscardMine={edit.reload}
+      />
+    </form>
+  );
+}
+```
+
+`hooks/useVersionedEdit.ts` (track 00, shared by every form with `If-Match`), the part that matters:
+
+```ts
+const [held, setHeld] = useState(opened); // the version this form was filled from
+const form = useForm({
+  resolver: zodResolver(schema),
+  defaultValues: toValues(held.data),
+});
+const latest = useQuery(latestOptions); // keeps polling; never refills the form
+
+const save = useMutation({
+  mutationFn: (values: Values) => saveFn(values, changedFieldsOf(form), held.etag),
+  onSuccess: (written, values) => {
+    setHeld({
+      data: applyValues(held.data, values),
+      etag: written.etag ?? held.etag,
+    });
+    form.reset(values);
+    queryClient.invalidateQueries({ queryKey: invalidates });
+    toast.success(saved);
+  },
+  onError: (problem: ApiProblem) => {
+    if (problem.is('resource-changed')) return setConflict(true);
+    if (problem.violations.length > 0) return showOnFields(form, problem.violations);
+    toast.error(problem.detail);
+  },
+});
+
+const changedElsewhere =
+  latest.data !== undefined && latest.data.etag !== held.etag && !save.isPending;
+```
+
+The rule this encodes: **the version a form sends advances only by its own save or by an explicit reload.** A background refetch never moves it, so another person's change is never overwritten: the form shows "changed elsewhere", and a save answers 409 and opens the dialog. The auction wizard (track 20) uses the same hook with one held version for the whole auction, because the backend keeps one ETag per auction.
+
+Polling that depends on the data, for the auction list (`lib/polling.ts`, values from the guide):
+
+```ts
+export function auctionListInterval(page: Page<Auction> | undefined): number | false {
+  if (!page) return POLL.adminList;
+  const statuses = page.content.map((auction) => nameOf(auction.status.type));
+  if (statuses.includes('LIVE')) return POLL.liveList; // 5 s
+  if (statuses.every(isFinalStatus)) return false; // SETTLED, CANCELLED, FAILED, UNFULFILLED never change
+  return POLL.adminList; // 30 s
+}
+// in auctionQueries.list: refetchInterval: (query) => auctionListInterval(query.state.data)
+```
+
+The session is a query too (`sessionQueries.me` on `GET /users/me/info`). One place routes the problems no screen should handle (`lib/problem-routing.ts`, set as the query client's default `onError`):
+
+| Problem                                                                     | What happens                                                                                              |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 401 `unauthorized`                                                          | The session ended: clear the cache, go to `/sign-in` with the answer's `detail` and the page to return to |
+| 401 `insufficient-authentication-exception`                                 | Not signed in: go to `/sign-in` with the page to return to                                                |
+| 403 `password-change-required-exception`                                    | Go to the change-password screen                                                                          |
+| 403 `authorization-denied-exception`                                        | "You don't have permission for this", and read the session again                                          |
+| 409 `concurrency-failure-exception`, `optimistic-locking-failure-exception` | Refetch, "Someone changed this at the same moment. Try again." Never retried by itself                    |
+
+A sign-in or code call handles its own 401 (`bad-credentials-exception`, `email-id-not-verified-exception`, `invalid-verification-code`).
+
+### How a permission hides or disables an action
+
+```ts
+// lib/permissions.ts: every name is checked against GET /permissions in a test (88 today)
+export const P = {
+  users: {
+    read: 'security.users.read',
+    create: 'security.users.create',
+    updateBasic: 'security.users.update.basic',
+    updateAccess: 'security.users.update.roles-permissions',
+    enableDisable: 'security.users.update.enable-disable',
+    unlock: 'security.users.update.unlock',
+    resetPassword: 'security.users.update.reset-password',
+    delete: 'security.users.delete',
+  },
+  auctions: {
+    publish: 'auctions.basic.update.status.publish',
+    cancel: 'auctions.basic.update.status.cancel',
+    award: 'auctions.basic.update.status.award' /* … */,
+  },
+} as const;
+
+const HOLDS_EVERYTHING = ['platform.superadmin', 'platform.system'];
+export function can(held: ReadonlySet<string>, permission: Permission): boolean {
+  return held.has(permission) || HOLDS_EVERYTHING.some((all) => held.has(all));
+}
+```
+
+Each feature has one pure, unit-tested table from (record, viewer) to actions:
+
+```ts
+// users/_lib/user-actions.ts
+export type ActionState<A> =
+  { action: A; enabled: true } | { action: A; enabled: false; reason: string };
+
+export function userActions(user: User, viewer: Session): ActionState<UserAction>[] {
+  const actions: ActionState<UserAction>[] = [];
+  if (viewer.can(P.users.updateBasic)) actions.push({ action: 'edit', enabled: true });
+  if (viewer.can(P.users.unlock) && !user.accountNonLocked)
+    actions.push({ action: 'unlock', enabled: true });
+  if (viewer.can(P.users.delete)) {
+    actions.push(
+      user.username === viewer.username
+        ? {
+            action: 'delete',
+            enabled: false,
+            reason: 'You cannot delete your own account',
+          }
+        : { action: 'delete', enabled: true },
+    );
+  }
+  return actions;
+}
+```
+
+Three outcomes, one rule:
+
+- **Hidden:** the viewer lacks the permission, or the action does not apply to this record (unlocking a user who is not locked).
+- **Disabled with the reason as a tooltip:** the viewer may do it, but not to this record now.
+- **Enabled.**
+
+`UserActionsMenu` renders the list with one shared `ActionMenuItem`. A button outside a menu uses `<Can permission={…}>`. `nav-config` gets a permission per entry, and the admin layout shows `NoAccess` to someone who holds none of an area's permissions. The backend stays the authority: a 403 is shown and the session is read again.
+
+### How an end-to-end test gets an auction into the status it needs
+
+```ts
+test('the auctioneer rejects an award', async ({ page, seed }) => {
+  const auction = await seed.auction('CLOSED'); // through the API, about 27 seconds
+  await page.goto(routes.admin.auction(auction.id));
+  await page.getByRole('button', { name: 'Reject award' }).click();
+  // …
+  await expect(page.getByText('Failed')).toBeVisible();
+});
+```
+
+`seed.auction(status)` (`apps/web/e2e/support/seed/`, built on `@oxneer/api`), as the prototype did it:
+
+| Status      | Recipe after "create, offer rules, pre-auction rules with one terms step, schedule"                 | Time |
+| ----------- | --------------------------------------------------------------------------------------------------- | ---- |
+| DRAFT       | Stop after create                                                                                   | 1 s  |
+| SCHEDULED   | Stop after schedule                                                                                 | 1 s  |
+| PUBLISHED   | Publish with the start an hour ahead                                                                | 1 s  |
+| CANCELLED   | Publish, then cancel                                                                                | 1 s  |
+| LIVE        | Publish with the start in 8 seconds and a long duration; two participants join and accept the terms | 10 s |
+| FAILED      | As LIVE with 15 seconds of offers, nobody offers                                                    | 27 s |
+| SETTLED     | Both participants offer; no post-auction rules                                                      | 27 s |
+| CLOSED      | An award confirmation policy; both offer                                                            | 27 s |
+| AWARDED     | A mandatory offline payment step after the auction; both offer                                      | 27 s |
+| UNFULFILLED | That step with a 3-second deadline and `END_AUCTION`                                                | 30 s |
+
+Rules the seed follows, each found by a refusal:
+
+- **One new listing per auction,** created by `superadmin`.
+- **A unique title and description** per auction.
+- **Staff users** are created by `superadmin` with a role id, then verify their email with the mailed code and change the mailed password. **Participants** register themselves. Both read their mail from the sink.
+- **Each Playwright worker has its own users,** because a second sign-in ends the first.
+- **The browser gets the session the seed already has** (its two cookies are put into the browser context) instead of signing in again. Only the sign-in specs of track 10 go through the form. This is the one part not yet tried in a browser; T00-19 tries it first.
+- **Auctions that tests only read** are seeded once per worker, all at once (five take 27 seconds together). A test that changes an auction seeds its own.
+
+`scripts/backend.mjs` (`status`, `start`, `stop`, `reset`) starts the mail sink and the backend together with the five launch arguments, on JDK 27, and waits for "Mongock has finished". `reset` drops only the database `oxneer` (Node driver).
+
+### What is deleted
+
+| Deleted                                                                                                                                                                                                                                              | Lines       | Replaced by                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------- |
+| `packages/api/src/*.ts`: the axios client, the 401 redirect after 1.5 s, the 403 probe, `getApiErrorMessage`, 11 modules, axios                                                                                                                      | 2,793       | The API layer above (moved to `legacy/` first, deleted in T00-90) |
+| `apps/web/src/lib/api-errors.ts` (`parseApiError`, used by 47 files)                                                                                                                                                                                 |             | `ApiProblem`, `showOnFields`                                      |
+| `store/authStore.ts`, `lib/auth-session.ts` (`isAdmin` means superadmin only)                                                                                                                                                                        |             | The session query, `can`                                          |
+| `hooks/admin/useFetchPaginatedList.ts`, `useFetchList.ts`                                                                                                                                                                                            | 116         | Queries                                                           |
+| Users: `useUsersList`, `useUserStatusCounts`, `useUserForm`, the busy-id bookkeeping of `useUserActions`, `isSuperAdmin` checks                                                                                                                      | about 350   | The Users code above                                              |
+| `app/(auth)/login` and every `/login` link                                                                                                                                                                                                           |             | `/sign-in`, `lib/routes.ts`                                       |
+| `e2e/home.spec.ts` (stale), `e2e/session-expiry.spec.ts` (mocked)                                                                                                                                                                                    |             | Specs on the real backend                                         |
+| `scripts/*.sh` (seven seed scripts with the old API)                                                                                                                                                                                                 |             | `npm run seed:demo`                                               |
+| Dead components: `AddStepDialog`, `PolicyEvaluationDisplay`, `ListingSearchField`, `EditStepDialog`, `ParticipantsTable`, `AuctionParticipantsTab`, `AuctionUnitSection`, `SubCategoryFormDialog`, `ListingsTableToolbar`, `common/Header`, `Footer` | about 4,300 | Nothing                                                           |
+| `pathWiseState` in the attribute renderer                                                                                                                                                                                                            |             | Values as a nested map by name                                    |
+
+### Where the options were close
+
+| Question                                                      | Recommendation                                              | Why                                                                                                                                                                                                       |
+| ------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Labelled enums: keep `{"LIVE": "Live"}` or convert on arrival | **Keep the wire form, with `nameOf`, `labelOf`, `isKind`**  | A converter needs the schema at run time (1 MB) or guesses, and a one-entry object can be real data. The cost is `isKind(policy, …)` instead of a `switch`; the compiler checks both                      |
+| openapi-fetch or axios with generated types                   | **openapi-fetch**                                           | It types path, headers and body from the document, so a forgotten `If-Match` does not compile. The cost: `fetch` reports no upload progress. Uploads here are small (100 KB, 300 KB), so that is accepted |
+| Endpoint functions or `api.GET(…)` inside each query          | **Functions**                                               | They give each call a name, read the ETag in one place, and the seed uses the same ones                                                                                                                   |
+| Overlay now, or wait for the backend to fix its document      | **Overlay now**                                             | Seventeen findings would block every track. Each table is deleted when its finding is fixed, and the contract test says when                                                                              |
+| Contract test against recorded answers or a live backend      | **Recorded answers in the repo, refreshed by the seed run** | Jest and CI then need no backend. The end-to-end run checks every live answer as well                                                                                                                     |
+| Seed through the API or by writing to MongoDB                 | **API only**                                                | It is the contract the UI uses, and it found five rules a direct write would have hidden                                                                                                                  |
+| Browser session: sign in through the form or reuse the seed's | **Reuse the seed's**                                        | Faster, and no second sign-in ends the seed's session. Track 10 tests the forms                                                                                                                           |
+| A test database beside `oxneer`                               | **No: the one database, unique names**                      | Only `oxneer` may be dropped, and the launch argument for another database name is not something I may assume is supported                                                                                |
+
+## Tasks
+
+Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared item of ui-status part 1; "S9.1" is an item of its sign-in sections. The guide is `../oxneer/docs/UI-BACKEND-INTEGRATION.md`; the csrf document is `../oxneer/docs/ui-integration/csrf-and-deployment.md`.
+
+### T00-01 Repo guide
+
+- **Status:** todo
+- **Sources:** build-workflow.md (prompt 1: "pointer to backend docs in CLAUDE.md and MCP servers that start on this machine").
+- **Files:** `CLAUDE.md` (add a section; leave the user's uncommitted "Git rules" block as it is and do not commit it for them: stage only the added lines), `.claude/skills/run-web/SKILL.md`, `.mcp.json`.
+- **Do:** point `CLAUDE.md` at `plans/ui/README.md` and at the backend's documents; correct the `run-web` skill to `/sign-in` and the real backend; find out why `shadcn` and `context7` do not start (`cmd /c npx` in `.mcp.json`) and fix it, or write a finding for the user if it needs their machine.
+- **Done when:** a new session that reads only `CLAUDE.md` finds the plan and the backend guide; `.mcp.json` parses; the result for the two MCP servers is written here.
+
+### T00-02 Backend script with mail sink
+
+- **Status:** todo
+- **Sources:** `README.md`, "Running the backend on this machine"; design, "End-to-end"; BF-00-01, BF-00-02, BF-00-09.
+- **Files:** `scripts/backend.mjs`, `scripts/mail-sink.mjs`, root `package.json` (`backend` script; dev dependencies `mongodb`), `.gitignore` (the sink's mail folder and the backend log).
+- **Do:** `status`, `start` (sink, then backend with the five arguments on a JDK 27 it finds, wait for "Mongock has finished"), `stop` (only the processes whose ids it recorded), `reset` (stop, drop only the database `oxneer`, start). Try `./mvnw install -DskipTests -DskipITs` and `-Dmaven.test.skip.exec` style commands only as far as they write nothing but `target/`; write the command that builds without the integration tests into the script and into BF-00-01.
+- **Done when:** from a stopped state `node scripts/backend.mjs start` ends with the ready line; `reset` leaves a database with only the seed users (`GET /api/v1/users` as superadmin shows one user); creating a user puts a welcome mail into the sink's folder; `git -C ../oxneer status --short` is empty.
+
+### T00-03 Snapshot, overlay, generated types
+
+- **Status:** todo
+- **Sources:** design, "The API layer"; BF-00-03 to BF-00-07, BF-00-12 to BF-00-16.
+- **Files:** `packages/api/openapi/{oxneer.json,overlay.mjs,generate.mjs}`, `packages/api/src/generated/schema.d.ts`, `packages/api/src/wire.ts`, `packages/api/src/types.ts`, `packages/api/src/__type-tests__/hard-case.ts`, `packages/api/package.json` (`openapi-typescript`, `openapi-fetch`; scripts `api:pull`, `api:check`), root `package.json`.
+- **Do:** bring the prototype into the repo, with each overlay table named after its finding. `api:pull` fetches `/v3/api-docs`, sorts its keys and regenerates. `api:check` regenerates into memory and fails on a difference. The type test holds the hard case with its `@ts-expect-error` lines.
+- **Done when:** `npm run typecheck` passes with the type test; removing an `If-Match` from it makes `typecheck` fail; `npm run api:check` passes, and fails after a hand edit of `schema.d.ts`.
+
+### T00-04 Contract test
+
+- **Status:** todo
+- **Sources:** design, "What the overlay corrects".
+- **Files:** `packages/api/openapi/answers/*.json`, `packages/api/src/__tests__/contract.test.ts`, `packages/api/package.json` (`ajv`, `ajv-formats`, Jest setup if the package has none).
+- **Do:** copy the recorded answers (strip cookies and tokens; they hold only test data). The test validates each against the corrected document. Find and correct the one that still fails (the setup summary's `evaluation`).
+- **Done when:** the test reports every recorded answer as valid; it fails when a table entry of the overlay is removed.
+
+### T00-05 Move today's modules to `legacy`
+
+- **Status:** todo
+- **Sources:** design, "What is deleted".
+- **Files:** `packages/api/src/legacy/**` (moved from `packages/api/src/*.ts`), `packages/api/src/index.ts`, `packages/api/package.json` (`exports`), every import of `@oxneer/api` in `apps/web` (changed to `@oxneer/api/legacy` by a codemod).
+- **Do:** a pure move. No behaviour changes.
+- **Done when:** `npm run typecheck`, `npm run lint` and `npx jest` in `apps/web` pass; `git diff --stat` shows only moves and import paths.
+
+### T00-06 Client: CSRF, time zone, Problem, cookies
+
+- **Status:** todo
+- **Sources:** ui-status S9.1 to S9.4, part 1 S3 and S6; csrf document part 1; guide, "Request conventions" and "Errors"; BF-00-08, BF-00-18.
+- **Files:** `packages/api/src/{client.ts,problem.ts,cookies.ts}`, `packages/api/src/__tests__/{client,problem}.test.ts`.
+- **Do:** `createApiClient` with the three middlewares of the design. `ApiProblem` with `is(...)`, `violations` (through `fieldOf`), and the typed list of codes the UI acts on.
+- **Done when:** unit tests cover: token read from the cookie, token fetched when absent, one retry on `csrf-token-invalid`, `X-Time-Zone` on every call, a recorded 400 turned into field violations, the two 401 forms. A Node script signs in and changes a record through the client against the running backend.
+
+### T00-07 Versioned reads and writes; first endpoint functions
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S2; guide, "Request conventions" (`ETag`, `If-Match`); UI-CHANGES 2026-12-24 (`If-Match` on users).
+- **Files:** `packages/api/src/{versioned.ts,session.ts,users.ts,auctions.ts,index.ts}`, tests beside them.
+- **Do:** `Versioned<T>`, `Written`, `versioned()`, `written()`. Functions: sign in, sign out, read the session; users list, read, create, change, delete, reset password, availability; auctions list, read, needs-attention.
+- **Done when:** a test against the running backend reads a user, changes it with its ETag, and gets `resource-changed` as an `ApiProblem` for the stale ETag.
+
+### T00-08 Display helpers for wire values
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S6; guide, "Time and zones", "Money"; brief section 5.
+- **Files:** `apps/web/src/lib/format/{money.ts,time.ts,duration.ts,page.ts}` with tests; delete what they replace in `components/common/admin/format.ts` once nothing uses it.
+- **Do:** money by the currency's decimals and the auction's rounding; a time in the viewer's zone and, where it differs, in the auction's zone; ISO-8601 durations to words and back; page helpers.
+- **Done when:** unit tests pass, with cases from the recorded answers.
+
+### T00-09 Server state: provider, polling, problem routing, versioned edit
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S2, S5; guide, "Keeping data fresh"; offers.md, "Polling while live"; design, "How a screen reads, changes and polls".
+- **Files:** `apps/web/package.json` (`@tanstack/react-query`, `react-hook-form`, `zod`, `@hookform/resolvers`), `apps/web/src/app/providers.tsx` and the root layout, `apps/web/src/lib/{api.ts,query-client.ts,polling.ts,problem-routing.ts}`, `apps/web/src/hooks/useVersionedEdit.ts`, tests.
+- **Do:** as designed. The polling table holds every interval of the guide, also those later tracks use.
+- **Done when:** unit tests cover each interval function and the held-version rule (own save advances it, a refetch does not, a reload does).
+
+### T00-10 Session and `/sign-in`
+
+- **Status:** todo
+- **Sources:** ui-status S9.1, S9.2, S1.1 (the mobile gate goes), S7.2 (a password change ends the session); csrf document part 2 (the file-by-file list); guide, "Signing in and the session".
+- **Files:** `apps/web/src/app/(auth)/sign-in/**` (moved from `login`; a minimal password form here, track 10 completes it), `apps/web/src/lib/routes.ts`, `apps/web/src/queries/session.ts`, `apps/web/src/hooks/useSession.ts`, every file that links to `/login`, `store/authStore.ts` and `lib/auth-session.ts` (deleted), `nginx/default.conf` if it names `/login`.
+- **Do:** the session is the `me` query. Sign in by form post, sign out by `POST /logout`. The two 401s and the password-change 403 are routed as designed. `callbackUrl` is accepted only as a path of this site.
+- **Done when:** in the browser: sign in as the seed admin at `/sign-in`; `/login` is not a page; sign in as the same user in a second browser, and the first lands on `/sign-in` with the backend's reason at its next call; sign out works.
+
+### T00-11 Permissions
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S4, S1.3, A1; guide, "Permissions"; design, "How a permission hides or disables an action".
+- **Files:** `apps/web/src/lib/permissions.ts` with a test against `GET /permissions`, `apps/web/src/components/common/admin/{Can.tsx,ActionMenuItem.tsx,NoAccess.tsx}`, `components/admin/nav-config.ts`, `app/(admin)/layout.tsx`, `app/(admin)/admin/page.tsx` only as far as the landing redirect (the page itself is track 50).
+- **Done when:** in the browser: a user with the role `auctions.admin` enters `/admin`, sees Auctions and no Users entry, and gets `NoAccess` at `/admin/users`; the seed admin sees everything; a participant is sent away from `/admin`.
+
+### T00-12 Errors on screen
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S3, S9.3; guide, "Errors"; brief section 5.
+- **Files:** `apps/web/src/components/common/admin/{ProblemState.tsx,ConflictDialog.tsx,ChangedElsewhereNotice.tsx}`, `apps/web/src/lib/forms/show-on-fields.ts`, tests; `lib/api-errors.ts` stays until its 47 users are converted (T00-90 deletes it).
+- **Done when:** each component is seen in the browser in dark and light, at desktop and phone width; `showOnFields` has unit tests with recorded violations, nested paths included.
+
+### T00-13 Shared auction display
+
+- **Status:** todo
+- **Sources:** ui-status part 1 S1, S6, A.5, A.7; guide, "Statuses and who sees what"; brief, "Statuses of an auction".
+- **Files:** `apps/web/src/lib/auction/status.ts` (the ten statuses, final ones, what each `details` holds) with tests, `components/common/admin/AuctionStatusBadge.tsx`, `components/common/{DateTime.tsx,Countdown.tsx,Money.tsx}`.
+- **Done when:** a page of the ten seeded auctions (T00-21; until then the recorded answers in a test) shows ten correct badges; the countdown runs to `closesAt`.
+
+### T00-14 Files on an address
+
+- **Status:** todo
+- **Sources:** UI-CHANGES 2026-12-24 (pictures as addresses, 100 KB and 300 KB); ui-status B1.7, B4.4, A10.1 (the calls; their screens belong to tracks 20 and 50); setup.md, "Files of the auction and of its workflow".
+- **Files:** `packages/api/src/files.ts`, `apps/web/src/components/common/files/{FileUpload.tsx,FileList.tsx,Picture.tsx}`, `apps/web/src/lib/files/shrink-image.ts`, tests.
+- **Do:** first record real answers of one multipart upload, a list, a download and a delete, and add them to the contract test. Then the generic functions (address in, id out) and the components.
+- **Done when:** in the browser a file is uploaded to a draft auction, listed, downloaded and deleted; a file over the limit shows the backend's sentence by its `code`.
+
+### T00-15 Form definitions: the backend's property model
+
+- **Status:** todo
+- **Sources:** ui-status A8.1, A9.4, L.4, B4.9; `ATTRIBUTE_PROTOCOL.md` (grep its headings); participant.md, "The form: GET form and answers".
+- **Files:** `apps/web/src/components/common/attributes/protocol.ts` and its tests.
+- **Do:** first record a real form definition and a catalogue definition (create them through the API). Then `protocol.ts` reads the backend's model (`GROUP`, `LIST`, `FILE`, `ADDRESS` and the simple kinds) and nothing else.
+- **Done when:** unit tests read the recorded definitions; no code refers to `SIMPLE_PROPERTY`, `COMPOSITE_PROPERTY`, `COMPLEX_PROPERTY` or `LIST_PROPERTY`.
+
+### T00-16 `AttrField`
+
+- **Status:** todo
+- **Sources:** ui-status L.2, L.4, A6.3, A10.4; brief sections L and S.
+- **Files:** `apps/web/src/components/common/attributes/AttrField*.tsx` (split by kind; today one file of 1,450 lines), `components/common/master/AddressField.tsx` (the PIN lookup with `x-expand: state`).
+- **Done when:** in the browser a form with one property of each kind is filled; its value is a nested map by property name, as the backend takes it; the PIN lookup fills state and city.
+
+### T00-17 `AttrValue`; delete `pathWiseState`
+
+- **Status:** todo
+- **Sources:** ui-status A10.4, A10.5, L.2.
+- **Files:** `apps/web/src/components/common/attributes/AttrValue*.tsx`, `apps/web/src/lib/pathWiseState.ts` (deleted with its users in this track's files; users in other tracks' files move to `legacy` helpers and are listed here for those tracks).
+- **Done when:** the form of T00-16 is shown read-only from the same value; no file owned by track 00 imports `pathWiseState`.
+
+### T00-18 Boundaries and dead code
+
+- **Status:** todo
+- **Sources:** design, "What is deleted".
+- **Files:** the dead components listed in the design (deleted), `app/(main)/**` imports of admin internals (`PublicAuctionSections.tsx` uses `WorkflowStepDetails` and `WorkflowStagesTimeline`: moved to `components/common/auction` only if track 40's files allow, else listed for track 40), `eslint` config (a rule that forbids imports across `app/(admin)`, `app/(main)`, `app/(auth)`).
+- **Done when:** `npm run lint` fails on a test import across areas and passes without it; `npm run typecheck` passes after the deletions.
+
+### T00-19 Playwright on the real backend
+
+- **Status:** todo
+- **Sources:** design, "End-to-end"; `.claude/skills/run-web/SKILL.md`.
+- **Files:** `apps/web/playwright.config.ts`, `apps/web/e2e/support/{fixtures.ts,mail.ts,session.ts}`, `apps/web/e2e/00-smoke.spec.ts`, `e2e/home.spec.ts` and `e2e/session-expiry.spec.ts` (deleted).
+- **Do:** first try the one untested part of the design: put the two cookies of an API session into the browser context and open `/admin`. If the backend refuses it, sign in through the form once per worker and keep the storage state, and write that here.
+- **Done when:** `npm run e2e -w @oxneer/web` passes one spec that opens `/admin` as a seeded administrator without the sign-in form, with the backend started by `scripts/backend.mjs`.
+
+### T00-20 Seed: users and listings
+
+- **Status:** todo
+- **Sources:** design, "End-to-end" (the rules the seed follows).
+- **Files:** `apps/web/e2e/support/seed/{index.ts,users.ts,listings.ts}`, `scripts/seed-demo.ts`, root `package.json` (`seed:demo`).
+- **Done when:** on a reset database `npm run seed:demo` creates an administrator with the role `auctions.admin`, two participants and a listing, all able to sign in; running it twice does not fail.
+
+### T00-21 Seed: an auction in each status
+
+- **Status:** todo
+- **Sources:** design, the recipe table; setup.md; auctioneer.md, "Status → actions → endpoints".
+- **Files:** `apps/web/e2e/support/seed/auctions.ts`, `apps/web/e2e/00-seed-statuses.spec.ts`, `scripts/*.sh` (the seven old seed scripts, deleted), `scripts/add-form-step-to-published.mjs` (deleted if it uses the old API).
+- **Done when:** the spec seeds the ten statuses at once and checks each through `GET /auctions/{id}`, in under two minutes; `seed:demo` leaves one auction of each status for looking at screens.
+
+### T00-22 Pattern: users list
+
+- **Status:** todo
+- **Sources:** ui-status A2.7, A2.9; brief section S; `.claude/skills/admin-screen/SKILL.md`.
+- **Files:** `admin/users/page.tsx`, `_hooks/userQueries.ts` (new), `_hooks/{useUsersList.ts,useUserStatusCounts.ts}` (deleted), `_lib/users-filters.ts`, `_components/**` as needed.
+- **Done when:** in the browser the list loads, filters, pages and sorts by the four allowed fields; a user created by the seed while the page is open appears within 30 seconds without a reload; loading, empty and error states and the phone layout are checked in both themes.
+
+### T00-23 Pattern: user view, create and edit with `If-Match`
+
+- **Status:** todo
+- **Sources:** ui-status A2.3 to A2.6, A2.8; UI-CHANGES 2026-12-24 (`If-Match` on users; deleted users kept and marked; pictures as addresses).
+- **Files:** `admin/users/{new,[id]/edit,[id]/view}/page.tsx`, `_components/user-form/**`, `_lib/user-form.ts` (zod schema, mapping), `_hooks/useUserForm.ts` (deleted).
+- **Done when:** in two browsers the same user is opened for editing; the first save succeeds, the second opens the conflict dialog, and "reload and keep mine" saves. A 400 shows on its fields. Roles and permissions are offered only to a viewer who may give them.
+
+### T00-24 Pattern: user actions by permission
+
+- **Status:** todo
+- **Sources:** ui-status A2.1, A2.2, A2.8; UI-CHANGES 2026-12-24 (the fixed delete-confirmation text).
+- **Files:** `admin/users/_lib/user-actions.ts` with tests, `_components/UserActionsMenu.tsx`, `_hooks/useUserActions.ts`, `apps/web/e2e/00-users.spec.ts`.
+- **Done when:** the journey spec passes: create a user, read the welcome mail, edit, disable, enable, reset the password, delete. A viewer without `security.users.delete` sees no delete; the viewer's own row shows delete disabled with its reason.
+
+### T00-25 Pattern: the auction list reads and polls
+
+- **Status:** todo
+- **Sources:** ui-status A.1, A.4, A.5, A.7, part 1 S1 and S5; auctioneer.md, "The auction list".
+- **Files:** `admin/auctions/page.tsx`, `admin/auctions/_hooks/auctionQueries.ts` (new), `_hooks/{useAuctionsList.ts,useAuctionStatusCounts.ts}`, `_lib/{auctions-filters.ts,auction-display.ts}`, `_components/list/**`. These are track 20's files: track 00 converts only the read side here, before track 20 starts, and touches no row action.
+- **Done when:** in the browser an auction seeded as PUBLISHED with its start in 10 seconds goes to Live and then to Failed on the list without a reload; the ten statuses have tabs and badges; the opening price shows with its currency.
+
+### T00-26 Write the pattern down
+
+- **Status:** todo
+- **Sources:** T00-22 to T00-25.
+- **Files:** `.claude/skills/admin-screen/SKILL.md`, `.claude/skills/run-web/SKILL.md`, `CLAUDE.md`.
+- **Done when:** the skill names the real files of the Users feature for a query, a versioned form, an action table and a journey spec, and `CLAUDE.md` names the commands `backend`, `api:pull`, `api:check`, `seed:demo`.
+
+### T00-90 After tracks 10 to 50: delete `legacy`
+
+- **Status:** todo (starts when the five tracks are done)
+- **Sources:** design, "What is deleted".
+- **Files:** `packages/api/src/legacy/**`, `apps/web/src/lib/api-errors.ts`, `hooks/admin/{useFetchPaginatedList.ts,useFetchList.ts}`, `packages/api/package.json` (axios).
+- **Done when:** nothing imports `@oxneer/api/legacy` or axios; every journey spec passes in one run.

@@ -1,0 +1,189 @@
+# Track 20: auction setup
+
+ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after track 00. The rules and permissions of `README.md` apply.
+
+**Owns:** `apps/web/src/app/(admin)/admin/auctions/**` except `[id]/view/**`, `packages/api/src/auction-setup/**`, `apps/web/e2e/20-*`.
+
+**From track 00, already there:** the list's read side on queries with polling, the ten statuses and their badge (A.1, A.4, A.5, A.7), `useVersionedEdit`, `ConflictDialog`, the file components, the attribute renderer, `seed.auction(status)`.
+
+**Verdict:** fix the list, B1 and B3 in place. Rebuild the wizard's frame and state (controller, persistence and mapping, about 1,500 lines, model the old API), and B2, B4, B5, B6. Keep the shell's look.
+
+**One version per auction:** the backend keeps one ETag for the whole auction, raised by every setup save. The wizard holds one version for the auction, advanced by each of its own saves.
+
+## Resume here
+
+- **Next task:** T20-01.
+- **State:** nothing started.
+
+## Questions for the user
+
+(none yet)
+
+## Shared changes needed
+
+(none yet)
+
+## Tasks
+
+Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey `../oxneer/docs/ui-integration/setup.md` and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`. Paths are below `apps/web/src/app/(admin)/admin/auctions/`. Every "done when" is checked in the browser against the running backend, in dark and light, at desktop and phone width.
+
+### T20-01 List: actions by status and permission
+
+- **Status:** todo
+- **Sources:** A.2, A.3, A.6, A.8, part 1 S4; auctioneer.md, "Status → actions → endpoints"; brief A.
+- **Files:** `_lib/auction-actions.ts` with tests, `_hooks/useAuctionActions.ts`, `_components/list/**`, `packages/api/src/auction-setup/status.ts`.
+- **Done when:** publish (`POST`, asking for the entry close when the setup summary requires it), cancel (`POST` with a reason, for PUBLISHED and LIVE) and delete (DRAFT and SCHEDULED) work from a row, each shown only with its permission. A likely bug of today is gone: "Schedule" opens the schedule screen.
+
+### T20-02 List: filters, sort and the rest
+
+- **Status:** todo
+- **Sources:** A.9 and the section's "Not built yet"; auctioneer.md, "The auction list"; brief A.
+- **Files:** `_lib/auctions-filters.ts`, `_components/list/**`.
+- **Done when:** the `listings` filter and the sort by title work; a row shows its auctioneers, since when it has its status, and a mark when something waits for a decision.
+
+### T20-03 "Needs attention" above the list
+
+- **Status:** todo
+- **Sources:** UI-CHANGES 2026-12-24 (`GET /auctions/needs-attention`, `POST /auctions/{id}/run-overdue`); auctioneer.md, "Auctions that need attention"; brief A (it sits above the table).
+- **Files:** `_components/list/NeedsAttention.tsx`, `_hooks/auctionQueries.ts`, `packages/api/src/auction-setup/attention.ts`.
+- **Done when:** the block shows each waiting auction with its actions and is absent when nothing waits; "run now" works for an overdue auction (made by stopping the backend over a start time), shown only with its permission.
+
+### T20-04 Wizard frame on server state
+
+- **Status:** todo
+- **Sources:** B.1 to B.5, part 1 S2 and S3; setup.md, "The screens", "Delete, and what is frozen after publishing"; brief B.
+- **Files:** `_components/wizard/shell/**`, `_context/**`, `_hooks/{useAuctionSetup.ts,auctionSetupQueries.ts}` (new), `_hooks/{useAuctionWizardController.ts,useWizardPersistence.ts}` and `_lib/wizard/{editWizardMapping.ts,payload.ts,stepDraft.ts}` (deleted as each screen moves off them; the last goes in T20-21).
+- **Done when:** a draft made by the seed opens with every saved value on every screen. Two browsers on one draft: the second save opens the conflict dialog. A published auction opens read-only with the reason. Each screen's "complete" mark comes from the setup summary.
+
+### T20-05 Lists for dropdowns as queries
+
+- **Status:** todo
+- **Sources:** setup.md, "Lists for dropdowns"; guide, "Model lists (dropdowns)".
+- **Files:** `_hooks/modelQueries.ts`, `packages/api/src/auction-setup/model.ts`.
+- **Done when:** every dropdown of the wizard reads its options and labels from the backend's model lists, cached for the session; no option list is written in the UI.
+
+### T20-06 B1: basics and settings
+
+- **Status:** todo
+- **Sources:** B1.1, B1.2, B1.6; setup.md, "Screen 1: Basics and unit"; brief B1.
+- **Files:** `_components/wizard/steps/Step1BasicsUnit.tsx` (773 lines, split), `_components/wizard/basics/**`, `_lib/wizard/basics.ts`, `packages/api/src/auction-setup/basics.ts`.
+- **Done when:** an auction is created with `settings` (currency, time zone, rounding), tags and the start email lead, and a later change of each is saved and read back. A duplicate title shows on the title field (BF-00-17 for the description).
+
+### T20-07 B1: auctioneers picker
+
+- **Status:** todo
+- **Sources:** B1.5; auctioneer.md, "The auctioneers and their emails"; brief B1.
+- **Files:** `_components/wizard/basics/AuctioneersPicker.tsx`.
+- **Done when:** the picker lists `GET /auctions/auctioneer-candidates`, sends usernames in `settings.auctioneers`, and shows the saved people with name and picture, a deleted user marked as such.
+
+### T20-08 B1: unit, listings, prices, reserve price
+
+- **Status:** todo
+- **Sources:** B1.3, B1.4; UI-CHANGES 2026-12-24 (`unit-opening-price-too-precise`, `policy-amount-too-precise`); setup.md, "Listing: what a unit is made of", "Later edits: policies and workflow steps"; brief B1.
+- **Files:** `_components/wizard/basics/Unit*.tsx`, `_lib/wizard/unit.ts`, `packages/api/src/auction-setup/policies.ts`.
+- **Done when:** a single unit, a multi unit and a bundle are each saved and read back; a reserve price is added, changed and removed on a saved auction through the policy calls; an amount with too many decimals for the currency shows the backend's sentence on its field.
+
+### T20-09 B1: the auction's files
+
+- **Status:** todo
+- **Sources:** B1.7; setup.md, "Files of the auction and of its workflow".
+- **Files:** `_components/wizard/basics/AuctionFiles.tsx` (uses track 00's file components).
+- **Done when:** a picture and a document are uploaded to a draft, listed, downloaded and deleted; they are read-only once published.
+
+### T20-10 B2: protocol and first save
+
+- **Status:** todo
+- **Sources:** B2.1, B2.2, B2.7; setup.md, "Screen 2: Offer rules"; brief B2.
+- **Files:** `_components/wizard/steps/Step2OfferRules.tsx` (848 lines, rebuilt as one small component per mechanism), `_components/wizard/offer-rules/**`, `_lib/wizard/offer-rules.ts` with a zod schema per mechanism, `packages/api/src/auction-setup/offer-rules.ts`.
+- **Done when:** the mechanism and the two visibilities are saved inside `protocol` and read back; `PRICE` is offered; a pair the backend refuses cannot be picked, with the reason shown.
+
+### T20-11 B2: open auction
+
+- **Status:** todo
+- **Sources:** B2.4, B2.5, B2.8; setup.md, "Screen 2: Offer rules", "Policies (`PolicyApi`)"; brief B2.
+- **Files:** `_components/wizard/offer-rules/open/**`.
+- **Done when:** the three kinds of price rule, each with its window and optional jump guard, are saved in order, read back, and changed one by one on a saved auction.
+
+### T20-12 B2: clock auction, both formats
+
+- **Status:** todo
+- **Sources:** B2.3; setup.md, "Screen 2: Offer rules"; offers.md, "The clock"; brief B2 and "The three mechanisms".
+- **Files:** `_components/wizard/offer-rules/clock/**`.
+- **Done when:** a first-acceptance clock and a last-remaining clock are each saved and published; the minimums (tick 5 seconds, response time 15 seconds) show on their fields. This is the first time a clock runs in this plan: record its answers for the contract test.
+
+### T20-13 B2: sealed auction
+
+- **Status:** todo
+- **Sources:** B2.6; setup.md, "Screen 2: Offer rules"; brief B2.
+- **Files:** `_components/wizard/offer-rules/sealed/**`.
+- **Done when:** a sealed auction with its sealed offer policy is saved and published; the texts "can't be saved yet" are gone.
+
+### T20-14 B3: schedule and reschedule
+
+- **Status:** todo
+- **Sources:** B3.1 to B3.3; setup.md, "Screen 3: Schedule and closing"; brief B3.
+- **Files:** `_components/wizard/steps/Step3Schedule.tsx`, `_lib/wizard/schedule.ts`, `packages/api/src/auction-setup/schedule.ts`.
+- **Done when:** a schedule by duration and one by end time are saved with a soft close; a saved schedule is changed with `PATCH`; times are entered and shown in the auction's zone with the viewer's zone beside it; the soft close's minimum of one minute shows on its field.
+
+### T20-15 B4: frame, minimum participants, reminders
+
+- **Status:** todo
+- **Sources:** B4.10, B4.11; setup.md, "Screen 4: Participation"; brief B4.
+- **Files:** `_components/wizard/steps/Step4Participation.tsx`, `_components/wizard/workflow/**`, `packages/api/src/auction-setup/participation.ts`.
+- **Done when:** the first save posts policies, steps and reminder leads together; later the minimum participants policy and the reminder leads are each changed on their own; an auction with a step deadline and no reminder shows the summary's finding.
+
+### T20-16 B4: steps
+
+- **Status:** todo
+- **Sources:** B4.4 to B4.7, B4.13; setup.md, "Workflow steps (`WorkflowApi`)", "Files of the auction and of its workflow"; brief B4.
+- **Files:** `_components/wizard/workflow/StepEditor*.tsx` (734 lines, split by step type), `_lib/wizard/steps.ts`, `packages/api/src/auction-setup/workflow.ts`.
+- **Done when:** a step is added, changed and deleted on a saved screen; a terms step takes a text or an uploaded document; there is no drag handle (no call moves a step); a step only the participant can do says so.
+
+### T20-17 B4: form steps
+
+- **Status:** todo
+- **Sources:** B4.3, B4.8, B4.9; setup.md, "Metadata: form types".
+- **Files:** `_components/wizard/workflow/FormStepFields.tsx`.
+- **Done when:** the picker lists form types from `…/managed-types/summaries`, the step is saved with `typeId` and `revision`, and the saved step shows the form's fields through track 00's renderer.
+
+### T20-18 B4: payment step
+
+- **Status:** todo
+- **Sources:** B4.1, B4.2, B4.12; setup.md, "Screen 4: Participation"; payments.md, "Payment steps", "Refundability"; brief B4.
+- **Files:** `_components/wizard/workflow/PaymentStepFields.tsx`, `_lib/wizard/payment-heads.ts` with tests.
+- **Done when:** a pre-auction payment step with several heads (type, basis, base head, refund terms per outcome, preset by the screen) and a deadline is saved and read back, online and offline.
+
+### T20-19 B5: award
+
+- **Status:** todo
+- **Sources:** B5.1 to B5.7; setup.md, "Screen 5: Award"; brief B5.
+- **Files:** `_components/wizard/steps/Step5Award.tsx`, `_components/wizard/award/**`, `packages/api/src/auction-setup/award.ts`.
+- **Done when:** winner pricing, tie-breaking by mechanism, the award confirmation, post-auction steps and `missedDeadlineAction` are saved and read back; the choices with nothing behind them (k-th price, no sale, withdrawal) are gone; saving needs no payment step.
+
+### T20-20 Live descriptions
+
+- **Status:** todo
+- **Sources:** B.6; setup.md, "Later edits: policies and workflow steps".
+- **Files:** `_hooks/usePreview.ts`, the rule and step editors.
+- **Done when:** while a rule or a step is edited, the platform's own description of it is shown from the preview calls, debounced, and no such text is written by the UI.
+
+### T20-21 B6: review from the server's summary
+
+- **Status:** todo
+- **Sources:** B6.3, B.5; setup.md, "Screen 6: Review and publish (the setup summary)"; brief B6.
+- **Files:** `_components/wizard/steps/Step6Review.tsx`, `_components/wizard/review/**`; the last of the old controller, persistence and mapping files are deleted here.
+- **Done when:** the review shows the summary's points, what is missing and its warnings per screen, with a link to the screen; the evaluations come with `X-Expand: true`.
+
+### T20-22 B6: publish
+
+- **Status:** todo
+- **Sources:** B6.1, B6.2, A.8; setup.md, "Publish: `POST /{id}/publish`"; guide, "Entering an auction after its start"; brief B6.
+- **Files:** `_components/wizard/review/PublishDialog.tsx` (shared with the list's row action of T20-01).
+- **Done when:** "Publish" is enabled by `publishable`; the dialog asks until when people can enter when the summary requires it; each refusal shows its own text by `code`; after publishing the wizard is read-only.
+
+### T20-23 Journeys
+
+- **Status:** todo
+- **Sources:** T20-01 to T20-22.
+- **Files:** `apps/web/e2e/20-setup-open.spec.ts`, `20-setup-clock.spec.ts`, `20-setup-sealed.spec.ts`.
+- **Done when:** three specs pass against the real backend, each setting up and publishing an auction through the screens: open, clock (both formats), sealed.

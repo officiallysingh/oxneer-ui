@@ -5,7 +5,7 @@
 import { CookieJar, type CookieSource } from '../cookies';
 import { createApiClient } from '../client';
 import { signIn } from '../session';
-import { BASE_URL, newSession, seedAdmin, uniqueName } from './backend';
+import { BASE_URL, newSession, seedAdmin, uniqueName } from '../testing/backend';
 
 describe('without a session', () => {
   test('a call that needs one is the 401 "not signed in"', async () => {

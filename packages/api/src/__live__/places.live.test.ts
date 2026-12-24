@@ -4,7 +4,7 @@
  */
 import { getCityOfPinCode, listAreasOfPinCode } from '../places';
 import { signIn, signOut } from '../session';
-import { newSession, seedAdmin } from './backend';
+import { newSession, seedAdmin } from '../testing/backend';
 
 const { api } = newSession();
 const visitor = newSession().api;

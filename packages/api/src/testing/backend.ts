@@ -1,4 +1,7 @@
-/** What a live test needs to reach the running backend: its address and the seeded administrator. */
+/**
+ * What a test on the running backend needs to reach it: its address and the seeded administrator.
+ * The live tests of this package and the end-to-end tests of the web app both start here.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 

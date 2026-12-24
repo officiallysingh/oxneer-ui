@@ -332,6 +332,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** `AttrValues` takes its heading from the screen (`title`). A screen whose viewer may read the type passes its name; any other screen passes none or a word of its own. No workaround in code.
 - **status:** open
 
+### BF-00-36
+
+- **found:** 2026-12-24, T00-19. `POST /api/v1/verification-codes/verify` answers `{"successes": ["…"], "registrationTicket": "…"}` when the code proved an email for a registration (recorded: `openapi/answers/038-p-code-verify.json`; the smoke spec reads it on every run). `/v3/api-docs` gives that answer no fields at all; the ticket is named only in the prose of `POST /users/register`.
+- **kind:** a document that is wrong.
+- **change:** a schema for the answer of `verify-verification-code` with `successes` and the optional `registrationTicket`.
+- **why:** the registration cannot be sent without the ticket, and a typed client does not know the field.
+- **meanwhile:** `overlay.mjs` sets `CodeVerifiedAnswer` on the operation.
+- **status:** open
+
 ## Track 10
 
 (none yet)

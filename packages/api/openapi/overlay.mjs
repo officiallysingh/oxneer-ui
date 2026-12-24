@@ -144,6 +144,22 @@ const SIGN_IN_ANSWER = {
   required: ['authenticated', 'username', 'promptChangePassword'],
 };
 
+/** BF-00-36: what `POST /verification-codes/verify` answers, as recorded from the backend. */
+const CODE_VERIFIED_OPERATION = 'verify-verification-code';
+const CODE_VERIFIED_ANSWER = {
+  type: 'object',
+  description: 'What the verification of a code answers',
+  properties: {
+    successes: { type: 'array', items: { type: 'string' } },
+    registrationTicket: {
+      type: 'string',
+      description:
+        'Only when the code proved an email for a registration: what POST /users/register takes',
+    },
+  },
+  required: ['successes'],
+};
+
 /**
  * Returns the corrected copy of the backend's document and a count of what each rule changed.
  * Throws when a table no longer fits the document (a kind without a subtype, a subtype without a kind).
@@ -166,6 +182,7 @@ export function applyOverlay(source) {
   correctAnswerSchemas(context, answerNames);
   correctRequestSchemas(context, requestNames);
   relaxPatchBodies(context);
+  typeCodeVerifiedAnswer(context);
   typeWriteAnswers(context);
   addSignInCalls(context);
   markLabelledEnums(context.schemas);
@@ -414,6 +431,19 @@ function relaxPatchBodies({ schemas, operations, report }) {
     delete target.required;
     report.patchBodies += 1;
   }
+}
+
+/** BF-00-36: the verification of a code answers the ticket of a registration too. */
+function typeCodeVerifiedAnswer({ schemas, operations, problems }) {
+  const verify = operations.find(
+    ({ operation }) => operation.operationId === CODE_VERIFIED_OPERATION,
+  );
+  if (!verify?.operation.responses?.['200']) {
+    problems.push(`no operation ${CODE_VERIFIED_OPERATION} with a 200 answer (BF-00-36)`);
+    return;
+  }
+  schemas.CodeVerifiedAnswer = structuredClone(CODE_VERIFIED_ANSWER);
+  verify.operation.responses['200'].content = jsonContent(refTo('CodeVerifiedAnswer'));
 }
 
 /** BF-00-05: a create, change or action whose 200 or 201 has no schema, an empty one or `APIResponse`. */

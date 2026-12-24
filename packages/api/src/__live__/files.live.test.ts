@@ -16,7 +16,7 @@ import {
 } from '../files';
 import { signIn, signOut } from '../session';
 import { dataOf } from '../versioned';
-import { BASE_URL, newSession, seedAdmin, uniqueName } from './backend';
+import { BASE_URL, newSession, seedAdmin, uniqueName } from '../testing/backend';
 
 const { api, cookies } = newSession();
 let listingId: string;

@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-19.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-18. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-20.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-19. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -906,11 +906,28 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-19 Playwright on the real backend
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "End-to-end"; `.claude/skills/run-web/SKILL.md`.
 - **Files:** `apps/web/playwright.config.ts`, `apps/web/e2e/support/{fixtures.ts,mail.ts,session.ts}`, `apps/web/e2e/00-smoke.spec.ts`, `e2e/home.spec.ts` and `e2e/session-expiry.spec.ts` (deleted).
 - **Do:** first try the one untested part of the design: put the two cookies of an API session into the browser context and open `/admin`. If the backend refuses it, sign in through the form once per worker and keep the storage state, and write that here.
 - **Done when:** `npm run e2e -w @oxneer/web` passes one spec that opens `/admin` as a seeded administrator without the sign-in form, with the backend started by `scripts/backend.mjs`.
+- **Tried first, and it holds:** the browser takes the session an API client has. The backend sets two cookies at the sign-in, `JSESSIONID` (hidden from scripts) and `XSRF-TOKEN` (read by the page for a change), both for the host and `SameSite=Lax`. With those two in the browser context `/admin` opens on the Users page, the sign-in form is never shown, and the API client and the browser both go on using the session. So no spec signs in through the form except the sign-in specs of track 10, and no storage state is kept.
+- **Done:**
+  - `e2e/support/session.ts`: `signedInSession(credentials)` and `visitorSession()` (a client of `@oxneer/api` with a cookie jar of its own), `giveSessionTo(context, session)`, `userOf(session)`, and `keepSession` / `keptSession` for a session every worker needs.
+  - `e2e/support/global-setup.ts`: runs `node scripts/backend.mjs start` (it answers at once when the backend runs, starts it when it does not, and refuses when something else holds the port: a backend started without the mail settings sends real mail), then signs the seeded administrator in **once** and keeps the two cookies in `.backend/e2e/` (not in git). A second sign-in ends the first session, so the workers must not each sign `superadmin` in; they share this one.
+  - `e2e/support/fixtures.ts`: `test` with `seededAdministrator` (that session, checked to be alive when a worker starts), `visitor`, and `browseAs(session)`. A spec imports `test` and `expect` from here.
+  - `e2e/support/mail.ts`: `inboxOf(address)` made before the call that sends a mail, then `inbox.next('words of the subject')` waits for the next new mail to that address in the sink's folder; `codeIn(mail)` is the six-digit code. A message is read by its parts (the HTML part, by the encoding it names), so the digits of a boundary line are never taken for a code.
+  - `playwright.config.ts`: the real backend, no mocks; the dev server is started or the running one used; Edge on Windows (part of the system, nothing to download), Playwright's Chromium elsewhere, `PW_CHANNEL` for another; a test may take 90 seconds (a seeded auction needs up to 30), an expectation 15 (the dev server compiles a page when it is first opened).
+  - `e2e/00-smoke.spec.ts`, four tests: the seeded administrator opens `/admin` without the sign-in form; the browser and the API client share the session (the top bar names the user, the page reads the CSRF cookie and not the session cookie, the API client still answers); without a session `/admin` leads to the sign-in form; a visitor asks for a verification code, the mail is read from the sink and the backend takes the code.
+  - `e2e/home.spec.ts` and `e2e/session-expiry.spec.ts` are deleted.
+- **Files beyond the task's list:** `e2e/support/global-setup.ts`. `packages/api/src/__live__/backend.ts` moved to `packages/api/src/testing/backend.ts` and is exported from `@oxneer/api/testing` (`BASE_URL`, `seedAdmin`, `newSession`, `uniqueName`): the live tests and the end-to-end tests reach the backend the same way; the five live tests change one import. `packages/api/openapi/overlay.mjs` and the generated types: BF-00-36.
+- **Mine to decide, each easy to change:**
+  - The run refuses a backend it did not start, also one of yours from IntelliJ with the right mail settings. The script cannot tell the two apart, and the mail of the test users must reach the sink's folder to be read.
+  - A fixture's second parameter is named `provide`, not `use`: the lint rules of React take a call of `use` for a hook.
+  - Running the specs signs `superadmin` in, so it ends a session of that user you have open in a browser.
+- **Not done here:** `passwordIn(mail)` for the mailed password of a staff user comes with T00-20, which is the first to need it. A change made through the browser (a `POST` with the CSRF token) is first made by T00-23's spec; here the page is only shown to read the token.
+- **Checked:** `npm run e2e -w @oxneer/web`: 4 passed in 11 seconds with the backend running. With the backend stopped: the run started it through the script and passed, 79 seconds in all. With a stand-in listener on port 8090 the run ended before any test with the script's words ("Something this script did not start is on port 8090 …"). Twelve mistakes planted in the support files one at a time (no cookie given, another host, both cookies hidden or both readable, the kept session read back empty, `browseAs` doing nothing, the mail's encoding, parts, markup, subject, recipient and code) each failed the spec; two assertions were added on the way (the cookies a page can read; the backend takes the code). `npm run typecheck`, `npm run lint` (52 and 1 warnings, as before), `npx jest` in `apps/web` (956), the API package's tests (310) and its live tests (35) pass.
+- **Found on the way:** **BF-00-36** (the document gives the answer of the code verification no fields; the registration ticket is in it).
 
 ### T00-20 Seed: users and listings
 

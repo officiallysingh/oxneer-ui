@@ -13,7 +13,7 @@ import {
   resetUserPassword,
   updateUser,
 } from '../users';
-import { newSession, seedAdmin, uniqueName } from './backend';
+import { newSession, seedAdmin, uniqueName } from '../testing/backend';
 
 const { api } = newSession();
 const username = uniqueName('live');

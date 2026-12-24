@@ -7,7 +7,7 @@ import { getDefinitionRevision } from '../definitions';
 import { signIn, signOut } from '../session';
 import { written } from '../versioned';
 import { nameOf } from '../wire';
-import { newSession, seedAdmin, uniqueName } from './backend';
+import { newSession, seedAdmin, uniqueName } from '../testing/backend';
 
 const { api } = newSession();
 const visitor = newSession().api;

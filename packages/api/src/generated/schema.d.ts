@@ -12140,6 +12140,12 @@ export interface components {
              */
             type: "URL";
         };
+        /** @description What the verification of a code answers */
+        CodeVerifiedAnswer: {
+            successes: string[];
+            /** @description Only when the code proved an email for a registration: what POST /users/register takes */
+            registrationTicket?: string;
+        };
         /** @description What every create, change and action answers */
         WriteAnswer: {
             successes: string[];
@@ -47137,7 +47143,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WriteAnswer"];
+                    "application/json": components["schemas"]["CodeVerifiedAnswer"];
                 };
             };
             /** @description Bad request */

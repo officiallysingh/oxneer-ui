@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { ThemeProvider, TooltipProvider, Toaster, cn } from '@oxneer/ui';
 import { ApiSessionWatcher } from '@/components/common/ApiSessionWatcher';
+import { Providers } from './providers';
 import './globals.css';
 
 const inter = Inter({
@@ -36,7 +37,7 @@ export default function RootLayout({
         >
           <TooltipProvider delayDuration={300}>
             <ApiSessionWatcher />
-            {children}
+            <Providers>{children}</Providers>
             <Toaster richColors position="bottom-right" />
           </TooltipProvider>
         </ThemeProvider>

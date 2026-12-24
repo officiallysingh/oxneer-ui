@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-09.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-08. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-10.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-09. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -626,11 +626,29 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-09 Server state: provider, polling, problem routing, versioned edit
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status part 1 S2, S5; guide, "Keeping data fresh"; offers.md, "Polling while live"; design, "How a screen reads, changes and polls".
 - **Files:** `apps/web/package.json` (`@tanstack/react-query`, `react-hook-form`, `zod`, `@hookform/resolvers`), `apps/web/src/app/providers.tsx` and the root layout, `apps/web/src/lib/{api.ts,query-client.ts,polling.ts,problem-routing.ts}`, `apps/web/src/hooks/useVersionedEdit.ts`, tests.
 - **Do:** as designed. The polling table holds every interval of the guide, also those later tracks use.
 - **Done when:** unit tests cover each interval function and the held-version rule (own save advances it, a refetch does not, a reload does).
+- **Done:**
+  - Installed in `apps/web`: `@tanstack/react-query` 5, `react-hook-form` 7, `zod` 4, `@hookform/resolvers` 7.
+  - `lib/api.ts`: `api`, the app's one client (`NEXT_PUBLIC_API_URL`, else `http://localhost:8090`).
+  - `lib/polling.ts`: the table `POLL` (eleven intervals of the guide and of offers.md) and the functions `auctionListInterval(page)`, `auctionViewInterval(auction, now)`, `openOffersInterval(closesAt, now)`, `paymentInterval(waitingSince, now)`.
+  - `lib/problem-routing.ts`: `routeProblem(error, routes, handledByTheCall)`, `isRoutedProblem`, the interface `ProblemRoutes` (one function per row of the design's table).
+  - `lib/query-client.ts`: `createQueryClient` (routes the problem of every failed read and change; a read that got no answer is tried twice more, an answered one never, a change never), `browserProblemRoutes` (what each route does in the browser), `SESSION_KEY`, `takeSignInNotice`.
+  - `app/providers.tsx` (`Providers`, in the root layout) gives the app the query client.
+  - `hooks/useVersionedEdit.ts`: as designed, with the four differences below.
+  - Three files of later tasks exist already, each with only what this task needs; their tasks complete them: `lib/routes.ts` (`ROUTES.signIn`, `ROUTES.changePassword`, `signInUrl`, `isPathOfThisSite`; T00-10), `lib/forms/show-on-fields.ts` (T00-12), `lib/auction/status.ts` (`FINAL_STATUSES`, `isFinalStatus`; T00-13).
+- **Where it differs from the design's listing** (the rule is the design's; these make it hold):
+  1. **A call opts out of the routing by `meta: { handles: [codes] }`.** The session read is how the app learns that nobody is signed in, so it must get that 401 itself and not be sent to sign-in. TanStack Query 5 has no default `onError` for a query, so the routing sits on the query cache and the mutation cache.
+  2. **The hook holds the form's values and the version, not the record.** The listing's `applyValues(held.data, values)` would need a second mapping, from values back to a record, from every form; nothing needs the record after the form is filled.
+  3. **The form's own save does not look like a change elsewhere.** After a save the cache shows the old version until the next read ends. The listing's `!save.isPending` does not cover that moment, so "changed elsewhere" would flash after every save. The hook remembers the version its save replaced and does not count it.
+  4. **A reload always begins a new read.** A background read begun before the other person's change may still be on its way; taking its answer would fill the form with the old record and the old version again. The first version of the hook did that, and a test caught it.
+  - `changed` (the second argument of `save`) names the top-level fields whose value differs from the held one, compared by content. A form in which nothing differs is not sent (the backend answers an empty change with 400).
+  - A session that ended leaves its reason for the sign-in page in the tab's `sessionStorage`, not in the address. The page to come back to is the parameter `callbackUrl`, and only a path of this site is taken (`//host` and `/\host` are refused).
+- **Checked:** `npx jest` in `apps/web`: 266 tests pass, 84 of them new. Each interval function has its cases (list: no answer yet, mixed, one live, all final, empty; view: live, final, published long before and in the last minute before the start; offers: 61 s and 60 s before the close; payment: until two minutes, then stop), on recorded auctions. Problem routing: each of the five rows on recorded problems, what is left to the screen, and the opt-out. The held-version rule, in the hook rendered with a stand-in backend that counts versions: the own save advances it (the second save sends `"2"`); a background read does not (the save of the stale form sends `"1"`, is refused, the other person's change stays) and does not refill the form; a reload does (the next save sends `"2"`). Also: "changed elsewhere" told, not told for the own save while the next read is held back, told again for a change after it; the conflict and both ways out of it; violations at their fields; a routed problem said once. Nine behaviours of the hook were broken one at a time and the tests failed every time. `typecheck` and `lint` pass. In the browser: `/login` and `/` load with the provider in the root layout, no error or warning in the console. No screen uses the client yet; T00-10 is the first.
+- **Found on the way:** TanStack Query tells its observers on the next timer tick, so a test of a hook must let one pass before it reads the hook's state (`settle()` in the hook's test).
 
 ### T00-10 Session and `/sign-in`
 

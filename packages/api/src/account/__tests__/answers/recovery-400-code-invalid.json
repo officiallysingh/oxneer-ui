@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/password-recovery",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#password-recovery-code-invalid",
+    "status": 400,
+    "instance": "/api/v1/users/password-recovery",
+    "method": "POST",
+    "code": "password-recovery-code-invalid",
+    "title": "Bad Request",
+    "detail": "This code is not correct or has expired. Ask for a new code and try again",
+    "timestamp": "2026-12-25T04:32:03.2127468+05:30"
+  }
+}

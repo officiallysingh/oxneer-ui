@@ -6,7 +6,9 @@ import { Loader2 } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { AUTH_ROUTES } from '@/components/auth/auth-routes';
 import { AuthNotice } from '@/components/auth/AuthNotice';
+import { AuthPageLink } from '@/components/auth/AuthPage';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { FormField } from '@/components/common/admin/FormField';
 
@@ -66,6 +68,9 @@ export function PasswordSignIn({ signIn }: PasswordSignInProps) {
         autoComplete="current-password"
         disabled={isBusy}
       />
+      <p className="text-right text-sm">
+        <AuthPageLink href={AUTH_ROUTES.forgotPassword}>Forgot password?</AuthPageLink>
+      </p>
 
       <Button type="submit" className="h-11 w-full text-base font-medium" disabled={isBusy}>
         {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}

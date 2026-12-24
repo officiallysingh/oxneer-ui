@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/password-recovery/code",
+  "status": 202,
+  "etag": null,
+  "body": {
+    "successes": [
+      "If this username or email has an account, a code to set a new password was sent to its email"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/password-recovery",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/users/password-recovery",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T04:32:03.1919244+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The new password needs 6 to 12 characters with an upper-case letter, a lower-case letter and a digit; of other characters only @ $ ! % * ? & ^ are allowed",
+        "details": "Invalid value for property newPassword"
+      },
+      {
+        "code": "400",
+        "message": "The code is required: enter the 6-digit code from the email we sent you",
+        "details": "Invalid value for property code"
+      }
+    ]
+  }
+}

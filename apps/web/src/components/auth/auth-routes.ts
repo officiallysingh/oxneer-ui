@@ -8,6 +8,7 @@ import { emailOfLoginName } from './login-name';
 export const AUTH_ROUTES = {
   signUp: '/signup',
   verifyEmail: '/verify',
+  forgotPassword: '/forgot-password',
 } as const;
 
 /** The query parameter of the verification screen that names the email to verify. */

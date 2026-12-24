@@ -28,6 +28,8 @@ interface CodeEntryProps {
   isResending: boolean;
   /** The platform sends one code a minute: the seconds until another can be asked for. */
   resendSecondsLeft: number;
+  /** What else the step asks for, between the code and the button: the new password. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -44,6 +46,7 @@ export function CodeEntry({
   onResend,
   isResending,
   resendSecondsLeft,
+  children,
 }: CodeEntryProps) {
   const [code, setCode] = useState('');
   const entry = useRef<HTMLInputElement>(null);
@@ -104,6 +107,8 @@ export function CodeEntry({
           </InputOTPGroup>
         </InputOTP>
       </div>
+
+      {children}
 
       <Button
         type="submit"

@@ -460,6 +460,7 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **change:** name the two codes in the guide, and say what a person does about each: who sets an account or a password to "expired", and whether a forgotten-password change ends an expired password.
 - **why:** the UI can only say "Contact your administrator", and does not know whether that is true for an expired password.
 - **meanwhile:** `sign-in-refusal.ts` says "This account has expired. Contact your administrator." and "Your password has expired. Contact your administrator."
+- **added 2026-12-25, T10-06:** asked on the backend. An account created with `credentialsNonExpired: false` set a new password with a recovery code (`POST /users/password-recovery` 200), and `POST /login` with that new password still answered 401 `credentials-expired-exception`. So a person cannot end an expired password themselves, and "Contact your administrator" is true today. If a forgotten-password change should end it, that is a change in the backend.
 - **status:** open
 
 ### BF-10-03
@@ -496,6 +497,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **change:** let a successful registration open the session of the new user (as a sign-in does), or say in the guide that the UI signs in after it.
 - **why:** brief R4 says "The account is ready at once: the person is signed in and goes on". The guide's registration paragraph is silent on the session.
 - **meanwhile:** after the 201 the page calls `POST /login` with the password the person just typed (`signInAs` in `apps/web/src/components/auth/useRegistration.ts`). When that call fails, the person lands on the sign-in page with "Your account is ready. Sign in to continue."
+- **status:** open
+
+### BF-10-07
+
+- **found:** 2026-12-25, T10-06. `POST /api/v1/users/password-recovery/code` answered 202 `{"successes": ["If this username or email has an account, a code to set a new password was sent to its email"]}`. The OpenAPI document of the same backend (`send-password-recovery-code`) declares the 202 as `APIResponse` (`errorCount`, `errors`, `values`), which the generated types of `packages/api` repeat. `recover-password` beside it is declared as the write answer it gives.
+- **kind:** a document that is wrong.
+- **change:** declare the 202 of `send-password-recovery-code` with the schema of the answer it gives (`successes`).
+- **why:** the UI shows this sentence to the person (brief R9: "show the platform's answer"), and the types say the field is not there.
+- **meanwhile:** `sentenceOf` in `packages/api/src/account/password.ts` reads `successes` from the body without the declared type; the screen has the sentence as a fallback of its own (`CODE_ANSWER` in `forgot-password/_components/ForgotPassword.tsx`).
 - **status:** open
 
 ## Track 20

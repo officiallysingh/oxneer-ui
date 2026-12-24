@@ -26,8 +26,8 @@ export function showProblemOnForm<Values extends FieldValues>(
   if (!everyViolationIsShown) toast.error(error.detail);
 }
 
-/** Tells a read that failed while a form is open. */
-export function tellReadProblem(error: unknown): void {
+/** Says a problem that belongs to no field: a read that failed, an action of a row. */
+export function tellProblem(error: unknown): void {
   if (isRoutedProblem(error)) return;
   toast.error(isApiProblem(error) ? error.detail : UNEXPECTED);
 }

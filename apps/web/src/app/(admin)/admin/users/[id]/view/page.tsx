@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@oxneer/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ProblemState } from '@/components/common/admin/ProblemState';
 import { PageLoading } from '@/components/common/admin/SectionCard';
+import { useSession } from '@/hooks/useSession';
+import { P } from '@/lib/permissions';
 import { POLL } from '@/lib/polling';
 import { useBankAccounts } from '@/components/common/bank';
 import { DeleteUserDialog } from '../../_components/DeleteUserDialog';
@@ -24,6 +26,7 @@ import { ProfileCard } from '../../_components/user-profile/ProfileCard';
 import { UserProfileHeader } from '../../_components/user-profile/UserProfileHeader';
 import { useUserActions } from '../../_hooks/useUserActions';
 import { userQueries } from '../../_hooks/userQueries';
+import { isOffered, userActions } from '../../_lib/user-actions';
 import { fullName } from '../../_lib/user-display';
 
 const USERS_PATH = '/admin/users';
@@ -32,16 +35,16 @@ const BACK_TO_USERS = { href: USERS_PATH, label: 'Back to users' };
 export default function UserViewPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const queryClient = useQueryClient();
   // Other people change a user: the page shows it without a reload.
   const read = useQuery({ ...userQueries.detail(id), refetchInterval: POLL.adminList });
   const user = read.data?.data ?? null;
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const bank = useBankAccounts(user?.username ? { username: user.username } : null);
-  const actions = useUserActions({
-    onUpdated: () => void queryClient.invalidateQueries({ queryKey: userQueries.all }),
-  });
+  const actions = useUserActions();
+  const { viewer } = useSession();
+  // A user's bank accounts have a permission of their own: without it they are not asked for.
+  const mayReadBank = viewer.can(P.userBankDetails.read);
+  const bank = useBankAccounts(mayReadBank && user?.username ? { username: user.username } : null);
 
   if (!user) {
     if (!read.isError) return <PageLoading message="Loading user..." />;
@@ -65,11 +68,17 @@ export default function UserViewPage() {
     onDelete: () => setConfirmDelete(true),
     busyIds: actions.busyIds,
   };
+  const states = userActions(user, viewer);
+  const mayEdit = isOffered(states, 'edit');
+  const mayManageAccess = isOffered(states, 'manageAccess');
   const accessCount = (user.roles?.length ?? 0) + (user.permissions?.length ?? 0);
   const bankCount = bank.isLoading ? undefined : bank.accounts.length;
 
   const profileCard = (
-    <ProfileCard title="Profile & contact" action={{ label: 'Edit', href: editPath }}>
+    <ProfileCard
+      title="Profile & contact"
+      action={mayEdit ? { label: 'Edit', href: editPath } : undefined}
+    >
       <DetailGrid labelWidth={160}>
         <DetailItem label="Full name">
           <span className="font-medium">{fullName(user)}</span>
@@ -80,7 +89,10 @@ export default function UserViewPage() {
     </ProfileCard>
   );
   const accessCard = (
-    <ProfileCard title="Access" action={{ label: 'Manage access', href: `${editPath}#access` }}>
+    <ProfileCard
+      title="Access"
+      action={mayManageAccess ? { label: 'Manage access', href: `${editPath}#access` } : undefined}
+    >
       <DetailGrid labelWidth={160}>
         <AccessDetailItems user={user} />
       </DetailGrid>
@@ -103,9 +115,11 @@ export default function UserViewPage() {
           <TabsTrigger value="access" className="group gap-2">
             Access <TabCount n={accessCount} />
           </TabsTrigger>
-          <TabsTrigger value="bank" className="group gap-2">
-            Bank accounts <TabCount n={bankCount} />
-          </TabsTrigger>
+          {mayReadBank && (
+            <TabsTrigger value="bank" className="group gap-2">
+              Bank accounts <TabCount n={bankCount} />
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <div className="flex flex-wrap items-start gap-5">
@@ -113,14 +127,16 @@ export default function UserViewPage() {
             <TabsContent value="overview" className="mt-0 flex flex-col gap-5">
               {profileCard}
               {accessCard}
-              {bankCard}
+              {mayReadBank && bankCard}
             </TabsContent>
             <TabsContent value="access" className="mt-0">
               {accessCard}
             </TabsContent>
-            <TabsContent value="bank" className="mt-0">
-              {bankCard}
-            </TabsContent>
+            {mayReadBank && (
+              <TabsContent value="bank" className="mt-0">
+                {bankCard}
+              </TabsContent>
+            )}
           </div>
           <AccountHealthPanel user={user} />
         </div>

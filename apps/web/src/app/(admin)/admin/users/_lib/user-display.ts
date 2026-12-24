@@ -23,13 +23,6 @@ export function fullName(user: Pick<User, 'firstName' | 'lastName' | 'username'>
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || '—';
 }
 
-export function isSuperAdmin(user: Pick<User, 'roles'>): boolean {
-  return (user.roles ?? []).some((r) => {
-    const key = `${r.name ?? ''} ${r.label ?? ''}`.toLowerCase().replace(/[^a-z]/g, '');
-    return key.includes('superadmin');
-  });
-}
-
 export function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }

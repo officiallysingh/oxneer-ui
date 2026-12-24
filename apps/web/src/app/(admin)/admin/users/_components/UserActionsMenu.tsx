@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import {
   Eye,
   KeyRound,
@@ -10,18 +11,22 @@ import {
   PowerOff,
   ShieldCheck,
   Trash2,
+  type LucideIcon,
 } from 'lucide-react';
 import type { User } from '@oxneer/api';
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@oxneer/ui';
-import { isSuperAdmin } from '../_lib/user-display';
+
+import { ActionMenuItem } from '@/components/common/admin/ActionMenuItem';
+
+import { useUserActionStates } from '../_hooks/useUserActionStates';
+import type { UserAction } from '../_lib/user-actions';
 
 /** Everything a row, card or drawer can do to a user. Built once by the page. */
 export interface UserRowHandlers {
@@ -35,6 +40,47 @@ export interface UserRowHandlers {
   busyIds: ReadonlySet<string>;
 }
 
+type MenuHandlers = Omit<UserRowHandlers, 'onView'> & Partial<Pick<UserRowHandlers, 'onView'>>;
+
+interface MenuEntry {
+  icon: LucideIcon;
+  label: string;
+  /** What the item does; undefined when this menu has no handler for it. */
+  run: (handlers: MenuHandlers) => ((user: User) => void) | undefined;
+  destructive?: boolean;
+}
+
+/** The menu's items. Editing is not among them: it has a button of its own wherever a menu is. */
+const ENTRIES: Partial<Record<UserAction, MenuEntry>> = {
+  view: { icon: Eye, label: 'View details', run: (handlers) => handlers.onView },
+  manageAccess: {
+    icon: ShieldCheck,
+    label: 'Manage access',
+    run: (handlers) => handlers.onManageAccess,
+  },
+  resetPassword: {
+    icon: KeyRound,
+    label: 'Reset password',
+    run: (handlers) => handlers.onResetPassword,
+  },
+  unlock: { icon: LockOpen, label: 'Unlock account', run: (handlers) => handlers.onUnlock },
+  disable: {
+    icon: PowerOff,
+    label: 'Disable account',
+    run: (handlers) => handlers.onToggleEnabled,
+  },
+  enable: { icon: Power, label: 'Enable account', run: (handlers) => handlers.onToggleEnabled },
+  delete: {
+    icon: Trash2,
+    label: 'Delete user…',
+    run: (handlers) => handlers.onDelete,
+    destructive: true,
+  },
+};
+
+/** The page shows these as buttons beside the menu. */
+const BUTTONS_OF_THE_PAGE: readonly UserAction[] = ['resetPassword'];
+
 const TRIGGER_CLASS = {
   row: 'h-9 w-9 text-muted-foreground hover:text-foreground',
   card: '-my-1.5 -mr-2 h-11 w-11 text-muted-foreground hover:text-foreground',
@@ -44,7 +90,7 @@ const TRIGGER_CLASS = {
 interface UserActionsMenuProps {
   user: User;
   /** `onView` is optional here: without it the "View details" item is hidden. */
-  handlers: Omit<UserRowHandlers, 'onView'> & Partial<Pick<UserRowHandlers, 'onView'>>;
+  handlers: MenuHandlers;
   /**
    * `row`: compact ghost trigger. `card`: 44px touch target for phone cards.
    * `page`: outlined trigger; items the page already shows as buttons are hidden.
@@ -52,12 +98,20 @@ interface UserActionsMenuProps {
   variant?: 'row' | 'card' | 'page';
 }
 
-/** "⋮" menu with the per-user actions. */
+/** "⋮" menu with what the signed-in user may do to this user. */
 export function UserActionsMenu({ user, handlers, variant = 'row' }: UserActionsMenuProps) {
+  const states = useUserActionStates(user);
   const busy = handlers.busyIds.has(user.id);
-  const superAdmin = isSuperAdmin(user);
-  const label = user.username ?? user.emailId;
   const onPage = variant === 'page';
+
+  const items = states.flatMap((state) => {
+    const entry = ENTRIES[state.action];
+    const run = entry?.run(handlers);
+    if (!entry || !run) return [];
+    if (onPage && BUTTONS_OF_THE_PAGE.includes(state.action)) return [];
+    return [{ state, entry, run }];
+  });
+  if (items.length === 0) return null;
 
   return (
     <DropdownMenu>
@@ -66,7 +120,7 @@ export function UserActionsMenu({ user, handlers, variant = 'row' }: UserActions
           variant={onPage ? 'outline' : 'ghost'}
           size="icon"
           className={TRIGGER_CLASS[variant]}
-          aria-label={`More actions for ${label}`}
+          aria-label={`More actions for ${user.username}`}
           disabled={busy}
         >
           {busy ? <Loader2 className="animate-spin" /> : <MoreVertical />}
@@ -75,45 +129,18 @@ export function UserActionsMenu({ user, handlers, variant = 'row' }: UserActions
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {handlers.onView && (
-          <DropdownMenuItem onSelect={() => handlers.onView?.(user)}>
-            <Eye className="mr-2 h-4 w-4" />
-            View details
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onSelect={() => handlers.onManageAccess(user)}>
-          <ShieldCheck className="mr-2 h-4 w-4" />
-          Manage access
-        </DropdownMenuItem>
-        {!onPage && (
-          <DropdownMenuItem onSelect={() => handlers.onResetPassword(user)}>
-            <KeyRound className="mr-2 h-4 w-4" />
-            Reset password
-          </DropdownMenuItem>
-        )}
-        {!user.accountNonLocked && (
-          <DropdownMenuItem onSelect={() => handlers.onUnlock(user)}>
-            <LockOpen className="mr-2 h-4 w-4" />
-            Unlock account
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onSelect={() => handlers.onToggleEnabled(user)}>
-          {user.enabled ? (
-            <PowerOff className="mr-2 h-4 w-4" />
-          ) : (
-            <Power className="mr-2 h-4 w-4" />
-          )}
-          {user.enabled ? 'Disable account' : 'Enable account'}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => handlers.onDelete(user)}
-          disabled={superAdmin}
-          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-        >
-          <Trash2 className="mr-2 h-4 w-4" />
-          {superAdmin ? 'Superadmin can’t be deleted' : 'Delete user…'}
-        </DropdownMenuItem>
+        {items.map(({ state, entry, run }) => (
+          <Fragment key={state.action}>
+            {entry.destructive && items.length > 1 && <DropdownMenuSeparator />}
+            <ActionMenuItem
+              state={state}
+              icon={entry.icon}
+              label={entry.label}
+              destructive={entry.destructive}
+              onSelect={() => run(user)}
+            />
+          </Fragment>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

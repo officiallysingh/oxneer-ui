@@ -9,7 +9,9 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   flexRender,
+  Cell,
   ColumnDef,
+  Header,
   SortingState,
   ColumnFiltersState,
   RowSelectionState,
@@ -20,6 +22,26 @@ import { cn } from '@oxneer/ui';
 import { Input } from '@oxneer/ui';
 import { SearchInput } from '@/components/common/admin/SearchInput';
 import { PaginationBar } from '@/components/common/admin/PaginationBar';
+
+/*
+ * A column's `cell` and `header` are functions, and TanStack's `flexRender` draws a function as
+ * a component of its own. A page that builds its columns on every render (to pass them its
+ * handlers) gives new functions each time, so every cell was a new component and was mounted
+ * again whenever the page drew itself: an open row menu closed and a focus was lost each time
+ * the list was read again. Called from these two components, a cell keeps its place, and a hook
+ * a cell function uses belongs to them.
+ */
+function CellContent<TData>({ cell }: { cell: Cell<TData, unknown> }) {
+  const content = cell.column.columnDef.cell;
+  if (typeof content !== 'function') return flexRender(content, cell.getContext());
+  return content(cell.getContext());
+}
+
+function HeaderContent<TData>({ header }: { header: Header<TData, unknown> }) {
+  const content = header.column.columnDef.header;
+  if (typeof content !== 'function') return flexRender(content, header.getContext());
+  return content(header.getContext());
+}
 
 interface DataTableProps<TData> {
   data: TData[];
@@ -325,7 +347,7 @@ export function DataTable<TData>({
                             header.column.getIsSorted() ? 'text-foreground' : '',
                           )}
                         >
-                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          <HeaderContent header={header} />
                           {header.column.getIsSorted() === 'asc' ? (
                             <ChevronUp className="h-3 w-3" aria-hidden />
                           ) : header.column.getIsSorted() === 'desc' ? (
@@ -335,7 +357,7 @@ export function DataTable<TData>({
                           )}
                         </button>
                       ) : (
-                        flexRender(header.column.columnDef.header, header.getContext())
+                        <HeaderContent header={header} />
                       )}
                     </th>
                   ))}
@@ -401,7 +423,7 @@ export function DataTable<TData>({
                   >
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-4 py-3">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        <CellContent cell={cell} />
                       </td>
                     ))}
                   </tr>

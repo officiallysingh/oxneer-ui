@@ -5,6 +5,8 @@ import { Copy, KeyRound, Pencil } from 'lucide-react';
 import type { User } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 import { copyText } from '@/lib/clipboard';
+import { useUserActionStates } from '../../_hooks/useUserActionStates';
+import { isOffered } from '../../_lib/user-actions';
 import { UserActionsMenu, type UserRowHandlers } from '../UserActionsMenu';
 import { UserIdentity } from '../UserIdentity';
 import { UserStatusBadge } from '../UserStatusBadge';
@@ -18,6 +20,7 @@ interface UserProfileHeaderProps {
 
 /** Avatar, name, status, @username, copyable ID and the page actions. */
 export function UserProfileHeader({ user, handlers }: UserProfileHeaderProps) {
+  const states = useUserActionStates(user);
   const busy = handlers.busyIds.has(user.id);
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -46,16 +49,20 @@ export function UserProfileHeader({ user, handlers }: UserProfileHeaderProps) {
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => handlers.onResetPassword(user)}>
-          <KeyRound />
-          Reset password
-        </Button>
-        <Button asChild>
-          <Link href={`/admin/users/${user.id}/edit`}>
-            <Pencil />
-            Edit user
-          </Link>
-        </Button>
+        {isOffered(states, 'resetPassword') && (
+          <Button variant="outline" disabled={busy} onClick={() => handlers.onResetPassword(user)}>
+            <KeyRound />
+            Reset password
+          </Button>
+        )}
+        {isOffered(states, 'edit') && (
+          <Button asChild>
+            <Link href={`/admin/users/${user.id}/edit`}>
+              <Pencil />
+              Edit user
+            </Link>
+          </Button>
+        )}
         <UserActionsMenu user={user} handlers={handlers} variant="page" />
       </div>
     </div>

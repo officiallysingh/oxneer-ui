@@ -1,14 +1,13 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil } from 'lucide-react';
 import type { User } from '@oxneer/api';
-import { Button, Checkbox } from '@oxneer/ui';
-import Tip from '@/components/common/admin/Tip';
+import { Checkbox } from '@oxneer/ui';
 import { UserAccessTags } from './UserAccessTags';
-import { UserActionsMenu, type UserRowHandlers } from './UserActionsMenu';
+import type { UserRowHandlers } from './UserActionsMenu';
 import { UserContact } from './UserContact';
 import { UserIdentity } from './UserIdentity';
+import { UserRowActions } from './UserRowActions';
 import { UserStatusBadge } from './UserStatusBadge';
 
 /**
@@ -74,22 +73,7 @@ export function buildUserColumns(handlers: UserRowHandlers): ColumnDef<User>[] {
       header: () => <span className="sr-only">Actions</span>,
       size: 92,
       enableSorting: false,
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-0.5">
-          <Tip label="Edit user">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-muted-foreground hover:text-foreground"
-              onClick={() => handlers.onEdit(row.original)}
-              aria-label={`Edit ${row.original.username ?? row.original.emailId}`}
-            >
-              <Pencil />
-            </Button>
-          </Tip>
-          <UserActionsMenu user={row.original} handlers={handlers} />
-        </div>
-      ),
+      cell: ({ row }) => <UserRowActions user={row.original} handlers={handlers} />,
     },
   ];
 }

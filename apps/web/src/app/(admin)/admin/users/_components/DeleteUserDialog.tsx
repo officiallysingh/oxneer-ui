@@ -2,7 +2,7 @@
 
 import type { User } from '@oxneer/api';
 import { TypeToConfirmDialog } from '@/components/common/admin/TypeToConfirmDialog';
-import { fullName } from '../_lib/user-display';
+import { deleteWarning } from '../_lib/user-actions';
 
 interface DeleteUserDialogProps {
   /** The user to delete; null closes the dialog. */
@@ -12,14 +12,17 @@ interface DeleteUserDialogProps {
   onConfirm: (user: User) => Promise<boolean>;
 }
 
-/** Type-the-username confirmation before a permanent delete. */
+/**
+ * Type-the-username confirmation before a delete. The warning is the backend's fixed text: the
+ * record is kept, marked, and nothing checks what the user is part of.
+ */
 export function DeleteUserDialog({ user, onCancel, onConfirm }: DeleteUserDialogProps) {
-  const handle = user?.username ?? user?.emailId ?? '';
+  const handle = user?.username ?? '';
   return (
     <TypeToConfirmDialog
       open={!!user}
-      title={`Delete ${handle}?`}
-      description={`This permanently removes ${user ? fullName(user) : 'this user'} and all their access. This can’t be undone. Consider disabling the account instead.`}
+      title="Delete this user"
+      description={user ? deleteWarning(user) : ''}
       confirmText={handle}
       confirmLabel="Delete user"
       onCancel={onCancel}

@@ -4,7 +4,7 @@ import { SettingRow } from '@/components/common/admin/SettingRow';
 
 interface DangerZoneSectionProps {
   onDelete: () => void;
-  /** Why deleting isn't allowed, e.g. for a superadmin. */
+  /** Why this user cannot be deleted by the viewer: their own account. */
   disabledReason?: string;
 }
 
@@ -12,14 +12,15 @@ export function DangerZoneSection({ onDelete, disabledReason }: DangerZoneSectio
   return (
     <FormSection
       title="Danger zone"
-      description="Permanent actions. Disabling the account is usually enough."
+      description="Cannot be undone. Disabling the account is usually enough."
       tone="danger"
       dense
     >
       <SettingRow
         label="Delete this user"
         description={
-          disabledReason ?? 'Removes the account and all its access. This can’t be undone.'
+          disabledReason ??
+          'The user can no longer sign in, and the username can never be used again.'
         }
         disabled={!!disabledReason}
         control={

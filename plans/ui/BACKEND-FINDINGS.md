@@ -386,6 +386,42 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** the edit form refuses a save that empties a saved number: "A mobile number can be replaced, but not removed" (`userChangeRules`, the same file as BF-00-39). The rule goes when this is fixed.
 - **status:** open
 
+### BF-00-42
+
+- **found:** 2026-12-24, T00-24. `GET /api/v1/users` answers no version for a user: a row has no `version` and the list has no `ETag` per row (the recorded answer `169-users.json`). `PATCH /api/v1/users/{id}` requires `If-Match` (UI-BACKEND-INTEGRATION, "ETag and If-Match").
+- **kind:** something a screen needs that no call gives.
+- **change:** a `version` on each user of the list (and of `GET /users/{id}`'s body), so that a row's "Disable", "Enable" and "Unlock" can send the version the row was read with. Or say in the guide that a row action is meant to read the user first.
+- **why:** a row action costs two calls, and the check protects nothing: the version sent is one read a moment before, not the one the person looked at. A user changed by someone else since the list was read is changed again without a word.
+- **meanwhile:** each row action and each bulk action reads the user with `GET /users/{id}` and sends its `ETag`: `changeUser` in `apps/web/src/app/(admin)/admin/users/_hooks/useUserActions.ts`. "Assign role" builds the new roles from that read too, not from the row.
+- **status:** open
+
+### BF-00-43
+
+- **found:** 2026-12-24, T00-24. `GET /api/v1/users` never lists the caller: two users administrators each find the other with `phrases=<username>` and neither finds themself (0 found); `GET /api/v1/users/{id}` answers their own account. The cause is `UserDetailRepositoryImpl.searchUsers` ("Not to include the currently logged-in user"). No document says so: UI-BACKEND-INTEGRATION and ui-status describe the list without it, and UI-DESIGN-BRIEF ("nobody deletes their own account", line 1349) reads as if one's own row were there.
+- **kind:** a document that is silent. Whether the rule itself is wanted is the backend owner's to say.
+- **change:** say in the guide that the list, its total and its filters leave out the caller. If it is not wanted: list the caller too; the UI already shows what cannot be done to one's own account (delete, roles and permissions) disabled with the reason.
+- **why:** an administrator who searches for their own name is told "No users match these filters", and every total on the page is one less than the number of users. Their own account opens only at its address (`/admin/users/{id}/view`), which nothing on the list links to.
+- **meanwhile:** nothing to work around. The disabled delete with its reason is shown where one's own account can be reached: the menu of its view page and the danger zone of its edit form.
+- **status:** open
+
+### BF-00-44
+
+- **found:** 2026-12-24, T00-24. A staff user with the role `security.users.admin` sends `PATCH /api/v1/users/{their own id}` with `{"enabled": false}` and their current `If-Match`: 200. Their next call is answered 401 `unauthorized` ("your account was changed"), and they cannot sign in again until someone else enables them. `DELETE` of one's own account is refused (403 `user-self-delete-not-allowed`), and so are one's own roles and permissions (403 `user-self-access-update-not-allowed`); `UserService.updateUser` has no such rule for `enabled`.
+- **kind:** a bug, or a rule left out: it looks like the third of the same family.
+- **change:** refuse `enabled: false` on the caller's own account with a code of its own (for example 403 `user-self-disable-not-allowed`), as the delete is.
+- **why:** an administrator can lock themself out with one click, and the last administrator of an installation could not be let in again through the UI.
+- **meanwhile:** not worked around: the UI offers "Disable account" on one's own account, as the backend allows it. One's own account is reached only at its address (BF-00-43), not from the list. If the rule comes, it is one line in `userActions` (`apps/web/src/app/(admin)/admin/users/_lib/user-actions.ts`), like the delete's.
+- **status:** open
+
+### BF-00-45
+
+- **found:** 2026-12-24, T00-24, while seeding a role for a test. `POST /api/v1/roles` with a new `name` and a new `label` but the `description` of another role: 409 `conflict`, "The request conflicts with existing data", no violation. `Role.java` has a unique index on each of `name`, `label` and `description`.
+- **kind:** a bug: a description is free text, and two roles may well be described alike. The refusal names no field (as BF-00-40).
+- **change:** drop the unique index of `description`; name the field on the Problem for `name` and `label`.
+- **why:** the Roles form (track 50) cannot tell the person which of three fields to change, and "Read-only access" can describe one role only.
+- **meanwhile:** only the test seed is touched: `seedRole` in `apps/web/e2e/support/seed/users.ts` puts the role's name into its label and its description.
+- **status:** open
+
 ## Track 10
 
 (none yet)

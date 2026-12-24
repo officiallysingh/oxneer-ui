@@ -6,7 +6,6 @@ import { updateUser, type User, type Versioned } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 import { useQuery } from '@tanstack/react-query';
 
-import { Can } from '@/components/common/admin/Can';
 import { ChangedElsewhereNotice } from '@/components/common/admin/ChangedElsewhereNotice';
 import { ConflictDialog } from '@/components/common/admin/ConflictDialog';
 import { FormErrorSummary } from '@/components/common/admin/FormErrorSummary';
@@ -20,7 +19,8 @@ import { P } from '@/lib/permissions';
 import { useUserActions } from '../../_hooks/useUserActions';
 import { namingWhatIsTaken } from '../../_hooks/userDuplicates';
 import { userQueries } from '../../_hooks/userQueries';
-import { fullName, isSuperAdmin } from '../../_lib/user-display';
+import { isOffered, stateOf, userActions } from '../../_lib/user-actions';
+import { fullName } from '../../_lib/user-display';
 import { orderedErrors, userChange, userChangeRules, userToFormValues } from '../../_lib/user-form';
 import { DeleteUserDialog } from '../DeleteUserDialog';
 import { AccessSection } from './AccessSection';
@@ -62,6 +62,10 @@ export function UserEditForm({ id, opened }: UserEditFormProps) {
   const user = useQuery(userQueries.detail(id)).data?.data ?? opened.data;
   const actions = useUserActions();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const states = userActions(user, viewer);
+
+  // The reset changes the user too, so the form takes the new version afterwards.
+  const resetPassword = () => edit.actBeside(() => actions.resetPassword(user));
 
   // "Manage access" links land on /edit#access.
   useEffect(() => {
@@ -72,8 +76,8 @@ export function UserEditForm({ id, opened }: UserEditFormProps) {
   const { form } = edit;
   const { errors, isSubmitted } = form.formState;
   const mayChangeDetails = viewer.can(P.users.updateBasic);
-  // Nobody decides what they may do themselves: the backend refuses it, an administrator too.
-  const mayGiveAccess = viewer.canGiveAccess && viewer.username !== user.username;
+  const mayGiveAccess = isOffered(states, 'manageAccess');
+  const deletion = stateOf(states, 'delete');
 
   return (
     <form noValidate onSubmit={edit.submit} className="flex flex-col gap-5">
@@ -99,15 +103,15 @@ export function UserEditForm({ id, opened }: UserEditFormProps) {
       {mayGiveAccess && <AccessSection form={form} />}
       <EditSecuritySection
         form={form}
-        onResetPassword={() => actions.resetPassword(user)}
-        resetting={actions.busyIds.has(user.id)}
+        onResetPassword={() => void resetPassword()}
+        resetting={edit.isActingBeside}
       />
-      <Can permission={P.users.delete}>
+      {deletion && (
         <DangerZoneSection
           onDelete={() => setConfirmDelete(true)}
-          disabledReason={isSuperAdmin(user) ? 'A superadmin can’t be deleted.' : undefined}
+          disabledReason={deletion.enabled ? undefined : deletion.reason}
         />
-      </Can>
+      )}
 
       <StickyActionBar
         status={
@@ -122,7 +126,11 @@ export function UserEditForm({ id, opened }: UserEditFormProps) {
         >
           Discard
         </Button>
-        <SaveButton saving={edit.isSaving} label="Save changes" disabled={!edit.isDirty} />
+        <SaveButton
+          saving={edit.isSaving}
+          label="Save changes"
+          disabled={!edit.isDirty || edit.isActingBeside}
+        />
       </StickyActionBar>
 
       <ConflictDialog

@@ -59,9 +59,12 @@ export function codeIn(mail: Mail): string {
   return code;
 }
 
-/** The password of a welcome mail: the one the backend made for a user an administrator created. */
+/**
+ * The password the backend made and mailed: in the welcome mail of a user an administrator
+ * created ("Password"), or after an administrator reset it ("New password").
+ */
 export function passwordIn(mail: Mail): string {
-  const password = /\bUsername\s+\S+\s+Password\s+(\S+)/.exec(mail.text)?.[1];
+  const password = /\bUsername\s+\S+\s+(?:New password|Password)\s+(\S+)/.exec(mail.text)?.[1];
   if (!password) throw new Error(`No password in the mail "${mail.subject}" to ${mail.to}.`);
   return password;
 }

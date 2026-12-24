@@ -425,6 +425,71 @@ describe('the form', () => {
     expect(backend.saves).toEqual([]);
   });
 
+  describe('an action of the form beside its save, which changes the record too', () => {
+    /** As a password reset does: the record has a new version afterwards. */
+    const actOnTheRecord = () => {
+      backend.change({});
+      return Promise.resolve(true);
+    };
+
+    test('takes the record’s new version and keeps what is typed, so the next save is no conflict', async () => {
+      const form = await openForm();
+      type(form, 'lastName', 'Typed');
+
+      await act(() => form.current.actBeside(actOnTheRecord));
+      await act(settle);
+
+      expect(form.current.form.getValues()).toEqual({ firstName: 'Asha', lastName: 'Typed' });
+      expect(form.current.changedElsewhere).toBe(false);
+      await submit(form);
+      expect(backend.saves).toEqual([{ change: { lastName: 'Typed' }, ifMatch: '"2"' }]);
+      expect(form.current.conflict).toBe(false);
+    });
+
+    test('does not save until the new version is taken', async () => {
+      const form = await openForm();
+      type(form, 'lastName', 'Typed');
+      let finish: (worked: boolean) => void = () => undefined;
+      const slowAction = () =>
+        new Promise<boolean>((resolve) => {
+          finish = (worked) => {
+            backend.change({});
+            resolve(worked);
+          };
+        });
+
+      let acting: Promise<void> = Promise.resolve();
+      act(() => {
+        acting = form.current.actBeside(slowAction);
+      });
+      expect(form.current.isActingBeside).toBe(true);
+      await submit(form);
+      expect(backend.saves).toEqual([]);
+
+      await act(async () => {
+        finish(true);
+        await acting;
+      });
+      await act(settle);
+      expect(form.current.isActingBeside).toBe(false);
+      await submit(form);
+      expect(backend.saves).toEqual([{ change: { lastName: 'Typed' }, ifMatch: '"2"' }]);
+    });
+
+    test('reads nothing after an action that did not work, and lets the form save again', async () => {
+      const form = await openForm();
+      type(form, 'lastName', 'Typed');
+      const reads = jest.spyOn(backend, 'read');
+
+      await act(() => form.current.actBeside(() => Promise.resolve(false)));
+
+      expect(reads).not.toHaveBeenCalled();
+      expect(form.current.isActingBeside).toBe(false);
+      await submit(form);
+      expect(backend.saves).toEqual([{ change: { lastName: 'Typed' }, ifMatch: '"1"' }]);
+    });
+  });
+
   test('discard goes back to the held version without reading', async () => {
     const form = await openForm();
     backend.change({ lastName: 'Changed by someone else' });

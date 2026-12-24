@@ -54,6 +54,43 @@ async function roleIdOf(administrator: ApiSession, roleName: string): Promise<st
   return role.id;
 }
 
+interface NewRole {
+  /** The start of the role's name: letters, dots, underscores and hyphens, and no digit. */
+  namePrefix: string;
+  label: string;
+  /** The names of the permissions the role holds, for example `security.users.read`. */
+  permissions: readonly string[];
+}
+
+/**
+ * A role with exactly these permissions, for a viewer no seeded role describes. Answers its name,
+ * as `seedStaffUser` takes it. Only the superadmin and system users may create roles.
+ */
+export async function seedRole(
+  administrator: ApiSession,
+  { namePrefix, label, permissions }: NewRole,
+): Promise<string> {
+  const { data: known } = await administrator.api.GET('/api/v1/permissions');
+  const ids = permissions.map((name) => {
+    const id = known?.find((permission) => permission.name === name)?.id;
+    if (!id) throw new Error(`The backend has no permission "${name}".`);
+    return id;
+  });
+
+  const name = uniqueName(namePrefix);
+  // A label and a description are unique too, so each run's role carries its name in both.
+  const uniqueLabel = `${label} (${name})`;
+  await administrator.api.POST('/api/v1/roles', {
+    body: {
+      name,
+      label: uniqueLabel,
+      description: `${uniqueLabel}, made by a test run`,
+      permissions: ids,
+    },
+  });
+  return name;
+}
+
 /**
  * Proves an email with the code mailed to it, as a visitor. For an address no account has yet the
  * backend answers the ticket a registration needs.

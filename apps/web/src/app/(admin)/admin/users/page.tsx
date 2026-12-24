@@ -23,12 +23,14 @@ import { UsersFilterBar } from './_components/UsersFilterBar';
 import { UsersEmptyState, UsersListSkeleton } from './_components/UsersListStates';
 import { UsersStatusTabs } from './_components/UsersStatusTabs';
 import { useAccessCatalog, useRowSelectionOf } from '@/hooks/admin';
+import { useSession } from '@/hooks/useSession';
 import { P } from '@/lib/permissions';
 import { useUserActions } from './_hooks/useUserActions';
 import { useUsersFilters } from './_hooks/useUsersFilters';
 import { useUsersTable } from './_hooks/useUsersTable';
 import { useUserById } from './_hooks/useUserById';
 import { exportUsersCsv } from './_lib/export-users';
+import { bulkUserActions } from './_lib/user-actions';
 import { plural } from './_lib/user-display';
 import { activeStatusTab, applyStatusTab, hasAnyFilter } from './_lib/users-filters';
 import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from './_lib/users-list';
@@ -43,8 +45,9 @@ export default function UsersPage() {
   const [deleting, setDeleting] = useState<User | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  // A change is not applied to the rows by hand: the list and the tabs' counts are read again.
-  const actions = useUserActions({ onUpdated: list.refresh, onDeleted: list.refresh });
+  const { viewer } = useSession();
+  // A change is not applied to the rows by hand: the actions read the list and the counts again.
+  const actions = useUserActions();
 
   const handlers: UserRowHandlers = {
     onView: (u) => setViewId(u.id),
@@ -144,6 +147,7 @@ export default function UsersPage() {
       {selectedUsers.length > 0 && (
         <UsersBulkBar
           count={selectedUsers.length}
+          actions={bulkUserActions(viewer)}
           roles={roles}
           busy={selectedUsers.some((u) => actions.busyIds.has(u.id))}
           onEnable={() => actions.setEnabled(selectedUsers, true)}

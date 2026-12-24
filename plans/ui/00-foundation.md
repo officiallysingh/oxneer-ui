@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-24.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-23. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-25.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-24. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
 
@@ -1049,10 +1049,41 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-24 Pattern: user actions by permission
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status A2.1, A2.2, A2.8; UI-CHANGES 2026-12-24 (the fixed delete-confirmation text).
 - **Files:** `admin/users/_lib/user-actions.ts` with tests, `_components/UserActionsMenu.tsx`, `_hooks/useUserActions.ts`, `apps/web/e2e/00-users.spec.ts`.
 - **Done when:** the journey spec passes: create a user, read the welcome mail, edit, disable, enable, reset the password, delete. A viewer without `security.users.delete` sees no delete; the viewer's own row shows delete disabled with its reason.
+- **Done:**
+  - `_lib/user-actions.ts` is the feature's table of actions: `userActions(user, viewer)` answers what is offered, in the order of the menu, and what is offered but disabled with its reason (delete and "Manage access" on one's own account). `bulkUserActions(viewer)` the same for the bulk bar, `deleteWarning(user)` the backend's fixed text. Nothing else in the feature asks for a permission of an action.
+  - `UserActionsMenu` draws the table with `ActionMenuItem`; it shows no trigger when nothing is left for it. The buttons outside the menu ask the same table (`useUserActionStates`, `isOffered`): the row's edit button (`UserRowActions`, new), the drawer's "Reset password", "Edit user" and "Manage", the view page's "Reset password", "Edit user", "Edit" and "Manage access", the edit form's access section and danger zone. The bulk bar shows Enable and Disable with `update.enable-disable`, "Assign role…" to who may give access.
+  - `useUserActions` is on the new API and takes no options: enable, disable, unlock (`unlock: true`, where the old code sent `accountNonLocked`), assign a role, reset the password (`POST /users/{id}/password-reset`, the call ui-status A2.1 names as broken) and delete. It reads the lists again itself. A refusal is said in the backend's sentence; of several in a bulk change the number is said; what the app routes itself (a lost permission, an ended session) is not said twice.
+  - `DeleteUserDialog` shows the fixed text of UI-CHANGES and asks for the username.
+  - The UI's own rule "a superadmin can't be deleted" is gone (`isSuperAdmin`): the backend has no such rule, and the superadmin is in no list.
+- **Where the task's words did not fit the backend:** "the viewer's own row" does not exist. The list never holds the caller (BF-00-43). The disabled delete with its reason is shown, and tested, where one's own account is reached: the menu of its view page and the danger zone of its edit form.
+- **Where the pattern did not fit, and what was done:**
+  - **A row has no version** (BF-00-42). A row action reads the user and sends the version of that read (`changeUser`). So `If-Match` protects a form (T00-23), not a row action.
+  - **A form action beside the save changes the record too.** The password reset moves the user's version ("0" to "1", probed), and the edit form then said "Someone else changed this user" about its own action, or answered the next save with the conflict dialog. `useVersionedEdit` has `actBeside(act)` for it: it runs the action, takes the new version keeping what is typed, and the form does not save until then (`isActingBeside`). Three tests in `useVersionedEdit.test.tsx`.
+- **Found on the way, and fixed, in shared code:**
+  - **An open row menu closed whenever the list was read again**, that is every 30 seconds since T00-22, and with it any focus inside the table. The page builds its columns on every render to pass them its handlers, and TanStack's `flexRender` draws each `cell` function as a component of its own: new function, new component, mounted again. `DataTable` now calls a column's `cell` and `header` from two components of its own (`CellContent`, `HeaderContent`), so a cell keeps its place whatever the page passes. This holds for every list that uses `DataTable` (auctions, roles, listings, metadata). Tests: `data-table/__tests__/DataTable.test.tsx` (3) and one in the spec, which failed before the change.
+  - **A user's bank accounts were asked for whoever looked**: for a viewer without `security.users.bank.details.read` the view page got a 403, showed "Bank accounts 0" and an error in the card. The tab and the card, there and in the drawer, show only with the permission, and the call is not made without it.
+  - **`npm run lint` failed after a failed Playwright run**: ESLint read the trace viewer in `apps/web/playwright-report` (133 errors, none in our code). `apps/web/eslint.config.mjs` ignores `playwright-report` and `test-results` now.
+  - `passwordIn` (`e2e/support/mail.ts`) reads the reset mail too ("New password"). `seedRole` (`e2e/support/seed/users.ts`, new) makes a role with exactly the permissions a test needs: a role's name takes no digit, and its label and description are unique (BF-00-45).
+  - `tellReadProblem` is `tellProblem` (`lib/forms/show-problem.ts`): the row actions say a refusal with it too.
+- **Findings:** BF-00-42 (no version on a row), BF-00-43 (the list leaves out the caller, and no document says so), BF-00-44 (an administrator can disable their own account), BF-00-45 (a role's description is unique). None blocks.
+- **Checked in the browser against the real backend** (Edge; nothing mocked): `npm run e2e -w @oxneer/web`, 36 passed. `e2e/00-users.spec.ts`, 8 tests:
+  - the journey: a user created through the form, the password read from the welcome mail, the last name changed, disabled and enabled from the row's menu (the saved user read back each time), a new password mailed (another one than the first), deleted after the fixed text and the typed username; `GET /users/{id}` then answers 404 `user-not-found`;
+  - a locked account is unlocked from its row, and an account that is not locked has no "Unlock account";
+  - an open row menu stays open, the same element, while the list is read again;
+  - a role made for the test with read, `update.basic` and `update.enable-disable`: the menu is "View details" and "Disable account", the disable works, the view page has no reset and no bank accounts, the edit form no danger zone and no reset, no call of these pages is refused, and the backend answers its `DELETE` 403;
+  - a role with read and `update.reset-password`: no edit button on the row, in the drawer or on the view page, no bulk action, no menu on the view page;
+  - one's own account (a staff user with `security.users.admin`, in a browser of their own): not found in the list; on its view page "Delete user…" is `aria-disabled` with "You can’t delete your own account" and does nothing when chosen; on its edit form the button is disabled with the reason; no `DELETE` is sent; the backend's own answer is 403 `user-self-delete-not-allowed`;
+  - a password reset from the edit form keeps what is typed, shows no "changed" notice, and the save after it is no conflict;
+  - two users disabled at once, the change undone, and a role given to both (each read back).
+- **Looked at** in dark and light at 1440 and 390: the row menu of the superadmin and of the limited editor, the delete dialog, the bulk bar, the editor's view page and edit form, one's own view page with the disabled delete and its tooltip, one's own edit form. Nothing is wider than the screen; the tooltip shows in all four.
+- **Mutations:** 31 wrong lines planted one at a time (the table, the hook, `DataTable`, `actBeside`, the gates of each button outside the menu, the dialog's text): 30 caught at once, one survived (a routed refusal counted into a bulk change's failures) and is caught by a test added for it.
+- **Not checked in a browser:** "Manage access" disabled on one's own account (only the superadmin and system users may give access, and the superadmin is in no list and has no page; unit-tested); a refusal of a row action shown as a toast (unit-tested with the backend's recorded sentences).
+- **Test data left in the database `oxneer`:** per run of the spec about ten `e2e_*` users, two roles (`test_users_editor.*`, `test_password_desk.*`) and one deleted user; from the probes `probe_ownrow.*`, `probe_reset.*`, `probe_selfdisable.*` (disabled by the probe of BF-00-44) and the role `probe_role.abcdefgh`.
+- `npm run typecheck`, `npm run lint` (51 and 1 warnings, as before), `npx jest` in `apps/web` (1,059) and `check-ui-rules` on the feature and on `components/common` (0) pass.
 
 ### T00-25 Pattern: the auction list reads and polls
 

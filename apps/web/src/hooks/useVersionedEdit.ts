@@ -29,7 +29,7 @@ import {
 } from 'react-hook-form';
 import type { ZodType } from 'zod';
 
-import { showProblemOnForm, tellReadProblem } from '@/lib/forms/show-problem';
+import { showProblemOnForm, tellProblem } from '@/lib/forms/show-problem';
 
 export interface VersionedEditOptions<Data, Values extends FieldValues, Key extends QueryKey> {
   /** The record as the page read it. The form is filled from it once. */
@@ -67,6 +67,14 @@ export interface VersionedEdit<Values extends FieldValues> {
   reload: () => Promise<void>;
   /** Reads the record again and keeps the fields the person changed. */
   reloadKeepingTyped: () => Promise<void>;
+  /**
+   * Runs an action of the form that changes the record beside its save (a password reset), and
+   * when it worked takes the record's new version, keeping what is typed. Without it the form
+   * would hold the version its own action replaced, and say that someone else changed the record.
+   */
+  actBeside: (act: () => Promise<boolean>) => Promise<void>;
+  /** Such an action runs: the form does not save until it holds the new version. */
+  isActingBeside: boolean;
 }
 
 /** What the form was filled from, and the version it sends. */
@@ -133,10 +141,12 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
       await queryClient.cancelQueries({ queryKey: latestOptions.queryKey, exact: true });
       return await queryClient.fetchQuery({ ...latestOptions, staleTime: 0 });
     } catch (error) {
-      tellReadProblem(error);
+      tellProblem(error);
       return null;
     }
   };
+
+  const [actingBeside, setActingBeside] = useState(false);
 
   const reload = async () => {
     const record = await readLatest();
@@ -157,6 +167,15 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
     }
   };
 
+  const actBeside = async (act: () => Promise<boolean>) => {
+    setActingBeside(true);
+    try {
+      if (await act()) await reloadKeepingTyped();
+    } finally {
+      setActingBeside(false);
+    }
+  };
+
   const latestEtag = latest.data?.etag;
   const changedElsewhere =
     latestEtag !== undefined &&
@@ -168,7 +187,7 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
     form,
     submit: form.handleSubmit((values) => {
       const nothingChanged = changedFields(values, held.values).length === 0;
-      if (!nothingChanged) save.mutate(values);
+      if (!nothingChanged && !actingBeside) save.mutate(values);
     }),
     isDirty: form.formState.isDirty,
     isSaving: save.isPending,
@@ -177,6 +196,8 @@ export function useVersionedEdit<Data, Values extends FieldValues, Key extends Q
     conflict,
     reload,
     reloadKeepingTyped,
+    actBeside,
+    isActingBeside: actingBeside,
   };
 }
 

@@ -2,6 +2,8 @@
 
 import { ChevronDown, X } from 'lucide-react';
 import type { RoleVM } from '@oxneer/api/legacy';
+
+import type { UserBulkAction } from '../_lib/user-actions';
 import {
   Button,
   DropdownMenu,
@@ -15,6 +17,8 @@ import {
 
 interface UsersBulkBarProps {
   count: number;
+  /** What the signed-in user may do to several users at once. */
+  actions: readonly UserBulkAction[];
   roles: RoleVM[];
   busy: boolean;
   onEnable: () => void;
@@ -29,6 +33,7 @@ const BAR_BUTTON =
 /** Actions for the selected users; replaces nothing, sits above the list while a selection exists. */
 export function UsersBulkBar({
   count,
+  actions,
   roles,
   busy,
   onEnable,
@@ -45,29 +50,35 @@ export function UsersBulkBar({
       <b className="mr-1 text-[13px]" aria-live="polite">
         {count} selected
       </b>
-      <Button size="sm" className={BAR_BUTTON} onClick={onEnable} disabled={busy}>
-        Enable
-      </Button>
-      <Button size="sm" className={BAR_BUTTON} onClick={onDisable} disabled={busy}>
-        Disable
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" className={BAR_BUTTON} disabled={busy || roles.length === 0}>
-            Assign role…
-            <ChevronDown />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-72 w-56 overflow-y-auto">
-          <DropdownMenuLabel>Add role to {count} users</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {roles.map((role) => (
-            <DropdownMenuItem key={role.id} onSelect={() => onAssignRole(role)}>
-              {role.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {actions.includes('enable') && (
+        <Button size="sm" className={BAR_BUTTON} onClick={onEnable} disabled={busy}>
+          Enable
+        </Button>
+      )}
+      {actions.includes('disable') && (
+        <Button size="sm" className={BAR_BUTTON} onClick={onDisable} disabled={busy}>
+          Disable
+        </Button>
+      )}
+      {actions.includes('assignRole') && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" className={BAR_BUTTON} disabled={busy || roles.length === 0}>
+              Assign role…
+              <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-72 w-56 overflow-y-auto">
+            <DropdownMenuLabel>Add role to {count} users</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {roles.map((role) => (
+              <DropdownMenuItem key={role.id} onSelect={() => onAssignRole(role)}>
+                {role.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       <div className="flex-1" />
       <Button
         size="sm"

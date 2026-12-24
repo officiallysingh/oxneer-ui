@@ -56,6 +56,8 @@ const sharedCodeBoundary = {
 };
 
 export default defineConfig([
+  // What a Playwright run leaves behind: its report holds a bundled trace viewer, not our code.
+  { ignores: ['playwright-report/**', 'test-results/**'] },
   ...next,
   {
     rules: {

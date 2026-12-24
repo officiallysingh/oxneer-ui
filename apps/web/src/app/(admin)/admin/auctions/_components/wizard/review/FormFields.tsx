@@ -6,6 +6,7 @@ import type { PropertyDef } from '@oxneer/api/legacy';
 import { cn } from '@oxneer/ui';
 import { resolveStr } from '@/components/common/admin/format';
 import { useManagedType } from '@/hooks/useManagedType';
+// eslint-disable-next-line no-restricted-imports -- across areas, known since T00-18: track 20 shows these fields with AttrForm when it rebuilds the review
 import { SingleField } from '@/app/(main)/auctions/_components/wizard/ParticipantCustomForm';
 
 /** A workflow step that asks participants to fill something in. */

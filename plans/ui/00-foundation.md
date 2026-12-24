@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-18.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-17. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-19.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-18. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and a few users `check.*` and `live.*` that the checks made (T00-11 made an auctioneer `check.auc*` and a participant `check.par*`; their passwords are only in the session's scratchpad).
 
@@ -888,10 +888,21 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-18 Boundaries and dead code
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** design, "What is deleted".
 - **Files:** the dead components listed in the design (deleted), `app/(main)/**` imports of admin internals (`PublicAuctionSections.tsx` uses `WorkflowStepDetails` and `WorkflowStagesTimeline`: moved to `components/common/auction` only if track 40's files allow, else listed for track 40), `eslint` config (a rule that forbids imports across `app/(admin)`, `app/(main)`, `app/(auth)`).
 - **Done when:** `npm run lint` fails on a test import across areas and passes without it; `npm run typecheck` passes after the deletions.
+- **Done:**
+  - **The rule** is in `apps/web/eslint.config.mjs` (`no-restricted-imports`, an error). A file of `app/(admin)`, `app/(main)` or `app/(auth)` does not import from one of the other two, by `@/app/(…)` or by a relative path. And shared code (`components`, `hooks`, `lib`, `queries`, `store`) does not import from `src/app` at all: that half is beyond the task's words, and without it a shared component could carry one area's internals into another. No import broke it.
+  - **Deleted, 4,248 lines:** the eleven dead components of the design (`AddStepDialog`, `PolicyEvaluationDisplay`, `ListingSearchField`, `EditStepDialog`, `ParticipantsTable`, `AuctionParticipantsTab`, `AuctionUnitSection`, `SubCategoryFormDialog`, `ListingsTableToolbar`, `common/Header/index.tsx`, `common/Footer/index.tsx`). A script read every import of `apps/web/src` and `e2e` first: nothing imports any of them, and nothing lives only through them. Also the three deprecated one-line re-exports `components/common/admin/{useConfirmDialog,useFetchList,useFieldErrors}.ts`, which nothing imports (the hooks themselves are in `hooks/admin`).
+  - **`ThemeToggle`** was the one live file in `common/Header`; it is `components/common/ThemeToggle.tsx` now, so the folder is gone as the design says.
+- **Not moved, listed for the tracks:** the four imports across areas that exist today stay, each under an `eslint-disable-next-line no-restricted-imports` that says which track removes it. A new one fails the lint.
+  - Track 40, `app/(main)/auctions/[id]/_components/PublicAuctionSections.tsx`: `WorkflowStagesTimeline`, `TimelineNode` and `WorkflowStepDetails` from `admin/auctions/_components`. Moving them to `components/common/auction` is not a move of two files: `WorkflowStepDetails` brings `PolicyShared` (track 20) and `PropertyFormPreview` (track 50, the property model of before), and the timeline brings `TimelineItem`, its types and `PolicyShared` again. Track 40 builds the public page's steps on `AttrValues` and its own timeline; then the three lines and their comments go.
+  - Track 20, `admin/auctions/_components/wizard/review/FormFields.tsx`: `SingleField` from the participant's `ParticipantCustomForm` (track 40's). Track 20 shows a form's fields with `AttrForm` when it rebuilds the review; then the line and its comment go.
+- **Other tracks' files, mechanical edits only:** the two files above (a comment above each import); `components/common/auction/AuctionNavbar.tsx` (track 40: the address of `ThemeToggle`). The deleted components lay in track 20's and track 50's folders; this task names them as its own.
+- **Left for their tracks, nothing imports them:** `admin/listings/_components/StepIndicator.tsx` (track 50) and `(auth)/oidc-auth/_components/StepIndicator.tsx` (track 10), both deprecated re-exports; the barrels `components/auth/index.ts` (track 10) and `components/common/wizard/index.ts`. `queries/definitions.ts` has no user yet because tracks 20 and 50 are its users.
+- **Files beyond the task's list:** `apps/web/src/lib/__tests__/boundaries.test.ts`.
+- **Checked:** `npm run lint` with `export { getUserDisplayName } from '@/app/(admin)/admin/users/_lib/display'` in a temporary `app/(auth)/zz-boundary-check.ts`: exit 1, one error, the rule's, at that line; without the file: exit 0 (52 warnings in the web app, five fewer than before because their files are gone, and 1 in `legacy/client.ts`). `boundaries.test.ts` asks ESLint with the app's own configuration about 21 imports (12 refused, 9 allowed, among them an area's own files and names that only look like an area: `@/lib/administration`, `@/components/admin/…`); the rule weakened in eight ways, one at a time, failed it each time. `npm run typecheck` passes after the deletions. `npx jest` in `apps/web`: 956 pass. In the browser (Edge), signed in as the seed admin on the real backend: 18 pages of the three areas opened without a missing module, a build error or a page error, among them the pages beside the deleted files (auctions list, new, view and edit; listings list and new; categories list, new, edit and new sub-category; the three metadata lists; the public home; the profile). The public page of the one auction in the database, a draft, says "Auction unavailable", so `PublicAuctionSections` was compiled and not shown. The theme toggle switched dark to light and back in the public navbar and in the admin top bar.
 
 ### T00-19 Playwright on the real backend
 

@@ -8,7 +8,7 @@ import { resolveTitle } from './nav-config';
 import { SidebarToggle } from './SidebarToggle';
 import { UserMenu, type UserInfoLike } from './UserMenu';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
-import { ThemeToggle } from '@/components/common/Header/ThemeToggle';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 
 const iconButton =
   'items-center justify-center h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring';

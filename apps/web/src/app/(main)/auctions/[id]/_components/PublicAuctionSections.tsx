@@ -4,8 +4,11 @@ import type { ReactNode } from 'react';
 import { type AuctionVM, type AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { stepTitle, stepTypeLabel } from '@/components/common/workflow-steps';
+// eslint-disable-next-line no-restricted-imports -- across areas, known since T00-18: track 40 replaces this when it rebuilds the auction page
 import { WorkflowStagesTimeline } from '@/app/(admin)/admin/auctions/_components/timeline/WorkflowStagesTimeline';
+// eslint-disable-next-line no-restricted-imports -- across areas, known since T00-18: track 40 replaces this when it rebuilds the auction page
 import type { TimelineNode } from '@/app/(admin)/admin/auctions/_components/timeline/types';
+// eslint-disable-next-line no-restricted-imports -- across areas, known since T00-18: track 40 replaces this when it rebuilds the auction page
 import {
   stepTypeMeta,
   PaymentStepDetails,

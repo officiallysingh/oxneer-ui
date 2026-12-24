@@ -7,7 +7,7 @@ import { Button, DropdownMenuItem, DropdownMenuSeparator } from '@oxneer/ui';
 import { useSession, useSignOut } from '@/hooks/useSession';
 import { canEnterAdmin } from '@/lib/permissions';
 import { ROUTES } from '@/lib/routes';
-import { ThemeToggle } from '@/components/common/Header/ThemeToggle';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { UserMenu } from '@/components/admin/UserMenu';
 import { BrandLogo } from '@/components/common/BrandLogo';

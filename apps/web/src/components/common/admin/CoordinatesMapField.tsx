@@ -218,6 +218,7 @@ export function CoordinatesMapField({
             min="-180"
             max="180"
             placeholder="Longitude"
+            aria-label="Longitude"
             value={lng ?? ''}
             onChange={(e) => updateManual(lat != null ? String(lat) : '', e.target.value)}
             disabled={disabled}

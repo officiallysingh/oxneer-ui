@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/email/verification",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/users/me/email/verification",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T05:12:24.777148+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must not be blank",
+        "details": "Invalid value for property code"
+      }
+    ]
+  }
+}

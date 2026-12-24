@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/me/info",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "username": "asha.rao",
+    "emailId": "asha.rao@example.com",
+    "pendingEmailId": "asha.new@example.com",
+    "mobileNo": null,
+    "firstName": "Asha",
+    "lastName": "Rao",
+    "profilePictureUrl": null,
+    "permissions": ["platform.auction.participant", "platform.user"],
+    "roles": [],
+    "enabled": true,
+    "accountNonLocked": true,
+    "accountNonExpired": true,
+    "credentialsNonExpired": true,
+    "emailIdVerified": true,
+    "mobileNoVerified": false,
+    "promptChangePassword": false
+  }
+}

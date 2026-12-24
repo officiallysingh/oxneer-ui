@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/email/verification",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#email-change-not-pending",
+    "status": 409,
+    "instance": "/api/v1/users/me/email/verification",
+    "method": "POST",
+    "code": "email-change-not-pending",
+    "title": "Conflict",
+    "detail": "No new email address of yours is waiting to be verified. Change your email first",
+    "timestamp": "2026-12-25T05:11:54.4808024+05:30"
+  }
+}

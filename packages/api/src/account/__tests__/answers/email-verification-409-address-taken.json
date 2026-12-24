@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/email/verification",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#email-change-address-taken",
+    "status": 409,
+    "instance": "/api/v1/users/me/email/verification",
+    "method": "POST",
+    "code": "email-change-address-taken",
+    "title": "Conflict",
+    "detail": "Another account has taken this email address since you asked for the change",
+    "timestamp": "2026-12-25T05:12:46.4005115+05:30"
+  }
+}

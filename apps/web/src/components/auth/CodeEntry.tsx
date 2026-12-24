@@ -30,6 +30,11 @@ interface CodeEntryProps {
   resendSecondsLeft: number;
   /** What else the step asks for, between the code and the button: the new password. */
   children?: React.ReactNode;
+  /**
+   * Whether the cursor starts in the code. Off where the entry is one part of a longer page that
+   * a person may open for something else.
+   */
+  autoFocus?: boolean;
 }
 
 /**
@@ -47,6 +52,7 @@ export function CodeEntry({
   isResending,
   resendSecondsLeft,
   children,
+  autoFocus = true,
 }: CodeEntryProps) {
   const [code, setCode] = useState('');
   const entry = useRef<HTMLInputElement>(null);
@@ -93,7 +99,7 @@ export function CodeEntry({
           pattern={ONLY_DIGITS}
           inputMode="numeric"
           autoComplete="one-time-code"
-          autoFocus
+          autoFocus={autoFocus}
           value={code}
           onChange={setCode}
           disabled={isBusy}

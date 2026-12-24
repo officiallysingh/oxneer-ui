@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-26.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-25. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-90, which starts when tracks 10 to 50 are done. Until then this track is at its end.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-26. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
 
@@ -1123,11 +1123,18 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-26 Write the pattern down
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** T00-22 to T00-25.
 - **Files:** `.claude/skills/admin-screen/SKILL.md`, `.claude/skills/run-web/SKILL.md`, `CLAUDE.md`.
 - **Do:** also correct the `run-web` skill: `/sign-in` instead of `/login`, the backend started by `scripts/backend.mjs`, a seeded user instead of a mocked API (moved here from T00-01).
 - **Done when:** the skill names the real files of the Users feature for a query, a versioned form, an action table and a journey spec, and `CLAUDE.md` names the commands `backend`, `api:pull`, `api:check`, `seed:demo`.
+- **Done:**
+  - `admin-screen`: a new section 2, "The data pattern", is a table of what to mirror: a query (`users/_hooks/userQueries.ts`), a list (`useUsersTable.ts`, `users-list.ts`, `usePageOf`, `lib/pages.ts`), a list a job moves (`auctions/_hooks/auctionQueries.ts`), a versioned form (`hooks/useVersionedEdit.ts`, `UserEditForm.tsx`, `[id]/edit/page.tsx`, `_lib/user-form.ts`), a create form (`useUserCreation.ts`), an action table (`_lib/user-actions.ts`, `useUserActionStates.ts`, `UserActionsMenu.tsx`, `UserRowActions.tsx`), row and bulk actions (`useUserActions.ts`), and the specs (`e2e/00-users.spec.ts` the journey; the list, form and auction-list specs). The scaffold, the list page's two failed-read states, what `DataTable` keeps mounted (T00-24), the unique order of a paged list (BF-00-38), the shared display pieces and a section on tests are brought to what the track built. The rule on `toast.error(getApiErrorMessage(…))` is gone with the old client.
+  - `run-web`: the backend by `scripts/backend.mjs` with its five commands and whose backend may be stopped; the page is `/sign-in`; a signed-in user is a seeded one in a temporary spec (`browseAs`, `seed`), with an example; the mocked API and the user planted in `localStorage` are gone, and the skill says why a mocked check is not a check. What a look is for is said with the two things the look of T00-25 found.
+  - `CLAUDE.md`: the commands `node scripts/backend.mjs …` (`npm run backend -- <command>`), `npm run api:pull`, `npm run api:check` and `npm run seed:demo`, that the Playwright run is on the real backend, and one line that sends from the feature folder convention to the data pattern.
+- **Checked:** every file and name the two skills mention exists (listed and searched). The example spec of `run-web` was written out and run exactly as it stands in the skill: passed, 0px wider than the screen, no console error; it was deleted again. `npm run backend -- status` answers what runs and who started it; `npm run api:check` says "The generated types match the snapshot." Prettier passes on the three files.
+- **`CLAUDE.md` and the user's own change:** the file held an uncommitted section of the user's ("Git rules"). The commit holds this task's lines only; that section is still in the working tree, uncommitted, as it was. It allows a push to any branch but `main`; `plans/ui/README.md` says "Never push" for these sessions. This track pushed nothing.
+- No code changed: no typecheck, lint or test depends on these three files.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

@@ -18,7 +18,10 @@ Where a document and the running backend disagree, the backend counts, and the d
 
 ## Commands (run from repo root)
 
-- `npm run e2e -w @oxneer/web` runs Playwright (`apps/web/e2e`)
+- `npm run e2e -w @oxneer/web` runs Playwright (`apps/web/e2e`) against the real backend, and starts it when it is down
+- `node scripts/backend.mjs status | start | stop | reset | build` (or `npm run backend -- <command>`) runs the backend `../oxneer` for UI work and tests. `stop` ends only what the script started; `reset` drops the dev database `oxneer`.
+- `npm run api:pull` reads the OpenAPI document of the running backend and regenerates the types of `packages/api`; `npm run api:check` fails when the committed types differ from what the committed document generates
+- `npm run seed:demo` gives the running backend an auctioneer, two participants, a listing and an auction in each status to look at
 - `npx jest <path>` from `apps/web` runs one test file
 - `node .claude/hooks/check-ui-rules.js <file-or-dir>` audits `.tsx` files against the mechanical UI rules
 - Format with prettier. A hook formats files as Claude edits them, and lint-staged runs eslint and prettier on commit.
@@ -58,7 +61,7 @@ app/(admin)/admin/<feature>/
 - Use a context only when several nested components share the same state. Otherwise pass props.
 - Each context file throws a clear error from its hook when it's used outside its provider.
 - When a hook grows past about 200–300 lines, split it by concern, the way `useWizardPersistence` is separated from `useAuctionWizardController`.
-- For simple list/detail screens, `app/(admin)/admin/users/` is the reference implementation.
+- For simple list/detail screens, `app/(admin)/admin/users/` is the reference implementation. It is also the pattern for data: `@oxneer/api` and TanStack Query (`_hooks/userQueries.ts`), a form saved with `If-Match` (`hooks/useVersionedEdit.ts`), actions by permission from one table (`_lib/user-actions.ts`) and a journey spec on the real backend (`e2e/00-users.spec.ts`). The `admin-screen` skill names the file to mirror for each.
 
 ## Every screen must have
 

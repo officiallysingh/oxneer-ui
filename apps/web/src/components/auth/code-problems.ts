@@ -4,6 +4,8 @@
  */
 import { isApiProblem, type ApiProblem } from '@oxneer/api';
 
+import { isRoutedProblem } from '@/lib/problem-routing';
+
 const WRONG = 'That code is not right. Check the email and try again.';
 const EXPIRED = 'This code has expired. Send a new one.';
 
@@ -32,6 +34,18 @@ const TOO_SOON = ['otp-regeneration-too-early', 'verification-code-regeneration-
 export function sentenceOfCodeProblem(problem: ApiProblem): string | null {
   if (WAITS.includes(problem.code)) return problem.detail;
   return SENTENCE_OF_CODE[problem.code] ?? null;
+}
+
+const UNEXPECTED = 'That did not work. Try again.';
+
+/**
+ * What a screen says when asking for a code or checking one failed: the sentence of the code's
+ * refusal, else the platform's own. Nothing for a problem the app takes care of itself.
+ */
+export function sentenceOfFailedCode(error: unknown): string | null {
+  if (error === null || isRoutedProblem(error)) return null;
+  if (isApiProblem(error)) return sentenceOfCodeProblem(error) ?? error.detail;
+  return UNEXPECTED;
 }
 
 /**

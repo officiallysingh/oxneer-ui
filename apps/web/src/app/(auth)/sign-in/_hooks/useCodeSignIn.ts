@@ -9,8 +9,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
-import { isAskedTooSoon } from '@/components/auth/code-problems';
-import { useResendWait } from '@/components/auth/useResendWait';
+import { useCodeRequest } from '@/components/auth/useCodeRequest';
 import { api } from '@/lib/api';
 import { afterSignInPath } from '@/lib/routes';
 
@@ -29,16 +28,9 @@ function afterCodeSignInPath(user: SessionInfo, callbackUrl: string | null): str
 export function useCodeSignIn(callbackUrl: string | null) {
   const router = useRouter();
   const { readSignedInUser, leaveForVerification } = useSignedInUser(callbackUrl);
-  const resendWait = useResendWait();
-
-  const sendCode = useMutation({
-    mutationFn: (loginName: string) => sendSignInCode(api, loginName),
-    onSuccess: resendWait.start,
-    // The last code is less than a minute old: the next one has to wait as well.
-    onError: (error) => {
-      if (isAskedTooSoon(error)) resendWait.start();
-    },
-  });
+  const { sendCode, resendSecondsLeft } = useCodeRequest((loginName) =>
+    sendSignInCode(api, loginName),
+  );
 
   const signIn = useMutation({
     mutationFn: async (credentials: CodeCredentials) => {
@@ -49,7 +41,7 @@ export function useCodeSignIn(callbackUrl: string | null) {
     onError: (error, credentials) => leaveForVerification(error, credentials.username),
   });
 
-  return { sendCode, signIn, resendSecondsLeft: resendWait.secondsLeft };
+  return { sendCode, signIn, resendSecondsLeft };
 }
 
 export type CodeSignIn = ReturnType<typeof useCodeSignIn>;

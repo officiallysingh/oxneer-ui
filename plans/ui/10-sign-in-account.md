@@ -10,9 +10,9 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Resume here
 
-- **Next task:** T10-03.
-- **State:** started 2026-12-25. Done: T10-01, T10-02.
-- **Shared by the screens of this track,** in `components/auth/`: `CodeEntry` (six digits, "Send again" with its minute, a refused code cleared), `useResendWait`, `code-problems.ts` (the sentence for a refused code of either family), `AuthNotice`, `sign-in-refusal.ts`, `login-name.ts`, `auth-routes.ts`. A test that renders `CodeEntry` calls `prepareJsdomForCodeEntry` first.
+- **Next task:** T10-04.
+- **State:** started 2026-12-25. Done: T10-01, T10-02, T10-03.
+- **Shared by the screens of this track,** in `components/auth/`: `CodeEntry` (six digits, "Send again" with its minute, a refused code cleared), `useResendWait`, `code-problems.ts` (the sentence for a refused code of either family), `AuthNotice`, `sign-in-refusal.ts`, `login-name.ts`, `auth-routes.ts`; since T10-03 `AuthPage` (the frame of every screen around signing in, with `AuthPageLink`), `ProveEmail` (name an email, type its code: the sign-up starts with it and gets the `registrationTicket` through `onProven`), `useCodeRequest` (asking for a code of any kind, with the minute) and `sentenceOfFailedCode`. A test that renders `CodeEntry` calls `prepareJsdomForCodeEntry` first.
 - **Answers recorded from the backend** for the calls of this track are in `packages/api/src/account/__tests__/answers/`, read with `accountClientAnswering` of `__tests__/recorded.ts`.
 - **For the specs of this track:** `apps/web/e2e/10-support.ts` makes an account as an administrator does, in any state a sign-in refuses, and signs in through the form.
 
@@ -69,10 +69,17 @@ Sources name ui-status items (`S1.2`), the guide (`../oxneer/docs/UI-BACKEND-INT
 
 ### T10-03 Code entry and the verify-email screen
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** S5.1 to S5.3, S4.4; guide, "Signing in and the session".
 - **Files:** `components/auth/CodeEntry.tsx` (one shared component: six digits, resend with countdown, wrong and expired), `app/(auth)/verify/page.tsx`.
 - **Done when:** a user made by an administrator, refused at sign-in for an unverified email, verifies with the mailed code without a session and is sent back to sign in. A wrong code shows "wrong code" and does not send the browser to `/sign-in`. There is no mobile step.
+- **Record (2026-12-25):**
+  - **What the backend answers** (asked without a session, recorded as seven files `verification-*.json`): `POST /verification-codes/generate {subject}` 200 for every email, with or without an account; 400 `code-by-sms-not-available` for a mobile number; 429 `verification-code-regeneration-too-early` within the minute. `POST /verification-codes/verify {subject, code}` 200 without a ticket for the email of an account (it is verified now), 200 with `registrationTicket` for an email nobody has; 401 `invalid-verification-code` for a wrong and a used code and for an address no code was asked for; the fifth wrong code is the 429 `verification-code-too-many-attempts`, and so is the right code after it. The mail's subject is "Your Oxneer verification code". A subject that is no email (a username, any text) also gets 200 "sent to the email": BF-10-05; the screen never sends one.
+  - **Built:** `packages/api/src/account/verification-codes.ts` (`sendVerificationCode`, `verifyEmailCode`, which answers `{ registrationTicket }` or null), 8 tests on the recorded answers. `components/auth/ProveEmail.tsx` with `useEmailProof`: the two steps (the email and "Send code", then `CodeEntry`), made to be the first steps of the sign-up as well (T10-04). `useCodeRequest`: what the sign-in code and this code share (asking, and the minute), taken out of `useCodeSignIn`. `components/auth/AuthPage.tsx`: the frame the sign-in page had inline, now one component for the sign-in and this screen (the sign-up, the forgotten password and the password change move onto it in their tasks). `app/(auth)/verify/page.tsx` is thin; the screen is `_components/VerifyEmail.tsx`.
+  - **How the screen behaves:** nobody is signed in. The email comes from `?email=` (the sign-in passes it when the person typed one) and can be changed; a username or a mobile number in the field is refused before any call ("Enter the email of your account"). No code is sent on opening the page: the person presses "Send code", so that opening it twice does not meet the minute's refusal. After the right code: back to `/sign-in` (with `callbackUrl` kept), which says "Email verified. Sign in to continue." once. A wrong, an expired and a blocked code are told on the screen and the field is cleared; none of them reaches the app's "session ended" route. A signed-in visitor is sent on (their email is verified). An email no account uses: "<email> is verified, but no account uses it", with the way to the sign-up; the ticket is not carried there, the sign-up proves the email itself (15 minutes, one use).
+  - **Gone:** the old page's requirement of a session, its mobile step and its calls through `authApi`. `OtpBlock.tsx` and `useResendCooldown.ts` are still used by `SignupForm.tsx` until T10-04.
+  - **Checked:** `npm run typecheck`, `npm run lint` (50 and 1 warnings), `check-ui-rules` on `verify` and `sign-in` (0), `npx jest` in `apps/web` (1,196; new: `VerifyEmail` 11, `sentenceOfFailedCode` 4) and in `packages/api` (325). In the browser on the real backend, `e2e/10-verify-email.spec.ts`, 4 tests with the code read from the mail sink: a refused sign-in leads to the screen with the email filled in, the code verifies, the sign-in says so, no call ever had a session, and the password then signs in (to the password change, since it was mailed); a sign-in by username is asked for the email and `callbackUrl` survives; a wrong code is told and the right one still verifies; an email without an account is told. The whole suite: 65 passed. Looked at in dark and light at 1440 and 390, both steps with a refusal: nothing wider than the screen, no console error but the browser's own line for each 401.
+  - **Not seen in the browser:** an expired code and the sixth code within the hour of this family (component tests hold both sentences; the sign-in code's hourly limit was asked on the backend in T10-02).
 
 ### T10-04 Sign up
 

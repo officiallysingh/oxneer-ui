@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/generate",
+  "status": 429,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#verification-code-regeneration-too-early",
+    "status": 429,
+    "instance": "/api/v1/verification-codes/generate",
+    "method": "POST",
+    "code": "verification-code-regeneration-too-early",
+    "title": "Too Many Requests",
+    "detail": "A verification code was sent recently. You can request a new one after 1 Minute",
+    "timestamp": "2026-12-25T03:51:36.5929147+05:30"
+  }
+}

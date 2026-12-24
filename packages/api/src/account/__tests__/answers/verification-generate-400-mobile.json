@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/generate",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#code-by-sms-not-available",
+    "status": 400,
+    "instance": "/api/v1/verification-codes/generate",
+    "method": "POST",
+    "code": "code-by-sms-not-available",
+    "title": "Bad Request",
+    "detail": "Codes and sign-in links can't be sent to a mobile number yet. Use an email address instead",
+    "timestamp": "2026-12-25T03:51:36.6039141+05:30"
+  }
+}

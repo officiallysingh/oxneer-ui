@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/verify",
+  "status": 429,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#verification-code-too-many-attempts",
+    "status": 429,
+    "instance": "/api/v1/verification-codes/verify",
+    "method": "POST",
+    "code": "verification-code-too-many-attempts",
+    "title": "Too Many Requests",
+    "detail": "Too many unsuccessful attempts. Please retry after 1 Hour",
+    "timestamp": "2026-12-25T03:51:38.2972397+05:30"
+  }
+}

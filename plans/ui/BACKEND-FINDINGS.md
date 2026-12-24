@@ -480,6 +480,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** on that 429 the screen waits a whole minute, the longest it can be (`isAskedTooSoon` in `apps/web/src/components/auth/code-problems.ts`, used by `useCodeSignIn.ts`). For the hour-long waits it shows the sentence and counts nothing.
 - **status:** open
 
+### BF-10-05
+
+- **found:** 2026-12-25, T10-03. `POST /api/v1/verification-codes/generate` without a session, with `{"subject": "not an email"}` and with a username as subject: 200 "Verification Code has been generated successfully and sent to the email" both times. `UserService.generateVerificationCode` refuses only a mobile number; `verifyVerificationCode` then answers `verification-code-subject-unknown` for such a subject. An empty subject is 400 `http-message-not-readable-exception`, not a validation answer with the field.
+- **kind:** looks wrong.
+- **change:** refuse a subject that is neither an email nor a mobile number with a 400 that names the field (and an empty one the same way), before a code is made.
+- **why:** the answer says a mail was sent when none can arrive, a code is stored for a subject that can never be verified, and the call is open to anyone.
+- **meanwhile:** nothing needed. The screens send an email only (`ProveEmail` refuses anything else before the call).
+- **status:** open
+
 ## Track 20
 
 (none yet)

@@ -1,6 +1,6 @@
 import { ApiProblem } from '@oxneer/api';
 
-import { isAskedTooSoon, sentenceOfCodeProblem } from '../code-problems';
+import { isAskedTooSoon, sentenceOfCodeProblem, sentenceOfFailedCode } from '../code-problems';
 
 function problem(status: number, code: string, detail: string): ApiProblem {
   return new ApiProblem({ status, code, title: 'Refused', detail });
@@ -72,5 +72,29 @@ describe('isAskedTooSoon', () => {
   test('no other refusal', () => {
     expect(isAskedTooSoon(problem(429, 'otp-too-many-attempts', '…'))).toBe(false);
     expect(isAskedTooSoon(new Error('no connection'))).toBe(false);
+  });
+});
+
+describe('sentenceOfFailedCode', () => {
+  test('nothing failed, nothing to say', () => {
+    expect(sentenceOfFailedCode(null)).toBeNull();
+  });
+
+  test('a refused code has the page’s sentence', () => {
+    const wrong = problem(401, 'invalid-verification-code', 'Invalid verification code');
+    expect(sentenceOfFailedCode(wrong)).toBe(
+      'That code is not right. Check the email and try again.',
+    );
+  });
+
+  test('a refusal the page has no words for is told in the platform’s', () => {
+    const unknown = problem(400, 'verification-code-subject-unknown', 'Nobody has this address');
+    expect(sentenceOfFailedCode(unknown)).toBe('Nobody has this address');
+  });
+
+  test('a failure that is no answer of the platform asks to try again', () => {
+    expect(sentenceOfFailedCode(new TypeError('fetch failed'))).toBe(
+      'That did not work. Try again.',
+    );
   });
 });

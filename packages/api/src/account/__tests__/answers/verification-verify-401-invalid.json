@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/verification-codes/verify",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-verification-code",
+    "status": 401,
+    "instance": "/api/v1/verification-codes/verify",
+    "method": "POST",
+    "code": "invalid-verification-code",
+    "title": "Unauthorized",
+    "detail": "Invalid verification code",
+    "timestamp": "2026-12-25T03:51:36.6562973+05:30"
+  }
+}

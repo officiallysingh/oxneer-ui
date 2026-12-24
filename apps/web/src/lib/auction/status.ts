@@ -53,6 +53,8 @@ export type CancelCause = (typeof CANCEL_CAUSES)[number];
 export const FAIL_CAUSES = [
   'NO_OFFERS',
   'RESERVE_NOT_MET',
+  // Only a second price can lead to it (BF-00-26: the guide's table of statuses leaves it out).
+  'NO_SECOND_OFFER',
   'AWARD_REJECTED',
   'CONFIRMATION_LAPSED',
 ] as const;
@@ -126,6 +128,7 @@ const CAUSE_IN_WORDS: Record<CancelCause | FailCause, string> = {
   NOT_STARTED: 'Cancelled: it never started',
   NO_OFFERS: 'No offers were made',
   RESERVE_NOT_MET: 'The reserve price was not met',
+  NO_SECOND_OFFER: 'There was no second offer to take the price from',
   AWARD_REJECTED: 'The award was rejected',
   CONFIRMATION_LAPSED: 'The award was not confirmed in time',
 };

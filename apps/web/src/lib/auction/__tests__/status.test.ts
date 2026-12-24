@@ -243,6 +243,7 @@ describe('causeInWords', () => {
     ['CANCELLED', 'PARTICIPATION_REQUIREMENT_NOT_MET', 'Cancelled: too few participants'],
     ['CANCELLED', 'NOT_STARTED', 'Cancelled: it never started'],
     ['FAILED', 'RESERVE_NOT_MET', 'The reserve price was not met'],
+    ['FAILED', 'NO_SECOND_OFFER', 'There was no second offer to take the price from'],
     ['FAILED', 'AWARD_REJECTED', 'The award was rejected'],
     ['FAILED', 'CONFIRMATION_LAPSED', 'The award was not confirmed in time'],
   ] as const)('%s by %s: %s', (name, cause, words) => {

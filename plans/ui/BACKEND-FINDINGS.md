@@ -449,6 +449,15 @@ Merged into BF-00-09 before it was written (the mail settings and the publish le
 - **meanwhile:** nothing depends on it. An image's source and a download link work with either.
 - **status:** open
 
+### BF-00-26
+
+- **found:** 2026-12-24, T00-15 (while reading `participant.md`). `UI-BACKEND-INTEGRATION.md`, "Statuses and who sees what", gives four causes of a `FAILED` auction: `NO_OFFERS`, `RESERVE_NOT_MET`, `AWARD_REJECTED`, `CONFIRMATION_LAPSED`. `participant.md`, "After the close", gives five, with `NO_SECOND_OFFER`; so do the code (`AuctionStatus.java:377`, "No second offer to take the winner's price from") and the description of `AuctionStatus.details` in `/v3/api-docs`. `auctioneer.md` says no auction reaches it today.
+- **kind:** a document that is silent.
+- **change:** name `NO_SECOND_OFFER` in the guide's table of statuses, with when it can happen.
+- **why:** the UI's list of causes was written from that table and missed one; an auction that failed for it would have shown no reason.
+- **meanwhile:** `FAIL_CAUSES` in `apps/web/src/lib/auction/status.ts` has all five. No recorded answer carries it.
+- **status:** open
+
 ## Track 10
 
 (none yet)

@@ -4,8 +4,12 @@
  *
  * Today's axios modules are in `@oxneer/api/legacy` until every screen has moved off them.
  */
+export * from './auctions';
 export * from './client';
 export * from './cookies';
 export * from './problem';
+export * from './session';
 export * from './types';
+export * from './users';
+export * from './versioned';
 export * from './wire';

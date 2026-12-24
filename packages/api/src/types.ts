@@ -2,10 +2,10 @@
  * Names for the generated types the UI works with. A type is named here when a screen or an
  * endpoint function uses it; everything else is reached through `Schemas`.
  */
-import type { components, paths } from './generated/schema';
+import type { components, operations, paths } from './generated/schema';
 import type { NameOf } from './wire';
 
-export type { paths };
+export type { operations, paths };
 export type Schemas = components['schemas'];
 
 /** An auction as a read answers it, single or in a list. */

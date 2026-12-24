@@ -4,8 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-07.
-- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-06. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
+- **Next task:** T00-08.
+- **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-07. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** the seed is still only in `C:\Users\bally\AppData\Local\Temp\claude\s\441757787315\scratchpad` (`seed.mjs`, `probe-lib.mjs`). A reboot can clear that folder. T00-20 and T00-21 copy it into the repo; if the folder is gone, it is rebuilt from the design. The overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-02: it holds the seed data and one user `check.*`.
 
@@ -588,11 +588,21 @@ Status is one of `todo`, `doing`, `done`, `blocked`. "Part 1 S2" is a shared ite
 
 ### T00-07 Versioned reads and writes; first endpoint functions
 
-- **Status:** todo
+- **Status:** done (2026-12-24)
 - **Sources:** ui-status part 1 S2; guide, "Request conventions" (`ETag`, `If-Match`); UI-CHANGES 2026-12-24 (`If-Match` on users).
 - **Files:** `packages/api/src/{versioned.ts,session.ts,users.ts,auctions.ts,index.ts}`, tests beside them.
 - **Do:** `Versioned<T>`, `Written`, `versioned()`, `written()`. Functions: sign in, sign out, read the session; users list, read, create, change, delete, reset password, availability; auctions list, read, needs-attention.
 - **Done when:** a test against the running backend reads a user, changes it with its ETag, and gets `resource-changed` as an `ApiProblem` for the stale ETag.
+- **Done:** all exported from `@oxneer/api`.
+  - `versioned.ts`: `Versioned<T>`, `Written`, `versioned()`, `written()`, and `dataOf()` for a read without a version. A versioned read that answers no `ETag` throws, so a form can never be opened without the version it must send back.
+  - `session.ts`: `signIn`, `signOut`, `getSession`; types `SessionInfo`, `SignInAnswer`, `Credentials`.
+  - `users.ts`: `listUsers`, `getUser`, `createUser`, `updateUser`, `deleteUser`, `resetUserPassword`, `isUserAvailable`; types `User`, `UserCreation`, `UserChange`, `UserQuery`; `USER_SORT_PROPERTIES`.
+  - `auctions.ts`: `listAuctions(api, query, parts)`, `getAuction(api, id, parts = ['*'])`, `listAuctionsNeedingAttention`; types `AuctionQuery`, `AuctionPart`, `AuctionAttention`. A query type is the operation's own (`operations['get-all-users']['parameters']['query']`), so a filter the backend does not take does not compile.
+- **Checked:** `npm test -w @oxneer/api`: 239 tests pass (21 new: 6 for `versioned`, 15 for the endpoint functions on recorded answers: path, query, `x-expand`, `If-Match`, form body, what is given back). `npm run test:live -w @oxneer/api`: 22 tests pass against the backend, the task's own among them: a user is read, changed with its `ETag` (the answer carries the next one, and the read shows the change), and the first `ETag` is then refused as an `ApiProblem` with 409 `resource-changed`. Also live: a second change with the `ETag` the first one answered; availability before and after the create; the list by phrase and sort; `invalid-sort-property` for `createdAt`; password reset; delete, after which the read is a 404; the auction list, the needs-attention list, and `auction-not-found`. `typecheck` and `lint` pass.
+- **Found on the way:**
+  - A user without a role has no `roles` property at all, also with `x-expand: roles` (not an empty list); the same holds for `permissions`. The type says so (`roles?: … | null`); the Users list must read it as "none".
+  - `x-expand` is read the same as `roles,permissions` and as `roles, permissions` (how `fetch` joins a header given as a list).
+  - The live test files must run one after another (`--runInBand`, set in the script): each signs in as the seeded administrator, and a second sign-in ends the first session. Run together they fail with "Session expired".
 
 ### T00-08 Display helpers for wire values
 

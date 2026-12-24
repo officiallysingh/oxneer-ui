@@ -1,59 +1,9 @@
 import { createApiClient } from '../client';
-import type { CookieSource } from '../cookies';
 import { ApiProblem } from '../problem';
+import { CSRF_PATH, FakeBackend } from './fake-backend';
 import { recordedAnswer, responseOf } from './recorded';
 
 const BASE_URL = 'http://backend.test';
-const CSRF_PATH = '/api/v1/csrf';
-
-interface SeenRequest {
-  method: string;
-  path: string;
-  headers: Headers;
-  body: string;
-}
-
-/**
- * Stands in for the backend and for the cookie store. It answers from a list given by the test,
- * hands out a new CSRF token at `/api/v1/csrf`, and notes every request it gets.
- */
-class FakeBackend implements CookieSource {
-  readonly requests: SeenRequest[] = [];
-  private tokensGiven = 0;
-
-  constructor(
-    private token: string | null,
-    private readonly answers: Response[],
-  ) {}
-
-  get(name: string): string | null {
-    return name === 'XSRF-TOKEN' ? this.token : null;
-  }
-
-  readonly fetch: typeof fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const seen: SeenRequest = {
-      method: request.method,
-      path: new URL(request.url).pathname,
-      headers: request.headers,
-      body: await request.text(),
-    };
-    this.requests.push(seen);
-
-    if (seen.path === CSRF_PATH) {
-      this.tokensGiven += 1;
-      this.token = `token-${this.tokensGiven}`;
-      return new Response(null, { status: 204 });
-    }
-    const answer = this.answers.shift();
-    if (!answer) throw new TypeError('fetch failed');
-    return answer;
-  };
-
-  get paths(): string[] {
-    return this.requests.map((request) => `${request.method} ${request.path}`);
-  }
-}
 
 function clientFor(backend: FakeBackend) {
   return createApiClient({ baseUrl: BASE_URL, timeZone: 'Asia/Kolkata', cookies: backend });

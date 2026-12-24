@@ -2,18 +2,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { createApiClient, type Api } from '../client';
+import { createApiClient } from '../client';
 import { CookieJar } from '../cookies';
+import type { Credentials } from '../session';
 
 export const BASE_URL = process.env.OXNEER_API_URL ?? 'http://localhost:8090';
 
 const WORKSPACE = path.join(__dirname, '..', '..', '..', '..', '..');
 const BACKEND_GUIDE = path.join(WORKSPACE, 'oxneer', '.claude', 'CLAUDE.md');
-
-export interface Credentials {
-  username: string;
-  password: string;
-}
 
 /**
  * The administrator the backend seeds. Its development password is not kept in this repo: it is
@@ -41,18 +37,6 @@ export function newSession(timeZone = 'Asia/Kolkata') {
   const cookies = new CookieJar();
   const api = createApiClient({ baseUrl: BASE_URL, timeZone, cookies });
   return { api, cookies };
-}
-
-/**
- * Signs in by form post. The form encoding is named outright: openapi-fetch picks it from the
- * Content-Type header by a check that does not hold inside Jest.
- */
-export function signIn(api: Api, credentials: Credentials) {
-  return api.POST('/login', {
-    body: credentials,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    bodySerializer: (form) => new URLSearchParams(form).toString(),
-  });
 }
 
 /** A name no earlier run has used; the database is not reset between runs. */

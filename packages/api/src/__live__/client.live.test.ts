@@ -4,7 +4,8 @@
  */
 import { CookieJar, type CookieSource } from '../cookies';
 import { createApiClient } from '../client';
-import { BASE_URL, newSession, seedAdmin, signIn, uniqueName } from './backend';
+import { signIn } from '../session';
+import { BASE_URL, newSession, seedAdmin, uniqueName } from './backend';
 
 describe('without a session', () => {
   test('a call that needs one is the 401 "not signed in"', async () => {
@@ -33,8 +34,8 @@ describe('signed in as the seeded administrator', () => {
   let firstEtag: string;
 
   beforeAll(async () => {
-    const { data } = await signIn(api, seedAdmin());
-    expect(data?.authenticated).toBe(true);
+    const answer = await signIn(api, seedAdmin());
+    expect(answer.authenticated).toBe(true);
   });
 
   test('the sign-in fetched a CSRF token first and left a session', () => {

@@ -19,7 +19,9 @@ const config: Config = {
       displayName: 'unit',
       testMatch: ['<rootDir>/src/**/__tests__/**/*.test.ts'],
     },
-    // `npm run test:live`: talks to the running backend (`node scripts/backend.mjs start`).
+    // `npm run test:live`: talks to the running backend (`node scripts/backend.mjs start`). The
+    // script runs the files one after another: each signs in as the seeded administrator, and a
+    // second sign-in of a user ends the first.
     {
       ...typescript,
       displayName: 'live',

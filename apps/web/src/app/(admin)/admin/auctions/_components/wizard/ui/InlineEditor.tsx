@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
+import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../_hooks/useOpenEditor';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 
 /**
@@ -30,8 +31,11 @@ export function InlineEditor({
   onCancel: () => void;
   children: ReactNode;
 }) {
+  const editor = useOpenEditor();
   return (
     <div
+      ref={editor}
+      data-slot={OPEN_EDITOR_SLOT}
       role="group"
       aria-label={label}
       className="space-y-3 rounded-md border border-border bg-muted/30 px-3 py-3"

@@ -68,6 +68,7 @@ const wizard = {
 };
 jest.mock('../../../../_context/AuctionWizardContext', () => ({
   useAuctionWizard: () => ({
+    holdEditorOpen: () => () => {},
     registerScreen: (step: number, screen: SelfSavingScreen | null) => {
       if (screen) wizard.screens.set(step, screen);
       else wizard.screens.delete(step);

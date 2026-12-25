@@ -6,6 +6,7 @@ import { Button, Input, RichTextEditor, Switch } from '@oxneer/ui';
 
 import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
+import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../_hooks/useOpenEditor';
 import { useStepRules } from '../../../_hooks/useStepRules';
 import {
   PHASE_WORDS,
@@ -124,6 +125,8 @@ export function StepDraftEditor({
   const mustBeMandatory = takesPriceShare(draft);
   const deadlineIsNeeded = needsDeadline(draft, phase);
 
+  const editor = useOpenEditor();
+
   async function save() {
     const found = stepDraftProblemsOf(draft, saved, rules);
     if (Object.keys(found).length > 0) return setProblems(found);
@@ -133,6 +136,8 @@ export function StepDraftEditor({
 
   return (
     <div
+      ref={editor}
+      data-slot={OPEN_EDITOR_SLOT}
       role="group"
       aria-label={title}
       className="space-y-3 rounded-md border border-border bg-muted/30 px-3 py-3"

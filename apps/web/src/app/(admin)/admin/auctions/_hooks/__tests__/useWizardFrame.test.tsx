@@ -143,3 +143,52 @@ describe('what is not saved', () => {
     expect(result.current.unsavedSteps.size).toBe(0);
   });
 });
+
+describe('something edited in an editor of its own, in a row of the screen', () => {
+  test('the screen is not left while the editor is open: what was typed in it would be gone', () => {
+    const { result } = frame(2);
+    let close: () => void = () => {};
+    act(() => {
+      close = result.current.holdEditorOpen();
+    });
+
+    act(() => result.current.goToStep(3));
+    act(() => result.current.goBack());
+
+    expect(result.current.step).toBe(2);
+    expect(toast.info).toHaveBeenCalledWith('Save or cancel what you are editing first.');
+
+    act(() => close());
+    act(() => result.current.goToStep(3));
+    expect(result.current.step).toBe(3);
+  });
+
+  test('"Save & continue" does not save and go on past an open editor', async () => {
+    const save = jest.fn().mockResolvedValue(true);
+    const { result } = frame(2);
+    act(() => result.current.registerScreen(2, { save }));
+    act(() => {
+      result.current.holdEditorOpen();
+    });
+
+    await act(() => result.current.goNext());
+
+    expect(result.current.step).toBe(2);
+    expect(toast.info).toHaveBeenCalledWith('Save or cancel what you are editing first.');
+  });
+
+  test('counts as not saved, also on a published auction, where a saved rule can still be edited', () => {
+    mockSetup = { ...SAVED, frozen: true };
+    const { result } = frame(2);
+    expect(result.current.hasUnsavedChanges).toBe(false);
+
+    let close: () => void = () => {};
+    act(() => {
+      close = result.current.holdEditorOpen();
+    });
+    expect(result.current.hasUnsavedChanges).toBe(true);
+
+    act(() => close());
+    expect(result.current.hasUnsavedChanges).toBe(false);
+  });
+});

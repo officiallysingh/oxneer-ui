@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@oxneer/ui';
 
+import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../../_hooks/useOpenEditor';
 import { useRuleDescriptions } from '../../../../_hooks/usePreview';
 import type { RuleChangeOutcome } from '../../../../_hooks/usePriceRuleChanges';
 import type { ClockMove } from '../../../../_lib/wizard/clock';
@@ -58,6 +59,7 @@ export function SavedRuleEditor({
   const [draft, setDraft] = useState(rule);
   const [order, setOrder] = useState<number | null>(places?.[0]?.order ?? null);
   const [problem, setProblem] = useState<string | null>(null);
+  const editor = useOpenEditor();
   const allRules = amongRules(draft, order);
   const evaluation = useRuleDescriptions(allRules)[allRules.indexOf(draft)] ?? null;
 
@@ -75,7 +77,13 @@ export function SavedRuleEditor({
   }
 
   return (
-    <div role="group" aria-label={label} className="space-y-3 bg-muted/30 px-3 py-3">
+    <div
+      ref={editor}
+      data-slot={OPEN_EDITOR_SLOT}
+      role="group"
+      aria-label={label}
+      className="space-y-3 bg-muted/30 px-3 py-3"
+    >
       <p className="text-xs font-semibold text-foreground">{label}</p>
 
       {places && (

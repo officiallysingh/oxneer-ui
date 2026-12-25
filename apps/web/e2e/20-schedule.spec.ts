@@ -25,6 +25,7 @@ import {
   pickNextMonth,
   pickTime,
   platformDescription,
+  railEntry,
   startField,
   statusOf,
 } from './20-support';
@@ -357,6 +358,10 @@ test('the soft close of a scheduled open auction is changed on its own, removed,
   await expect(editor.getByText('A soft close must add at least 1 minute')).toBeVisible();
   expect(softCloseOf(await held(viewer, draft.id))).toBeNull();
   await editor.getByLabel('By').fill('1');
+  // With the editor open the screen is not left: what is typed in it would be gone.
+  await railEntry(page, 'Participation').getByRole('button').first().click();
+  await expect(page.getByText('Save or cancel what you are editing first.')).toBeVisible();
+  await expect(editor.getByLabel('By')).toHaveValue('1');
   await editor.getByRole('button', { name: 'Add soft close' }).click();
   // The editor says the same line while it is open: saved is when it has closed.
   await expect(editor).toHaveCount(0);

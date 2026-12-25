@@ -7,6 +7,7 @@ import { Button } from '@oxneer/ui';
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 
 import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
+import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../../_hooks/useOpenEditor';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { useSealedOfferChanges } from '../../../../_hooks/useSealedOfferChanges';
 import type { ChangeOutcome } from '../../../../_hooks/useSetupChange';
@@ -44,6 +45,8 @@ function SealedOffersEditor({
   const [draft, setDraft] = useState(start);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const editor = useOpenEditor();
+
   function changeDraft(change: Partial<SealedOfferValues>) {
     setProblem(null);
     setDraft((before) => ({ ...before, ...change }));
@@ -57,7 +60,13 @@ function SealedOffersEditor({
   }
 
   return (
-    <div role="group" aria-label={EDITOR} className="space-y-3 bg-muted/30 px-3 py-3">
+    <div
+      ref={editor}
+      data-slot={OPEN_EDITOR_SLOT}
+      role="group"
+      aria-label={EDITOR}
+      className="space-y-3 bg-muted/30 px-3 py-3"
+    >
       <p className="text-xs font-semibold text-foreground">{EDITOR}</p>
       <SealedOfferFields values={draft} direction={direction} onChange={changeDraft} />
       <RowProblem message={problem} />

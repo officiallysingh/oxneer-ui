@@ -9,6 +9,7 @@ import { ROUTES } from '@/lib/routes';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { SETUP_STEPS, isSetupStep } from '../_lib/wizard/steps';
+import { revealOpenEditor } from './useOpenEditor';
 import type { InviteStats } from '../_lib/wizard/types';
 
 const AUCTIONS = `${ROUTES.admin}/auctions`;
@@ -57,8 +58,26 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
     });
   }, []);
 
-  /** Edits not yet sent to the server. A frozen setup takes none. */
-  const hasUnsavedChanges = !published && unsavedScreens.size > 0;
+  // Editors open in a row of the screen (a saved rule, a saved policy, a step): each holds what
+  // is typed in it itself, and that is gone when the screen is left.
+  const [openEditors, setOpenEditors] = useState(0);
+  /** An editor tells that it is open. Answers how it tells that it has closed. */
+  const holdEditorOpen = useCallback(() => {
+    setOpenEditors((count) => count + 1);
+    return () => setOpenEditors((count) => count - 1);
+  }, []);
+  const waitsForOpenEditor = () => {
+    if (openEditors === 0) return false;
+    toast.info('Save or cancel what you are editing first.');
+    revealOpenEditor();
+    return true;
+  };
+
+  /**
+   * Edits not yet sent to the server. A frozen setup's screens take none, but what it still
+   * lets change is changed in an editor, and an open one counts.
+   */
+  const hasUnsavedChanges = openEditors > 0 || (!published && unsavedScreens.size > 0);
   const unsavedSteps: ReadonlySet<number> = published
     ? new Set()
     : new Set(SETUP_STEPS.filter((id) => unsavedScreens.has(id)));
@@ -91,7 +110,7 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
   };
 
   const goToStep = (target: number) => {
-    if (waitsForFiles()) return;
+    if (waitsForFiles() || waitsForOpenEditor()) return;
     // Everything after Basics is saved on the auction, which its first save creates.
     if (target >= 2 && target <= 6 && !auctionId) {
       toast.error('Finish Basics and unit before opening this step.');
@@ -134,6 +153,7 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
     setInviteStats,
     hasUnsavedChanges,
     unsavedSteps,
+    holdEditorOpen,
     registerScreen,
     setScreenUnsaved,
     goToStep,

@@ -275,8 +275,25 @@ describe('signing in with a one-time code', () => {
       await screen.findByRole('button', { name: 'Use another username or email' }),
     );
     expect(screen.getByLabelText('Username or email')).toHaveValue('');
+    // The button that was pressed is gone with its step: the cursor is in the field.
+    await waitFor(() => expect(screen.getByLabelText('Username or email')).toHaveFocus());
 
     await person().click(screen.getByRole('button', { name: 'Sign in with a password' }));
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
+  test('a refusal stays with the way of signing in it was given for', async () => {
+    const limit = 'Too many requests. Please retry after 3540 seconds';
+    sendCode.mockRejectedValue(refused(429, 'too-many-requests', limit));
+    renderForm();
+
+    await askForCode('asha.rao');
+    expect(await screen.findByRole('alert')).toHaveTextContent(limit);
+
+    await person().click(screen.getByRole('button', { name: 'Sign in with a password' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await person().click(screen.getByRole('button', { name: 'Sign in with a one-time code' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

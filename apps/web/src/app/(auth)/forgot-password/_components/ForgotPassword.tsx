@@ -12,6 +12,7 @@ import { AuthNotice } from '@/components/auth/AuthNotice';
 import { CodeEntry } from '@/components/auth/CodeEntry';
 import { isAskedTooSoon, sentenceOfFailedCode } from '@/components/auth/code-problems';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { useFocusWhenBack } from '@/components/auth/useFocusWhenBack';
 import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
 import { TextAction } from '@/components/common/admin/TextAction';
 import { showProblemOnForm } from '@/lib/forms/show-problem';
@@ -85,6 +86,7 @@ export function ForgotPassword() {
   const failed = recover.error ?? sendCode.error;
   const failure = isRefusedValue(failed) ? null : sentenceOfFailedCode(failed);
   const isAsking = sendCode.isPending;
+  useFocusWhenBack(codeAskedFor === null, () => loginNameForm.setFocus('loginName'));
 
   if (codeAskedFor === null) {
     return (

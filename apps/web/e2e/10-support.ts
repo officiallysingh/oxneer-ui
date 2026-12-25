@@ -106,3 +106,23 @@ export async function registrationTicketFor(email: string): Promise<string> {
   if (registrationTicket === null) throw new Error(`${email} has an account: there is no ticket.`);
   return registrationTicket;
 }
+
+/**
+ * The backend's next answer to a POST whose path ends so. Asked for before the click and awaited
+ * after it: a sentence that an earlier refusal left on the page is then not taken for the new one.
+ */
+export function nextAnswerTo(page: Page, pathEnd: string) {
+  return page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith(pathEnd),
+  );
+}
+
+/**
+ * Ten digits that start as a mobile number does, by chance and not by the clock: two tests that
+ * run in the same millisecond must not get the same one, and the database keeps every number.
+ */
+export function newMobileNumber(): string {
+  const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join('');
+  return `9${digits}`;
+}

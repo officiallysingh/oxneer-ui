@@ -54,6 +54,14 @@ export function SignInForm() {
   const hasFailure =
     passwordSignIn.isError || codeSignIn.signIn.isError || codeSignIn.sendCode.isError;
 
+  /** The other way starts clean: a refusal of the way that is left is not shown above it. */
+  function switchMethod() {
+    if (passwordSignIn.isError) passwordSignIn.reset();
+    if (codeSignIn.signIn.isError) codeSignIn.signIn.reset();
+    if (codeSignIn.sendCode.isError) codeSignIn.sendCode.reset();
+    setMethod(method === 'password' ? 'code' : 'password');
+  }
+
   return (
     <div className="space-y-4">
       {notice && !hasFailure && <AuthNotice tone="info">{notice}</AuthNotice>}
@@ -65,12 +73,7 @@ export function SignInForm() {
       )}
 
       <OrDivider />
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 w-full"
-        onClick={() => setMethod(method === 'password' ? 'code' : 'password')}
-      >
+      <Button type="button" variant="outline" className="h-11 w-full" onClick={switchMethod}>
         {method === 'password' ? 'Sign in with a one-time code' : 'Sign in with a password'}
       </Button>
       <GoogleSignInButton />

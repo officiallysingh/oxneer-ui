@@ -8,7 +8,7 @@ import {
 } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
@@ -41,6 +41,8 @@ export function useBankAccounts(source: BankAccountsSource) {
   const accountsQuery = username === null ? ownQuery : othersQuery;
   const banksQuery = useQuery({ ...bankQueries.banks(), enabled: source === 'me' });
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Beside the state, which a second click in the same moment has not seen yet.
+  const isActing = useRef(false);
 
   const accounts = useMemo<ListedBankAccount[]>(
     () =>
@@ -53,8 +55,13 @@ export function useBankAccounts(source: BankAccountsSource) {
 
   const reload = () => queryClient.invalidateQueries({ queryKey: bankQueries.accounts });
 
-  /** One action of a row at a time. Resolves true when it was done. */
+  /**
+   * One action at a time for all the accounts: the primary mark is shared between them, and two
+   * actions that cross would leave it where neither meant. Resolves true when it was done.
+   */
   async function act(account: BankAccount, action: () => Promise<void>, done: string) {
+    if (isActing.current) return false;
+    isActing.current = true;
     setBusyId(account.id);
     try {
       await action();
@@ -67,6 +74,7 @@ export function useBankAccounts(source: BankAccountsSource) {
       void reload();
       return false;
     } finally {
+      isActing.current = false;
       setBusyId(null);
     }
   }
@@ -96,6 +104,7 @@ export function useBankAccounts(source: BankAccountsSource) {
     /** Also while nobody is named yet (`source` is null). */
     isLoading: accountsQuery.isPending,
     error: accountsQuery.isError ? sentenceOf(accountsQuery.error) : null,
+    /** The account an action is running for; the others wait for it. */
     busyId,
     reload,
     makePrimary,

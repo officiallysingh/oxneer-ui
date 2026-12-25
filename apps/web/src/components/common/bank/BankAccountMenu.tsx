@@ -17,6 +17,8 @@ interface BankAccountMenuProps {
   account: BankAccount;
   /** An action of this account is on its way. */
   busy: boolean;
+  /** An action of any account is on its way: this menu waits for it. */
+  disabled?: boolean;
   onMakePrimary: () => void;
   onEdit: () => void;
   onSeeCheque: () => void;
@@ -27,6 +29,7 @@ interface BankAccountMenuProps {
 export function BankAccountMenu({
   account,
   busy,
+  disabled = busy,
   onMakePrimary,
   onEdit,
   onSeeCheque,
@@ -39,7 +42,7 @@ export function BankAccountMenu({
           variant="ghost"
           size="icon"
           className="h-9 w-9"
-          disabled={busy}
+          disabled={disabled}
           aria-label={`Actions for ${accountLabel(account)}`}
         >
           {busy ? <Loader2 className="animate-spin" aria-hidden /> : <MoreVertical aria-hidden />}

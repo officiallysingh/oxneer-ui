@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 
 import { PROFILE_PICTURE_MAX_BYTES } from '@/lib/files/shrink-image';
 
-import { fillSignIn } from './10-support';
+import { fillSignIn, newMobileNumber } from './10-support';
 import { expect, test } from './support/fixtures';
 import { newPassword, seedParticipant } from './support/seed/users';
 import { giveSessionTo, signedInSession, userOf } from './support/session';
@@ -16,7 +16,7 @@ const PROFILE = '/profile';
 const OWN_PICTURE = /\/api\/v1\/users\/me\/profile-picture\?v=/;
 
 /** A mobile number of this run: one that is taken would be refused. */
-const newMobile = () => `9${String(Date.now()).slice(-9)}`;
+const newMobile = newMobileNumber;
 
 async function participant(firstName: string) {
   const person = await seedParticipant({ namePrefix: 'e2e_profile', firstName, lastName: 'Rao' });

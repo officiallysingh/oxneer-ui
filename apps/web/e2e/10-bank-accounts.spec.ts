@@ -47,7 +47,7 @@ const accountRows = (page: Page) =>
 
 async function chooseCheque(page: Page, photo: Buffer) {
   await page
-    .getByLabel(/Cancelled cheque/)
+    .locator('#bank-cheque-file')
     .setInputFiles({ name: 'cheque.png', mimeType: 'image/png', buffer: photo });
   await expect(page.getByRole('img', { name: 'The chosen cheque image' })).toBeVisible();
 }

@@ -212,6 +212,8 @@ describe('verifying the email of an account, without a session', () => {
 
     expect(screen.getByLabelText('Email')).toHaveValue('asha@example.com');
     expect(screen.queryByLabelText('Code from the email')).not.toBeInTheDocument();
+    // The button that was pressed is gone with its step: the cursor is in the field.
+    await waitFor(() => expect(screen.getByLabelText('Email')).toHaveFocus());
   });
 
   test('there is no step for a mobile number', async () => {

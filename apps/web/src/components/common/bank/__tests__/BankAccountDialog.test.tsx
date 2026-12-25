@@ -89,7 +89,7 @@ function openToEdit(account = CURRENT) {
 }
 
 const ifscField = () => screen.getByRole('textbox', { name: /IFSC code/ });
-const chequeInput = () => screen.getByLabelText(/Cancelled cheque/);
+const chequeInput = () => screen.getByLabelText('Cheque image file');
 const save = (name = 'Save account') => userEvent.click(screen.getByRole('button', { name }));
 
 /** Waits for the banks, then types the code and the number twice. */
@@ -117,10 +117,12 @@ describe('adding an account', () => {
 
     await save();
 
-    expect(
-      await screen.findByText('Add an image of a cancelled cheque of this account'),
-    ).toBeInTheDocument();
+    const refusal = await screen.findByText('Add an image of a cancelled cheque of this account');
     expect(add).not.toHaveBeenCalled();
+    // Told at the button a person uses, and the cursor is put there.
+    const chooseImage = screen.getByRole('button', { name: 'Cancelled cheque Choose image' });
+    expect(chooseImage).toHaveAccessibleDescription(expect.stringContaining(refusal.textContent));
+    await waitFor(() => expect(chooseImage).toHaveFocus());
   });
 
   test('it is saved with the image and with "primary" said', async () => {

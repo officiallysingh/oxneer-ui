@@ -16,6 +16,7 @@ import { CodeEntry } from './CodeEntry';
 import { isAskedTooSoon, sentenceOfFailedCode } from './code-problems';
 import { kindOfLoginName } from './login-name';
 import { useEmailProof } from './useEmailProof';
+import { useFocusWhenBack } from './useFocusWhenBack';
 
 interface ProveEmailProps {
   /** The email when the screen knows it already. The person can still change it. */
@@ -64,6 +65,7 @@ export function ProveEmail({ initialEmail = '', missingEmailMessage, onProven }:
   }
 
   const failure = sentenceOfFailedCode(verify.error ?? sendCode.error);
+  useFocusWhenBack(codeSentTo === null, () => form.setFocus('email'));
 
   if (codeSentTo === null) {
     return (
@@ -79,6 +81,7 @@ export function ProveEmail({ initialEmail = '', missingEmailMessage, onProven }:
           render={({ field, fieldState }) => (
             <FormField
               id="prove-email"
+              inputRef={field.ref}
               label="Email"
               type="email"
               value={field.value}

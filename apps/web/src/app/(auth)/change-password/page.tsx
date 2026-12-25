@@ -8,7 +8,7 @@ export default function ChangePasswordPage() {
       panelTitle="One more step"
       panelDescription="The password we sent you by email works once. Choose your own, and sign in with it."
       title="Choose your own password"
-      description="You signed in with the password from our email. Choose your own before you go on; then you sign in with it."
+      description="Your password is still the one from our email. Choose your own; then you sign in with it."
     >
       <ChangePassword />
     </AuthPage>

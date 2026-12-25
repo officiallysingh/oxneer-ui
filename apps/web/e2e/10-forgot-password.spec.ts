@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
-import { enterCode, fillSignIn } from './10-support';
+import { enterCode, fillSignIn, newMobileNumber } from './10-support';
 import { expect, test } from './support/fixtures';
 import { codeIn, inboxOf } from './support/mail';
 import { newPassword, seedParticipant } from './support/seed/users';
@@ -55,7 +55,7 @@ test('a name nobody has and a mobile number get the same answer and the same nex
   page,
 }) => {
   // New at every run: the backend counts the codes of a login name, five an hour.
-  const mobileNumber = `9${String(Date.now()).slice(-9)}`;
+  const mobileNumber = newMobileNumber();
   for (const loginName of [uniqueName('e2e_nobody'), mobileNumber]) {
     await page.goto(FORGOT_PASSWORD);
     await askForCode(page, loginName);

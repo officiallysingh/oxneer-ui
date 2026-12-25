@@ -14,7 +14,7 @@ import {
 } from '@/lib/files/shrink-image';
 
 interface ChequeFieldProps {
-  /** Unique on the page: the label points at the file input by it. */
+  /** Unique on the page: the id of the button that chooses the image. */
   id: string;
   /** An image chosen here and not saved yet, as a data URL; empty while none is chosen. */
   value: string;
@@ -23,6 +23,8 @@ interface ChequeFieldProps {
   onChange: (dataUrl: string) => void;
   error?: string;
   disabled?: boolean;
+  /** The button that chooses the image: a form puts the cursor there when the image is missing. */
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
 const NOT_READ = 'This image could not be read. Choose another one.';
@@ -38,6 +40,7 @@ export function ChequeField({
   onChange,
   error,
   disabled,
+  buttonRef,
 }: ChequeFieldProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [isReading, setIsReading] = useState(false);
@@ -45,6 +48,10 @@ export function ChequeField({
   const problem = readProblem ?? error;
   const hasImage = Boolean(value || savedAddress);
   const noImage = <FileImage className="h-6 w-6" aria-hidden />;
+  const labelId = `${id}-label`;
+  const actionId = `${id}-action`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
 
   async function take(file: File) {
     setReadProblem(null);
@@ -61,7 +68,7 @@ export function ChequeField({
 
   return (
     <div data-slot="cheque-field" className="space-y-1.5">
-      <Label htmlFor={id} className={cn(problem && 'text-destructive')}>
+      <Label id={labelId} htmlFor={id} className={cn(problem && 'text-destructive')}>
         Cancelled cheque
         <span className="ml-0.5 text-destructive" aria-hidden>
           *
@@ -91,25 +98,31 @@ export function ChequeField({
           JPEG, PNG or WebP. A large photo is made smaller.
         </p>
         <Button
+          id={id}
+          ref={buttonRef}
           type="button"
           variant="outline"
           size="sm"
           onClick={() => fileInput.current?.click()}
           disabled={disabled || isReading}
+          // Named by the field's label and by what it does: "Cancelled cheque, Choose image".
+          aria-labelledby={`${labelId} ${actionId}`}
+          aria-describedby={problem ? `${errorId} ${hintId}` : hintId}
         >
           {isReading ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
-          {hasImage ? 'Replace image' : 'Choose image'}
+          <span id={actionId}>{hasImage ? 'Replace image' : 'Choose image'}</span>
         </Button>
+        {/* The browser's own file control, worked by the button above and kept from everyone else. */}
         <Input
-          id={id}
+          id={`${id}-file`}
           ref={fileInput}
           type="file"
           accept={PICTURE_ACCEPT}
           className="sr-only"
           tabIndex={-1}
+          aria-hidden
+          aria-label="Cheque image file"
           disabled={disabled || isReading}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? `${id}-error ${id}-hint` : `${id}-hint`}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void take(file);
@@ -119,11 +132,11 @@ export function ChequeField({
         />
       </div>
       {problem && (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">
+        <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
           {problem}
         </p>
       )}
-      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-xs text-muted-foreground">
         It shows the account holder, the number and the IFSC code. It can be replaced, not removed.
       </p>
     </div>

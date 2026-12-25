@@ -3,7 +3,7 @@
 import type { SessionInfo } from '@oxneer/api';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { signInUrl } from '@/lib/routes';
 import { sessionQueries } from '@/queries/session';
@@ -25,7 +25,10 @@ export interface OwnProfile {
 export function useOwnProfile(): OwnProfile {
   const router = useRouter();
   const session = useQuery({ ...sessionQueries.me(), refetchOnMount: 'always' });
-  const isRead = session.isFetchedAfterMount && session.isSuccess;
+  const [openedAt] = useState(() => Date.now());
+  // Read since the page opened. A later read that fails (no network for a moment) leaves what
+  // was read: the page and what is typed into it stay.
+  const isRead = session.data !== undefined && session.dataUpdatedAt >= openedAt;
   const nobodyIsSignedIn = isRead && session.data === null;
 
   useEffect(() => {
@@ -33,8 +36,8 @@ export function useOwnProfile(): OwnProfile {
   }, [nobodyIsSignedIn, router]);
 
   return {
-    user: isRead ? session.data : null,
-    problem: session.isError ? session.error : null,
+    user: isRead ? (session.data ?? null) : null,
+    problem: session.isError && !isRead ? session.error : null,
     retry: () => void session.refetch(),
   };
 }

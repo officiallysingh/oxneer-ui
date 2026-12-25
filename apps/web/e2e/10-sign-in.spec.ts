@@ -6,7 +6,12 @@ import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
-import { accountMadeByAdministrator, fillSignIn, signInThroughForm } from './10-support';
+import {
+  accountMadeByAdministrator,
+  fillSignIn,
+  nextAnswerTo,
+  signInThroughForm,
+} from './10-support';
 import { expect, test } from './support/fixtures';
 import { AUCTIONS_ADMIN_ROLE, seedParticipant, seedStaffUser } from './support/seed/users';
 
@@ -103,7 +108,10 @@ test.describe('a refused sign-in says why', () => {
     await expect(refusalOn(page)).toHaveText(sentence);
     await expect(page).toHaveURL(new RegExp(`${ROUTES.signIn}$`));
 
+    // The answer to this attempt is waited for: the sentence of the first one is still there.
+    const answerForNobody = nextAnswerTo(page, '/login');
     await fillSignIn(page, 'nobody_of_this_name', WRONG_PASSWORD);
+    expect((await answerForNobody).status()).toBe(401);
     await expect(refusalOn(page)).toHaveText(sentence);
 
     // The form is still there to try again, and the right password signs in.

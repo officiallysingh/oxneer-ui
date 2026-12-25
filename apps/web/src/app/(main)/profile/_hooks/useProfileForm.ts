@@ -64,10 +64,11 @@ export function useProfileForm(user: SessionInfo) {
   const save = useMutation({
     mutationFn: async (change: OwnProfileChange) => {
       await updateOwnProfile(api, change);
-      return refresh();
+      // Saved by now: a read that fails after it must not call the save failed.
+      return refresh().catch(() => null);
     },
     onSuccess: (fresh) => {
-      if (fresh) showAsSaved(profileValuesOf(fresh));
+      showAsSaved(fresh ? profileValuesOf(fresh) : form.getValues());
       toast.success('Profile saved');
     },
     onError: showRefusal,

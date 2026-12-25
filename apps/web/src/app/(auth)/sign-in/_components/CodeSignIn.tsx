@@ -11,6 +11,7 @@ import { AuthNotice } from '@/components/auth/AuthNotice';
 import { CodeEntry } from '@/components/auth/CodeEntry';
 import { isAskedTooSoon } from '@/components/auth/code-problems';
 import { kindOfLoginName } from '@/components/auth/login-name';
+import { useFocusWhenBack } from '@/components/auth/useFocusWhenBack';
 import { FormField } from '@/components/common/admin/FormField';
 import { TextAction } from '@/components/common/admin/TextAction';
 
@@ -66,6 +67,7 @@ export function CodeSignIn({ codeSignIn }: CodeSignInProps) {
   }
 
   const failure = sentenceOfFailedSignIn(signIn.error ?? sendCode.error);
+  useFocusWhenBack(codeSentFor === null, () => form.setFocus('loginName'));
 
   if (codeSentFor === null) {
     return (
@@ -81,6 +83,7 @@ export function CodeSignIn({ codeSignIn }: CodeSignInProps) {
           render={({ field, fieldState }) => (
             <FormField
               id="sign-in-code-login-name"
+              inputRef={field.ref}
               label="Username or email"
               value={field.value}
               onChange={field.onChange}

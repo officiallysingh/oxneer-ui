@@ -2,10 +2,11 @@
 
 import type { SessionInfo } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { FormField } from '@/components/common/admin/FormField';
 import { FormSection } from '@/components/common/admin/FormSection';
+import { useFocusWhenBack } from '@/components/auth/useFocusWhenBack';
 
 import { useEmailChange } from '../_hooks/useEmailChange';
 import { EmailChangeForm } from './EmailChangeForm';
@@ -21,6 +22,10 @@ export function EmailSection({ user }: { user: SessionInfo }) {
   /** The change was asked for in this visit, and not found waiting when the page opened. */
   const [justAsked, setJustAsked] = useState(false);
   const waitingEmail = user.pendingEmailId ?? null;
+  const changeButton = useRef<HTMLButtonElement>(null);
+  const offersTheChange = !isNamingAddress && !waitingEmail;
+  // After "Cancel" and after a withdrawn change the cursor is back where the change starts.
+  useFocusWhenBack(offersTheChange, () => changeButton.current?.focus());
 
   return (
     <FormSection
@@ -50,9 +55,14 @@ export function EmailSection({ user }: { user: SessionInfo }) {
           onUseAnotherAddress={() => setIsNamingAddress(true)}
         />
       )}
-      {!isNamingAddress && !waitingEmail && (
+      {offersTheChange && (
         <div>
-          <Button type="button" variant="outline" onClick={() => setIsNamingAddress(true)}>
+          <Button
+            ref={changeButton}
+            type="button"
+            variant="outline"
+            onClick={() => setIsNamingAddress(true)}
+          >
             Change email
           </Button>
         </div>

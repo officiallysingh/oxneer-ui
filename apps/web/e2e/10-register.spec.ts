@@ -7,7 +7,12 @@ import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
-import { accountMadeByAdministrator, enterCode, signInThroughForm } from './10-support';
+import {
+  accountMadeByAdministrator,
+  enterCode,
+  newMobileNumber,
+  signInThroughForm,
+} from './10-support';
 import { expect, test } from './support/fixtures';
 import { codeIn, inboxOf } from './support/mail';
 import { newPassword, seedParticipant } from './support/seed/users';
@@ -25,7 +30,7 @@ interface NewPerson {
 function newPerson(): NewPerson {
   const username = uniqueName('e2e_signup');
   // Ten digits that start as a mobile number does, new at every run.
-  const mobileNo = `9${String(Date.now()).slice(-9)}`;
+  const mobileNo = newMobileNumber();
   return { username, email: `${username}@oxneer.test`, mobileNo };
 }
 

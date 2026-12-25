@@ -139,6 +139,27 @@ describe('the actions of an account', () => {
     expect(readAccounts).toHaveBeenCalledTimes(2);
   });
 
+  test('while one action runs, the other accounts wait for it', async () => {
+    let finish: () => void = () => undefined;
+    change.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    showCard();
+
+    await openMenuOf('ICICI Bank •••• 7788');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Make primary' }));
+
+    const menuButtons = await screen.findAllByRole('button', { name: /^Actions for / });
+    expect(menuButtons.length).toBeGreaterThan(1);
+    for (const button of menuButtons) expect(button).toBeDisabled();
+
+    finish();
+    await waitFor(() => {
+      for (const button of screen.getAllByRole('button', { name: /^Actions for / })) {
+        expect(button).toBeEnabled();
+      }
+    });
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
   test('the primary account has no "Make primary"', async () => {
     showCard();
 

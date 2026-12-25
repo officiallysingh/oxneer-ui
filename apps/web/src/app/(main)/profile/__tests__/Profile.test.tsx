@@ -8,11 +8,12 @@ import {
 import { recordedAnswer } from '@oxneer/api/testing';
 import { toast, TooltipProvider } from '@oxneer/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createQueryClient } from '@/lib/query-client';
 import { signInUrl } from '@/lib/routes';
+import { sessionQueries } from '@/queries/session';
 
 import { Profile } from '../_components/Profile';
 
@@ -87,6 +88,13 @@ const PICTURE_REFUSED = problemOfAnswer(400, {
       details: 'Invalid value for property profilePicture',
     },
   ],
+});
+
+const SERVER_FAILED = problemOfAnswer(500, {
+  status: 500,
+  code: 'internal-server-error',
+  title: 'Internal Server Error',
+  detail: 'Something went wrong on our side',
 });
 
 let client: QueryClient;
@@ -268,15 +276,33 @@ describe('a person’s own profile', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  test('a later read that fails leaves the page and what is typed into it', async () => {
+    renderProfile();
+    await retype(/^First name/, 'Ashaa');
+
+    readSession.mockRejectedValueOnce(SERVER_FAILED);
+    await act(() => client.refetchQueries({ queryKey: sessionQueries.me().queryKey }));
+
+    expect(await field(/^First name/)).toHaveValue('Ashaa');
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(saveButton()).toBeEnabled();
+  });
+
+  test('a save is a save, also when the person cannot be read again after it', async () => {
+    renderProfile();
+    await retype(/^First name/, 'Ashaa');
+
+    readSession.mockRejectedValueOnce(SERVER_FAILED);
+    await userEvent.click(saveButton());
+
+    await waitFor(() => expect(toldSaved).toHaveBeenCalledWith('Profile saved'));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(await field(/^First name/)).toHaveValue('Ashaa');
+    expect(saveButton()).toBeDisabled();
+  });
+
   test('a read that failed says so and can be tried again', async () => {
-    readSession.mockRejectedValueOnce(
-      problemOfAnswer(500, {
-        status: 500,
-        code: 'internal-server-error',
-        title: 'Internal Server Error',
-        detail: 'Something went wrong on our side',
-      }),
-    );
+    readSession.mockRejectedValueOnce(SERVER_FAILED);
     renderProfile();
 
     await userEvent.click(await screen.findByRole('button', { name: /try again/i }));

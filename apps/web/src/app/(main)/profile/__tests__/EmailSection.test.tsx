@@ -167,10 +167,12 @@ describe('the email of the account', () => {
   test('"Cancel" leaves the address as it is', async () => {
     renderSection();
     await userEvent.click(await screen.findByRole('button', { name: 'Change email' }));
+    // The cursor follows the step: into the form's field, and back to where the change starts.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /^New email/ })).toHaveFocus());
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.getByRole('button', { name: 'Change email' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change email' })).toHaveFocus());
     expect(ask).not.toHaveBeenCalled();
   });
 });

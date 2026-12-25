@@ -7,7 +7,12 @@ import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
-import { accountMadeByAdministrator, askForSignInCode, enterCode } from './10-support';
+import {
+  accountMadeByAdministrator,
+  askForSignInCode,
+  enterCode,
+  nextAnswerTo,
+} from './10-support';
 import { expect, test } from './support/fixtures';
 import { codeIn, inboxOf } from './support/mail';
 import { seedParticipant } from './support/seed/users';
@@ -126,8 +131,10 @@ test('the fifth wrong code blocks the login name, in the platform’s words', as
   await enterCode(page, WRONG_CODE, 'Sign in');
   await expect(refusalOn(page)).toHaveText(/^Too many unsuccessful attempts\. Please retry after /);
 
-  // The right code does not help any more.
+  // The right code does not help any more. Its answer is waited for: the sentence is there already.
+  const answerToTheRightCode = nextAnswerTo(page, '/login/otp');
   await enterCode(page, code, 'Sign in');
+  expect((await answerToTheRightCode).status()).toBe(429);
   await expect(refusalOn(page)).toHaveText(/^Too many unsuccessful attempts\. Please retry after /);
   await expect(page).toHaveURL(new RegExp(`${ROUTES.signIn}$`));
 });

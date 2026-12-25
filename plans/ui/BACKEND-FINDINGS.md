@@ -469,7 +469,7 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **kind:** a bug, or a document that is silent: the field tells the account's flag, and nothing tells the session's state.
 - **change:** let the sign-in answer and `GET /users/me/info` say whether **this session** is held to the password change: `promptChangePassword: false` for a session that is not held, or a field of its own beside it.
 - **why:** after a reload the UI knows only `GET /users/me/info`. It cannot tell a held session from a free one, so it cannot both keep a held person on the password change and leave a person who signed in by code alone.
-- **meanwhile:** a sign-in with a code never goes to the password change (`afterCodeSignInPath` in `apps/web/src/app/(auth)/sign-in/_hooks/useCodeSignIn.ts`). A person who signed in by code and opens `/sign-in` again is still sent to `/change-password` by track 00's `afterSignInPath`, where they can change the password or leave.
+- **meanwhile:** a sign-in with a code never goes to the password change (`afterCodeSignInPath` in `apps/web/src/app/(auth)/sign-in/_hooks/useCodeSignIn.ts`). A person who signed in by code and opens `/sign-in` again is still sent to `/change-password` by track 00's `afterSignInPath`, where they can change the password or leave. The screen says "Your password is still the one from our email", which is true of both. Sending them on instead was tried (2026-12-25): a held session gets 403 `password-change-required-exception` from `GET /api/v1/auctions/public` too, and the home page does not route it yet.
 - **status:** open
 
 ### BF-10-04

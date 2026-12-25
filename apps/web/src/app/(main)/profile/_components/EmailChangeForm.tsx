@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@oxneer/ui';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
@@ -34,6 +35,9 @@ export function EmailChangeForm({
     defaultValues: { emailId: waitingEmail ?? '' },
   });
   const isSaving = change.ask.isPending;
+
+  // The button that opened this form is gone: the cursor goes on into its one field.
+  useEffect(() => form.setFocus('emailId'), [form]);
 
   const submit = form.handleSubmit(({ emailId }) =>
     change.ask.mutate(emailId, {

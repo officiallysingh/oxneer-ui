@@ -130,6 +130,7 @@ function BankAccountsBody({ bank, onAdd, onEdit, onRemove, onSeeCheque }: BankAc
             <BankAccountMenu
               account={account}
               busy={bank.busyId === account.id}
+              disabled={bank.busyId !== null}
               onMakePrimary={() => void bank.makePrimary(account)}
               onEdit={() => onEdit(account)}
               onSeeCheque={() => onSeeCheque(account)}

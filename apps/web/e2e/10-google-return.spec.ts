@@ -64,6 +64,8 @@ test('a new person: the details step with what Google gave, no code, registered 
   await page.goto(`${RETURN}&${query}`);
 
   await expect(page.getByLabel('Email')).toHaveValue(email);
+  // The ticket does not stay in the address, where the browser's history would keep it.
+  await expect(page).toHaveURL(/\/oidc-auth$/);
   await expect(page.getByLabel('Email')).not.toBeEditable();
   await expect(page.getByLabel('First name')).toHaveValue('Asha');
   // Google gave no last name: the person types it.

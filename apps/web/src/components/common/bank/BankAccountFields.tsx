@@ -204,6 +204,7 @@ export function BankAccountFields({
 
       <ChequeField
         id="bank-cheque"
+        buttonRef={cheque.field.ref}
         value={cheque.field.value}
         savedAddress={account?.cancelCheckUrl}
         onChange={(dataUrl) => {

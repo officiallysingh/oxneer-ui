@@ -21,7 +21,16 @@ const DID_NOT_COMPLETE = 'Sign-in with Google did not complete. Try again.';
 
 /** The screen the browser comes back to from Google: what the address says decides what it shows. */
 export function GoogleReturn() {
-  const returned = googleReturnOf(useSearchParams());
+  const query = useSearchParams();
+  // Read once: the address is emptied below, and what it said must stay.
+  const [returned] = useState(() => googleReturnOf(query));
+  const carriesTicket = returned.kind === 'new-person';
+
+  // The ticket registers this Google email once, for a quarter of an hour. It must not stay in
+  // the browser's history, or go out as the referrer of the page's own requests.
+  useEffect(() => {
+    if (carriesTicket) window.history.replaceState(null, '', window.location.pathname);
+  }, [carriesTicket]);
 
   switch (returned.kind) {
     case 'signed-in':

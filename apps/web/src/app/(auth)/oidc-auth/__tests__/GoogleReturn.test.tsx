@@ -9,7 +9,7 @@ import {
 import { recordedAnswer } from '@oxneer/api/testing';
 import { TooltipProvider } from '@oxneer/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createQueryClient } from '@/lib/query-client';
@@ -137,6 +137,15 @@ describe('coming back from Google', () => {
     expect(screen.queryByRole('button', { name: 'Send code' })).not.toBeInTheDocument();
   });
 
+  test('the ticket is taken out of the address, and the step stays', async () => {
+    window.history.replaceState(null, '', `/oidc-auth?${NEW_PERSON}`);
+    renderReturn(NEW_PERSON);
+
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(window.location.pathname).toBe('/oidc-auth');
+    expect(screen.getByLabelText('Email')).toHaveValue('asha.rao@example.com');
+  });
+
   test('the new person registers with the ticket Google’s return brought, and is signed in', async () => {
     renderReturn(NEW_PERSON);
 
@@ -151,6 +160,18 @@ describe('coming back from Google', () => {
       password: 'Example1',
       registrationTicket: 'googles-ticket',
     });
+  });
+
+  test('once the person is registered, nobody asks whether their username is free', async () => {
+    renderReturn(NEW_PERSON);
+
+    await chooseUsernameAndPassword();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+
+    const askedUntilThen = jest.mocked(availabilityOf).mock.calls.length;
+    // Longer than the pause after typing: a question that was still to come would be asked now.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(availabilityOf).toHaveBeenCalledTimes(askedUntilThen);
   });
 
   test('the Google picture is shown and registered with the person', async () => {

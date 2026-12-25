@@ -229,5 +229,7 @@ describe('a forgotten password', () => {
 
     expect(screen.getByLabelText('Email or username')).toHaveValue('asha.rao');
     expect(screen.queryByLabelText('Code from the email')).not.toBeInTheDocument();
+    // The button that was pressed is gone with its step: the cursor is in the field.
+    await waitFor(() => expect(screen.getByLabelText('Email or username')).toHaveFocus());
   });
 });

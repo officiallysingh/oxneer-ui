@@ -10,6 +10,7 @@ import {
 } from '@oxneer/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { api } from '@/lib/api';
@@ -79,9 +80,11 @@ export function useRegistration({
     control: form.control,
     name: ['username', 'mobileNo'],
   });
+  // From then on the username and the number are this person's: asking again would call them taken.
+  const [isRegistered, setIsRegistered] = useState(false);
   const availability: Record<CheckedField, AvailabilityState> = {
-    username: useAvailability('username', typedUsername, USERNAME_PATTERN),
-    mobileNo: useAvailability('mobileNo', typedMobileNo, MOBILE_PATTERN),
+    username: useAvailability('username', typedUsername, USERNAME_PATTERN, !isRegistered),
+    mobileNo: useAvailability('mobileNo', typedMobileNo, MOBILE_PATTERN, !isRegistered),
   };
 
   /** Null when the account exists but the sign-in did not work: the person signs in themselves. */
@@ -131,6 +134,7 @@ export function useRegistration({
   const registration = useMutation({
     mutationFn: async (values: RegistrationValues) => {
       await registerAccount(api, registrationOf(values, proof, profilePicture));
+      setIsRegistered(true);
       return signInAs(values);
     },
     onSuccess: (user) => {

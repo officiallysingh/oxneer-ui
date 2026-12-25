@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createAuction, isApiProblem, updateAuction } from '@oxneer/api';
+import { createAuction, isApiProblem, updateAuction, type AuctionCreation } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { parseApiError } from '@/lib/api-errors';
@@ -55,8 +55,17 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
   // What the backend holds of the screen; of a new auction, what the form opened with.
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The reserve price is a write of its own, after the auction's: until it is through, the
+  // screen is not saved, whatever the two sets of values say.
+  const [reserveIsOwed, setReserveIsOwed] = useState(false);
+  // Created, and on the way to its own page: nothing is created a second time meanwhile.
+  const isCreated = useRef(false);
+  // A mutation, so that a refusal the app answers everywhere (no access, the session ended) reaches it.
+  const { mutateAsync: sendCreation } = useMutation({
+    mutationFn: (creation: AuctionCreation) => createAuction(api, creation),
+  });
 
-  const unsaved = !sameValues(basics, saved);
+  const unsaved = !sameValues(basics, saved) || reserveIsOwed;
 
   const patch = (value: Partial<BasicsState>) => {
     setErrors({});
@@ -84,8 +93,9 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
     const creation = auctionCreationOf(basics);
     if (!creation) throw new Error('Add a listing and an opening price first.');
 
-    const { id } = await createAuction(api, creation);
+    const { id } = await sendCreation(creation);
     if (!id) throw new Error('The auction was created, but the answer did not name it.');
+    isCreated.current = true;
     setSaved(basics);
     // No toast: the wizard goes on to the next screen, and a toast lies over its
     // "Save & continue" for as long as the pointer rests there.
@@ -93,16 +103,18 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
   };
 
   const update = async (saving: AuctionSetup) => {
-    const hadReserve = saved.reserveEnabled;
+    const reserveIsTouched = saved.reserveEnabled || basics.reserveEnabled;
     const change = basicsChangeSince(saved, basics);
     if (change) {
+      // Owed from here on: should the reserve's write fail, the next save sends it again.
+      if (reserveIsTouched) setReserveIsOwed(true);
       await saving.save((ifMatch) => updateAuction(api, saving.auctionId, change, ifMatch));
-      // The reserve is a write of its own: until it is through, the saved one stands.
-      setSaved({ ...basics, reserveEnabled: hadReserve });
+      setSaved(basics);
     }
     // After the auction's own change: the reserve is a margin on the opening price just saved.
-    if (hadReserve || basics.reserveEnabled) {
+    if (reserveIsTouched || reserveIsOwed) {
       await saveReservePrice(saving.save, saving.auctionId, basics);
+      setReserveIsOwed(false);
     }
     setSaved(basics);
   };
@@ -149,7 +161,7 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
     }
     try {
       if (!setup) {
-        await create();
+        if (!isCreated.current) await create();
         // The new auction's own page takes over, at the next screen.
         return false;
       }

@@ -145,7 +145,8 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
     form,
     isSet,
     savedMechanism: savedMechanismOf(setup.auction) ?? setHere?.mechanism ?? null,
-    savedRules: progression?.rules ?? (setHere ? rulesSentWith(setHere) : []),
+    // Once the auction is read, its rules are the ones it holds: sealed or clocked meanwhile, none.
+    savedRules: isRead ? (progression?.rules ?? []) : setHere ? rulesSentWith(setHere) : [],
     progressionId: progression?.id ?? null,
     savedSealedOffers: isRead ? savedSealedOffersOf(setup.auction) : sealedOffersSentWith(setHere),
     save,

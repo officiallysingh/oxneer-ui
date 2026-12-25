@@ -18,7 +18,7 @@ import {
   type Versioned,
   type Written,
 } from '@oxneer/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { statusNameOf } from '@/lib/auction/status';
@@ -87,6 +87,9 @@ interface Held {
   fill: number;
 }
 
+/** One change of the setup: it gets the version to send as `If-Match`. */
+type SetupWrite = (ifMatch: string) => Promise<Written>;
+
 /** Whether the wizard itself answers this refusal of a save, so the screen leaves it alone. */
 export function isAnsweredBySetup(error: unknown): boolean {
   if (!isApiProblem(error)) return false;
@@ -110,6 +113,12 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
   const [conflict, setConflict] = useState(false);
   const [savesOnTheWay, setSavesOnTheWay] = useState(0);
   const [filesChanging, setFilesChanging] = useState(false);
+
+  // Sent as a mutation, so that a refusal the app answers everywhere (no access, the session
+  // ended, two changes at the same moment) reaches it: the screens leave those alone.
+  const { mutateAsync: sendWrite } = useMutation({
+    mutationFn: (write: SetupWrite) => write(version.current),
+  });
 
   // The page has just read it: this read only follows what happens to the auction from now on.
   const latest = useQuery({ ...auctionOptions, initialData: opened, refetchOnMount: false });
@@ -139,10 +148,11 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
   );
 
   const save = useCallback<AuctionSetup['save']>(
-    (write) => {
+    <Answer extends Written>(write: (ifMatch: string) => Promise<Answer>) => {
       const send = async () => {
         try {
-          const answer = await write(version.current);
+          // The mutation answers what this write answers.
+          const answer = (await sendWrite(write)) as Answer;
           // A call that answers no version still raised it: the next read tells which.
           advanceTo(answer.etag ?? (await readAuctionAgain()).etag);
           return answer;
@@ -160,7 +170,7 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
       lastSave.current = sending.catch(() => undefined);
       return sending;
     },
-    [queryClient, readAuctionAgain, advanceTo],
+    [queryClient, readAuctionAgain, advanceTo, sendWrite],
   );
 
   const takeVersion = useCallback(

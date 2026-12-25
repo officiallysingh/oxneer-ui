@@ -6,7 +6,8 @@ import type { ReactNode } from 'react';
 
 import { auctionCreationOf } from '../../_lib/wizard/basics';
 import { initialWizardState, type BasicsState } from '../../_lib/wizard/types';
-import { newQueryClient, refused } from '../../testing/auction-testing';
+import { newQueryClient, notedRoutes, refused } from '../../testing/auction-testing';
+import { saveReservePrice } from '../reserveSave';
 import type { AuctionSetup } from '../useAuctionSetup';
 import { useBasicsForm } from '../useBasicsForm';
 
@@ -18,9 +19,11 @@ jest.mock('@oxneer/api', () => ({
   updateAuction: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
+jest.mock('../reserveSave', () => ({ saveReservePrice: jest.fn() }));
 
 const create = jest.mocked(createAuction);
 const update = jest.mocked(updateAuction);
+const reserveSave = jest.mocked(saveReservePrice);
 
 const KIRAN: Auctioneer = {
   username: 'kiran.shah',
@@ -50,14 +53,18 @@ const SETUP = {
   save: jest.fn((write: (ifMatch: string) => Promise<unknown>) => write('"7"')),
 } as unknown as AuctionSetup;
 
+let routes = notedRoutes();
+let client = newQueryClient(routes);
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={newQueryClient()}>{children}</QueryClientProvider>
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 const formOf = (initial: BasicsState, setup: AuctionSetup | null) =>
   renderHook(() => useBasicsForm({ initial, setup }), { wrapper });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  routes = notedRoutes();
+  client = newQueryClient(routes);
   jest.spyOn(toast, 'error').mockImplementation(() => '');
 });
 
@@ -116,6 +123,33 @@ describe('the Basics form of a new auction', () => {
       await result.current.save();
     });
     expect(create).toHaveBeenCalledWith(expect.anything(), auctionCreationOf(COMPLETE));
+  });
+
+  test('is created once, however often the save is asked for before its page opens', async () => {
+    create.mockResolvedValue({ id: 'a9', etag: '"1"' });
+    const { result } = formOf(COMPLETE, null);
+
+    await act(async () => {
+      await result.current.save();
+    });
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+  });
+
+  test('a creation refused for a missing permission is handed to the app, which says so', async () => {
+    create.mockRejectedValue(refused(403, 'authorization-denied-exception', 'Access denied'));
+    const { result } = formOf(COMPLETE, null);
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(routes.accessDenied).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   test('a refusal about a field is said at the field, in the platform’s sentence', async () => {
@@ -194,5 +228,35 @@ describe('the Basics form of a saved auction', () => {
     );
 
     expect(result.current.unitNotice).toBe('multi unit');
+  });
+});
+
+describe('the reserve price of a saved auction, which is a write of its own', () => {
+  const WITH_RESERVE: BasicsState = { ...COMPLETE, reserveEnabled: true, reserveAmount: '12000' };
+
+  test('a reserve that could not be saved is still unsaved, and the next save sends it again', async () => {
+    update.mockResolvedValue({ etag: '"8"' });
+    reserveSave.mockRejectedValueOnce(new Error('The reserve could not be read'));
+    reserveSave.mockResolvedValue(undefined);
+    const { result } = formOf(WITH_RESERVE, SETUP);
+    act(() => result.current.patch({ openingPrice: '11000' }));
+
+    let saved = true;
+    await act(async () => {
+      saved = await result.current.save();
+    });
+
+    // The opening price is through; the reserve, a margin on it, is not.
+    expect(saved).toBe(false);
+    expect(result.current.unsaved).toBe(true);
+
+    await act(async () => {
+      saved = await result.current.save();
+    });
+
+    expect(saved).toBe(true);
+    expect(reserveSave).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(result.current.unsaved).toBe(false);
   });
 });

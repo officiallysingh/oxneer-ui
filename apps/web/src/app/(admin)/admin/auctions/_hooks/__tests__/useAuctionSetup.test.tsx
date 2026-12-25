@@ -153,6 +153,60 @@ describe('the version the wizard sends', () => {
   });
 });
 
+describe('a save refused for something the app answers everywhere', () => {
+  test('a missing permission is handed to the app, which says so', async () => {
+    const routes = notedRoutes();
+    client = newQueryClient(routes);
+    const setup = renderSetup(auctionAt('"1"'));
+    const denied = jest.fn(async (): Promise<Written> => {
+      throw refused(403, 'authorization-denied-exception', 'Access denied');
+    });
+
+    await act(async () => {
+      await setup.current.save(denied).catch(() => undefined);
+    });
+
+    expect(routes.accessDenied).toHaveBeenCalledTimes(1);
+    expect(setup.current.saving).toBe(false);
+  });
+
+  test('two changes at the same moment are handed to the app too, and the refusal still reaches the screen', async () => {
+    const routes = notedRoutes();
+    client = newQueryClient(routes);
+    const setup = renderSetup(auctionAt('"1"'));
+    const collided = refused(409, 'concurrency-failure-exception', 'Try again');
+
+    let thrown: unknown;
+    await act(async () => {
+      thrown = await setup.current
+        .save(async (): Promise<Written> => {
+          throw collided;
+        })
+        .catch((error: unknown) => error);
+    });
+
+    expect(routes.changedAtTheSameMoment).toHaveBeenCalledTimes(1);
+    expect(thrown).toBe(collided);
+  });
+
+  test('a setup changed elsewhere is the wizard’s own to answer: the app is not asked', async () => {
+    const routes = notedRoutes();
+    client = newQueryClient(routes);
+    const setup = renderSetup(auctionAt('"1"'));
+
+    await act(async () => {
+      await setup.current
+        .save(async (): Promise<Written> => {
+          throw CHANGED;
+        })
+        .catch(() => undefined);
+    });
+
+    expect(setup.current.conflict).toBe(true);
+    for (const route of Object.values(routes)) expect(route).not.toHaveBeenCalled();
+  });
+});
+
 describe('saves one after another', () => {
   test('are not "changed elsewhere", even before the auction is read again', async () => {
     const setup = renderSetup(auctionAt('"1"'));

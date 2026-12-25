@@ -283,6 +283,31 @@ describe('offer rules that are not set yet', () => {
     expect(protocolChange).not.toHaveBeenCalled();
   });
 
+  test('once the auction is read back, its rules are the ones it holds, not the ones this save sent', async () => {
+    showScreen();
+    await group('Offer visibility');
+    // Read after the save: sealed meanwhile, its price rules deleted.
+    jest.mocked(getAuction).mockResolvedValue({
+      data: {
+        ...DRAFT,
+        protocol: {
+          mechanism: { SEALED: 'One sealed offer each' },
+          participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+          offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+        },
+        policies: [],
+      } as Auction,
+      etag: '"2"',
+    });
+
+    expect(await saveAndContinue()).toBe(true);
+
+    // Until the read arrives the rules this save sent are listed; then the auction's own, none.
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Price rules' })).not.toBeInTheDocument(),
+    );
+  });
+
   test('a price rule that does not hold is said at the rules, and nothing is sent', async () => {
     const { user } = showScreen();
     const step = await screen.findByLabelText('One step');

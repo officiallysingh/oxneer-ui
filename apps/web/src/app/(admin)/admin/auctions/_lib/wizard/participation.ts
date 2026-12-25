@@ -248,6 +248,8 @@ const STEP_REFUSALS = [
   'managed-type-revision-not-found',
   'managed-type-kind-mismatch',
   'managed-type-deleted',
+  'payment-head-amount-too-precise',
+  'payment-head-forward-only',
 ];
 
 const TERMS_DOCUMENT_GONE =

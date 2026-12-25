@@ -6,6 +6,7 @@ import {
   listChoices,
   listCurrencies,
   listEntryCloseTypes,
+  listPaymentModes,
   listRoundingModes,
   listTimeZones,
   type ChoiceList,
@@ -30,6 +31,13 @@ export const modelQueries = {
     queryOptions({
       queryKey: ['auction-model', 'entry-close-types'] as const,
       queryFn: () => listEntryCloseTypes(api),
+      ...FOR_THE_SESSION,
+    }),
+  /** How a payment step can be paid: online or offline, each with the platform's label. */
+  paymentModes: () =>
+    queryOptions({
+      queryKey: ['auction-model', 'payment-modes'] as const,
+      queryFn: () => listPaymentModes(api),
       ...FOR_THE_SESSION,
     }),
   /** The currencies an auction can be priced in. */

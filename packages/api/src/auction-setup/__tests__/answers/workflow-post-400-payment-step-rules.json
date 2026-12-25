@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T16:40:27.7899251+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "Every head of a pre-auction payment except a TAX answers noAward",
+        "details": "Invalid value for property noAwardAnswered"
+      },
+      {
+        "code": "400",
+        "message": "A pre-auction payment takes no PRICE head: the winner pays the price after the auction",
+        "details": "Invalid value for property withoutPriceHeads"
+      }
+    ]
+  }
+}

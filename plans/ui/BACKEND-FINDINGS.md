@@ -755,6 +755,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** (1) the journeys give each form a description of its own (`seedFormType` in `e2e/20-support.ts`); (2) the hint of the Reminders section says "Needed as soon as there is a step: each is due by the start at the latest", and the summary's finding is shown as it comes; (3) the screen shows the fields of the chosen revision as they are read now, and says nothing about changes that make no revision.
 - **status:** open
 
+### BF-20-23
+
+- **found:** 2026-12-25, T20-18. (1) `POST /api/v1/auctions/{id}/workflow` with a `PRE_AUCTION_PAYMENT_STEP` whose `heads` are sent as EMD, Participation fee, GST (a tax with `"baseHead": "Participation fee"`) answers 201, and `GET …/workflow/{stepId}` reads the heads as GST, Participation fee, EMD; the setup summary's sentence follows that order: "Pay GST 18% of Participation fee, Participation fee ₹1,000 offline, by the start". (2) A head that breaks a rule is named without its place: `{"field": "heads[].basisOfType"}`, `heads[].name`, `heads[].value`, and with the first save `steps[0].heads[].basisOfType`: the step has its index, the head has none. (3) The same call with `"heads": [{}]` answers 500 `validation-exception` "Some details are missing or invalid: check the highlighted fields" with no violations; a head with an empty `name` answers the expected 400. (4) A deposit with `"basis": "PERCENTAGE_OF_PRICE", "value": 150` and a tax with `"value": 150` answer 201; setup.md, "Payment heads", limits only a `PRICE` head to 100.
+- **kind:** the backend looks wrong (1, 2, 3); the docs are silent (4).
+- **change:** (1) keep the heads in the order they are sent, in the read and in the sentences; (2) name the head: `heads[1].basisOfType`; (3) answer 400 with the missing properties of the head; (4) say in setup.md whether a deposit, a fee or a tax may be more than 100%, and refuse it if not.
+- **why:** (1) a participant reads the tax before the head it is taken of, and an editor that shows the heads as read turns them round with every save; (2) the screen cannot show the message at the head it is about; (3) a 500 is told to the user as a fault of the platform; (4) 150 for 15 is one key too many, and nothing stops it.
+- **meanwhile:** (1) the screen shows the heads in an order of its own: deposits, fees, each tax after its head (`headDraftsOf`); (2) the screen checks the rules of each head itself and shows each at its field (`headProblemsOf`), and a rule the backend still refuses is said at the heads as a whole; (3) the screen never sends a head without its properties; (4) the screen takes what the backend takes.
+- **status:** open
+
 ## Track 30
 
 (none yet)

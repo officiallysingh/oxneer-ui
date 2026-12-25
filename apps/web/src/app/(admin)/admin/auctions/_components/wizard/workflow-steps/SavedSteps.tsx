@@ -10,6 +10,7 @@ import { useSavedStepChanges } from '../../../_hooks/useSavedStepChanges';
 import { approvalWords } from '../../../_lib/wizard/form-types';
 import {
   PARTICIPATION_FORM_STEP,
+  PAYMENT_STEP,
   kindsStillToAdd,
   newStepDraft,
   stepKindLabel,
@@ -35,11 +36,14 @@ interface Editing {
   saved: SavedStep | null;
 }
 
-/** What else a line says of its step: who alone can do it, who approves it. */
+const PAID_WORDS = { ONLINE: 'paid online', OFFLINE: 'paid offline' } as const;
+
+/** What else a line says of its step: who alone can do it, who approves it, how it is paid. */
 function noteOf(step: SavedStep): string | null {
   const notes = [
     step.participantOnly ? PARTICIPANT_ONLY : null,
     step.draft?.kind === PARTICIPATION_FORM_STEP ? approvalWords(step.draft.manualApproval) : null,
+    step.draft?.kind === PAYMENT_STEP ? PAID_WORDS[step.draft.mode] : null,
   ].filter(Boolean);
   return notes.length > 0 ? notes.join(' · ') : null;
 }

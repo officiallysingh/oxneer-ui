@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/api/v1/payments/modes",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "ONLINE": "Online"
+    },
+    {
+      "OFFLINE": "Offline"
+    }
+  ]
+}

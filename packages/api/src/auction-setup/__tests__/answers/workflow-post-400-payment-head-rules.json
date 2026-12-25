@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T16:40:27.7899251+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "A PRICE head is a PERCENTAGE_OF_PRICE, a TAX a PERCENTAGE_OF_HEAD, and a DEPOSIT or FEE a FIXED_AMOUNT or a PERCENTAGE_OF_PRICE",
+        "details": "Invalid value for property heads[].basisOfType"
+      }
+    ]
+  }
+}

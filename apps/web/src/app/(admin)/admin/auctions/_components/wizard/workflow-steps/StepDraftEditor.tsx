@@ -6,7 +6,9 @@ import { Button, Input, RichTextEditor, Switch } from '@oxneer/ui';
 
 import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
+import { useStepRules } from '../../../_hooks/useStepRules';
 import {
+  PAYMENT_STEP,
   TERMS_STEP,
   isFormKind,
   stepDraftProblemsOf,
@@ -19,6 +21,7 @@ import { RowProblem } from '../offer-rules/DoesNotApply';
 import { LengthFields } from '../ui/LengthFields';
 import { Field } from '../ui/wizard-ui';
 import { FormStepFields } from './FormStepFields';
+import { PaymentStepFields } from './PaymentStepFields';
 import { TermsDocument } from './TermsDocument';
 
 const DEADLINE_HINT: Record<StepPhase, string> = {
@@ -99,6 +102,7 @@ export function StepDraftEditor({
   onCancel: () => void;
 }) {
   const id = useId();
+  const rules = useStepRules();
   const [draft, setDraft] = useState(start);
   const [problems, setProblems] = useState<StepProblems>({});
   // A document on its way is not the step's yet: the step is saved once it is stored.
@@ -110,7 +114,7 @@ export function StepDraftEditor({
   }
 
   async function save() {
-    const found = stepDraftProblemsOf(draft, saved);
+    const found = stepDraftProblemsOf(draft, saved, rules);
     if (Object.keys(found).length > 0) return setProblems(found);
     const refused = await onSave(draft);
     if (refused) setProblems(refused);
@@ -158,6 +162,14 @@ export function StepDraftEditor({
       )}
       {isFormKind(draft.kind) && (
         <FormStepFields draft={draft} problem={problems.form} onChange={changeDraft} />
+      )}
+      {draft.kind === PAYMENT_STEP && (
+        <PaymentStepFields
+          draft={draft}
+          rules={rules}
+          problems={{ mode: problems.mode, heads: problems.heads }}
+          onChange={changeDraft}
+        />
       )}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <div className="flex items-center gap-2.5 pt-5">

@@ -7,10 +7,21 @@ import {
   isApiProblem,
   nameOf,
   type Auction,
+  type Labelled,
+  type PaymentHead,
+  type PaymentModeName,
   type PreAuctionStepInput,
   type WorkflowStep,
 } from '@oxneer/api';
 
+import {
+  headDraftsOf,
+  headInputOf,
+  headsProblemOf,
+  newHeadDraft,
+  type HeadContext,
+  type HeadDraft,
+} from './payment-heads';
 import { secondsOf, timeWords } from './rule-words';
 
 export type StepPhase = 'PRE_AUCTION' | 'POST_AUCTION';
@@ -19,6 +30,8 @@ export const TERMS_STEP = 'TNC_FORM_STEP';
 export const PARTICIPATION_FORM_STEP = 'PARTICIPATION_FORM_STEP';
 export const CUSTOM_FORM_STEP = 'FORM_STEP';
 export const BANK_DETAILS_STEP = 'BANK_DETAIL_FORM_STEP';
+/** A payment asked before the auction: a deposit or a fee to take part. */
+export const PAYMENT_STEP = 'PRE_AUCTION_PAYMENT_STEP';
 
 /** The kinds of step the screen can add, in the order the platform places them. */
 export const STEP_KINDS = [
@@ -26,6 +39,7 @@ export const STEP_KINDS = [
   PARTICIPATION_FORM_STEP,
   CUSTOM_FORM_STEP,
   BANK_DETAILS_STEP,
+  PAYMENT_STEP,
 ] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
@@ -48,7 +62,7 @@ const isStepKind = (type: string): type is StepKind =>
 
 export const stepKindLabel = (type: string): string => LABEL_OF_TYPE[type] ?? type;
 
-/** An auction takes one step of each of these kinds; a custom form any number. */
+/** An auction takes one step of each of these kinds; a custom form and a payment any number. */
 const TAKEN_ONCE: readonly StepKind[] = [TERMS_STEP, PARTICIPATION_FORM_STEP, BANK_DETAILS_STEP];
 
 /**
@@ -71,6 +85,10 @@ const PRESET: Record<StepKind, { name: string; description: string }> = {
   BANK_DETAIL_FORM_STEP: {
     name: 'Bank details',
     description: 'Choose the bank account refunds are paid to.',
+  },
+  PRE_AUCTION_PAYMENT_STEP: {
+    name: 'Payment',
+    description: 'Pay to take part in this auction.',
   },
 };
 
@@ -96,6 +114,10 @@ export interface StepDraft {
   revision: number;
   /** The auctioneer approves each entry. Used by the participation form only. */
   manualApproval: boolean;
+  /** How a payment is made. Used by a payment only. */
+  mode: PaymentModeName;
+  /** What a payment asks for; the amount due is their sum. Empty for every other kind. */
+  heads: HeadDraft[];
 }
 
 export type TermsSource = 'TEXT' | 'DOCUMENT';
@@ -113,6 +135,9 @@ export function newStepDraft(kind: StepKind, key: string): StepDraft {
     typeId: '',
     revision: 0,
     manualApproval: false,
+    mode: 'ONLINE',
+    // A payment asks for something: it starts with a deposit, its refund terms preset.
+    heads: kind === PAYMENT_STEP ? [newHeadDraft('DEPOSIT', `${key}-head-1`)] : [],
   };
 }
 
@@ -121,7 +146,17 @@ export function kindsStillToAdd(held: readonly string[]): StepKind[] {
   return STEP_KINDS.filter((kind) => !(TAKEN_ONCE.includes(kind) && held.includes(kind)));
 }
 
-export type StepDraftField = 'name' | 'description' | 'terms' | 'form' | 'deadline';
+export type StepDraftField =
+  'name' | 'description' | 'terms' | 'form' | 'mode' | 'heads' | 'deadline';
+
+/** What the rules of a step take from its auction: which way it runs, and its currency. */
+export type StepRules = Pick<HeadContext, 'direction' | 'currency'>;
+
+/** A payment asked on this screen is one before the auction. */
+export const headContextOf = (rules: StepRules): HeadContext => ({
+  phase: 'PRE_AUCTION',
+  ...rules,
+});
 
 /** What is wrong with a step: at its fields, or (`step`) with the step as a whole. */
 export type StepProblems = Partial<Record<StepDraftField | 'step', string>>;
@@ -153,6 +188,7 @@ function hasTerms(draft: StepDraft): boolean {
 export function stepDraftProblemsOf(
   draft: StepDraft,
   saved?: { description: string },
+  rules: StepRules = { direction: 'FORWARD', currency: 'INR' },
 ): StepProblems {
   const problems: StepProblems = {};
   if (draft.name.trim() === '') problems.name = NAME_NEEDED;
@@ -163,6 +199,9 @@ export function stepDraftProblemsOf(
   if (isFormKind(draft.kind) && (draft.typeId === '' || draft.revision < 1)) {
     problems.form = FORM_NEEDED;
   }
+  const headsProblem =
+    draft.kind === PAYMENT_STEP ? headsProblemOf(draft.heads, headContextOf(rules)) : null;
+  if (headsProblem) problems.heads = headsProblem;
   return problems;
 }
 
@@ -196,6 +235,15 @@ export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepI
     };
   }
   if (draft.kind === CUSTOM_FORM_STEP) return { type: CUSTOM_FORM_STEP, phase, ...common, ...form };
+  if (draft.kind === PAYMENT_STEP) {
+    // Its type says the phase: a payment before the auction.
+    return {
+      type: PAYMENT_STEP,
+      ...common,
+      mode: draft.mode,
+      heads: draft.heads.map((head) => headInputOf(head, 'PRE_AUCTION')),
+    };
+  }
   return { type: BANK_DETAILS_STEP, phase, ...common };
 }
 
@@ -210,6 +258,7 @@ export function stepDraftOf(step: WorkflowStep): StepDraft | null {
     revision?: number | null;
     manualApproval?: boolean | null;
   };
+  const payment = step as { mode?: Labelled<PaymentModeName> | null; heads?: PaymentHead[] | null };
   return {
     key: step.id,
     kind: type,
@@ -223,6 +272,8 @@ export function stepDraftOf(step: WorkflowStep): StepDraft | null {
     typeId: form.typeId ?? '',
     revision: form.revision ?? 0,
     manualApproval: form.manualApproval === true,
+    mode: payment.mode ? nameOf(payment.mode) : 'ONLINE',
+    heads: headDraftsOf(payment.heads ?? []),
   };
 }
 
@@ -242,6 +293,12 @@ const FORM_REFUSALS = [
   'managed-type-deleted',
 ];
 
+/** The refusals about a payment's heads, said at the heads in the backend's sentence. */
+const HEADS_REFUSALS = ['payment-head-amount-too-precise', 'payment-head-forward-only'];
+
+/** The rules of a payment's heads taken together, which the backend names on the step. */
+const HEADS_RULES = ['noAwardAnswered', 'withoutPriceHeads', 'baseHeadsOfStep', 'headNamesUnique'];
+
 const DOCUMENT_GONE = 'The uploaded document is no longer there: upload it again.';
 
 const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
@@ -254,7 +311,14 @@ const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
   typeId: 'form',
   revision: 'form',
   manualApproval: 'form',
+  mode: 'mode',
 };
+
+/** A refused head is named by its rule (`heads[].basisOfType`), never by its place among the heads. */
+function fieldOfProperty(property: string): StepDraftField | undefined {
+  if (property.startsWith('heads') || HEADS_RULES.includes(property)) return 'heads';
+  return FIELD_OF_PROPERTY[property];
+}
 
 /**
  * What a refused change of one step says, to be shown in its editor: each refused property at
@@ -264,12 +328,14 @@ export function stepProblemsOf(error: unknown): StepProblems | null {
   if (!isApiProblem(error)) return null;
   if (STEP_REFUSALS.includes(error.code)) return { step: error.detail };
   if (FORM_REFUSALS.includes(error.code)) return { form: error.detail };
+  if (HEADS_REFUSALS.includes(error.code)) return { heads: error.detail };
   // An upload no step took is cleared away about an hour later.
   if (error.is('blob-not-found')) return { terms: DOCUMENT_GONE };
   const problems: StepProblems = {};
   for (const violation of error.violations) {
-    const field = FIELD_OF_PROPERTY[violation.field ?? ''];
-    if (field) problems[field] = violation.message;
+    const field = fieldOfProperty(violation.field ?? '');
+    // Several rules can be broken at one field: each is said.
+    if (field) problems[field] = [problems[field], violation.message].filter(Boolean).join(' ');
   }
   return Object.keys(problems).length > 0 ? problems : null;
 }

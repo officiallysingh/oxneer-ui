@@ -12,6 +12,7 @@ import {
   getSetupSummary,
   listFormTypeRevisions,
   listFormTypes,
+  listPaymentModes,
   setPreAuctionRules,
   updatePolicy,
   uploadFile,
@@ -52,6 +53,7 @@ jest.mock('@oxneer/api', () => ({
   listFormTypeRevisions: jest.fn(),
   getFormType: jest.fn(),
   getDefinitionRevision: jest.fn(),
+  listPaymentModes: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 // The editor of the terms is the UI package's own rich text editor: here a plain field stands in
@@ -187,6 +189,50 @@ const PROFILE_STEP = {
   participantOnly: false,
 };
 
+// As `GET /payments/modes` lists them (recorded: payment-modes-200.json).
+const PAYMENT_MODES = [
+  { name: 'ONLINE', label: 'Online' },
+  { name: 'OFFLINE', label: 'Offline' },
+];
+// As the backend reads a payment back: its heads not in the order they were sent
+// (recorded: auction-with-payment-steps-200.json).
+const PAYMENT_STEP = {
+  id: 's6',
+  type: { PRE_AUCTION_PAYMENT_STEP: 'Pre Auction Payment Step' },
+  name: 'Earnest money deposit',
+  description: 'Pay the deposit to take part.',
+  order: 2,
+  phase: { PRE_AUCTION: 'Pre Auction' },
+  mandatory: true,
+  deadline: 'PT24H',
+  mode: { ONLINE: 'Online' },
+  heads: [
+    {
+      name: 'GST',
+      description: 'GST on the fee',
+      type: { TAX: 'Tax' },
+      basis: { PERCENTAGE_OF_HEAD: 'Percentage of Head' },
+      value: 18,
+      baseHead: 'Participation fee',
+      refundTerms: null,
+    },
+    {
+      name: 'Participation fee',
+      description: 'For taking part',
+      type: { FEE: 'Fee' },
+      basis: { FIXED_AMOUNT: 'Fixed Amount' },
+      value: 1000,
+      baseHead: null,
+      refundTerms: {
+        noAward: { NON_REFUNDABLE: 'Non-refundable' },
+        settlement: { NON_REFUNDABLE: 'Non-refundable' },
+        unfulfilment: { NON_REFUNDABLE: 'Non-refundable' },
+      },
+    },
+  ],
+  participantOnly: false,
+};
+
 const termsPdf = () => new File(['%PDF'], 'terms-of-sale.pdf', { type: 'application/pdf' });
 
 function Screen() {
@@ -252,6 +298,7 @@ beforeEach(() => {
   stepDelete.mockResolvedValue({ etag: '"2"' });
   upload.mockResolvedValue({ id: 'f1', etag: '"2"' });
   jest.mocked(getFile).mockResolvedValue(TERMS_DOCUMENT);
+  jest.mocked(listPaymentModes).mockResolvedValue(PAYMENT_MODES);
   jest.mocked(listFormTypes).mockResolvedValue([BIDDER_PROFILE, SUPPLIER_DETAILS]);
   jest.mocked(listFormTypeRevisions).mockResolvedValue(PROFILE_REVISIONS);
   jest.mocked(getFormType).mockResolvedValue({ ...BIDDER_PROFILE, deleted: true });
@@ -851,9 +898,7 @@ describe('the saved steps, each on its own', () => {
   test('of a kind without an editor yet can be deleted, not changed', async () => {
     showScreen({
       ...SET,
-      workflow: [
-        { ...TERMS_STEP, id: 's7', type: { PRE_AUCTION_PAYMENT_STEP: 'x' }, name: 'Deposit' },
-      ],
+      workflow: [{ ...TERMS_STEP, id: 's7', type: { KYC_STEP: 'x' }, name: 'Deposit' }],
     } as unknown as Auction);
 
     expect(await screen.findByRole('button', { name: 'Delete Deposit' })).toBeInTheDocument();
@@ -1207,5 +1252,250 @@ describe('a step that asks for a form', () => {
     await user.click(within(step).getByRole('button', { name: 'Try again' }));
 
     expect(await within(step).findByRole('combobox', { name: 'Form' })).toBeInTheDocument();
+  });
+});
+
+describe('a step that asks for a payment', () => {
+  type User = ReturnType<typeof userEvent.setup>;
+  const headOf = (step: HTMLElement, place: number) =>
+    within(step).getByRole('group', { name: `Head ${place}` });
+  const choose = async (user: User, within_: HTMLElement, field: string, option: string) => {
+    await user.click(within(within_).getByRole('combobox', { name: field }));
+    await user.click(await screen.findByRole('option', { name: option }));
+  };
+  const fill = (head: HTMLElement, name: string, description: string, value: string) => {
+    type(within(head).getByLabelText('Name'), name);
+    type(within(head).getByLabelText('Description'), description);
+    type(within(head).getByLabelText(/^(Amount|Percentage)/), value);
+  };
+  const NOTHING_KEPT = {
+    noAward: 'NON_REFUNDABLE',
+    settlement: 'NON_REFUNDABLE',
+    unfulfilment: 'NON_REFUNDABLE',
+  };
+
+  test('starts paid online, with one deposit whose refund terms are preset', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Payment');
+
+    expect(await within(step).findByRole('radio', { name: 'Online' })).toBeChecked();
+    const deposit = headOf(step, 1);
+    expect(within(deposit).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Deposit');
+    expect(within(deposit).getByRole('combobox', { name: 'Basis' })).toHaveTextContent(
+      'Fixed amount',
+    );
+    expect(within(deposit).getByRole('combobox', { name: 'No award' })).toHaveTextContent(
+      'Refundable',
+    );
+    expect(within(deposit).getByRole('combobox', { name: 'Settlement' })).toHaveTextContent(
+      'Refundable',
+    );
+    expect(within(deposit).getByRole('combobox', { name: 'Unfulfilment' })).toHaveTextContent(
+      'Non-refundable',
+    );
+  });
+
+  test('goes with the first save: how it is paid, its deadline and its heads, a tax taken of the fee', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Payment');
+    await user.click(await within(step).findByRole('radio', { name: 'Offline' }));
+    fill(headOf(step, 1), 'EMD', 'Earnest money deposit', '50000');
+    await choose(user, headOf(step, 1), 'Settlement', 'Counted towards the price');
+    await user.click(within(step).getByRole('button', { name: 'Add a head' }));
+    expect(within(headOf(step, 2)).getByRole('combobox', { name: 'Type' })).toHaveTextContent(
+      'Fee',
+    );
+    fill(headOf(step, 2), 'Participation fee', 'For taking part', '1000');
+    await user.click(within(step).getByRole('button', { name: 'Add a head' }));
+    await choose(user, headOf(step, 3), 'Type', 'Tax');
+    fill(headOf(step, 3), 'GST', 'GST on the fee', '18');
+    await choose(user, headOf(step, 3), 'Taken of', 'Participation fee');
+    // A tax follows its head: it answers no outcome of its own.
+    expect(
+      within(headOf(step, 3)).queryByRole('combobox', { name: 'No award' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(headOf(step, 3)).getByText('A tax follows the head it is taken of.'),
+    ).toBeInTheDocument();
+    setLength('Deadline', '24');
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave).toHaveBeenCalledWith(expect.anything(), 'a1', {
+      steps: [
+        {
+          type: 'PRE_AUCTION_PAYMENT_STEP',
+          name: 'Payment',
+          description: 'Pay to take part in this auction.',
+          mandatory: true,
+          deadline: 'PT24H',
+          mode: 'OFFLINE',
+          heads: [
+            {
+              name: 'EMD',
+              description: 'Earnest money deposit',
+              type: 'DEPOSIT',
+              basis: 'FIXED_AMOUNT',
+              value: 50000,
+              refundTerms: {
+                noAward: 'REFUNDABLE',
+                settlement: 'CREDITED',
+                unfulfilment: 'NON_REFUNDABLE',
+              },
+            },
+            {
+              name: 'Participation fee',
+              description: 'For taking part',
+              type: 'FEE',
+              basis: 'FIXED_AMOUNT',
+              value: 1000,
+              refundTerms: NOTHING_KEPT,
+            },
+            {
+              name: 'GST',
+              description: 'GST on the fee',
+              type: 'TAX',
+              basis: 'PERCENTAGE_OF_HEAD',
+              value: 18,
+              baseHead: 'Participation fee',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  test('is not added while a head is not whole: each problem at its field', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Payment');
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(within(step).getByText('Check the heads of the payment.')).toBeInTheDocument();
+    const deposit = headOf(step, 1);
+    expect(within(deposit).getByText('Give the head a name.')).toBeInTheDocument();
+    expect(within(deposit).getByText('Say what it is for.')).toBeInTheDocument();
+    expect(within(deposit).getByText('Enter the amount.')).toBeInTheDocument();
+
+    await user.click(within(step).getByRole('button', { name: 'Remove head 1' }));
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(within(step).getByText('A payment asks for at least one head.')).toBeInTheDocument();
+  });
+
+  test('a percentage of the price says which price is meant before the auction', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Payment');
+    await choose(user, headOf(step, 1), 'Basis', '% of the price');
+
+    expect(within(headOf(step, 1)).getByLabelText(/^Percentage/)).toBeInTheDocument();
+    expect(
+      within(headOf(step, 1)).getByText('Before the auction the price is the opening price.'),
+    ).toBeInTheDocument();
+  });
+
+  test('an auction that buys is not offered a deposit counted towards the price', async () => {
+    const { user } = showScreen({
+      ...DRAFT,
+      direction: { REVERSE: 'Reverse' },
+    } as unknown as Auction);
+
+    const step = await addStep(user, 'Payment');
+    await user.click(within(headOf(step, 1)).getByRole('combobox', { name: 'Settlement' }));
+
+    expect(await screen.findByRole('option', { name: 'Non-refundable' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Counted towards the price' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('saved, says how it is paid in its line and is changed whole under its id', async () => {
+    const { user } = showScreen({ ...SET, workflow: [PAYMENT_STEP] } as unknown as Auction);
+
+    const line = await within(stepsSection()).findByRole('listitem');
+    expect(line).toHaveTextContent('Payment · Mandatory · due 24 hours before the start');
+    expect(line).toHaveTextContent('paid online');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Earnest money deposit' }));
+    const step = screen.getByRole('group', { name: 'Step: Earnest money deposit' });
+    // The screen's own order: the fee, then the tax taken of it.
+    expect(within(headOf(step, 1)).getByLabelText('Name')).toHaveValue('Participation fee');
+    expect(within(headOf(step, 2)).getByLabelText('Name')).toHaveValue('GST');
+    expect(within(headOf(step, 2)).getByRole('combobox', { name: 'Taken of' })).toHaveTextContent(
+      'Participation fee',
+    );
+    type(within(headOf(step, 1)).getByLabelText(/^Amount/), '1500');
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    await waitFor(() => expect(stepChange).toHaveBeenCalledTimes(1));
+    expect(stepChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      's6',
+      {
+        type: 'PRE_AUCTION_PAYMENT_STEP',
+        name: 'Earnest money deposit',
+        description: 'Pay the deposit to take part.',
+        mandatory: true,
+        deadline: 'PT24H',
+        mode: 'ONLINE',
+        heads: [
+          {
+            name: 'Participation fee',
+            description: 'For taking part',
+            type: 'FEE',
+            basis: 'FIXED_AMOUNT',
+            value: 1500,
+            refundTerms: NOTHING_KEPT,
+          },
+          {
+            name: 'GST',
+            description: 'GST on the fee',
+            type: 'TAX',
+            basis: 'PERCENTAGE_OF_HEAD',
+            value: 18,
+            baseHead: 'Participation fee',
+          },
+        ],
+      },
+      '"1"',
+    );
+  });
+
+  test('a head the backend refuses is said at the heads', async () => {
+    stepAdd.mockRejectedValue(
+      refused(
+        409,
+        'payment-head-forward-only',
+        'EMD is a deposit counted towards the price, which only a forward auction takes',
+      ),
+    );
+    const { user } = showScreen(SET);
+
+    await user.click(await within(stepsSection()).findByRole('button', { name: 'Add a step' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Payment' }));
+    const step = screen.getByRole('group', { name: 'New step: Payment' });
+    fill(headOf(step, 1), 'EMD', 'Earnest money deposit', '50000');
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(
+      await within(step).findByText(
+        'EMD is a deposit counted towards the price, which only a forward auction takes',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('offers to read the ways to pay again when they could not be read', async () => {
+    jest.mocked(listPaymentModes).mockRejectedValueOnce(new Error('offline'));
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Payment');
+    expect(await within(step).findByText('The ways to pay could not be read.')).toBeInTheDocument();
+    await user.click(within(step).getByRole('button', { name: 'Try again' }));
+
+    expect(await within(step).findByRole('radio', { name: 'Online' })).toBeChecked();
   });
 });

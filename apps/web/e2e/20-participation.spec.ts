@@ -478,3 +478,149 @@ test('a participation form takes a form made under Metadata with its latest vers
     await expect(page.getByRole('option', { name: form.name })).toHaveCount(0);
   }
 });
+
+/** "EMD DEPOSIT FIXED_AMOUNT 50000 REFUNDABLE/CREDITED/NON_REFUNDABLE", for each head of a payment, by name. */
+function headsOf(step: unknown): string[] {
+  type Named = Parameters<typeof nameOf>[0];
+  type Head = {
+    name: string;
+    type: Named;
+    basis: Named;
+    value: number;
+    baseHead?: string | null;
+    refundTerms?: { noAward?: Named; settlement?: Named; unfulfilment?: Named } | null;
+  };
+  const answer = (given?: Named) => (given ? nameOf(given) : '-');
+  return ((step as { heads?: Head[] }).heads ?? [])
+    .map((head) => {
+      const terms = head.refundTerms
+        ? `${answer(head.refundTerms.noAward)}/${answer(head.refundTerms.settlement)}/${answer(head.refundTerms.unfulfilment)}`
+        : 'no terms';
+      const of = head.baseHead ? ` of ${head.baseHead}` : '';
+      return `${head.name} ${nameOf(head.type)} ${nameOf(head.basis)} ${head.value}${of} ${terms}`;
+    })
+    .sort();
+}
+
+const headOf = (editor: Locator, place: number) =>
+  editor.getByRole('group', { name: `Head ${place}` });
+
+async function fillHead(head: Locator, name: string, description: string, value: string) {
+  await head.getByLabel('Name').fill(name);
+  await head.getByLabel('Description').fill(description);
+  await head.getByLabel(/^(Amount|Percentage)/).fill(value);
+}
+
+test('a payment before the auction is saved with its heads (a deposit counted towards the price, a fee, a tax on the fee) and its deadline, read back, and changed on its own from online to offline', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, PARTICIPATION);
+
+  // A payment starts paid online with one deposit, its refund terms preset by the screen.
+  const steps = stepsSection(page);
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: 'Payment' }).click();
+  const added = page.getByRole('group', { name: 'New step: Payment' });
+  await expect(added.getByRole('radio', { name: 'Online' })).toBeChecked();
+  const deposit = headOf(added, 1);
+  await expect(deposit.getByRole('combobox', { name: 'No award' })).toHaveText('Refundable');
+  await expect(deposit.getByRole('combobox', { name: 'Unfulfilment' })).toHaveText(
+    'Non-refundable',
+  );
+
+  // Not added while a head is not whole, or its amount has more decimals than the currency.
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(added.getByText('Check the heads of the payment.')).toBeVisible();
+  await expect(deposit.getByText('Give the head a name.')).toBeVisible();
+  await fillHead(deposit, 'EMD', 'Earnest money deposit', '50000.005');
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(deposit.getByText('An amount in INR has at most 2 decimals.')).toBeVisible();
+  await deposit.getByLabel(/^Amount/).fill('50000');
+  await pick(page, deposit, 'Settlement', 'Counted towards the price');
+
+  await added.getByRole('button', { name: 'Add a head' }).click();
+  await fillHead(headOf(added, 2), 'Participation fee', 'For taking part', '1000');
+  await added.getByRole('button', { name: 'Add a head' }).click();
+  const tax = headOf(added, 3);
+  await pick(page, tax, 'Type', 'Tax');
+  await fillHead(tax, 'GST', 'GST on the fee', '18');
+  await pick(page, tax, 'Taken of', 'Participation fee');
+  await expect(tax.getByText('A tax follows the head it is taken of.')).toBeVisible();
+  await added.getByLabel('Name').first().fill('Earnest money deposit');
+  await setLength(added, 'Deadline', 24);
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(added).toHaveCount(0);
+  await saveAndGoOnToAward(page);
+
+  const saved = (await held(viewer, draft.id)).workflow?.[0] as {
+    type?: Parameters<typeof nameOf>[0];
+    mode?: Parameters<typeof nameOf>[0];
+    deadline?: string;
+  };
+  expect(saved.type && nameOf(saved.type)).toBe('PRE_AUCTION_PAYMENT_STEP');
+  expect(saved.mode && nameOf(saved.mode)).toBe('ONLINE');
+  expect(saved.deadline).toBe('PT24H');
+  expect(headsOf(saved)).toEqual([
+    'EMD DEPOSIT FIXED_AMOUNT 50000 REFUNDABLE/CREDITED/NON_REFUNDABLE',
+    'GST TAX PERCENTAGE_OF_HEAD 18 of Participation fee no terms',
+    'Participation fee FEE FIXED_AMOUNT 1000 NON_REFUNDABLE/NON_REFUNDABLE/NON_REFUNDABLE',
+  ]);
+
+  // Read back: the line says how it is paid, and the editor holds the heads in the screen's order.
+  await openSetup(page, draft.id, PARTICIPATION);
+  await expect(steps.getByRole('listitem')).toHaveText(
+    /Earnest money deposit.*Payment · Mandatory · due 24 hours before the start · paid online/,
+  );
+  await steps.getByRole('button', { name: 'Edit Earnest money deposit' }).click();
+  const editor = page.getByRole('group', { name: 'Step: Earnest money deposit' });
+  await expect(headOf(editor, 1).getByLabel('Name')).toHaveValue('EMD');
+  await expect(headOf(editor, 2).getByLabel('Name')).toHaveValue('Participation fee');
+  await expect(headOf(editor, 3).getByLabel('Name')).toHaveValue('GST');
+  await expect(headOf(editor, 3).getByRole('combobox', { name: 'Taken of' })).toHaveText(
+    'Participation fee',
+  );
+  await expect(headOf(editor, 1).getByRole('combobox', { name: 'Settlement' })).toHaveText(
+    'Counted towards the price',
+  );
+
+  // Changed on its own: paid offline, the deposit a percentage of the opening price.
+  await editor.getByRole('radio', { name: 'Offline' }).click();
+  await pick(page, headOf(editor, 1), 'Basis', '% of the price');
+  await expect(
+    headOf(editor, 1).getByText('Before the auction the price is the opening price.'),
+  ).toBeVisible();
+  await headOf(editor, 1)
+    .getByLabel(/^Percentage/)
+    .fill('5');
+  await editor.getByRole('button', { name: 'Save step' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(steps.getByRole('listitem')).toHaveText(/paid offline/);
+
+  const changed = (await held(viewer, draft.id)).workflow?.[0] as {
+    mode?: Parameters<typeof nameOf>[0];
+  };
+  expect(changed.mode && nameOf(changed.mode)).toBe('OFFLINE');
+  expect(headsOf(changed)).toContain(
+    'EMD DEPOSIT PERCENTAGE_OF_PRICE 5 REFUNDABLE/CREDITED/NON_REFUNDABLE',
+  );
+
+  // A payment is asked for any number of times: a second one, optional, without a deadline.
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: 'Payment' }).click();
+  const second = page.getByRole('group', { name: 'New step: Payment' });
+  await pick(page, headOf(second, 1), 'Type', 'Fee');
+  await fillHead(headOf(second, 1), 'Catalogue fee', 'For the printed catalogue', '250.50');
+  await second.getByRole('switch', { name: 'Mandatory' }).click();
+  await second.getByRole('button', { name: 'Add step' }).click();
+  await expect(second).toHaveCount(0);
+  await expect(steps.getByRole('listitem')).toHaveCount(2);
+  expect(stepsOf(await held(viewer, draft.id)).sort()).toEqual([
+    'PRE_AUCTION_PAYMENT_STEP mandatory PT24H',
+    'PRE_AUCTION_PAYMENT_STEP optional no deadline',
+  ]);
+});

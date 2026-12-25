@@ -1,6 +1,7 @@
 import type { PaymentHead } from '@oxneer/api';
 
 import {
+  nextHeadKey,
   answersOf,
   basesOf,
   headDraftsOf,
@@ -343,5 +344,19 @@ describe('the heads of a payment while they are edited', () => {
 
     expect(left.map((head) => head.name)).toEqual(['EMD', 'GST']);
     expect(left[1]?.baseHead).toBe('');
+  });
+});
+
+describe('the key of a head added on the screen', () => {
+  test('is one no head of the step has, also when the step is opened a second time', () => {
+    const first = nextHeadKey('draft-1', []);
+    const second = nextHeadKey('draft-1', [newHeadDraft('FEE', first)]);
+
+    expect(first).toBe('draft-1-added-1');
+    expect(second).toBe('draft-1-added-2');
+    // The first was removed again: the highest counts.
+    expect(nextHeadKey('draft-1', [newHeadDraft('FEE', 'draft-1-added-3')])).toBe(
+      'draft-1-added-4',
+    );
   });
 });

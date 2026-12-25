@@ -29,6 +29,11 @@ jest.mock('@oxneer/api', () => ({
   publishAuction: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
+// The frame around the review: which screens hold something that is not saved.
+const mockWizard = { unsavedSteps: new Set<number>() };
+jest.mock('../../../../_context/AuctionWizardContext', () => ({
+  useAuctionWizard: () => mockWizard,
+}));
 
 const auctionRead = jest.mocked(getAuction);
 const summaryRead = jest.mocked(getSetupSummary);
@@ -92,6 +97,7 @@ beforeAll(prepareJsdomForMenus);
 
 beforeEach(() => {
   jest.resetAllMocks();
+  mockWizard.unsavedSteps = new Set();
   summaryRead.mockResolvedValue(READY);
   jest.mocked(listEntryCloseTypes).mockResolvedValue(TYPES);
   publish.mockResolvedValue({ etag: '"2"' });
@@ -116,6 +122,18 @@ describe('publishing from the review', () => {
     await waitFor(async () =>
       expect(await askToPublish()).toHaveAccessibleDescription(
         'Complete what is missing to publish.',
+      ),
+    );
+    expect(await askToPublish()).toBeDisabled();
+  });
+
+  test('is not offered while a screen holds something that is not saved, and names the screen', async () => {
+    mockWizard.unsavedSteps = new Set([4, 5]);
+    showPublishing();
+
+    await waitFor(async () =>
+      expect(await askToPublish()).toHaveAccessibleDescription(
+        'Save what is not saved on Participation and Award first: it would not be published.',
       ),
     );
     expect(await askToPublish()).toBeDisabled();

@@ -233,6 +233,23 @@ describe('an auction that cannot be published', () => {
     );
   });
 
+  test('inside the wizard the ways into the setup open its screens, and the dialog closes', async () => {
+    readSummary.mockResolvedValue(INCOMPLETE);
+    const onOpenScreen = jest.fn();
+    renderOnPage(
+      newQueryClient(),
+      <PublishDialog auction={AUCTION} onClose={onClose} onOpenScreen={onOpenScreen} />,
+    );
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Schedule and closing' }));
+    expect(onOpenScreen).toHaveBeenLastCalledWith(3);
+
+    await user.click(screen.getByRole('button', { name: 'Open setup' }));
+    expect(onOpenScreen).toHaveBeenLastCalledWith(2);
+    expect(screen.queryByRole('link', { name: 'Open setup' })).not.toBeInTheDocument();
+  });
+
   test('a setup that became incomplete meanwhile: the platform’s sentence, and the setup read again', async () => {
     const sentence =
       'Correct these before publishing: Schedule and closing: Set when the auction starts and ends';

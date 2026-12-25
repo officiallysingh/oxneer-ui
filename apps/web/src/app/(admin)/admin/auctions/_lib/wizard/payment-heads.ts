@@ -147,6 +147,23 @@ const PRESET_TERMS: Record<PaymentHeadTypeName, Record<RefundOutcome, Refundabil
   TAX: KEPT,
 };
 
+/**
+ * A key none of these has yet: the highest number behind the prefix, and one more. Counted from
+ * what is held, not from how often something was added, so that it holds across every time the
+ * editor is opened.
+ */
+export function nextKey(prefix: string, held: readonly { key: string }[]): string {
+  const numbers = held
+    .filter((one) => one.key.startsWith(prefix))
+    .map((one) => Number(one.key.slice(prefix.length)))
+    .filter(Number.isInteger);
+  return `${prefix}${Math.max(0, ...numbers) + 1}`;
+}
+
+/** The key of a head added to a step on the screen. */
+export const nextHeadKey = (stepKey: string, heads: readonly HeadDraft[]): string =>
+  nextKey(`${stepKey}-added-`, heads);
+
 export function newHeadDraft(type: PaymentHeadTypeName, key: string): HeadDraft {
   return {
     key,

@@ -4,23 +4,36 @@ import { useId, useState } from 'react';
 import { Send } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
-import { useAuctionSetup } from '../../../_context';
+import { useAuctionSetup, useAuctionWizard } from '../../../_context';
 import { publishNoteOf } from '../../../_lib/wizard/review';
+import { STEP_LABELS } from '../../../_lib/wizard/steps';
 import { PublishDialog } from './PublishDialog';
+
+const NAMES = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+
+/** What a screen still holds unsaved would not be in the published auction: it is saved first. */
+function unsavedNoteOf(unsavedSteps: ReadonlySet<number>): string | null {
+  if (unsavedSteps.size === 0) return null;
+  const screens = [...unsavedSteps].sort().map((step) => STEP_LABELS[step] ?? `step ${step}`);
+  return `Save what is not saved on ${NAMES.format(screens)} first: it would not be published.`;
+}
 
 /**
  * The way to publish from the review (brief B6): offered once the setup summary says the
- * auction can be published and nothing of it is on its way to the backend. The dialog asks
- * first, and with it what the platform wants answered. A published auction has none.
+ * auction can be published, nothing of it is on its way to the backend and no screen holds
+ * something that is not saved. The dialog asks first, and with it what the platform wants
+ * answered. A published auction has none.
  */
 export function PublishFromReview() {
   const setup = useAuctionSetup();
+  const { unsavedSteps, goToStep } = useAuctionWizard();
   const noteId = useId();
   const [asking, setAsking] = useState(false);
 
   if (setup.frozen) return null;
 
-  const note = publishNoteOf(setup.summary, setup.auction);
+  const unsavedNote = unsavedNoteOf(unsavedSteps);
+  const note = unsavedNote ?? publishNoteOf(setup.summary, setup.auction);
   const isPublishable = setup.summary?.publishable === true;
   // A save or a file on its way changes the setup: the summary read before it no longer holds.
   const changing = setup.saving || setup.filesChanging;
@@ -34,7 +47,7 @@ export function PublishFromReview() {
       )}
       <Button
         type="button"
-        disabled={!isPublishable || changing}
+        disabled={!isPublishable || changing || unsavedNote !== null}
         aria-describedby={note ? noteId : undefined}
         onClick={() => setAsking(true)}
         className="gap-2"
@@ -46,8 +59,13 @@ export function PublishFromReview() {
         <PublishDialog
           auction={setup.auction}
           onClose={() => setAsking(false)}
-          // The publishing raised the auction's version: the wizard reads it, and is frozen.
-          onPublished={() => void setup.reload('keep')}
+          // The publishing raised the auction's version: the wizard reads it, shows what was
+          // published and nothing else, and is frozen.
+          onPublished={() => void setup.reload('discard')}
+          onOpenScreen={(screen) => {
+            setAsking(false);
+            goToStep(screen);
+          }}
         />
       )}
     </div>

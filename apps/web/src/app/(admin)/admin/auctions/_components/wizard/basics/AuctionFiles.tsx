@@ -78,7 +78,8 @@ function AuctionFiles({ setup }: { setup: AuctionSetup }) {
         files={ownFiles}
         place={place}
         emptyText={frozen ? 'No files were added.' : 'No files yet.'}
-        onDelete={frozen ? undefined : list.remove}
+        // Like an upload, a delete waits for a save that is on its way.
+        onDelete={frozen || saving ? undefined : list.remove}
         deletingId={list.removingId}
       />
       {!frozen && (

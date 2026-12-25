@@ -162,6 +162,21 @@ test('two people on one draft: the second save is refused, nothing is overwritte
   await expect(conflict).toBeHidden();
   await expect(title).toHaveValue(theirs);
   expect((await getAuction(api, draft.id)).data.title).toBe(theirs);
+
+  // Discarding on a later screen leaves the person on that screen.
+  await railEntry(page, 'Offer rules').getByRole('button').first().click();
+  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
+  const current = await getAuction(api, draft.id);
+  await updateAuction(api, draft.id, { title: `${theirs}, once more` }, current.etag);
+  await page.getByLabel('One step').fill('250');
+  // Held unsaved, the screen is marked on the rail.
+  await expect(railEntry(page, 'Offer rules')).toContainText('Not saved');
+  await page.getByRole('button', { name: SAVE }).click();
+  await conflict.getByRole('button', { name: 'Discard my changes' }).click();
+  await expect(conflict).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
+  await expect(page.getByLabel('One step')).not.toHaveValue('250');
+  await expect(railEntry(page, 'Offer rules')).not.toContainText('Not saved');
 });
 
 test('a published auction opens read-only, with the reason and the way out', async ({

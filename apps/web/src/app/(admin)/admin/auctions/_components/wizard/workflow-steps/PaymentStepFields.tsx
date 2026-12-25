@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import type {
@@ -39,6 +39,7 @@ import {
   headsWithChange,
   headsWithout,
   newHeadDraft,
+  nextHeadKey,
   outcomesOf,
   type HeadContext,
   type HeadDraft,
@@ -347,14 +348,12 @@ export function PaymentStepFields({
   problems: { mode?: string; heads?: string };
   onChange: (change: Partial<StepDraft>) => void;
 }) {
-  const added = useRef(0);
   // Each head says its own problem at its fields once the step was checked and found wanting.
   const showsHeadProblems = problems.heads !== undefined;
 
   function addHead() {
-    added.current += 1;
     // A payment starts with a deposit; what joins it is most often a fee or a tax on one.
-    const head = newHeadDraft('FEE', `${draft.key}-added-${added.current}`);
+    const head = newHeadDraft('FEE', nextHeadKey(draft.key, draft.heads));
     onChange({ heads: [...draft.heads, head] });
   }
 

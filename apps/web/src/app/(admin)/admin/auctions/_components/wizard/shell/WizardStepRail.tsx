@@ -62,6 +62,9 @@ function railState(
   return { tone: 'done', text: `${plural(inviteStats.invited, 'person', 'people')} invited` };
 }
 
+/** A screen left with something on it that is not saved. */
+const NOT_SAVED: RailState = { tone: 'review', text: 'Not saved' };
+
 const TEXT_TONE: Record<RailTone, string> = {
   todo: 'text-muted-foreground',
   muted: 'text-muted-foreground',
@@ -140,7 +143,10 @@ function RailItem({
 }) {
   const wizard = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
-  const { tone, text } = railState(meta.id, wizard.inviteStats, setup);
+  // What the person holds unsaved comes before what the backend says of what is saved.
+  const { tone, text } = wizard.unsavedSteps.has(meta.id)
+    ? NOT_SAVED
+    : railState(meta.id, wizard.inviteStats, setup);
   const current = meta.id === wizard.step;
   const alert = tone === 'fix' || tone === 'review';
   // Nothing past Basics and unit exists until that step creates the auction.

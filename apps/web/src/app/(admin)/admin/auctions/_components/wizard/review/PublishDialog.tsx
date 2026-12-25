@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   Button,
   Dialog,
@@ -19,13 +20,21 @@ import { TextAction } from '@/components/common/admin/TextAction';
 import { usePublishAuction, type AuctionToPublish } from '../../../_hooks/usePublishAuction';
 import { auctionTitle } from '../../../_lib/auction-display';
 import type { MissingOnScreen } from '../../../_lib/publish';
-import { setupPath } from '../../../_lib/wizard/steps';
+import { setupPath, type WizardStepId } from '../../../_lib/wizard/steps';
 import { EntryCloseQuestion } from './EntryCloseQuestion';
 
 // The app's stylesheet gives every link its parent's colour and no underline, outside any layer,
 // so a colour utility on a link does nothing. Until that rule goes (track 20, shared change 2)
 // the two are marked important here.
 const LINK_CLASS = 'text-primary! underline!';
+const REVIEW: WizardStepId = 6;
+
+/** Where a way into the setup leads, and how it is opened inside the wizard. */
+interface WayIntoSetup {
+  auctionId: string;
+  screen: WizardStepId;
+  onOpenScreen?: (screen: WizardStepId) => void;
+}
 
 interface PublishDialogProps {
   auction: AuctionToPublish;
@@ -33,6 +42,11 @@ interface PublishDialogProps {
   onClose: () => void;
   /** Told once the auction is published: the setup wizard then reads it again. */
   onPublished?: () => void;
+  /**
+   * Opens a screen of the setup, where the dialog is shown inside the wizard: a link to the
+   * wizard's own address would change nothing there. Without it the ways are links.
+   */
+  onOpenScreen?: (screen: WizardStepId) => void;
 }
 
 /**
@@ -40,7 +54,7 @@ interface PublishDialogProps {
  * It reads the setup summary first: what is missing is shown with the way to its screen, and
  * where the rules leave it open the auctioneer says until when people can enter.
  */
-export function PublishDialog({ auction, onClose, onPublished }: PublishDialogProps) {
+export function PublishDialog({ auction, onClose, onPublished, onOpenScreen }: PublishDialogProps) {
   const publishing = usePublishAuction(auction, onClose, onPublished);
   const { summary, isPublishing } = publishing;
   const isBlocked = summary.isSuccess && !publishing.isPublishable;
@@ -87,7 +101,13 @@ export function PublishDialog({ auction, onClose, onPublished }: PublishDialogPr
               {publishing.refusal}
             </p>
           )}
-          {isBlocked && <Missing auctionId={auction.id} missing={publishing.missing} />}
+          {isBlocked && (
+            <Missing
+              auctionId={auction.id}
+              missing={publishing.missing}
+              onOpenScreen={onOpenScreen}
+            />
+          )}
           {publishing.isPublishable && publishing.asksEntryClose && (
             <EntryCloseTypes publishing={publishing} />
           )}
@@ -104,15 +124,12 @@ export function PublishDialog({ auction, onClose, onPublished }: PublishDialogPr
             Cancel
           </Button>
           {isBlocked ? (
-            <Button asChild>
-              {/* Where the first thing is missing; the review when the summary names no screen. */}
-              <Link
-                href={setupPath(auction.id, publishing.missing[0]?.screen ?? 6)}
-                className="text-primary-foreground!"
-              >
-                Open setup
-              </Link>
-            </Button>
+            // Where the first thing is missing; the review when the summary names no screen.
+            <OpenSetup
+              auctionId={auction.id}
+              screen={publishing.missing[0]?.screen ?? REVIEW}
+              onOpenScreen={onOpenScreen}
+            />
           ) : (
             <Button type="submit" form="publish-auction" disabled={!publishing.canPublish}>
               {isPublishing ? (
@@ -139,28 +156,83 @@ function SummaryLoading() {
   );
 }
 
+/** The dialog's main way on while the auction cannot be published. */
+function OpenSetup({ auctionId, screen, onOpenScreen }: WayIntoSetup) {
+  if (onOpenScreen) {
+    return (
+      <Button type="button" onClick={() => onOpenScreen(screen)}>
+        Open setup
+      </Button>
+    );
+  }
+  return (
+    <Button asChild>
+      <Link href={setupPath(auctionId, screen)} className="text-primary-foreground!">
+        Open setup
+      </Link>
+    </Button>
+  );
+}
+
+/** A way to one screen of the setup, in the text: a link from the list, a button inside the wizard. */
+function ScreenLink({
+  auctionId,
+  screen,
+  onOpenScreen,
+  className,
+  children,
+}: WayIntoSetup & { className?: string; children: ReactNode }) {
+  if (onOpenScreen) {
+    return (
+      <Button
+        type="button"
+        variant="link"
+        className={cn('h-auto p-0', className, LINK_CLASS)}
+        onClick={() => onOpenScreen(screen)}
+      >
+        {children}
+      </Button>
+    );
+  }
+  return (
+    <Link href={setupPath(auctionId, screen)} className={cn(className, LINK_CLASS)}>
+      {children}
+    </Link>
+  );
+}
+
 /** What the setup still lacks, each screen with the way to it. */
-function Missing({ auctionId, missing }: { auctionId: string; missing: MissingOnScreen[] }) {
+function Missing({
+  auctionId,
+  missing,
+  onOpenScreen,
+}: {
+  auctionId: string;
+  missing: MissingOnScreen[];
+  onOpenScreen?: (screen: WizardStepId) => void;
+}) {
   return (
     <div data-slot="publish-missing" className="space-y-3">
       <p className="text-sm font-medium">This auction can’t be published yet.</p>
       {missing.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Its setup is not complete.{' '}
-          <Link href={setupPath(auctionId, 6)} className={LINK_CLASS}>
+          <ScreenLink auctionId={auctionId} screen={REVIEW} onOpenScreen={onOpenScreen}>
             Open the review
-          </Link>
+          </ScreenLink>
         </p>
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border">
           {missing.map(({ screen, name, findings }) => (
             <li key={screen} className="space-y-1 px-3 py-2.5">
-              <Link
-                href={setupPath(auctionId, screen)}
-                className={cn('text-sm font-medium', LINK_CLASS)}
+              <ScreenLink
+                auctionId={auctionId}
+                screen={screen}
+                onOpenScreen={onOpenScreen}
+                className="text-sm font-medium"
               >
                 {name}
-              </Link>
+              </ScreenLink>
               <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
                 {findings.map((finding) => (
                   <li key={finding}>{finding}</li>

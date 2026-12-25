@@ -19,6 +19,7 @@ import {
   headInputOf,
   headsProblemOf,
   newHeadDraft,
+  nextKey,
   wholePriceHead,
   type HeadContext,
   type HeadDraft,
@@ -155,6 +156,9 @@ function firstHeadOf(kind: StepKind, key: string, direction: HeadContext['direct
   if (kind === PAYMENT_STEP) return newHeadDraft('DEPOSIT', key);
   return direction === 'FORWARD' ? wholePriceHead(key) : newHeadDraft('FEE', key);
 }
+
+/** The key of a step made on the screen, before the phase's first save. */
+export const nextDraftKey = (steps: readonly StepDraft[]): string => nextKey('draft-', steps);
 
 /** A new step of a kind. `direction` is the auction's: it decides what a winner's payment asks for. */
 export function newStepDraft(

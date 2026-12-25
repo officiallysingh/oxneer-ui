@@ -27,9 +27,10 @@ export function EditAuctionWizard({ initialStep }: { initialStep: WizardStepId }
   }, [filledFrom]);
 
   return (
-    // Keyed by the fill, so a discarding reload starts every screen from the saved values.
-    <AuctionWizardProvider key={setup.fill} initialStep={initialStep}>
-      <AuctionWizard basics={opened.basics} unit={opened.unit} />
+    <AuctionWizardProvider initialStep={initialStep}>
+      {/* Keyed by the fill, so a discarding reload starts every screen's form from the saved
+          values. The frame around them stays: the person is on the screen they were on. */}
+      <AuctionWizard key={setup.fill} basics={opened.basics} unit={opened.unit} />
     </AuctionWizardProvider>
   );
 }

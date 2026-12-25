@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 
 import { useStepRules } from '../../../_hooks/useStepRules';
@@ -8,6 +8,7 @@ import {
   PHASE_WORDS,
   kindsStillToAdd,
   newStepDraft,
+  nextDraftKey,
   stepKindLabel,
   stepLine,
   type StepDraft,
@@ -50,7 +51,6 @@ export function StepDrafts({
 }) {
   const { direction } = useStepRules(phase);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const made = useRef(0);
 
   const isEditing = editing !== null;
   useEffect(() => {
@@ -59,8 +59,8 @@ export function StepDrafts({
   }, [isEditing, onEditingChange]);
 
   function startNew(kind: StepKind) {
-    made.current += 1;
-    setEditing({ step: newStepDraft(kind, `draft-${made.current}`, direction), isNew: true });
+    // From the list, not from a count kept here: the list outlives this screen being left.
+    setEditing({ step: newStepDraft(kind, nextDraftKey(steps), direction), isNew: true });
   }
 
   function keep(step: StepDraft) {

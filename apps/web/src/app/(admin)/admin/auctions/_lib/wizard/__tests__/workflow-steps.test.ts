@@ -10,6 +10,8 @@ const violation = (property: string, message: string) => ({
   details: `Invalid value for property ${property}`,
 });
 import {
+  STEP_KINDS,
+  nextDraftKey,
   heldKindsOf,
   kindsStillToAdd,
   newStepDraft,
@@ -773,5 +775,19 @@ describe('a step as it is described', () => {
 
     expect(stepToDescribe(emptied, 'POST_AUCTION', { description: 'Was there.' })).toBeNull();
     expect(stepToDescribe(emptied, 'POST_AUCTION')).not.toBeNull();
+  });
+});
+
+describe('the key of a step made on the screen', () => {
+  const draft = (key: string) => newStepDraft(STEP_KINDS[0], key);
+
+  test('is the first where no step was made yet', () => {
+    expect(nextDraftKey([])).toBe('draft-1');
+  });
+
+  test('is one no step of the list has, whatever was made before the screen was left', () => {
+    expect(nextDraftKey([draft('draft-1'), draft('draft-2')])).toBe('draft-3');
+    // One was deleted meanwhile: the highest counts, not how many there are.
+    expect(nextDraftKey([draft('draft-4')])).toBe('draft-5');
   });
 });

@@ -58,5 +58,7 @@ export function useSetupChange<Problem = string>(
     }
   }
 
-  return { busy, attempt };
+  // A file of the auction on its way is a change of the setup too: of two sent at the same
+  // moment the backend can refuse one, so what could start another waits for it.
+  return { busy: busy || setup.filesChanging, attempt };
 }

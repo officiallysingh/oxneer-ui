@@ -1,14 +1,13 @@
 'use client';
 
 import { useParams, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 
 import { ProblemState } from '@/components/common/admin/ProblemState';
 
 import { AuctionSetupProvider } from '../../_context';
 import { EditAuctionWizard } from '../../_components/wizard/EditAuctionWizard';
 import { WizardSkeleton } from '../../_components/wizard/shell/WizardSkeleton';
-import { auctionSetupQueries } from '../../_hooks/auctionSetupQueries';
+import { useAuctionToSetUp } from '../../_hooks/useAuctionToSetUp';
 import { requestedStep } from '../../_lib/wizard/steps';
 
 const BACK_TO_AUCTIONS = { href: '/admin/auctions', label: 'Back to auctions' };
@@ -16,16 +15,15 @@ const BACK_TO_AUCTIONS = { href: '/admin/auctions', label: 'Back to auctions' };
 export default function EditAuctionPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const read = useQuery(auctionSetupQueries.auction(id));
+  const { opened, problem, readAgain } = useAuctionToSetUp(id);
 
-  // The wizard stays once it is there: a later read that fails must not take away what was typed.
-  if (!read.data) {
-    if (read.isError) {
+  if (!opened) {
+    if (problem) {
       return (
         <ProblemState
-          problem={read.error}
+          problem={problem}
           what="auction"
-          onRetry={() => void read.refetch()}
+          onRetry={readAgain}
           back={BACK_TO_AUCTIONS}
         />
       );
@@ -35,7 +33,7 @@ export default function EditAuctionPage() {
 
   return (
     // Keyed by id so moving between auctions starts from a clean wizard.
-    <AuctionSetupProvider key={id} opened={read.data}>
+    <AuctionSetupProvider key={id} opened={opened}>
       <EditAuctionWizard initialStep={requestedStep(searchParams.get('step'))} />
     </AuctionSetupProvider>
   );

@@ -49,7 +49,7 @@ export function RegionalSettingsRow({
       description="Currency, time zone and how calculated amounts are rounded."
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Currency" htmlFor="currency">
+        <Field label="Currency" htmlFor="currency" error={errors.currency}>
           <select
             id="currency"
             value={form.currencyUnit}
@@ -170,6 +170,11 @@ export function RegionalSettingsRow({
           deposits. Amounts are kept to {decimalsText(decimals)}, as the currency sets. Hover over
           an option for an example.
         </p>
+        {errors.roundingMode && (
+          <p role="alert" className="text-[11px] text-destructive">
+            {errors.roundingMode}
+          </p>
+        )}
       </div>
       <StartEmailField form={form} onChange={onChange} error={errors.startEmail} />
     </WizardRow>

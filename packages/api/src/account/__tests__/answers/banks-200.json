@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/banks",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2d2372771e246932865340",
+      "name": "AU Small Finance Bank",
+      "ifscPrefix": "AUBL"
+    },
+    {
+      "id": "6b2d2372771e246932865341",
+      "name": "Airtel Payments Bank",
+      "ifscPrefix": "AIRP"
+    },
+    {
+      "id": "6b2d2372771e246932865342",
+      "name": "Axis Bank",
+      "ifscPrefix": "UTIB"
+    }
+  ]
+}

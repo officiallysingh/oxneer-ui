@@ -526,6 +526,33 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the profile says "A mobile number can be replaced, but not removed" at the field (`profileRules` in `apps/web/src/app/(main)/profile/_lib/profile-form.ts`).
 - **status:** open
 
+### BF-10-10
+
+- **found:** 2026-12-25, T10-11. A participant without accounts, `POST /api/v1/users/me/bank-details` with `"primary": false`: 201, and the list shows the one account with `primary: false`. With two accounts, `PATCH …/{id}` `{"primary": false}` on the primary one: 200, and no account is primary. `DELETE` of the primary one: 200, and the account that stays is not primary. Only `"primary": true` is looked after (it takes the mark from the other account). The brief (R7, `UI-DESIGN-BRIEF.md:1272`) says "one account marked primary"; `participant.md` says nothing about who keeps that true.
+- **kind:** a bug, or a document that is silent.
+- **change:** keep one primary account while a person has any: the first account is primary whatever is sent; `primary: false` on the primary one is refused (or ignored); deleting the primary one either names its successor in the same call or makes another one primary. Or say that "no primary account" is a state the screens must show.
+- **why:** the UI has to keep the rule with what it sends, and cannot keep it for a call made elsewhere; removing the primary account takes two calls (the mark, then the removal), and when the second fails the mark has moved.
+- **meanwhile:** the first account is sent as primary and the switch is locked; the primary account's switch is locked ("Make another account primary to change it"); the removal of the primary account asks for its successor and marks it first (`remove` in `apps/web/src/components/common/bank/useBankAccounts.ts`); a list without a primary account says "None of your accounts is primary" (`BankAccountsCard.tsx`).
+- **status:** open
+
+### BF-10-11
+
+- **found:** 2026-12-25, T10-11. `POST /api/v1/users/me/bank-details` with `bank` the id of "AU Small Finance Bank" (`ifscPrefix` `AUBL`) and `"ifscCode": "AIRP0123456"` (the prefix of Airtel Payments Bank): 201, saved as sent. And a code of the wrong shape (`"ifscCode": "ABC"`) answers 400 with the message `must match "^[A-Z]^[A-Z]{4}0[A-Z0-9]{6}$0[A-Z0-9]{6}$"` at `ifscCode`: the pattern is `^[A-Z]{4}0[A-Z0-9]{6}$`, and the `{4}` in it was taken for a placeholder of the message. `accountNo` answers `must match "^\d{9,18}$"` (BF-00's finding on patterns as messages, here too).
+- **kind:** a document that is silent (is a code of another bank meant to pass, as after a merger of banks?), and a bug (the message).
+- **change:** say whether `ifscCode` must start with the bank's `ifscPrefix`, and refuse it at `ifscCode` if so; give `ifscCode` and `accountNo` a sentence of their own.
+- **why:** the account a refund goes to can name one bank and carry the code of another; the pattern's message cannot be shown to a person.
+- **meanwhile:** the form checks both shapes itself with its own sentences and names the bank from the code (`bank-form.ts`, `BankAccountFields.tsx` in `apps/web/src/components/common/bank/`); "Not right?" still lets a person pick another bank than the code names, because nothing says it is wrong.
+- **status:** open
+
+### BF-10-12
+
+- **found:** 2026-12-25, T10-11. A participant saves an account number they have saved already (the same bank, another bank, or another branch of the same bank): 409 `conflict`, "The request conflicts with existing data", no violation and no field. Another person saving that same number: 201. Recorded: `packages/api/src/account/__tests__/answers/bank-detail-409-conflict.json`. It is BF-00-40 on this call.
+- **kind:** a bug.
+- **change:** a code of its own (for example `bank-account-already-saved`) with a sentence, or a violation at `accountNo`.
+- **why:** the answer does not say what conflicts; the UI can only infer it from having asked which cases answer 409.
+- **meanwhile:** every 409 `conflict` of the save is said at the account number: "You have saved this account number already" (`useBankAccountForm.ts`).
+- **status:** open
+
 ## Track 20
 
 (none yet)

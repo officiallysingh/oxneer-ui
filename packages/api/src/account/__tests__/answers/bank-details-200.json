@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/me/bank-details",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2db28f8efd73db607bed4a",
+      "bank": {
+        "id": "6b2d2372771e246932865340",
+        "name": "AU Small Finance Bank",
+        "ifscPrefix": "AUBL"
+      },
+      "ifscCode": "AIRP0123456",
+      "accountNo": "598156943121",
+      "cancelCheckUrl": "/api/v1/users/me/bank-details/6b2db28f8efd73db607bed4a/cancel-check?v=6b2db28f8efd73db607bed49",
+      "primary": false
+    },
+    {
+      "id": "6b2db28f8efd73db607bed4d",
+      "bank": {
+        "id": "6b2d2372771e246932865340",
+        "name": "AU Small Finance Bank",
+        "ifscPrefix": "AUBL"
+      },
+      "ifscCode": "AUBL0123456",
+      "accountNo": "598156942997",
+      "cancelCheckUrl": "/api/v1/users/me/bank-details/6b2db28f8efd73db607bed4d/cancel-check?v=6b2db28f8efd73db607bed4c",
+      "primary": false
+    },
+    {
+      "id": "6b2db28f8efd73db607bed52",
+      "bank": {
+        "id": "6b2d2372771e246932865341",
+        "name": "Airtel Payments Bank",
+        "ifscPrefix": "AIRP"
+      },
+      "ifscCode": "AIRP0654321",
+      "accountNo": "598156943391",
+      "cancelCheckUrl": "/api/v1/users/me/bank-details/6b2db28f8efd73db607bed52/cancel-check?v=6b2db28f8efd73db607bed51",
+      "primary": true
+    }
+  ]
+}

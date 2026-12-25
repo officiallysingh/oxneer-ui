@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/bank-details",
+  "status": 201,
+  "etag": null,
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2db28f8efd73db607bed4d"
+  }
+}

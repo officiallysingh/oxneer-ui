@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/users/me/bank-details/{id}",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/bank-details",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/users/me/bank-details",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "The request conflicts with existing data",
+    "timestamp": "2026-12-25T05:33:44.8850346+05:30"
+  }
+}

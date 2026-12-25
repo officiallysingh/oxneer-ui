@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/users/me/bank-details",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/users/me/bank-details",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T05:32:23.0719193+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The image of the cancelled cheque must be a JPEG, PNG or WebP image of at most 300 KB",
+        "details": "Invalid value for property cancelCheck"
+      }
+    ]
+  }
+}

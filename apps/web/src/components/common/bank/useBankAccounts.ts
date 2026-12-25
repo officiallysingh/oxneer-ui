@@ -1,120 +1,101 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import {
-  bankDetailsApi,
-  getApiErrorMessage,
-  masterApi,
-  type BankDetailVM,
-  type BankVM,
-} from '@oxneer/api/legacy';
+  changeOwnBankAccount,
+  isApiProblem,
+  removeOwnBankAccount,
+  type BankAccount,
+} from '@oxneer/api';
 import { toast } from '@oxneer/ui';
-import { accountLabel } from './bank-utils';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 
-interface Loaded {
-  accounts: BankDetailVM[];
-  banks: BankVM[];
-}
+import { api } from '@/lib/api';
+import { tellProblem } from '@/lib/forms/show-problem';
+import { isRoutedProblem } from '@/lib/problem-routing';
 
-/** The signed-in user's accounts (+ the bank master list); a lone account is made primary. */
-async function loadOwnAccounts(): Promise<Loaded> {
-  const [accounts, banks] = await Promise.all([bankDetailsApi.getAll(), masterApi.getBanks()]);
-  const only = accounts.length === 1 ? accounts[0] : undefined;
-  if (only && !only.primary) {
-    await bankDetailsApi.update(only.id, { primary: true }).catch(() => undefined);
-    only.primary = true;
-  }
-  return { accounts, banks };
-}
+import { accountLabel, sortAccounts, type ListedBankAccount } from './bank-utils';
+import { bankQueries } from './bankQueries';
 
-/** Primary first, then by bank name. */
-function sortAccounts(accounts: BankDetailVM[]) {
-  return [...accounts].sort(
-    (a, b) =>
-      Number(b.primary) - Number(a.primary) ||
-      (a.bank?.name ?? '').localeCompare(b.bank?.name ?? ''),
-  );
-}
-
-/** Whose accounts: the signed-in user's, another user's (read-only, admin), or none yet. */
+/** Whose accounts: the signed-in user's, another user's (read only, for an administrator), or nobody's yet. */
 export type BankAccountsSource = 'me' | { username: string } | null;
 
+const NOT_LOADED = 'The bank accounts could not be loaded.';
+
+function sentenceOf(problem: unknown): string | null {
+  // The app takes a routed problem (the session ended) to its own page.
+  if (isRoutedProblem(problem)) return null;
+  return isApiProblem(problem) ? problem.detail : NOT_LOADED;
+}
+
 /**
- * Bank accounts for `source`. For `'me'` the add/edit/remove helpers apply; pass `null`
- * while the owner isn't known yet (nothing is loaded).
+ * The bank accounts of `source`, primary first. For `'me'` also the platform's banks and the
+ * actions of a row. The accounts and the banks are two reads: the list shows when the banks fail.
  */
 export function useBankAccounts(source: BankAccountsSource) {
-  const [data, setData] = useState<Loaded>({ accounts: [], banks: [] });
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const username = source !== null && source !== 'me' ? source.username : null;
+  // While nobody is named yet neither is read, and the list keeps waiting.
+  const ownQuery = useQuery({ ...bankQueries.own(), enabled: source === 'me' });
+  const othersQuery = useQuery({ ...bankQueries.of(username ?? ''), enabled: username !== null });
+  const accountsQuery = username === null ? ownQuery : othersQuery;
+  const banksQuery = useQuery({ ...bankQueries.banks(), enabled: source === 'me' });
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-  // A stable key so `{ username }` objects created each render don't refetch.
-  const key = source === null ? null : source === 'me' ? 'me' : `user:${source.username}`;
 
-  useEffect(() => {
-    if (key === null) return;
-    let cancelled = false;
-    const request =
-      key === 'me'
-        ? loadOwnAccounts()
-        : bankDetailsApi
-            .getByUsername(key.slice('user:'.length))
-            .then((accounts) => ({ accounts, banks: [] }));
-    request
-      .then((loaded) => {
-        if (cancelled) return;
-        setData({ ...loaded, accounts: sortAccounts(loaded.accounts) });
-        setError(null);
-      })
-      .catch(() => !cancelled && setError('Failed to load bank accounts.'))
-      .finally(() => !cancelled && setIsLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, version]);
+  const accounts = useMemo<ListedBankAccount[]>(
+    () =>
+      sortAccounts(accountsQuery.data ?? []).map((account) => ({
+        ...account,
+        cancelCheck: account.cancelCheckUrl,
+      })),
+    [accountsQuery.data],
+  );
 
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const reload = () => queryClient.invalidateQueries({ queryKey: bankQueries.accounts });
 
-  const run = async (account: BankDetailVM, action: () => Promise<void>, success: string) => {
+  /** One action of a row at a time. Resolves true when it was done. */
+  async function act(account: BankAccount, action: () => Promise<void>, done: string) {
     setBusyId(account.id);
     try {
       await action();
-      toast.success(success);
-      reload();
+      await reload();
+      toast.success(done);
       return true;
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Something went wrong. Please try again.'));
+    } catch (error) {
+      tellProblem(error);
+      // A step may have been done before the one that failed: show the accounts as they are.
+      void reload();
       return false;
     } finally {
       setBusyId(null);
     }
-  };
+  }
 
-  const makePrimary = (account: BankDetailVM) =>
-    run(
+  const makePrimary = (account: BankAccount) =>
+    act(
       account,
-      () => bankDetailsApi.update(account.id, { primary: true }),
+      () => changeOwnBankAccount(api, account.id, { primary: true }),
       `${accountLabel(account)} is now your primary account`,
     );
 
-  /** Removes an account; when it is the primary, `newPrimary` is promoted first. */
-  const remove = (account: BankDetailVM, newPrimary?: BankDetailVM) =>
-    run(
+  /** Removes an account. When it is the primary one, `newPrimary` takes over first. */
+  const remove = (account: BankAccount, newPrimary?: BankAccount) =>
+    act(
       account,
       async () => {
-        if (newPrimary) await bankDetailsApi.update(newPrimary.id, { primary: true });
-        await bankDetailsApi.delete(account.id);
+        if (newPrimary) await changeOwnBankAccount(api, newPrimary.id, { primary: true });
+        await removeOwnBankAccount(api, account.id);
       },
       `${accountLabel(account)} removed`,
     );
 
   return {
-    accounts: data.accounts,
-    banks: data.banks,
-    primary: data.accounts.find((a) => a.primary),
-    isLoading,
-    error,
+    accounts,
+    banks: banksQuery.data ?? [],
+    primary: accounts.find((account) => account.primary),
+    /** Also while nobody is named yet (`source` is null). */
+    isLoading: accountsQuery.isPending,
+    error: accountsQuery.isError ? sentenceOf(accountsQuery.error) : null,
     busyId,
     reload,
     makePrimary,

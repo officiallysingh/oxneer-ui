@@ -66,8 +66,11 @@ export interface ScheduleForm {
   zone: string;
   /** Whether a soft close can be set with the first save. */
   softCloseOffer: SoftCloseOffer;
-  /** The soft close of a set schedule, or null where it has none. */
-  savedSoftClose: SoftClose | null;
+  /**
+   * The soft close the auction has saved, or null where it has none. Its `id` is null while the
+   * one the first save carried is not read back yet.
+   */
+  savedSoftClose: (SoftClose & { id: string | null }) | null;
   /** Checks and saves the form. Answers whether everything it holds is saved now. */
   save: () => Promise<boolean>;
 }
@@ -81,7 +84,10 @@ export function useScheduleForm(setup: AuctionSetup): ScheduleForm {
   const [softCloseSetHere, setSoftCloseSetHere] = useState<SoftClose | null | undefined>();
   const isSet = isRead || softCloseSetHere !== undefined;
   const softCloseOffer = softCloseOfferOf(auction);
-  const takesSoftClose = !isSet && softCloseOffer === 'offered';
+  // An auction can hold a soft close before it is scheduled: the policy calls take one.
+  const heldSoftClose = savedSoftCloseOf(auction);
+  const takesSoftClose = !isSet && softCloseOffer === 'offered' && !heldSoftClose;
+  const softCloseJustSet = softCloseSetHere ? { ...softCloseSetHere, id: null } : null;
 
   const [filledWith] = useState(() => scheduleValuesOf(setup.filledFrom));
   // What the auction holds as this form knows it: a reschedule sends what changed since.
@@ -160,7 +166,8 @@ export function useScheduleForm(setup: AuctionSetup): ScheduleForm {
     isSet,
     zone,
     softCloseOffer,
-    savedSoftClose: isRead ? savedSoftCloseOf(auction) : (softCloseSetHere ?? null),
+    // Once the schedule is read, what the auction holds counts: a removed soft close is gone.
+    savedSoftClose: isRead ? heldSoftClose : (heldSoftClose ?? softCloseJustSet),
     save,
   };
 }

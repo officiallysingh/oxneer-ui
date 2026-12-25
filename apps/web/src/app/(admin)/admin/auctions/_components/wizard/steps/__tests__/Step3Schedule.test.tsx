@@ -1,4 +1,13 @@
-import { getAuction, getSetupSummary, reschedule, setSchedule, type Auction } from '@oxneer/api';
+import {
+  addPolicy,
+  deletePolicy,
+  getAuction,
+  getSetupSummary,
+  reschedule,
+  setSchedule,
+  updatePolicy,
+  type Auction,
+} from '@oxneer/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -20,6 +29,9 @@ jest.mock('@oxneer/api', () => ({
   getSetupSummary: jest.fn(),
   setSchedule: jest.fn(),
   reschedule: jest.fn(),
+  addPolicy: jest.fn(),
+  updatePolicy: jest.fn(),
+  deletePolicy: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 // The viewer sits in Dubai; the auction runs on Kolkata's clock.
@@ -64,6 +76,9 @@ prepareJsdomForMenus();
 
 const firstSave = jest.mocked(setSchedule);
 const change = jest.mocked(reschedule);
+const softCloseAdd = jest.mocked(addPolicy);
+const softCloseChange = jest.mocked(updatePolicy);
+const softCloseDelete = jest.mocked(deletePolicy);
 
 const OPEN = { mechanism: { OPEN: 'Open offers, each beating the standing price' } };
 const SEALED = { mechanism: { SEALED: 'One hidden offer each' } };
@@ -142,6 +157,9 @@ beforeEach(() => {
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
   change.mockResolvedValue({ etag: '"2"' });
+  softCloseAdd.mockResolvedValue({ id: 'sc-new', etag: '"2"' });
+  softCloseChange.mockResolvedValue({ etag: '"2"' });
+  softCloseDelete.mockResolvedValue({ etag: '"2"' });
 });
 
 describe('a schedule that is not set yet', () => {
@@ -382,6 +400,28 @@ describe('a saved schedule', () => {
     expect(screen.queryByRole('switch', { name: 'Soft close' })).not.toBeInTheDocument();
   });
 
+  test('says the latest close of a soft close counted from the latest offer too', async () => {
+    const fromLatestOffer = {
+      ...SCHEDULED,
+      policies: [
+        { ...SOFT_CLOSE_POLICY, reference: { FROM_LATEST_OFFER_TIME: 'From Latest Offer Time' } },
+      ],
+    } as unknown as Auction;
+    showScreen(fromLatestOffer);
+    await screen.findByLabelText('Start');
+
+    expect(
+      within(softCloseSection()).getByText(
+        'Each late offer extends the auction by 2 minutes from the time of that offer, up to 5 times',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(softCloseSection()).getByText(
+        /^At the latest the auction closes 20 Dec 2099, 12:10 PM IST/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   test('without a soft close says that offers in the last moments do not extend it', async () => {
     showScreen({ ...SCHEDULED, policies: [], latestPossibleClose: null } as unknown as Auction);
     await screen.findByLabelText('Start');
@@ -447,5 +487,207 @@ describe('a saved schedule', () => {
     expect(
       await screen.findByText('Auction end time must be after start time'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the saved soft close, on its own', () => {
+  const WITHOUT_SOFT_CLOSE = {
+    ...SCHEDULED,
+    policies: [],
+    latestPossibleClose: null,
+  } as unknown as Auction;
+  const editor = () => screen.getByRole('group', { name: 'Soft close' });
+
+  test('is changed whole under its own id, with the auction’s version, and nothing of the schedule is sent', async () => {
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+
+    await user.click(screen.getByRole('button', { name: 'Edit the soft close' }));
+    expect(within(editor()).getByLabelText('By')).toHaveValue(2);
+    expect(within(editor()).getByLabelText('At most')).toHaveValue(5);
+    await user.click(
+      within(editor()).getByRole('radio', { name: /^From the latest offer’s time/ }),
+    );
+    fireEvent.change(within(editor()).getByLabelText('By'), { target: { value: '3' } });
+    fireEvent.change(within(editor()).getByLabelText('At most'), { target: { value: '' } });
+    await user.click(within(editor()).getByRole('button', { name: 'Save soft close' }));
+
+    await waitFor(() =>
+      expect(softCloseChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'sc-1',
+        { type: 'SOFT_CLOSE_POLICY', reference: 'FROM_LATEST_OFFER_TIME', duration: 'PT3M' },
+        '"1"',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Soft close' })).not.toBeInTheDocument(),
+    );
+    expect(change).not.toHaveBeenCalled();
+    // The schedule's own form holds nothing unsaved because of it.
+    expect(wizard.unsaved.get(3)).toBe(false);
+  });
+
+  test('must add at least a minute: the editor says so and nothing is sent', async () => {
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+    await user.click(screen.getByRole('button', { name: 'Edit the soft close' }));
+
+    expect(within(editor()).getByText('At least 1 minute.')).toBeInTheDocument();
+    fireEvent.change(within(editor()).getByLabelText('By'), { target: { value: '0' } });
+    await user.click(within(editor()).getByRole('button', { name: 'Save soft close' }));
+
+    expect(
+      await within(editor()).findByText('A soft close must add at least 1 minute'),
+    ).toBeInTheDocument();
+    expect(softCloseChange).not.toHaveBeenCalled();
+  });
+
+  test('a refused change is said in the editor, in the backend’s sentence, and the editor stays', async () => {
+    softCloseChange.mockRejectedValue(
+      refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+        {
+          code: '400',
+          message: 'must be greater than or equal to 0',
+          details: 'Invalid value for property limit',
+        },
+      ]),
+    );
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+    await user.click(screen.getByRole('button', { name: 'Edit the soft close' }));
+    await user.click(within(editor()).getByRole('button', { name: 'Save soft close' }));
+
+    expect(
+      await within(editor()).findByText('At most: must be greater than or equal to 0'),
+    ).toBeInTheDocument();
+  });
+
+  test('cancelled, is left as it was saved', async () => {
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+    await user.click(screen.getByRole('button', { name: 'Edit the soft close' }));
+    fireEvent.change(within(editor()).getByLabelText('By'), { target: { value: '9' } });
+
+    await user.click(within(editor()).getByRole('button', { name: 'Cancel' }));
+
+    expect(
+      within(softCloseSection()).getByText(
+        'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
+      ),
+    ).toBeInTheDocument();
+    expect(softCloseChange).not.toHaveBeenCalled();
+  });
+
+  test('is removed after a question', async () => {
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+
+    await user.click(screen.getByRole('button', { name: 'Remove the soft close' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Remove the soft close?' });
+    expect(softCloseDelete).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole('button', { name: 'Remove soft close' }));
+
+    await waitFor(() =>
+      expect(softCloseDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'sc-1'),
+    );
+  });
+
+  test('is added to a scheduled open auction that has none', async () => {
+    const { user } = showScreen(WITHOUT_SOFT_CLOSE);
+    await screen.findByLabelText('Start');
+
+    await user.click(screen.getByRole('button', { name: 'Add a soft close' }));
+    expect(within(editor()).getByLabelText('By')).toHaveValue(2);
+    expect(within(editor()).getByLabelText('At most')).toHaveValue(null);
+    fireEvent.change(within(editor()).getByLabelText('At most'), { target: { value: '3' } });
+    await user.click(within(editor()).getByRole('button', { name: 'Add soft close' }));
+
+    await waitFor(() =>
+      expect(softCloseAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'SOFT_CLOSE_POLICY',
+        reference: 'FROM_AUCTION_END_TIME',
+        duration: 'PT2M',
+        limit: 3,
+      }),
+    );
+  });
+
+  test('is not added before the offer rules are set', async () => {
+    showScreen({ ...WITHOUT_SOFT_CLOSE, protocol: undefined } as unknown as Auction);
+    await screen.findByLabelText('Start');
+
+    expect(screen.queryByRole('button', { name: 'Add a soft close' })).not.toBeInTheDocument();
+    expect(
+      within(softCloseSection()).getByText('Choose the open mechanism in Offer rules first'),
+    ).toBeInTheDocument();
+  });
+
+  test('left behind on an auction made sealed does not apply: it is deleted, not changed', async () => {
+    const { user } = showScreen({ ...SCHEDULED, protocol: SEALED } as unknown as Auction);
+    await screen.findByLabelText('Start');
+
+    expect(
+      within(softCloseSection()).getByText('Does not apply to a sealed auction: delete it.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit the soft close' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete the soft close' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Delete the soft close?' });
+    await user.click(within(question).getByRole('button', { name: 'Delete soft close' }));
+
+    await waitFor(() =>
+      expect(softCloseDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'sc-1'),
+    );
+  });
+
+  test('a refused removal is said under it', async () => {
+    softCloseDelete.mockRejectedValue(
+      refused(
+        409,
+        'policy-not-for-mechanism',
+        'Soft Close Policy does not apply to Sealed auctions',
+      ),
+    );
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+    await user.click(screen.getByRole('button', { name: 'Remove the soft close' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Remove the soft close?' });
+    await user.click(within(question).getByRole('button', { name: 'Remove soft close' }));
+
+    expect(
+      await within(softCloseSection()).findByText(
+        'Soft Close Policy does not apply to Sealed auctions',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('held by an auction that is not scheduled yet is shown as saved, and the first schedule carries none', async () => {
+    showScreen({ ...OPEN_DRAFT, policies: [SOFT_CLOSE_POLICY] } as unknown as Auction);
+    await screen.findByLabelText('Start');
+
+    expect(screen.queryByRole('switch', { name: 'Soft close' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit the soft close' })).toBeInTheDocument();
+
+    pick('Start', '2099-12-20T10:00');
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave.mock.calls[0]![2]).not.toHaveProperty('softClose');
+  });
+
+  test('of a published auction is shown without anything to change', async () => {
+    showScreen({
+      ...SCHEDULED,
+      status: { type: { PUBLISHED: 'Published' } },
+      updateAllowed: false,
+    } as unknown as Auction);
+    await screen.findByLabelText('Start');
+
+    expect(
+      within(softCloseSection()).getByText(
+        'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit the soft close' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove the soft close' })).not.toBeInTheDocument();
   });
 });

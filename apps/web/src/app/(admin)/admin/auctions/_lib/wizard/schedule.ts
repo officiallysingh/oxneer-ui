@@ -14,15 +14,17 @@ import {
   type ScheduleEndModeName,
   type ScheduleInput,
   type SoftCloseInput,
+  type SoftClosePolicyInput,
   type SoftCloseReferenceName,
 } from '@oxneer/api';
 import { z } from 'zod';
 
+import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
 import { durationOf, secondsOf } from './rule-words';
 import { savedMechanismOf } from './saved-price-rules';
 import { dateToZonedInput, zonedInputToDate, zonedInputToOffsetIso } from './zonedTime';
 
-export const SOFT_CLOSE_POLICY = 'SOFT_CLOSE_POLICY';
+export const SOFT_CLOSE_POLICY = 'SOFT_CLOSE_POLICY' as const;
 export const END_MODES: readonly ScheduleEndModeName[] = ['DURATION', 'TIME_RANGE'];
 export const SOFT_CLOSE_REFERENCES: readonly SoftCloseReferenceName[] = [
   'FROM_AUCTION_END_TIME',
@@ -50,6 +52,12 @@ export interface ScheduleValues {
 }
 
 export type ScheduleField = keyof ScheduleValues;
+
+/** What a soft close is made of, as its fields hold it: in the form, and in its own editor. */
+export type SoftCloseFieldValues = Pick<
+  ScheduleValues,
+  'softCloseReference' | 'softCloseMinutes' | 'softCloseLimit'
+>;
 
 export const NEW_SCHEDULE: ScheduleValues = {
   startTime: '',
@@ -114,15 +122,22 @@ export function savedSoftCloseOf(auction: Auction): SavedSoftClose | null {
   };
 }
 
+/** The fields of a soft close: a saved one's, or a new one's. */
+export function softCloseFieldsOf(softClose: SoftClose | null): SoftCloseFieldValues {
+  if (!softClose) {
+    const { softCloseReference, softCloseMinutes, softCloseLimit } = NEW_SCHEDULE;
+    return { softCloseReference, softCloseMinutes, softCloseLimit };
+  }
+  return {
+    softCloseReference: softClose.reference,
+    softCloseMinutes: String(softClose.minutes),
+    softCloseLimit: softClose.limit === null ? '' : String(softClose.limit),
+  };
+}
+
 function softCloseValuesOf(auction: Auction): Partial<ScheduleValues> {
   const saved = savedSoftCloseOf(auction);
-  if (!saved) return {};
-  return {
-    softClose: true,
-    softCloseReference: saved.reference,
-    softCloseMinutes: String(saved.minutes),
-    softCloseLimit: saved.limit === null ? '' : String(saved.limit),
-  };
+  return saved ? { softClose: true, ...softCloseFieldsOf(saved) } : {};
 }
 
 /** A length of whole minutes as the backend takes it. */
@@ -166,7 +181,7 @@ const wholeNumberOf = (text: string): number | null =>
   WHOLE_NUMBER.test(text.trim()) ? Number(text.trim()) : null;
 
 /** An empty limit means none. */
-const isLimited = (values: ScheduleValues): boolean => values.softCloseLimit.trim() !== '';
+const isLimited = (values: SoftCloseFieldValues): boolean => values.softCloseLimit.trim() !== '';
 
 type Problem = [field: ScheduleField, message: string];
 
@@ -187,8 +202,7 @@ function endProblemOf(values: ScheduleValues, zone: string): Problem | null {
   return null;
 }
 
-function softCloseProblemsOf(values: ScheduleValues): Problem[] {
-  if (!values.softClose) return [];
+function softCloseProblemsOf(values: SoftCloseFieldValues): Problem[] {
   const problems: Problem[] = [];
   if ((wholeNumberOf(values.softCloseMinutes) ?? 0) < 1) {
     problems.push(['softCloseMinutes', SOFT_CLOSE_TOO_SHORT]);
@@ -197,6 +211,13 @@ function softCloseProblemsOf(values: ScheduleValues): Problem[] {
     problems.push(['softCloseLimit', LIMIT_NEEDED]);
   }
   return problems;
+}
+
+/** What is wrong with a soft close edited on its own, each problem at its field. Empty: nothing. */
+export function softCloseFieldProblemsOf(
+  values: SoftCloseFieldValues,
+): Partial<Record<keyof SoftCloseFieldValues, string>> {
+  return Object.fromEntries(softCloseProblemsOf(values));
 }
 
 export interface ScheduleRulesFor {
@@ -224,7 +245,7 @@ export function scheduleRules({ zone, takesSoftClose, now = () => new Date() }: 
       const problems = [
         startProblemOf(values, zone, now()),
         endProblemOf(values, zone),
-        ...(takesSoftClose ? softCloseProblemsOf(values) : []),
+        ...(takesSoftClose && values.softClose ? softCloseProblemsOf(values) : []),
       ];
       for (const problem of problems) {
         if (problem) context.addIssue({ code: 'custom', path: [problem[0]], message: problem[1] });
@@ -241,13 +262,21 @@ function endInputOf(values: ScheduleValues, zone: string): EndInput {
   return { endMode: 'TIME_RANGE', endTime: zonedInputToOffsetIso(values.endTime, zone) };
 }
 
-function softCloseInputOf(values: ScheduleValues): SoftCloseInput {
+/** What both ways of sending a soft close share: from where it extends, by how long, how often. */
+function softCloseTermsOf(values: SoftCloseFieldValues) {
   const limit = isLimited(values) ? { limit: Number(values.softCloseLimit) } : {};
   return {
     reference: values.softCloseReference,
     duration: `PT${Number(values.softCloseMinutes)}M`,
     ...limit,
   };
+}
+
+const softCloseInputOf = (values: SoftCloseFieldValues): SoftCloseInput => softCloseTermsOf(values);
+
+/** A soft close as the policy it is from the first save on: sent whole when it is added or changed. */
+export function softClosePolicyInputOf(values: SoftCloseFieldValues): SoftClosePolicyInput {
+  return { type: SOFT_CLOSE_POLICY, ...softCloseTermsOf(values) };
 }
 
 /** The first save: the whole schedule, with the soft close where the auction takes one. */
@@ -317,9 +346,9 @@ export function withEndMode(
   return { ...values, endMode, duration: durationOfMinutes(minutes) };
 }
 
-/** The form's soft close, when it is switched on and filled in. */
-export function softCloseOf(values: ScheduleValues): SoftClose | null {
-  if (!values.softClose || softCloseProblemsOf(values).length > 0) return null;
+/** The soft close its fields come to, or null while they are not filled in. */
+export function softCloseOfFields(values: SoftCloseFieldValues): SoftClose | null {
+  if (softCloseProblemsOf(values).length > 0) return null;
   return {
     reference: values.softCloseReference,
     minutes: Number(values.softCloseMinutes),
@@ -327,16 +356,24 @@ export function softCloseOf(values: ScheduleValues): SoftClose | null {
   };
 }
 
+/** The form's soft close, when it is switched on and filled in. */
+export const softCloseOf = (values: ScheduleValues): SoftClose | null =>
+  values.softClose ? softCloseOfFields(values) : null;
+
 /**
- * The latest the auction can close when every allowed late offer adds to its end. Null where
- * there is no such time to give: no soft close, no limit, or extensions counted from each offer.
+ * The latest a close can come to when every allowed late offer adds its whole time, as the
+ * backend works out `latestPossibleClose`. Null without a limit: there is no such time.
  */
+export function latestCloseAfter(close: Date, softClose: SoftClose): Date | null {
+  if (softClose.limit === null) return null;
+  return new Date(close.getTime() + softClose.minutes * softClose.limit * MINUTE);
+}
+
+/** The latest the form's auction can close. Null without a soft close with a limit. */
 export function latestCloseOf(values: ScheduleValues, zone: string): Date | null {
   const softClose = softCloseOf(values);
   const close = closeOf(values, zone);
-  if (!softClose || !close) return null;
-  if (softClose.limit === null || softClose.reference !== 'FROM_AUCTION_END_TIME') return null;
-  return new Date(close.getTime() + softClose.minutes * softClose.limit * MINUTE);
+  return softClose && close ? latestCloseAfter(close, softClose) : null;
 }
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
@@ -351,6 +388,23 @@ export function softCloseSummary({ reference, minutes, limit }: SoftClose): stri
   const from = reference === 'FROM_AUCTION_END_TIME' ? 'the end time' : 'the time of that offer';
   return `Each late offer extends the auction by ${counted(minutes, 'minute')} from ${from}, ${limitWords(limit)}`;
 }
+
+// ---------- a refused change of the saved soft close
+
+const SOFT_CLOSE_POLICY_REFUSALS: PolicyRefusals = {
+  codes: ['policy-not-for-mechanism', 'soft-close-needs-offer-rules', 'policy-already-exists'],
+  // The policy calls name the properties without the schedule's `softClose.` before them.
+  labelOfProperty: {
+    reference: 'Extends',
+    duration: 'By',
+    extensionAtLeastAMinute: 'By',
+    limit: 'At most',
+  },
+};
+
+/** What a refused change of the saved soft close says, or null when it is not about it. */
+export const softCloseRefusalOf = (error: unknown): string | null =>
+  policyRefusalOf(error, SOFT_CLOSE_POLICY_REFUSALS);
 
 // ---------- a refused save
 

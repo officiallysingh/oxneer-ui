@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#soft-close-needs-offer-rules",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+    "method": "POST",
+    "code": "soft-close-needs-offer-rules",
+    "title": "Conflict",
+    "detail": "Soft close applies to the Open mechanism only: set the offer rules first, then add it",
+    "timestamp": "2026-12-25T13:47:17.1628143+05:30"
+  }
+}

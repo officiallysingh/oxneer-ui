@@ -719,6 +719,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** `savedSoftCloseOf` reads a limit of 0 as none, and `scheduleValuesOf` takes the time between start and end as the length (both in `_lib/wizard/schedule.ts`).
 - **status:** open
 
+### BF-20-19
+
+- **found:** 2026-12-25, T20-14b. The same soft close is checked differently by its two calls. `PUT /api/v1/auctions/{id}/schedule` with `"softClose": {..., "limit": 0}` answers 400 with the violation `softClose.limit` "must be greater than or equal to 1"; `POST /api/v1/auctions/{id}/policies` and `PUT /api/v1/auctions/{id}/policies/{policyId}` with `{"type": "SOFT_CLOSE_POLICY", ..., "limit": 0}` answer 201 / 200 and refuse only `-1` ("must be greater than or equal to 0"). The properties are named differently too: `softClose.extensionAtLeastAMinute`, `softClose.limit` in the schedule, `extensionAtLeastAMinute`, `limit` in the policy. And both take a soft close of `"duration": "PT1M30S"`, where setup.md speaks of minutes.
+- **kind:** the docs and the backend disagree; the backend looks wrong (small).
+- **change:** one rule for the limit in both calls (with BF-20-18: no limit is no `limit`, and 0 is refused or read back as it was sent); say in setup.md whether a soft close may carry seconds, and refuse them if not.
+- **why:** a screen that shows the backend's sentence under "At most" would say "1 or more" on the first save and "0 or more" on every later one, and it has to map two sets of property names to the same three fields.
+- **meanwhile:** the screen checks the limit itself before either call (1 or more, or empty for none) and never sends 0; `softCloseRefusalOf` and `scheduleProblemsOf` each map their call's names (`_lib/wizard/schedule.ts`); the fields take whole minutes.
+- **status:** open
+
 ## Track 30
 
 (none yet)

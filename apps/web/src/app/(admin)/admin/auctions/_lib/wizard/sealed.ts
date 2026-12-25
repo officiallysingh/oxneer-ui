@@ -3,7 +3,9 @@
  * replace their sealed offer, and whether a replacement must be better than their own last one.
  * A sealed auction takes it in place of price rules.
  */
-import { isApiProblem, nameOf, type Auction, type SealedOfferPolicyInput } from '@oxneer/api';
+import { nameOf, type Auction, type SealedOfferPolicyInput } from '@oxneer/api';
+
+import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
 
 export const SEALED_OFFER_POLICY = 'SEALED_OFFER_POLICY';
 
@@ -88,25 +90,15 @@ export function sealedOffersSummary(
 
 // ---------- refusals of a change
 
-const LABEL_OF_PROPERTY: Record<string, string> = {
-  revisions: 'Replacements allowed',
-  improvingOnly: 'Improving only',
+const SEALED_REFUSALS: PolicyRefusals = {
+  codes: [
+    'policy-not-for-mechanism',
+    'required-policy-delete-not-allowed',
+    'policy-already-exists',
+  ],
+  labelOfProperty: { revisions: 'Replacements allowed', improvingOnly: 'Improving only' },
 };
 
-/** The refusals about the policy as a whole, each in the backend's sentence. */
-const SEALED_REFUSALS = [
-  'policy-not-for-mechanism',
-  'required-policy-delete-not-allowed',
-  'policy-already-exists',
-];
-
 /** What a refused change of the saved policy says, or null when it is not about the policy. */
-export function sealedRefusalOf(error: unknown): string | null {
-  if (!isApiProblem(error)) return null;
-  if (SEALED_REFUSALS.includes(error.code)) return error.detail;
-  const said = error.violations.flatMap((violation) => {
-    const label = LABEL_OF_PROPERTY[violation.field ?? ''];
-    return label ? [`${label}: ${violation.message}`] : [];
-  });
-  return said.length > 0 ? said.join(' · ') : null;
-}
+export const sealedRefusalOf = (error: unknown): string | null =>
+  policyRefusalOf(error, SEALED_REFUSALS);

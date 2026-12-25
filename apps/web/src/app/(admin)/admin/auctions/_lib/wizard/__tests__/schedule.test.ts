@@ -12,6 +12,11 @@ import {
   scheduleProblemsOf,
   scheduleRules,
   scheduleValuesOf,
+  softCloseFieldProblemsOf,
+  softCloseFieldsOf,
+  softCloseOfferOf,
+  softClosePolicyInputOf,
+  softCloseRefusalOf,
   softCloseSummary,
   withEndMode,
   zoneOfAuction,
@@ -308,11 +313,17 @@ describe('when a schedule closes', () => {
     expect(latestCloseOf(WITH_SOFT_CLOSE, IST)?.toISOString()).toBe('2027-12-20T06:40:00.000Z');
   });
 
-  test('has no latest close without a limit, from the latest offer, or without a soft close', () => {
-    expect(latestCloseOf({ ...WITH_SOFT_CLOSE, softCloseLimit: '' }, IST)).toBeNull();
+  test('counts the same from the latest offer: each late offer adds that long at most', () => {
     expect(
-      latestCloseOf({ ...WITH_SOFT_CLOSE, softCloseReference: 'FROM_LATEST_OFFER_TIME' }, IST),
-    ).toBeNull();
+      latestCloseOf(
+        { ...WITH_SOFT_CLOSE, softCloseReference: 'FROM_LATEST_OFFER_TIME' },
+        IST,
+      )?.toISOString(),
+    ).toBe('2027-12-20T06:40:00.000Z');
+  });
+
+  test('has no latest close without a limit or without a soft close', () => {
+    expect(latestCloseOf({ ...WITH_SOFT_CLOSE, softCloseLimit: '' }, IST)).toBeNull();
     expect(latestCloseOf(BY_DURATION, IST)).toBeNull();
   });
 });
@@ -360,6 +371,91 @@ describe('a soft close in a line', () => {
     ],
   ] as const)('%j', (softClose, line) => {
     expect(softCloseSummary(softClose)).toBe(line);
+  });
+});
+
+describe('the saved soft close, changed on its own', () => {
+  const FIELDS = {
+    softCloseReference: 'FROM_LATEST_OFFER_TIME',
+    softCloseMinutes: '3',
+    softCloseLimit: '4',
+  } as const;
+
+  test('its editor starts from the saved one, or from a new one', () => {
+    expect(softCloseFieldsOf(savedSoftCloseOf(SCHEDULED))).toEqual({
+      softCloseReference: 'FROM_AUCTION_END_TIME',
+      softCloseMinutes: '2',
+      softCloseLimit: '5',
+    });
+    expect(softCloseFieldsOf(null)).toEqual({
+      softCloseReference: 'FROM_AUCTION_END_TIME',
+      softCloseMinutes: '2',
+      softCloseLimit: '',
+    });
+  });
+
+  test('is sent as a policy, whole; without a limit none is sent', () => {
+    expect(softClosePolicyInputOf(FIELDS)).toEqual({
+      type: 'SOFT_CLOSE_POLICY',
+      reference: 'FROM_LATEST_OFFER_TIME',
+      duration: 'PT3M',
+      limit: 4,
+    });
+    expect(softClosePolicyInputOf({ ...FIELDS, softCloseLimit: '' })).toEqual({
+      type: 'SOFT_CLOSE_POLICY',
+      reference: 'FROM_LATEST_OFFER_TIME',
+      duration: 'PT3M',
+    });
+  });
+
+  test('is checked like the one of a first save, each problem at its field', () => {
+    expect(softCloseFieldProblemsOf(FIELDS)).toEqual({});
+    expect(
+      softCloseFieldProblemsOf({ ...FIELDS, softCloseMinutes: '0', softCloseLimit: '0' }),
+    ).toEqual({
+      softCloseMinutes: 'A soft close must add at least 1 minute',
+      softCloseLimit: 'Give how many times at most, 1 or more, or leave it empty for no limit.',
+    });
+  });
+
+  test.each([
+    ['policy-not-for-mechanism', 'Soft Close Policy does not apply to Sealed auctions'],
+    ['soft-close-needs-offer-rules', 'Soft close applies to the Open mechanism only'],
+    ['policy-already-exists', 'Soft Close Policy already exists in the Auction'],
+  ])('a refusal by %s is said in the backend’s sentence', (code, detail) => {
+    expect(softCloseRefusalOf(refused(409, code, detail))).toBe(detail);
+  });
+
+  test('a refused value is said with the name of its field', () => {
+    const error = refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+      violation('extensionAtLeastAMinute', 'A soft close must add at least 1 minute'),
+      violation('limit', 'must be greater than or equal to 0'),
+      violation('reference', 'must not be null'),
+    ]);
+
+    expect(softCloseRefusalOf(error)).toBe(
+      'By: A soft close must add at least 1 minute · At most: must be greater than or equal to 0 · Extends: must not be null',
+    );
+  });
+
+  test('a refusal about something else is not its own', () => {
+    expect(softCloseRefusalOf(refused(409, 'auction-setup-frozen', 'Published'))).toBeNull();
+    expect(softCloseRefusalOf(new Error('offline'))).toBeNull();
+  });
+});
+
+describe('whether a soft close is offered', () => {
+  test('only to an open auction, once its offer rules are set', () => {
+    const withMechanism = (mechanism: string) =>
+      ({
+        ...auctionIn('DRAFT'),
+        protocol: { mechanism: { [mechanism]: mechanism } },
+      }) as unknown as Auction;
+
+    expect(softCloseOfferOf(auctionIn('DRAFT'))).toBe('needs-offer-rules');
+    expect(softCloseOfferOf(withMechanism('OPEN'))).toBe('offered');
+    expect(softCloseOfferOf(withMechanism('SEALED'))).toBe('not-for-mechanism');
+    expect(softCloseOfferOf(withMechanism('CLOCKED'))).toBe('not-for-mechanism');
   });
 });
 

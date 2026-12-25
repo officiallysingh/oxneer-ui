@@ -3,13 +3,8 @@
 import { Input } from '@oxneer/ui';
 import { useId } from 'react';
 
-import type { ScheduleValues } from '../../../_lib/wizard/schedule';
+import type { ScheduleValues, SoftCloseFieldValues } from '../../../_lib/wizard/schedule';
 import { ChoiceCardGroup, Field, type ChoiceCardOption } from '../ui/wizard-ui';
-
-export type SoftCloseFieldValues = Pick<
-  ScheduleValues,
-  'softCloseReference' | 'softCloseMinutes' | 'softCloseLimit'
->;
 
 const REFERENCE_OPTIONS: ChoiceCardOption<ScheduleValues['softCloseReference']>[] = [
   {

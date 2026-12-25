@@ -2,9 +2,19 @@
  * The schedule of an auction set and changed on the real backend (brief B3; setup.md, "Screen 3:
  * Schedule and closing"): the first save sets it, by a length or by an end time, with the soft
  * close of an open auction; every later save is a reschedule of what changed. Times are picked
- * on the auction's own clock (Asia/Kolkata) by a viewer whose own clock is Dubai's.
+ * on the auction's own clock (Asia/Kolkata) by a viewer whose own clock is Dubai's. From the first
+ * save on the soft close is a policy of its own: changed, removed and added through the policy
+ * calls (setup.md, "Soft close").
  */
-import { getAuction, nameOf, setOfferRules, type Auction, type OfferRulesInput } from '@oxneer/api';
+import {
+  changeProtocol,
+  getAuction,
+  nameOf,
+  setOfferRules,
+  setSchedule,
+  type Auction,
+  type OfferRulesInput,
+} from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
 import { SAVE_AND_CONTINUE, choice, held, openSetup, statusOf } from './20-support';
@@ -109,6 +119,25 @@ function softCloseOf(auction: Auction): string | null {
   ) as { reference?: Record<string, string>; duration?: string; limit?: number } | undefined;
   return policy ? `${nameOf(policy.reference!)} ${policy.duration} ${policy.limit}` : null;
 }
+
+/** An open auction scheduled for 20 Dec 2027, 10:00 to 12:00 on Kolkata's clock, with a soft close. */
+async function scheduleWithSoftClose(viewer: ApiSession, auctionId: string) {
+  await setRules(viewer, auctionId, OPEN_RULES);
+  const { etag } = await getAuction(viewer.api, auctionId, []);
+  await setSchedule(
+    viewer.api,
+    auctionId,
+    {
+      startTime: '2027-12-20T10:00:00+05:30',
+      endMode: 'DURATION',
+      offerDuration: 'PT2H',
+      softClose: { reference: 'FROM_AUCTION_END_TIME', duration: 'PT2M', limit: 5 },
+    },
+    etag,
+  );
+}
+
+const softCloseEditor = (page: Page) => page.getByRole('group', { name: 'Soft close' });
 
 async function saveAndGoOnToParticipation(page: Page) {
   await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
@@ -293,4 +322,108 @@ test('a sealed auction is scheduled without a soft close: the screen offers none
     new Date(start.getTime() + 2 * HOUR).toISOString(),
   );
   expect(softCloseOf(scheduled)).toBeNull();
+});
+
+test('the soft close of a scheduled open auction is changed on its own, removed, and added again', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await scheduleWithSoftClose(viewer, draft.id);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 3);
+
+  const softClose = softCloseSection(page);
+  await expect(
+    softClose.getByText(
+      'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
+    ),
+  ).toBeVisible();
+  await expect(
+    softClose.getByText(/^At the latest the auction closes 20 Dec 2027, 12:10 PM IST/),
+  ).toBeVisible();
+
+  // Changed: from the latest offer, 3 minutes, at most 4 times.
+  await softClose.getByRole('button', { name: 'Edit the soft close' }).click();
+  const editor = softCloseEditor(page);
+  await expect(editor.getByLabel('By')).toHaveValue('2');
+  await choice(page, 'Extends', 'From the latest offer’s time').click();
+  await editor.getByLabel('By').fill('3');
+  await editor.getByLabel('At most').fill('4');
+  await editor.getByRole('button', { name: 'Save soft close' }).click();
+  await expect(
+    softClose.getByText(
+      'Each late offer extends the auction by 3 minutes from the time of that offer, up to 4 times',
+    ),
+  ).toBeVisible();
+  await expect(editor).toHaveCount(0);
+  await expect(
+    softClose.getByText(/^At the latest the auction closes 20 Dec 2027, 12:12 PM IST/),
+  ).toBeVisible();
+  expect(softCloseOf(await held(viewer, draft.id))).toBe('FROM_LATEST_OFFER_TIME PT3M 4');
+
+  // Removed, after a question.
+  await softClose.getByRole('button', { name: 'Remove the soft close' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Remove the soft close?' });
+  await question.getByRole('button', { name: 'Remove soft close' }).click();
+  await expect(
+    softClose.getByText('No soft close: offers in the last moments do not extend the auction.'),
+  ).toBeVisible();
+  expect(softCloseOf(await held(viewer, draft.id))).toBeNull();
+
+  // Added again: under a minute is said at the field, then one minute without a limit is taken.
+  await softClose.getByRole('button', { name: 'Add a soft close' }).click();
+  await editor.getByLabel('By').fill('0');
+  await editor.getByRole('button', { name: 'Add soft close' }).click();
+  await expect(editor.getByText('A soft close must add at least 1 minute')).toBeVisible();
+  expect(softCloseOf(await held(viewer, draft.id))).toBeNull();
+  await editor.getByLabel('By').fill('1');
+  await editor.getByRole('button', { name: 'Add soft close' }).click();
+  // The editor says the same line while it is open: saved is when it has closed.
+  await expect(editor).toHaveCount(0);
+  await expect(
+    softClose.getByText(
+      'Each late offer extends the auction by 1 minute from the end time, with no limit',
+    ),
+  ).toBeVisible();
+  // The backend reads "no limit" back as 0 (BF-20-18).
+  expect(softCloseOf(await held(viewer, draft.id))).toBe('FROM_AUCTION_END_TIME PT1M 0');
+
+  // The schedule itself was not touched by any of it.
+  const still = await held(viewer, draft.id);
+  expect(instantOf(still.schedule!.startTime)).toBe('2027-12-20T04:30:00.000Z');
+  expect(instantOf(still.schedule!.endTime)).toBe('2027-12-20T06:30:00.000Z');
+});
+
+test('a soft close left behind on an auction made sealed is said not to apply and is deleted', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await scheduleWithSoftClose(viewer, draft.id);
+  const { etag } = await getAuction(viewer.api, draft.id, []);
+  await changeProtocol(viewer.api, draft.id, SEALED_RULES.protocol, etag);
+  // The backend deletes nothing when the mechanism changes.
+  expect(softCloseOf(await held(viewer, draft.id))).toBe('FROM_AUCTION_END_TIME PT2M 5');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 3);
+
+  const softClose = softCloseSection(page);
+  await expect(softClose.getByText('Does not apply to a sealed auction: delete it.')).toBeVisible();
+  await expect(softClose.getByRole('button', { name: 'Edit the soft close' })).toHaveCount(0);
+
+  await softClose.getByRole('button', { name: 'Delete the soft close' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Delete the soft close?' });
+  await expect(question.getByText(/It does not apply to a sealed auction\.$/)).toBeVisible();
+  await question.getByRole('button', { name: 'Delete soft close' }).click();
+
+  await expect.poll(async () => softCloseOf(await held(viewer, draft.id))).toBeNull();
+  // A sealed auction without one is shown no soft close at all.
+  await expect(question).toBeHidden();
+  await expect(softClose).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'When it runs' })).toBeVisible();
 });

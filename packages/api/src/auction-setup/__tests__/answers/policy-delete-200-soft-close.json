@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"10\"",
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

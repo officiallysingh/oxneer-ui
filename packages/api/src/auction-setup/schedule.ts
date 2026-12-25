@@ -19,6 +19,12 @@ export type ScheduleEndModeName = ScheduleInput['endMode'];
 export type SoftCloseInput = Schemas['SoftCloseRQ'];
 export type SoftCloseReferenceName = SoftCloseInput['reference'];
 
+/**
+ * The soft close as a policy of its own: what it is from the first save on, added, changed and
+ * deleted through the policy calls (`policies.ts`). Here `limit` may be left out or 0 for none.
+ */
+export type SoftClosePolicyInput = Schemas['SoftClosePolicyInput'];
+
 /** What a reschedule changes: only what is sent. A changed end mode needs its own field too. */
 export type RescheduleInput = Schemas['AuctionRescheduleRQ'];
 

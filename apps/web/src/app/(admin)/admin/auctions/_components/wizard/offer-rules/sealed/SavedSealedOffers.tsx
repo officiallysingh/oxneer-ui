@@ -58,12 +58,7 @@ function SealedOffersEditor({
 
   return (
     <div role="group" aria-label={EDITOR} className="space-y-3 bg-muted/30 px-3 py-3">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-xs font-semibold text-foreground">{EDITOR}</span>
-        <span className="text-[11px] text-muted-foreground">
-          {sealedOffersSummary(draft, direction)}
-        </span>
-      </div>
+      <p className="text-xs font-semibold text-foreground">{EDITOR}</p>
       <SealedOfferFields values={draft} direction={direction} onChange={changeDraft} />
       <RowProblem message={problem} />
       <div className="flex flex-wrap justify-end gap-2">

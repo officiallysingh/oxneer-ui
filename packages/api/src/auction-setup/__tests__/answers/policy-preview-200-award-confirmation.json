@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "Award confirmation": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Award confirmation",
+        "description": "Award Confirmation Policy",
+        "order": 0,
+        "type": {
+          "AWARD_CONFIRMATION_POLICY": "Award Confirmation Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "confirmWithin": "PT48H",
+        "onLapse": {
+          "AWARD": "The winner is awarded"
+        }
+      },
+      "result": "Auctioneer confirms or rejects the award within 2 Days of the close",
+      "description": "The winner found at the close is awarded only once the auctioneer confirms. If nobody decides within 2 Days of the close, the winner is awarded automatically",
+      "details": {}
+    }
+  }
+}

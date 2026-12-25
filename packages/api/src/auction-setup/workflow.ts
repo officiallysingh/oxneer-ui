@@ -9,7 +9,8 @@
  */
 import type { Api } from '../client';
 import type { operations } from '../generated/schema';
-import { written, type Written } from '../versioned';
+import { dataOf, written, type Written } from '../versioned';
+import type { Evaluation } from './policies';
 
 /** A step as it is sent, whatever its kind. Neither an `id` nor an `order` is read. */
 export type WorkflowStepInput =
@@ -57,4 +58,21 @@ export async function deleteStep(api: Api, auctionId: string, stepId: string): P
     params: { path: { id: auctionId, stepId } },
   });
   return written(answer);
+}
+
+/**
+ * How the platform would describe a step that is not saved, in this auction: one evaluation, not
+ * a list by name as a policy's preview answers. Nothing is saved, and a published auction answers
+ * too.
+ */
+export async function previewStep(
+  api: Api,
+  auctionId: string,
+  step: WorkflowStepInput,
+): Promise<Evaluation> {
+  const answer = await api.POST('/api/v1/auctions/{id}/workflow/preview', {
+    params: { path: { id: auctionId } },
+    body: step,
+  });
+  return dataOf(answer);
 }

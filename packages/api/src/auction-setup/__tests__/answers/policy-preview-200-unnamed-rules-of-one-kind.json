@@ -1,0 +1,41 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "Price progression policy": {
+      "subject": {
+        "description": "Price Progression Policy",
+        "name": "Price progression policy"
+      },
+      "result": null,
+      "description": "Price Progression Policy runs its price rule policies one after another. See the evaluation of each price rule policy",
+      "details": {}
+    },
+    "Step Based Offer Price Policy": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Step Based Offer Price Policy",
+        "description": "Step Based Offer Price Policy",
+        "order": 2,
+        "type": {
+          "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "windowDuration": "PT0S",
+        "steps": [1, 2, 5],
+        "value": 100
+      },
+      "result": "Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹100.",
+      "description": "For example if Standing Price is ₹10000 the next Bid could be ₹10100 (10000 + 1×100), ₹10200 (10000 + 2×100), .... ₹10500 (10000 + 5×100)",
+      "details": {
+        "timeWindow": null,
+        "timeWindowAlt": "Applicable till the end of Auction",
+        "timeWindowDescription": "Timelines would be evaluated once Auction is Scheduled"
+      }
+    }
+  }
+}

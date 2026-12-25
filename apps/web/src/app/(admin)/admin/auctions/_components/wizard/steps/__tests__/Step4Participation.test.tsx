@@ -10,6 +10,7 @@ import {
   getFile,
   getFormType,
   getSetupSummary,
+  previewPolicy,
   listFormTypeRevisions,
   listFormTypes,
   listPaymentModes,
@@ -32,6 +33,8 @@ import {
   prepareJsdomForMenus,
   refused,
   renderOnPage,
+  PLATFORM_DESCRIPTION,
+  describedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step4Participation } from '../Step4Participation';
 
@@ -39,6 +42,7 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
+  previewPolicy: jest.fn(),
   setPreAuctionRules: jest.fn(),
   changePreAuctionRules: jest.fn(),
   addPolicy: jest.fn(),
@@ -268,6 +272,10 @@ async function saveAndContinue(): Promise<boolean> {
 }
 
 const minimumSection = () => screen.getByRole('region', { name: 'Minimum participants' });
+/** The platform's words for the rule being edited there, or null. */
+const describedIn = (place: HTMLElement) =>
+  within(place).queryByRole('status', { name: PLATFORM_DESCRIPTION });
+
 const stepsSection = () => screen.getByRole('region', { name: 'Steps before the auction' });
 const remindersSection = () => screen.getByRole('region', { name: 'Reminders' });
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -286,6 +294,7 @@ async function addStep(user: ReturnType<typeof userEvent.setup>, kind: string) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
@@ -329,11 +338,6 @@ describe('a phase that is not set yet', () => {
     await user.click(await screen.findByRole('switch', { name: 'Minimum participants' }));
     type(within(minimumSection()).getByLabelText('At least'), '4');
     setLength('Check also before the start', '1');
-    expect(
-      within(minimumSection()).getByText(
-        'At least 4 participants, checked 1 hour before the start and again at the start',
-      ),
-    ).toBeInTheDocument();
 
     const terms = await addStep(user, 'Terms and conditions');
     type(within(terms).getByLabelText('Terms'), '<p>Be fair.</p>');
@@ -1497,5 +1501,49 @@ describe('a step that asks for a payment', () => {
     await user.click(within(step).getByRole('button', { name: 'Try again' }));
 
     expect(await within(step).findByRole('radio', { name: 'Online' })).toBeChecked();
+  });
+});
+
+describe('the platform’s description of the minimum participants', () => {
+  test('is shown while the minimum is set up, for the values as they would be saved, and the screen writes no sentence of its own', async () => {
+    const { user } = showScreen();
+
+    await user.click(await screen.findByRole('switch', { name: 'Minimum participants' }));
+    type(within(minimumSection()).getByLabelText('At least'), '4');
+    setLength('Check also before the start', '1');
+
+    await waitFor(
+      () =>
+        expect(describedIn(minimumSection())).toHaveTextContent(
+          'Platform: MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY {"count":4,"preStartValidationDuration":"PT1H"}',
+        ),
+      { timeout: 3000 },
+    );
+    expect(within(minimumSection()).queryByText(/^At least 4 participants, checked/)).toBeNull();
+  });
+
+  test('is not asked for a minimum the form itself finds wrong', async () => {
+    const { user } = showScreen();
+
+    await user.click(await screen.findByRole('switch', { name: 'Minimum participants' }));
+    type(within(minimumSection()).getByLabelText('At least'), '0');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    for (const [, , policy] of jest.mocked(previewPolicy).mock.calls) {
+      expect(policy).not.toMatchObject({ count: 0 });
+    }
+  });
+
+  test('is shown in the editor of the saved minimum, from what is saved', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the minimum participants' }));
+    const editor = screen.getByRole('group', { name: 'Minimum participants' });
+
+    expect(
+      await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
+    ).toHaveTextContent(
+      'Platform: MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY {"count":4,"preStartValidationDuration":"PT1H"}',
+    );
   });
 });

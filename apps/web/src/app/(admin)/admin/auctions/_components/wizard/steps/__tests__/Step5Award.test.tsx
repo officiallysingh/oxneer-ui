@@ -7,6 +7,7 @@ import {
   deleteStep,
   getAuction,
   getSetupSummary,
+  previewPolicy,
   listChoices,
   listPaymentModes,
   setPostAuctionRules,
@@ -25,6 +26,8 @@ import {
   prepareJsdomForMenus,
   refused,
   renderOnPage,
+  PLATFORM_DESCRIPTION,
+  describedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step5Award } from '../Step5Award';
 
@@ -32,6 +35,7 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
+  previewPolicy: jest.fn(),
   setPostAuctionRules: jest.fn(),
   changePostAuctionRules: jest.fn(),
   addPolicy: jest.fn(),
@@ -244,6 +248,7 @@ const DEADLINE_NEEDED = 'After the auction a mandatory step and every payment ne
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
@@ -327,11 +332,6 @@ describe('a phase that is not set yet', () => {
     await user.click(confirmationSwitch());
     setLength('Confirm within', '48');
     await user.click(within(winnerSection()).getByRole('radio', { name: 'Award' }));
-    expect(
-      within(winnerSection()).getByText(
-        'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
-      ),
-    ).toBeInTheDocument();
 
     await addWinningAmount(user, '72');
     expect(
@@ -1113,5 +1113,83 @@ describe('a published auction', () => {
       ),
     ).toBeInTheDocument();
     expect(within(winnerSection()).queryByRole('switch')).not.toBeInTheDocument();
+  });
+});
+
+describe('the platform’s description of the award’s rules', () => {
+  const described = (place: HTMLElement) =>
+    within(place).queryAllByRole('status', { name: PLATFORM_DESCRIPTION });
+  const saidIn = (place: HTMLElement) =>
+    described(place)
+      .map((one) => one.textContent)
+      .join(' | ');
+
+  test('the confirmation being set up is described for the values as they would be saved, and the screen writes no sentence of its own', async () => {
+    const { user } = showScreen(OPEN);
+    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+
+    await user.click(confirmationSwitch());
+    setLength('Confirm within', '48');
+    await user.click(within(winnerSection()).getByRole('radio', { name: 'Award' }));
+
+    await waitFor(
+      () =>
+        expect(saidIn(winnerSection())).toContain(
+          'Platform: AWARD_CONFIRMATION_POLICY {"confirmWithin":"PT48H","onLapse":"AWARD"}',
+        ),
+      { timeout: 3000 },
+    );
+    expect(within(winnerSection()).queryByText(/^You confirm the award within/)).toBeNull();
+  });
+
+  test('a confirmation that is off is not described', async () => {
+    showScreen(OPEN);
+    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+
+    expect(described(winnerSection())).toHaveLength(0);
+    expect(previewPolicy).not.toHaveBeenCalled();
+  });
+
+  test('the tie rule chosen is described, and none before one is chosen', async () => {
+    const { user } = showScreen(SEALED);
+    const random = await within(winnerSection()).findByRole('radio', { name: /^Random/ });
+    expect(described(winnerSection())).toHaveLength(0);
+
+    await user.click(random);
+
+    await waitFor(
+      () => expect(saidIn(winnerSection())).toContain('Platform: RANDOM_TIE_BREAKING_POLICY {}'),
+      { timeout: 3000 },
+    );
+  });
+
+  test('the saved confirmation being edited is described from what is saved', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the award confirmation' }));
+    const editor = screen.getByRole('group', { name: 'Award confirmation' });
+
+    expect(
+      await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
+    ).toHaveTextContent(
+      'Platform: AWARD_CONFIRMATION_POLICY {"confirmWithin":"PT24H","onLapse":"FAIL"}',
+    );
+  });
+
+  test('the tie rule being changed is described as it is chosen in the editor', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Change the tie rule' }));
+    const editor = screen.getByRole('group', { name: 'Tie rule' });
+    expect(
+      await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
+    ).toHaveTextContent('Platform: EARLIEST_OFFER_TIE_BREAKING_POLICY {}');
+
+    await user.click(within(editor).getByRole('radio', { name: /^Random/ }));
+
+    await waitFor(
+      () => expect(saidIn(editor)).toContain('Platform: RANDOM_TIE_BREAKING_POLICY {}'),
+      { timeout: 3000 },
+    );
   });
 });

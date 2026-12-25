@@ -1,0 +1,30 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "Soft Close Policy": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Soft Close Policy",
+        "description": "Soft Close Policy",
+        "order": 0,
+        "type": {
+          "SOFT_CLOSE_POLICY": "Soft Close Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "reference": {
+          "FROM_AUCTION_END_TIME": "From Auction End Time"
+        },
+        "duration": "PT5M",
+        "limit": 3
+      },
+      "result": "Auction extends up to 3 times by 5 Minutes for last moment Bid protection",
+      "description": "For example if someone places a Bid with 5 Minutes or less left before the Auction end time, the Auction end time is extended by 5 Minutes to allow other participants to compete",
+      "details": {}
+    }
+  }
+}

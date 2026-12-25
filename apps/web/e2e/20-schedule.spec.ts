@@ -17,7 +17,14 @@ import {
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, choice, held, openSetup, statusOf } from './20-support';
+import {
+  SAVE_AND_CONTINUE,
+  choice,
+  held,
+  openSetup,
+  platformDescription,
+  statusOf,
+} from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
@@ -194,11 +201,10 @@ test('an open auction is scheduled for a set length with a soft close, each time
 
   await softClose.getByLabel('By').fill('2');
   await softClose.getByLabel('At most').fill('5');
-  await expect(
-    softClose.getByText(
-      'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-    ),
-  ).toBeVisible();
+  // What the soft close comes to is said by the platform, from its preview.
+  await expect(platformDescription(softClose)).toContainText(
+    'Auction extends up to 5 times by 2 Minutes for last moment Bid protection',
+  );
   await expect(
     softClose.getByText(/^At the latest the auction closes 15 \w+ \d{4}, 1:40 PM IST/),
   ).toBeVisible();

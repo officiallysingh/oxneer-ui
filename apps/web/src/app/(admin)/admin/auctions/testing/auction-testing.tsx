@@ -1,5 +1,11 @@
 /** What the component tests of the auction screens share: the page around, and an auction. */
-import { problemOfAnswer, type Auction, type AuctionStatusName } from '@oxneer/api';
+import {
+  problemOfAnswer,
+  type Auction,
+  type AuctionPolicyInput,
+  type AuctionStatusName,
+  type Evaluation,
+} from '@oxneer/api';
 import { TooltipProvider } from '@oxneer/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
@@ -55,4 +61,29 @@ export function auctionIn(status: AuctionStatusName, title = 'Vintage watch'): A
 /** A refusal as the backend writes it. */
 export function refused(status: number, code: string, detail: string, violations: unknown[] = []) {
   return problemOfAnswer(status, { status, code, title: 'Refused', detail, violations });
+}
+
+/** The name of the block that shows the platform's words for what is being edited. */
+export const PLATFORM_DESCRIPTION = 'The platform’s description';
+
+/**
+ * What the preview of a policy answers here: a line that names the policy it was asked about,
+ * so that a test reads from the screen which values were described.
+ */
+export async function describedByItsValues(
+  _api: unknown,
+  _auctionId: string,
+  policy: AuctionPolicyInput,
+): Promise<Record<string, Evaluation>> {
+  const type = String(policy.type);
+  // The values alone: the kind is said before them, and a name is the screen's own label.
+  const values = Object.fromEntries(
+    Object.entries(policy).filter(([key]) => key !== 'type' && key !== 'name'),
+  );
+  return {
+    [type]: {
+      result: `Platform: ${type} ${JSON.stringify(values)}`,
+      description: 'In the platform’s own words.',
+    },
+  };
 }

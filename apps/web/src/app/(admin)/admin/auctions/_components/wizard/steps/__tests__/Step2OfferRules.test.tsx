@@ -6,6 +6,7 @@ import {
   deletePriceRule,
   getAuction,
   getSetupSummary,
+  previewPolicy,
   listChoices,
   listCurrencies,
   listRoundingModes,
@@ -28,6 +29,8 @@ import {
   prepareJsdomForMenus,
   refused,
   renderOnPage,
+  PLATFORM_DESCRIPTION,
+  describedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step2OfferRules } from '../Step2OfferRules';
 
@@ -35,6 +38,7 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
+  previewPolicy: jest.fn(),
   listChoices: jest.fn(),
   listCurrencies: jest.fn(),
   listRoundingModes: jest.fn(),
@@ -184,6 +188,7 @@ const chosenIn = async (name: string) =>
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   jest.mocked(listChoices).mockImplementation(async (_api, list) => CHOICES[list] ?? []);
@@ -1276,9 +1281,6 @@ describe('a sealed auction', () => {
 
     expect(screen.getByLabelText('Replacements allowed')).toHaveValue(1);
     expect(screen.getByRole('switch', { name: 'Improving only' })).toBeChecked();
-    expect(
-      screen.getByText('One sealed offer each; it may be replaced once, by a higher offer'),
-    ).toBeInTheDocument();
     expect(screen.queryByText(/not set up on this screen yet/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
     expect(screen.getByText(/chosen on the Award screen/)).toBeInTheDocument();
@@ -1291,9 +1293,6 @@ describe('a sealed auction', () => {
     await user.clear(replacements);
     await user.type(replacements, '2');
     await user.click(screen.getByRole('switch', { name: 'Improving only' }));
-    expect(
-      screen.getByText('One sealed offer each; it may be replaced 2 times'),
-    ).toBeInTheDocument();
 
     expect(await saveAndContinue()).toBe(true);
 
@@ -1319,7 +1318,6 @@ describe('a sealed auction', () => {
     await user.clear(screen.getByLabelText('Replacements allowed'));
     await user.type(screen.getByLabelText('Replacements allowed'), '0');
 
-    expect(screen.getByText('One sealed offer each; it is final')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Improving only' })).toBeDisabled();
   });
 
@@ -1345,9 +1343,8 @@ describe('a sealed auction', () => {
     } as unknown as Auction);
     await chooseSealed(user);
 
-    expect(
-      screen.getByText('One sealed offer each; it may be replaced once, by a lower offer'),
-    ).toBeInTheDocument();
+    // The switch says what "better" is here; the rule itself is described by the platform.
+    expect(screen.getByText(/lower in this reverse auction/)).toBeInTheDocument();
   });
 
   test('saved, it shows its rules in a line, and no price rules', async () => {
@@ -1699,5 +1696,61 @@ describe('after a change of the mechanism to or from sealed', () => {
     expect(screen.getByText('No rules for sealed offers are saved.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete the price rules' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add the rules for sealed offers' })).toBeNull();
+  });
+});
+
+describe('the platform’s description of the rules for sealed offers', () => {
+  const SEALED_SAVED = {
+    ...DRAFT,
+    direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+    protocol: {
+      mechanism: { SEALED: 'Hidden offers by a deadline, opened together at auction end' },
+      participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+      offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+    },
+    policies: [
+      {
+        id: 's-1',
+        name: 'Sealed Offer Policy',
+        order: 1,
+        type: { SEALED_OFFER_POLICY: 'Sealed Offer Policy' },
+        revisions: 1,
+        improvingOnly: true,
+      },
+    ],
+  } as unknown as Auction;
+  const sealedSection = () => screen.getByRole('region', { name: 'Sealed offers' });
+  const described = (place: HTMLElement) =>
+    within(place).queryByRole('status', { name: PLATFORM_DESCRIPTION });
+
+  test('is shown while they are set up, for the values as they would be saved, and the screen writes no sentence of its own', async () => {
+    const { user } = showScreen();
+    await user.click(within(await group('Mechanism')).getByRole('radio', { name: /^Sealed/ }));
+
+    const replacements = screen.getByLabelText('Replacements allowed');
+    await user.clear(replacements);
+    await user.type(replacements, '2');
+
+    await waitFor(
+      () =>
+        expect(described(sealedSection())).toHaveTextContent(
+          'Platform: SEALED_OFFER_POLICY {"revisions":2,"improvingOnly":true}',
+        ),
+      { timeout: 3000 },
+    );
+    expect(within(sealedSection()).queryByText(/^One sealed offer each/)).toBeNull();
+  });
+
+  test('is shown in the editor of the saved rules, from what is saved', async () => {
+    const { user } = showScreen(SEALED_SAVED);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit the rules for sealed offers' }),
+    );
+    const editor = screen.getByRole('group', { name: 'Rules for sealed offers' });
+
+    expect(
+      await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
+    ).toHaveTextContent('Platform: SEALED_OFFER_POLICY {"revisions":1,"improvingOnly":true}');
   });
 });

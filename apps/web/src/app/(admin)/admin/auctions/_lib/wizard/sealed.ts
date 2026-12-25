@@ -43,6 +43,11 @@ export function sealedOfferInputOf(values: SealedOfferValues): SealedOfferPolicy
   };
 }
 
+/** The policy to ask the platform's description of, or null while the form finds it wrong. */
+export function sealedOffersToDescribe(values: SealedOfferValues): SealedOfferPolicyInput | null {
+  return revisionsProblem(values.revisions) === null ? sealedOfferInputOf(values) : null;
+}
+
 /** The sealed offer policy an auction has saved, under the id it is changed with. */
 export interface SavedSealedOffers extends SealedOfferValues {
   id: string;

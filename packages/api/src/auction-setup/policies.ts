@@ -20,6 +20,12 @@ export type AuctionPolicyType = NonNullable<
   NonNullable<operations['get-policies']['parameters']['query']>['policyType']
 >;
 
+/**
+ * The platform's own words for a rule or a step in this auction: `result` is one line for a
+ * list, `description` the full text.
+ */
+export type Evaluation = Schemas['Evaluation'];
+
 /** The reserve price: a margin on the opening price, added in a forward auction, taken off in a reverse one. */
 export type ReservePricePolicy = Schemas['ReservePricePolicy'];
 export type ReservePricePolicyInput = Schemas['ReservePricePolicyInput'];
@@ -130,4 +136,26 @@ export async function deletePriceRule(
     },
   );
   return written(answer);
+}
+
+/**
+ * How the platform would describe a policy that is not saved, in this auction (setup.md, "Later
+ * edits: policies and workflow steps"). The answer holds the evaluation under the policy's name,
+ * or under the name of its kind when it carries none. A price progression answers one more for
+ * each of its price rules, under that rule's name: two rules without a name and of one kind come
+ * back as one. A price rule on its own answers 409 `price-rule-policy-evaluated-alone`. Nothing
+ * is saved, no version is taken, and a published auction answers too.
+ */
+export async function previewPolicy(
+  api: Api,
+  auctionId: string,
+  policy: AuctionPolicyInput,
+): Promise<Record<string, Evaluation>> {
+  const answer = await api.POST('/api/v1/auctions/{id}/policies/preview', {
+    params: { path: { id: auctionId } },
+    body: policy,
+  });
+  // The OpenAPI document names the answer of a write here; the backend answers the evaluations
+  // by name (BF-20-26).
+  return dataOf(answer) as unknown as Record<string, Evaluation>;
 }

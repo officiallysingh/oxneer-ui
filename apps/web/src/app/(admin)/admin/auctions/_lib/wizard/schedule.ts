@@ -275,6 +275,12 @@ export function softClosePolicyInputOf(values: SoftCloseFieldValues): SoftCloseP
   return { type: SOFT_CLOSE_POLICY, ...softCloseTermsOf(values) };
 }
 
+/** The soft close to ask the platform's description of, or null while the form finds it wrong. */
+export function softCloseToDescribe(values: SoftCloseFieldValues): SoftClosePolicyInput | null {
+  const isSound = Object.keys(softCloseFieldProblemsOf(values)).length === 0;
+  return isSound ? softClosePolicyInputOf(values) : null;
+}
+
 /** The first save: the whole schedule, with the soft close where the auction takes one. */
 export function scheduleInputOf(
   values: ScheduleValues,

@@ -7,7 +7,13 @@
 import { nameOf, setPreAuctionRules, type Auction } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, held, openSetup, seedFormType } from './20-support';
+import {
+  SAVE_AND_CONTINUE,
+  held,
+  openSetup,
+  platformDescription,
+  seedFormType,
+} from './20-support';
 import { expect, test } from './support/fixtures';
 
 const PARTICIPATION = 4;
@@ -70,11 +76,13 @@ test('the first save posts the minimum and the steps together; a step deadline w
   await page.getByRole('switch', { name: 'Minimum participants' }).click();
   await minimumSection(page).getByLabel('At least').fill('4');
   await setLength(page, 'Check also before the start', 1);
-  await expect(
-    minimumSection(page).getByText(
-      'At least 4 participants, checked 1 hour before the start and again at the start',
-    ),
-  ).toBeVisible();
+  // What the minimum comes to is said by the platform, from its preview.
+  await expect(platformDescription(minimumSection(page))).toContainText(
+    'Minimum 4 participants required to run the Auction',
+  );
+  await expect(platformDescription(minimumSection(page))).toContainText(
+    'Number of participants would be validated 1 Hour before Auction start time and again at Auction start time. If found less than 4, then Auction would be cancelled',
+  );
 
   // Terms, due a day before the start: without a text they do not join the list.
   await stepsSection(page).getByRole('button', { name: 'Add a step' }).click();

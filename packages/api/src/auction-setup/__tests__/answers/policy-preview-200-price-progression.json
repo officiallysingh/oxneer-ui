@@ -1,0 +1,65 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "Price progression policy": {
+      "subject": {
+        "description": "Price Progression Policy",
+        "name": "Price progression policy"
+      },
+      "result": null,
+      "description": "Price Progression Policy runs its price rule policies one after another. See the evaluation of each price rule policy",
+      "details": {}
+    },
+    "Rule 1": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Rule 1",
+        "description": "Step Based Offer Price Policy",
+        "order": 1,
+        "type": {
+          "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "windowDuration": "PT30M",
+        "steps": [1, 2, 5],
+        "value": 500
+      },
+      "result": "Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹500.",
+      "description": "For example if Standing Price is ₹10000 the next Bid could be ₹10500 (10000 + 1×500), ₹11000 (10000 + 2×500), .... ₹12500 (10000 + 5×500)",
+      "details": {
+        "timeWindow": null,
+        "timeWindowAlt": "Applicable for duration of 30 Minutes",
+        "timeWindowDescription": "Timelines would be evaluated once Auction is Scheduled"
+      }
+    },
+    "Rule 2": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Rule 2",
+        "description": "Fixed Percentage Based Offer Price Policy",
+        "order": 2,
+        "type": {
+          "FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY": "Fixed Percentage Based Offer Price Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "windowDuration": "PT0S",
+        "value": 5,
+        "jumpGuard": null
+      },
+      "result": "Bids are increased by percentage of 5%.",
+      "description": "For example if Standing Price is ₹10000 the next bid could be Standing Price + 5% of Standing Price",
+      "details": {
+        "timeWindow": null,
+        "timeWindowAlt": "Applicable till the end of Auction",
+        "timeWindowDescription": "Timelines would be evaluated once Auction is Scheduled"
+      }
+    }
+  }
+}

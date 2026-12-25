@@ -1,0 +1,59 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "subject": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+      },
+      "name": "Winning amount",
+      "description": "Pay the price.",
+      "order": 0,
+      "phase": {
+        "POST_AUCTION": "Post Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT72H",
+      "mode": {
+        "OFFLINE": "Offline"
+      },
+      "heads": [
+        {
+          "name": "Winning amount",
+          "description": "The price of the winning bid",
+          "type": {
+            "PRICE": "Price"
+          },
+          "basis": {
+            "PERCENTAGE_OF_PRICE": "Percentage of Price"
+          },
+          "value": 100,
+          "baseHead": null,
+          "refundTerms": {
+            "noAward": null,
+            "settlement": null,
+            "unfulfilment": {
+              "REFUNDABLE": "Refundable"
+            }
+          }
+        }
+      ],
+      "participantOnly": false
+    },
+    "result": "100% of Winning Price",
+    "description": "Couldn't determine Payment Heads",
+    "details": {
+      "Winning amount": {
+        "amount": "100% of Winning Price",
+        "type": "Price",
+        "description": "The price of the winning bid",
+        "terms": "Returned if you win but don't complete the purchase."
+      },
+      "deadline": "3 Days after the Award",
+      "deadlineDescription": "Pay within 3 Days after the Award"
+    }
+  }
+}

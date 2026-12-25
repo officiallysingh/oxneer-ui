@@ -5,7 +5,7 @@ import { useWatch } from 'react-hook-form';
 import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { directionOfAuction } from '../../../../_lib/wizard/clock';
-import { sealedOffersSummary, type SealedOfferValues } from '../../../../_lib/wizard/sealed';
+import type { SealedOfferValues } from '../../../../_lib/wizard/sealed';
 import { MutedNote, WizardRow, WizardSection } from '../../ui/wizard-ui';
 import { SealedOfferFields } from './SealedOfferFields';
 
@@ -44,9 +44,6 @@ export function SealedOffers() {
           direction={direction}
           onChange={change}
         />
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-          {sealedOffersSummary({ revisions, improvingOnly }, direction)}
-        </p>
         {problem && (
           <p role="alert" className="mt-1.5 text-[11px] text-destructive">
             {problem}

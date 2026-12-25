@@ -25,6 +25,7 @@ import {
   saveAndGoOn,
   schedule,
   statusOf,
+  platformDescription,
 } from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
@@ -73,11 +74,9 @@ test('a sealed auction is set on the screen with how its offers are replaced, re
   expect((await held(viewer, draft.id)).protocol ?? null).toBeNull();
 
   await page.getByLabel('Replacements allowed').fill('2');
-  await expect(
-    page.getByText(
-      'One sealed offer each; it may be replaced 2 times, each time by a higher offer',
-    ),
-  ).toBeVisible();
+  // What the rules come to is said by the platform, from its preview.
+  await expect(platformDescription(page)).toContainText('One sealed Bid per bidder');
+  await expect(platformDescription(page)).toContainText(/replaced (2 times|twice)/);
   await saveAndGoOn(page);
 
   const saved = await held(viewer, draft.id);

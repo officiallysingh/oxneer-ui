@@ -33,7 +33,6 @@ function AwardConfirmationToSet() {
   const { form, values, change } = useAwardScreen();
   const id = useId();
   const { errors } = form.formState;
-  const isFilledIn = confirmWithinProblemOf(values.confirmWithin) === null;
 
   return (
     <div className="space-y-3">
@@ -49,21 +48,14 @@ function AwardConfirmationToSet() {
         </label>
       </div>
       {values.confirmation ? (
-        <>
-          <AwardConfirmationFields
-            values={values}
-            problems={{
-              confirmWithin: errors.confirmWithin?.message,
-              onLapse: errors.onLapse?.message,
-            }}
-            onChange={change}
-          />
-          {isFilledIn && (
-            <p className="text-[11px] leading-snug text-foreground">
-              {confirmationSummary(values)}
-            </p>
-          )}
-        </>
+        <AwardConfirmationFields
+          values={values}
+          problems={{
+            confirmWithin: errors.confirmWithin?.message,
+            onLapse: errors.onLapse?.message,
+          }}
+          onChange={change}
+        />
       ) : (
         <p className="text-[11px] leading-snug text-muted-foreground">{NO_CONFIRMATION}</p>
       )}

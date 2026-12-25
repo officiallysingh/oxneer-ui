@@ -1,0 +1,27 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "Minimum Participants Requirement Policy": {
+      "subject": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Minimum Participants Requirement Policy",
+        "description": "Minimum Participants Requirement Policy",
+        "order": 0,
+        "type": {
+          "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY": "Minimum Participants Requirement Policy"
+        },
+        "phase": {
+          "PARTICIPATION": "Applies before the Auction starts"
+        },
+        "count": 4,
+        "preStartValidationDuration": "PT1H"
+      },
+      "result": "Minimum 4 participants required to run the Auction",
+      "description": "Number of participants would be validated 1 Hour before Auction start time and again at Auction start time. If found less than 4, then Auction would be cancelled",
+      "details": {}
+    }
+  }
+}

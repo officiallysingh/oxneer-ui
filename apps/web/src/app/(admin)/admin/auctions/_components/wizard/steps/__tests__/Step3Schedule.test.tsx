@@ -3,6 +3,7 @@ import {
   deletePolicy,
   getAuction,
   getSetupSummary,
+  previewPolicy,
   reschedule,
   setSchedule,
   updatePolicy,
@@ -20,6 +21,8 @@ import {
   prepareJsdomForMenus,
   refused,
   renderOnPage,
+  PLATFORM_DESCRIPTION,
+  describedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step3Schedule } from '../Step3Schedule';
 
@@ -27,6 +30,7 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
+  previewPolicy: jest.fn(),
   setSchedule: jest.fn(),
   reschedule: jest.fn(),
   addPolicy: jest.fn(),
@@ -150,9 +154,13 @@ const type = (label: string, value: string) =>
 const chosenIn = (name: string) =>
   within(screen.getByRole('radiogroup', { name })).getByRole('radio', { checked: true });
 const softCloseSection = () => screen.getByRole('region', { name: 'Soft close' });
+/** The platform's words for the rule being edited there, or null. */
+const describedIn = (place: HTMLElement) =>
+  within(place).queryByRole('status', { name: PLATFORM_DESCRIPTION });
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
@@ -262,11 +270,6 @@ describe('a schedule that is not set yet', () => {
     await user.click(screen.getByRole('radio', { name: /^From the latest offer’s time/ }));
     type('By', '3');
 
-    expect(
-      within(softCloseSection()).getByText(
-        'Each late offer extends the auction by 3 minutes from the time of that offer, with no limit',
-      ),
-    ).toBeInTheDocument();
     expect(await saveAndContinue()).toBe(true);
     expect(firstSave.mock.calls[0]![2].softClose).toEqual({
       reference: 'FROM_LATEST_OFFER_TIME',
@@ -689,5 +692,54 @@ describe('the saved soft close, on its own', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit the soft close' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove the soft close' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the platform’s description of a soft close', () => {
+  test('is shown while the soft close is set up, for the values as they would be saved, and the screen writes no sentence of its own', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('Start');
+
+    await user.click(screen.getByRole('switch', { name: 'Soft close' }));
+    await user.click(screen.getByRole('radio', { name: /^From the latest offer’s time/ }));
+    type('By', '3');
+
+    await waitFor(
+      () =>
+        expect(describedIn(softCloseSection())).toHaveTextContent(
+          'Platform: SOFT_CLOSE_POLICY {"reference":"FROM_LATEST_OFFER_TIME","duration":"PT3M"}',
+        ),
+      { timeout: 3000 },
+    );
+    expect(describedIn(softCloseSection())).toHaveTextContent('In the platform’s own words.');
+    expect(within(softCloseSection()).queryByText(/^Each late offer extends/)).toBeNull();
+  });
+
+  test('is not asked for while the soft close is off', async () => {
+    showScreen();
+    await screen.findByLabelText('Start');
+
+    expect(describedIn(softCloseSection())).toBeNull();
+    expect(previewPolicy).not.toHaveBeenCalled();
+  });
+
+  test('is shown in the editor of the saved soft close, from what is saved, and follows what is typed', async () => {
+    const { user } = showScreen(SCHEDULED);
+    await screen.findByLabelText('Start');
+
+    await user.click(screen.getByRole('button', { name: 'Edit the soft close' }));
+    const editor = screen.getByRole('group', { name: 'Soft close' });
+    expect(
+      await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
+    ).toHaveTextContent(
+      'Platform: SOFT_CLOSE_POLICY {"reference":"FROM_AUCTION_END_TIME","duration":"PT2M","limit":5}',
+    );
+
+    fireEvent.change(within(editor).getByLabelText('By'), { target: { value: '9' } });
+
+    await waitFor(
+      () => expect(describedIn(editor)).toHaveTextContent('"duration":"PT9M","limit":5'),
+      { timeout: 3000 },
+    );
   });
 });

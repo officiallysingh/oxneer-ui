@@ -3,7 +3,12 @@
 import { Input } from '@oxneer/ui';
 import { useId } from 'react';
 
-import type { ScheduleValues, SoftCloseFieldValues } from '../../../_lib/wizard/schedule';
+import {
+  softCloseToDescribe,
+  type ScheduleValues,
+  type SoftCloseFieldValues,
+} from '../../../_lib/wizard/schedule';
+import { PolicyDescription } from '../ui/LiveDescription';
 import { ChoiceCardGroup, Field, type ChoiceCardOption } from '../ui/wizard-ui';
 
 const REFERENCE_OPTIONS: ChoiceCardOption<ScheduleValues['softCloseReference']>[] = [
@@ -19,7 +24,10 @@ const REFERENCE_OPTIONS: ChoiceCardOption<ScheduleValues['softCloseReference']>[
   },
 ];
 
-/** What a soft close is made of: from where it extends, by how long, and how many times at most. */
+/**
+ * What a soft close is made of: from where it extends, by how long, and how many times at most.
+ * Under the fields the platform says what they come to.
+ */
 export function SoftCloseFields({
   values,
   problems = {},
@@ -85,6 +93,7 @@ export function SoftCloseFields({
           </div>
         </Field>
       </div>
+      <PolicyDescription policy={softCloseToDescribe(values)} />
     </div>
   );
 }

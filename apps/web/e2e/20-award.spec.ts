@@ -20,7 +20,7 @@ import {
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, held, openSetup } from './20-support';
+import { SAVE_AND_CONTINUE, held, openSetup, platformDescription } from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
@@ -135,14 +135,19 @@ test('a sealed auction is missing its tie rule; one save posts the tie rule, the
   await expect(missedDeadline(page)).toHaveCount(0);
 
   await tieRules.getByRole('radio', { name: /^Random/ }).click();
+  // What the tie rule and the confirmation come to is said by the platform, from its previews.
+  const described = platformDescription(winnerSection(page));
+  await expect(described.filter({ hasText: 'A tie is broken at random' })).toContainText(
+    'If two or more offers tie for the win, the winner is picked at random',
+  );
   await winnerSection(page).getByRole('switch', { name: 'Award confirmation' }).click();
   await setLength(winnerSection(page), 'Confirm within', 48);
   await winnerSection(page).getByRole('radio', { name: 'Award' }).click();
   await expect(
-    winnerSection(page).getByText(
-      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
-    ),
-  ).toBeVisible();
+    described.filter({ hasText: 'Auctioneer confirms or rejects the award within 2 Days' }),
+  ).toContainText(
+    'If nobody decides within 2 Days of the close, the winner is awarded automatically',
+  );
 
   // The payment of the whole price is mandatory: now a missed deadline is asked about, unanswered.
   await addPayment(page, 72);
@@ -498,6 +503,9 @@ test('on a set phase a step of the winner is added, changed whole and deleted on
   const question = page.getByRole('alertdialog');
   await expect(question.getByText('The winner is no longer asked for it.')).toBeVisible();
   await question.getByRole('button', { name: 'Delete step' }).click();
+  // While the question is open the screen behind it is hidden: only once it is gone is the
+  // screen read again.
+  await expect(question).toHaveCount(0);
   await expect(steps.getByText('Mandatory · due 48 hours after the award')).toHaveCount(0);
   const withoutBank = await held(viewer, draft.id);
   expect(winnerStepsOf(withoutBank)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT96H']);

@@ -782,6 +782,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** (1) `replace` in `_hooks/useAwardPolicyChanges.ts` deletes the saved tie rule and then adds the chosen one; when the second call is refused the editor stays open with the backend's sentence, and its next save adds. (2) The screen keeps the winner rule's name to 100 characters (`winnerRuleNameProblemOf`, `_lib/wizard/award.ts`).
 - **status:** open
 
+### BF-20-26
+
+- **found:** 2026-12-25, T20-20, two probes of `POST /api/v1/auctions/{id}/policies/preview` on a draft with open offer rules. (1) The OpenAPI document gives the 200 answer of `preview-policy` as `WriteAnswer` (`{"id", "message"}`); the backend answers the evaluations by name, `{"Soft Close Policy": {"subject", "result", "description", "details"}}`, as setup.md says ("Later edits: policies and workflow steps"). `preview-step` is given rightly, as `Evaluation`. (2) The answer's key is the policy's `name`, or the name of its kind when it carries none. A price progression whose two rules are of one kind and carry no name (`STEP_BASED_OFFER_PRICE_POLICY`, orders 1 and 2) answers two entries, the progression's and one "Step Based Offer Price Policy" holding the rule of order 2: the rule of order 1 is not in the answer. setup.md says "one entry per price rule policy, under that one's name" and says nothing of rules without a name.
+- **kind:** the OpenAPI document differs from the backend (1); a call that loses a part of its answer (2).
+- **change:** (1) document the answer of `preview-policy` as a map of name to `Evaluation`. (2) Key the evaluations of a preview by something every rule has, its `order`, or answer them as a list in the order sent; or say in setup.md that each price rule needs a name of its own to be previewed.
+- **why:** (1) the generated type is wrong, so the call casts its answer; (2) the open auction's price rules are sent without names, and a screen that previews them as they are saved gets one description for two rules.
+- **meanwhile:** (1) `previewPolicy` in `packages/api/src/auction-setup/policies.ts` casts the answer to `Record<string, Evaluation>`, with a contract test on the recorded answer. (2) Recorded as it is (`policy-preview-200-unnamed-rules-of-one-kind.json`); the price rules' descriptions are T20-20b, which names each rule by its place in the body it previews.
+- **status:** open
+
 ## Track 30
 
 (none yet)

@@ -194,6 +194,14 @@ export function minimumPolicyInputOf(values: MinimumFieldValues): MinimumPartici
   };
 }
 
+/** The minimum to ask the platform's description of, or null while the form finds it wrong. */
+export function minimumToDescribe(
+  values: MinimumFieldValues,
+): MinimumParticipantsPolicyInput | null {
+  const isSound = Object.keys(minimumProblemsOf(values)).length === 0;
+  return isSound ? minimumPolicyInputOf(values) : null;
+}
+
 /**
  * The phase as its first save sends it, each part only when it holds something. Null when the
  * form asks for nothing: participants then join directly, and nothing needs saving.

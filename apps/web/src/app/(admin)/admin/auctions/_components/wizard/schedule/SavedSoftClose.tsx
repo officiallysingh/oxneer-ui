@@ -15,7 +15,6 @@ import { savedMechanismOf } from '../../../_lib/wizard/saved-price-rules';
 import {
   softCloseFieldProblemsOf,
   softCloseFieldsOf,
-  softCloseOfFields,
   softCloseSummary,
   type SoftClose,
   type SoftCloseFieldValues,
@@ -49,7 +48,6 @@ function SoftCloseEditor({
   const [draft, setDraft] = useState(start);
   const [fieldProblems, setFieldProblems] = useState<FieldProblems>({});
   const [refusal, setRefusal] = useState<string | null>(null);
-  const softClose = softCloseOfFields(draft);
 
   function changeDraft(change: Partial<SoftCloseFieldValues>) {
     setFieldProblems({});
@@ -73,12 +71,7 @@ function SoftCloseEditor({
       onSave={() => void save()}
       onCancel={onCancel}
     >
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-xs font-semibold text-foreground">{EDITOR}</span>
-        {softClose && (
-          <span className="text-[11px] text-muted-foreground">{softCloseSummary(softClose)}</span>
-        )}
-      </div>
+      <p className="text-xs font-semibold text-foreground">{EDITOR}</p>
       <SoftCloseFields values={draft} problems={fieldProblems} onChange={changeDraft} />
     </InlineEditor>
   );

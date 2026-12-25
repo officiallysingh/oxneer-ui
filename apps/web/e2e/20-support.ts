@@ -39,6 +39,13 @@ const fromNow = (milliseconds: number) =>
   new Date(Date.now() + milliseconds).toISOString().replace('Z', '+00:00');
 
 /**
+ * The platform's own words for the rule or step being edited there (`ui/LiveDescription.tsx`),
+ * read from its preview on the real backend.
+ */
+export const platformDescription = (place: Page | Locator): Locator =>
+  place.getByRole('status', { name: 'The platform’s description' });
+
+/**
  * A scheduled auction whose one mandatory step is due ten minutes before the start. Nobody who
  * enters after the start could do it, so publishing it has no question to ask
  * (`entryCloseRequired: false`). The seed's own auctions have a step without a deadline, and ask.

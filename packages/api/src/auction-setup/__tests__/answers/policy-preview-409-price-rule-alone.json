@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#price-rule-policy-evaluated-alone",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/preview",
+    "method": "POST",
+    "code": "price-rule-policy-evaluated-alone",
+    "title": "Conflict",
+    "detail": "Step Based Offer Price Policy is part of the price progression policy: evaluate the price progression policy",
+    "timestamp": "2026-12-25T18:02:11.4172039+05:30"
+  }
+}

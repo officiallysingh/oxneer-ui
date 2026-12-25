@@ -17,11 +17,13 @@ import {
   TIE_RULE_LEFT_BEHIND,
   TIE_RULE_NEEDED,
   isTieRuleLeftBehind,
+  tieBreakingInputOf,
   tieBreakingSummary,
 } from '../../../_lib/wizard/award';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
 import { InlineEditor, SavedLine } from '../ui/InlineEditor';
+import { PolicyDescription } from '../ui/LiveDescription';
 import { ChoiceCardGroup, WizardRow } from '../ui/wizard-ui';
 
 const LABEL = 'Tie-breaking';
@@ -29,7 +31,10 @@ const DESCRIPTION = 'Offers can tie in this auction: which of them wins.';
 
 type Chosen = TieBreakingPolicyType | '';
 
-/** The two tie rules to choose from, neither of them preset. */
+/**
+ * The two tie rules to choose from, neither of them preset. Under them the platform says what
+ * the chosen one does.
+ */
 function TieChoices({
   chosen,
   onChoose,
@@ -38,16 +43,19 @@ function TieChoices({
   onChoose: (type: TieBreakingPolicyType) => void;
 }) {
   return (
-    <ChoiceCardGroup<string>
-      label={LABEL}
-      columns={2}
-      options={TIE_CHOICES}
-      value={chosen}
-      onChange={(value) => {
-        const choice = TIE_CHOICES.find((one) => one.value === value);
-        if (choice) onChoose(choice.value);
-      }}
-    />
+    <div className="space-y-3">
+      <ChoiceCardGroup<string>
+        label={LABEL}
+        columns={2}
+        options={TIE_CHOICES}
+        value={chosen}
+        onChange={(value) => {
+          const choice = TIE_CHOICES.find((one) => one.value === value);
+          if (choice) onChoose(choice.value);
+        }}
+      />
+      <PolicyDescription policy={chosen ? tieBreakingInputOf(chosen) : null} />
+    </div>
   );
 }
 

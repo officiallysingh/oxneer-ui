@@ -354,6 +354,12 @@ export const confirmationInputOf = ({ confirmWithin, onLapse }: Confirmation) =>
   onLapse,
 });
 
+/** The confirmation to ask the platform's description of, or null while it has no time. */
+export const confirmationToDescribe = (confirmation: Confirmation) =>
+  confirmWithinProblemOf(confirmation.confirmWithin) === null
+    ? confirmationInputOf(confirmation)
+    : null;
+
 const WINNER_RULE_NAME_LIMIT = 100;
 
 /** The backend takes any name, and puts the name of the rule's kind back for an empty one. */

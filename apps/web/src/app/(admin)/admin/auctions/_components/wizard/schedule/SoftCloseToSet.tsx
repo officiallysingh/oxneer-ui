@@ -5,31 +5,21 @@ import { useId } from 'react';
 
 import { useScheduleScreen } from '../../../_context';
 import { scheduleRowId } from '../../../_hooks/useScheduleForm';
-import { latestCloseOf, softCloseOf, softCloseSummary } from '../../../_lib/wizard/schedule';
+import { latestCloseOf } from '../../../_lib/wizard/schedule';
 import { WizardRow, WizardSection } from '../ui/wizard-ui';
 import { SoftCloseFields } from './SoftCloseFields';
 import { TimeOnBothClocks } from './TimeOnBothClocks';
 
 const SOFT_CLOSE_HINT = 'A late offer moves the end, so the last moments decide nothing alone.';
 
-/** What the form's soft close comes to: its sentence, and the latest close where it has one. */
-function SoftCloseOutcome() {
+/** The latest moment the form's soft close can move the close to, where it has a limit. */
+function LatestClose() {
   const { values, zone } = useScheduleScreen();
-  const softClose = softCloseOf(values);
   const latestClose = latestCloseOf(values, zone);
-  if (!softClose) return null;
+  if (!latestClose) return null;
 
   return (
-    <div className="space-y-1">
-      <p className="text-[11px] leading-snug text-foreground">{softCloseSummary(softClose)}</p>
-      {latestClose && (
-        <TimeOnBothClocks
-          lead="At the latest the auction closes"
-          instant={latestClose}
-          zone={zone}
-        />
-      )}
-    </div>
+    <TimeOnBothClocks lead="At the latest the auction closes" instant={latestClose} zone={zone} />
   );
 }
 
@@ -85,7 +75,7 @@ export function SoftCloseToSet() {
                 }}
                 onChange={change}
               />
-              <SoftCloseOutcome />
+              <LatestClose />
             </>
           )}
         </div>

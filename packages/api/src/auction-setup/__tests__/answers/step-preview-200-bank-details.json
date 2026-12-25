@@ -1,0 +1,43 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "subject": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+      },
+      "name": "Bank details",
+      "description": "Bank Detail Form Step",
+      "order": 0,
+      "phase": {
+        "POST_AUCTION": "Post Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT48H",
+      "participantOnly": false
+    },
+    "result": "Bank details",
+    "description": "Required to receive refundable payments",
+    "details": {
+      "properties": [
+        {
+          "Bank Name": true
+        },
+        {
+          "IFSC Code": true
+        },
+        {
+          "Account Number": true
+        },
+        {
+          "Cancel Check": true
+        }
+      ],
+      "deadline": "2 Days after the Award",
+      "deadlineDescription": "Give the bank details within 2 Days after the Award"
+    }
+  }
+}

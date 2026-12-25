@@ -5,7 +5,6 @@ import { useId } from 'react';
 
 import { useParticipationScreen } from '../../../_context';
 import { participationRowId } from '../../../_hooks/useParticipationForm';
-import { minimumProblemsOf, minimumSummary } from '../../../_lib/wizard/participation';
 import { WizardRow, WizardSection } from '../ui/wizard-ui';
 import { MinimumParticipantsFields } from './MinimumParticipantsFields';
 
@@ -16,7 +15,6 @@ export function MinimumParticipantsToSet() {
   const { form, values, change } = useParticipationScreen();
   const id = useId();
   const { errors } = form.formState;
-  const isFilledIn = Object.keys(minimumProblemsOf(values)).length === 0;
 
   return (
     <WizardSection title="Minimum participants" hint={MINIMUM_HINT}>
@@ -38,24 +36,14 @@ export function MinimumParticipantsToSet() {
             </label>
           </div>
           {values.minimum && (
-            <>
-              <MinimumParticipantsFields
-                values={values}
-                problems={{
-                  minimumCount: errors.minimumCount?.message,
-                  minimumCheck: errors.minimumCheck?.message,
-                }}
-                onChange={change}
-              />
-              {isFilledIn && (
-                <p className="text-[11px] leading-snug text-foreground">
-                  {minimumSummary({
-                    count: Number(values.minimumCount),
-                    check: values.minimumCheck,
-                  })}
-                </p>
-              )}
-            </>
+            <MinimumParticipantsFields
+              values={values}
+              problems={{
+                minimumCount: errors.minimumCount?.message,
+                minimumCheck: errors.minimumCheck?.message,
+              }}
+              onChange={change}
+            />
           )}
         </div>
       </WizardRow>

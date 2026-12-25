@@ -1,0 +1,49 @@
+'use client';
+
+import type { AuctionPolicyInput, Evaluation, WorkflowStepInput } from '@oxneer/api';
+
+import { useAuctionSetupIfCreated } from '../../../_context';
+import { usePolicyPreview, useStepPreview } from '../../../_hooks/usePreview';
+
+const LABEL = 'The platform’s description';
+
+/**
+ * How the platform describes the rule or the step being edited: its one line and its full text,
+ * as the participants and the review will read them. The words are the platform's, never the
+ * screen's. Nothing is shown while there is nothing to say.
+ */
+export function LiveDescription({ evaluation }: { evaluation: Evaluation | null }) {
+  const line = evaluation?.result?.trim();
+  const text = evaluation?.description?.trim();
+  if (!line && !text) return null;
+
+  return (
+    <div
+      data-slot="live-description"
+      role="status"
+      aria-label={LABEL}
+      className="rounded-md bg-muted/50 px-3 py-2"
+    >
+      <p className="text-[11px] leading-snug text-muted-foreground">As the platform describes it</p>
+      {line && <p className="mt-1 text-xs leading-snug font-medium text-foreground">{line}</p>}
+      {text && <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{text}</p>}
+    </div>
+  );
+}
+
+/** The platform's description of one policy as it would be saved, or of none. */
+export function PolicyDescription({ policy }: { policy: AuctionPolicyInput | null }) {
+  const auctionId = useAuctionSetupIfCreated()?.auctionId ?? null;
+  const evaluations = usePolicyPreview(auctionId, policy);
+  // One policy, one evaluation: under its name, or under that of its kind when it carries none.
+  const evaluation = evaluations ? (Object.values(evaluations)[0] ?? null) : null;
+
+  return <LiveDescription evaluation={evaluation} />;
+}
+
+/** The platform's description of a step as it would be saved, or of none. */
+export function StepDescription({ step }: { step: WorkflowStepInput | null }) {
+  const auctionId = useAuctionSetupIfCreated()?.auctionId ?? null;
+
+  return <LiveDescription evaluation={useStepPreview(auctionId, step)} />;
+}

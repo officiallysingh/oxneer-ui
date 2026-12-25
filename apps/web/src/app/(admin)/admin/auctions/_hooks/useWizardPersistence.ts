@@ -45,6 +45,8 @@ export interface PersistenceOptions {
   /** Edit only: the auction already has a schedule, which the API sets once. */
   scheduled?: boolean;
   onCreated?: (id: string) => void;
+  /** Changes the saved auction's texts, settings and unit with the wizard's version. */
+  updateBasics?: (basics: WizardState['basics']) => Promise<void>;
 }
 
 /** The auction is filed under the subcategories of the listings in its unit;
@@ -109,6 +111,7 @@ export function useWizardPersistence({
   unit,
   scheduled = false,
   onCreated,
+  updateBasics,
 }: PersistenceOptions) {
   const auctionIdRef = useRef(initialAuctionId);
   const scheduledRef = useRef(scheduled);
@@ -137,6 +140,14 @@ export function useWizardPersistence({
   /** Creates the draft on first save and updates it afterwards. */
   const persistBasics = async (state: WizardState): Promise<string> => {
     const { basics } = state;
+    if (auctionIdRef.current) {
+      if (!updateBasics) throw new Error('The auction is not read yet.');
+      // Visibilities and the mechanism belong to Offer rules, saved by persistOfferRules.
+      await updateBasics(basics);
+      await syncReservePrice(auctionIdRef.current, state);
+      return auctionIdRef.current;
+    }
+
     const regionalSettings = {
       currency: basics.currencyUnit,
       timeZone: basics.timeZone,
@@ -155,18 +166,6 @@ export function useWizardPersistence({
       accessibility: basics.accessibility,
       regionalSettings,
     };
-
-    if (auctionIdRef.current) {
-      // Visibilities and the mechanism belong to Offer rules, saved by persistOfferRules.
-      await auctionsApi.updateAuction(auctionIdRef.current, {
-        ...common,
-        unit: builtUnit,
-        // Leave an existing auction's subcategories alone if none can be worked out.
-        ...(subCategories.length ? { subCategories } : {}),
-      });
-      await syncReservePrice(auctionIdRef.current, state);
-      return auctionIdRef.current;
-    }
 
     if (!subCategories.length) {
       throw new Error(

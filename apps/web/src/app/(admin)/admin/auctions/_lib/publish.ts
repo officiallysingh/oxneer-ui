@@ -12,19 +12,7 @@ import {
 
 import { toDuration } from '@/lib/format/duration';
 
-import type { WizardStepId } from './wizard/steps';
-
-type SetupStepName =
-  'BASICS_AND_UNIT' | 'OFFER_RULES' | 'SCHEDULE_AND_CLOSING' | 'PARTICIPATION' | 'AWARD';
-
-/** The screen of the wizard that holds each part of the setup summary, in the order of the screens. */
-const SCREEN_OF: Record<SetupStepName, WizardStepId> = {
-  BASICS_AND_UNIT: 1,
-  OFFER_RULES: 2,
-  SCHEDULE_AND_CLOSING: 3,
-  PARTICIPATION: 4,
-  AWARD: 5,
-};
+import { screenOf, type WizardStepId } from './wizard/steps';
 
 /** What one setup screen still lacks. */
 export interface MissingOnScreen {
@@ -39,7 +27,7 @@ export interface MissingOnScreen {
 export function missingOf(summary: AuctionSetupSummary): MissingOnScreen[] {
   return Object.entries(summary.steps ?? {})
     .flatMap(([key, step]) => {
-      const screen = SCREEN_OF[key as SetupStepName];
+      const screen = screenOf(key);
       const findings = (step.missing ?? []).flatMap((finding) => finding.message ?? []);
       if (!screen || findings.length === 0) return [];
       return [{ screen, name: step.name ?? key, findings }];

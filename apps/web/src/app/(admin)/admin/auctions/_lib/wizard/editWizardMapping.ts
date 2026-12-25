@@ -1,5 +1,7 @@
+import { nameOf, type Auction } from '@oxneer/api';
 import type { AuctionVM, AuctionUnitVM, PolicyItemRQ } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
+import { statusNameOf } from '@/lib/auction/status';
 import type { BasicsState, OfferState, PriceWindow, SelectedListing, WizardState } from './types';
 import { initialWizardState } from './types';
 import { dateToZonedInput } from './zonedTime';
@@ -144,6 +146,13 @@ function tieChoice(policies: PolicyItemRQ[]): WizardState['award']['ties'] {
   return 'EARLIEST';
 }
 
+/** The wizard's word for each mechanism of the backend. */
+const MECHANISM_CHOICE: Record<string, OfferState['mechanism']> = {
+  OPEN: 'OPEN',
+  CLOCKED: 'CLOCK',
+  SEALED: 'SEALED',
+};
+
 function offerVisibilityChoice(value: string): OfferState['offerVisibility'] {
   if (value === 'RANK') return 'RANK';
   if (value === 'FULL') return 'FULL';
@@ -198,13 +207,19 @@ function mapSchedule(
   };
 }
 
-/** Maps a saved auction, its policies and its workflow back into the shared
- *  seven-step wizard state. This is the bridge that lets the edit route render
- *  the exact same step components as the create route. */
+/** Maps a saved auction and its policies back into the shared seven-step
+ *  wizard state. This is the bridge that lets the edit route render the exact
+ *  same step components as the create route, until each screen reads the
+ *  auction itself (T20-06 onwards).
+ *
+ *  The parameters keep the old client's types, which the auction view still
+ *  passes. What the backend answers is the current API's auction either way,
+ *  so its settings, protocol and status are read from it as that. */
 export function mapAuctionToWizardState(
   auction: AuctionVM,
   policies: PolicyItemRQ[],
 ): EditWizardSnapshot {
+  const saved = auction as unknown as Auction;
   const auctionType = resolveStr(auction.type);
   const unit = auction.unit ?? auction.units?.[0];
   const rawUnitType = resolveStr(unit?.type);
@@ -225,14 +240,16 @@ export function mapAuctionToWizardState(
     policyType(policy).includes('WINNER_PRICE_DETERMINATION'),
   );
 
-  const type = auctionType.toUpperCase();
-  const status = resolveStr(auction.status).toUpperCase();
-  // A clock auction is an atomic-unit auction whose progression windows are
-  // clock policies; the auction type alone doesn't say so.
+  const status = statusNameOf(saved.status);
   const windows = mapWindows(policies);
-  const clock = type.includes('CLOCK') || windows.some((window) => window.type === 'CLOCK');
-  const regional = auction.regionalSettings;
-  const timeZone = resolveStr(regional?.timeZone) || initialWizardState.basics.timeZone;
+  // How offers are made is the protocol's. Before the offer rules are saved there is none.
+  const protocol = saved.protocol;
+  const mechanism = protocol
+    ? (MECHANISM_CHOICE[nameOf(protocol.mechanism)] ?? initialWizardState.offer.mechanism)
+    : initialWizardState.offer.mechanism;
+  const clock = mechanism === 'CLOCK';
+  const settings = saved.settings;
+  const timeZone = settings?.timeZone || initialWizardState.basics.timeZone;
   const rawStart = auction.schedule?.startTime ?? auction.startTime ?? '';
   const unitBasics = mapUnit(unit, auction.title ?? '');
   const direction = resolveStr(auction.direction) === 'REVERSE' ? 'REVERSE' : 'FORWARD';
@@ -245,9 +262,9 @@ export function mapAuctionToWizardState(
       title: auction.title ?? '',
       description: auction.description ?? '',
       referenceId: auction.referenceId ?? '',
-      currencyUnit: resolveStr(regional?.currency) || initialWizardState.basics.currencyUnit,
+      currencyUnit: settings?.currency || initialWizardState.basics.currencyUnit,
       timeZone,
-      roundingMode: resolveStr(regional?.roundingMode) || initialWizardState.basics.roundingMode,
+      roundingMode: settings?.roundingMode || initialWizardState.basics.roundingMode,
       reserveEnabled: Boolean(reserve),
       // Saved as a margin on the opening price; the form shows the price itself.
       ...(reserve ? reserveFromPolicy(reserve, unitBasics.openingPrice, direction) : {}),
@@ -255,11 +272,15 @@ export function mapAuctionToWizardState(
     },
     offer: {
       ...initialWizardState.offer,
-      mechanism: clock ? 'CLOCK' : type.includes('SEALED') ? 'SEALED' : 'OPEN',
+      mechanism,
       windows: clock ? initialWizardState.offer.windows : windows,
       clockWindows: clock && windows.length ? windows : initialWizardState.offer.clockWindows,
-      offerVisibility: offerVisibilityChoice(resolveStr(auction.offerVisibility)),
-      participantVisibility: participantVisibilityChoice(resolveStr(auction.participantVisibility)),
+      offerVisibility: protocol
+        ? offerVisibilityChoice(nameOf(protocol.offerVisibility))
+        : initialWizardState.offer.offerVisibility,
+      participantVisibility: protocol
+        ? participantVisibilityChoice(nameOf(protocol.participantVisibility))
+        : initialWizardState.offer.participantVisibility,
     },
     schedule: mapSchedule(auction, policies, timeZone),
     participation: {

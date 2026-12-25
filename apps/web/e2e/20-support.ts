@@ -1,6 +1,6 @@
 /** What the specs of track 20 share: the list with one auction in it, and auctions the seed has no recipe for. */
 import { getAuction, nameOf, type AuctionStatusName } from '@oxneer/api';
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
@@ -168,4 +168,20 @@ export async function auctionsWithOverdueStart(
       }
     },
   };
+}
+
+/** Opens the setup wizard of an auction at one of its screens, and waits until its navigator has its marks. */
+export async function openSetup(page: Page, auctionId: string, step = 1): Promise<void> {
+  await page.goto(`${AUCTIONS}/${auctionId}/edit?step=${step}`);
+  await expect(setupRail(page).locator('[data-slot="setup-mark"]').first()).toBeVisible();
+}
+
+/** The wizard's navigator. */
+export function setupRail(page: Page): Locator {
+  return page.getByRole('navigation', { name: 'Auction steps' });
+}
+
+/** The entry of one screen in the navigator, with its mark: "Offer rules Not set". */
+export function railEntry(page: Page, screen: string): Locator {
+  return setupRail(page).getByRole('listitem').filter({ hasText: screen });
 }

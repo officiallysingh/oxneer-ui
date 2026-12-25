@@ -1,44 +1,66 @@
 'use client';
 
 import { Button, cn } from '@oxneer/ui';
-import { useAuctionWizard } from '../../../_context';
-import { formatDateTime } from '../../../_lib/wizard/summary';
+import { statusLabelOf } from '@/lib/auction/status';
+import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
+import { missingCount, warningCount } from '../../../_lib/wizard/setupMarks';
 
-/** "Before you publish" in the sidebar: what still blocks publishing, or, once
- *  published, where invitations stand. */
+const count = (items: number, one: string, many: string) => `${items} ${items === 1 ? one : many}`;
+
+interface Readiness {
+  tone: string;
+  text: string;
+}
+
+/** Whether the auction can be published, in the setup summary's word and with its counts. */
+function readinessOf(setup: AuctionSetup): Readiness {
+  if (setup.summaryFailed) return { tone: 'text-muted-foreground', text: 'Could not be read' };
+  if (!setup.summary) return { tone: 'text-muted-foreground', text: 'Checking…' };
+
+  if (setup.summary.publishable) {
+    const warnings = warningCount(setup.summary);
+    return warnings > 0
+      ? {
+          tone: 'text-warning',
+          text: `Ready to publish · ${count(warnings, 'warning', 'warnings')}`,
+        }
+      : { tone: 'text-success', text: 'Ready to publish' };
+  }
+
+  const missing = missingCount(setup.summary);
+  return {
+    tone: 'text-destructive',
+    text: missing > 0 ? `${count(missing, 'thing', 'things')} missing` : 'Not ready yet',
+  };
+}
+
+/** "Before you publish" in the sidebar: what still blocks publishing, or, once the setup is
+ *  frozen, where invitations stand. */
 export function PublishStatusCard() {
-  const { published, publishedAt, isPrivate, inviteStats, progress, goToStep } = useAuctionWizard();
+  const { isPrivate, inviteStats, goToStep } = useAuctionWizard();
+  const setup = useAuctionSetupIfCreated();
+  const frozen = setup?.frozen ?? false;
+  const goInvite = frozen && isPrivate;
 
-  const goInvite = published && isPrivate;
-  const { blockerText, checks } = progress;
-
-  const [tone, text] = published
-    ? [
-        'text-success',
-        isPrivate
-          ? `${inviteStats?.invited ?? 0} invited · ${inviteStats?.ready ?? 0} ready`
-          : 'Rules locked as version 1',
-      ]
-    : blockerText
-      ? ['text-destructive', blockerText]
-      : checks.length
-        ? ['text-warning', `Ready to publish · ${checks.length} to check`]
-        : ['text-success', 'Ready to publish'];
+  const title = setup && frozen ? statusLabelOf(setup.auction.status) : 'Before you publish';
+  const invitations = `${inviteStats?.invited ?? 0} invited · ${inviteStats?.ready ?? 0} ready`;
+  const readiness: Readiness = !setup
+    ? { tone: 'text-muted-foreground', text: 'Save Basics and unit first' }
+    : frozen
+      ? { tone: 'text-muted-foreground', text: isPrivate ? invitations : 'Setup is frozen' }
+      : readinessOf(setup);
 
   return (
-    <div className="rounded-none border border-border bg-card px-3 py-3">
-      <p className="text-xs font-semibold text-foreground">
-        {published ? 'Published' : 'Before you publish'}
+    <div data-slot="publish-status" className="rounded-none border border-border bg-card px-3 py-3">
+      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <p className={cn('mt-0.5 text-xs font-semibold leading-snug', readiness.tone)}>
+        {readiness.text}
       </p>
-      <p className={cn('mt-0.5 text-[11px] font-semibold leading-snug', tone)}>{text}</p>
-      {published && publishedAt && (
-        <p className="text-[10px] text-muted-foreground">{formatDateTime(publishedAt)}</p>
-      )}
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="mt-2 h-7 w-full text-xs"
+        className="mt-2 w-full"
         onClick={() => goToStep(goInvite ? 7 : 6)}
       >
         {goInvite ? 'Invite participants' : 'Open review'}

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useAuctionWizard } from '../../../_context';
+import { ConflictDialog } from '@/components/common/admin/ConflictDialog';
+import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
 import { WIZARD_STEPS } from '../../../_lib/wizard/steps';
 import { PublishStatusCard } from './PublishStatusCard';
 import { WizardHeader } from './WizardHeader';
@@ -12,6 +13,7 @@ import { WizardSummary } from './WizardSummary';
  *  summary and the current step body. */
 export function AuctionWizardShell({ children }: { children: ReactNode }) {
   const { step, state, isPrivate } = useAuctionWizard();
+  const setup = useAuctionSetupIfCreated();
   const rootRef = useRef<HTMLDivElement>(null);
   const meta = WIZARD_STEPS.find((item) => item.id === step) ?? WIZARD_STEPS[0]!;
   const lead = meta.lead({ forward: state.basics.direction === 'FORWARD', isPrivate });
@@ -53,6 +55,15 @@ export function AuctionWizardShell({ children }: { children: ReactNode }) {
           {children}
         </section>
       </div>
+
+      {setup && (
+        <ConflictDialog
+          open={setup.conflict}
+          what="auction"
+          onReloadKeepingMine={() => setup.reload('keep')}
+          onDiscardMine={() => setup.reload('discard')}
+        />
+      )}
     </div>
   );
 }

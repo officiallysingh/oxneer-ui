@@ -1,4 +1,11 @@
 export {
+  AuctionSetupProvider,
+  NewAuctionSetupProvider,
+  useAuctionSetup,
+  useAuctionSetupIfCreated,
+  type AuctionSetup,
+} from './AuctionSetupContext';
+export {
   AuctionWizardProvider,
   useAuctionWizard,
   type AuctionWizardConfig,

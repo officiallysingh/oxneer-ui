@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { Pill } from '@/components/common/admin/Pill';
-import { useAuctionWizard } from '../../../_context';
+import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
 
-/** Breadcrumb, auction title and the draft/published pill. Saving lives in the
- *  step footer's action bar. */
+/** Breadcrumb, auction title and the auction's status as the backend holds it. Saving lives
+ *  in the step footer's action bar. */
 export function WizardHeader() {
-  const { mode, state, published } = useAuctionWizard();
+  const { mode, state } = useAuctionWizard();
+  const setup = useAuctionSetupIfCreated();
   const crumb = mode === 'edit' ? 'Edit auction' : 'New auction';
   const title = state.basics.title.trim() || crumb;
 
@@ -30,9 +32,11 @@ export function WizardHeader() {
           <h1 className="truncate font-display text-lg font-semibold text-foreground" title={title}>
             {title}
           </h1>
-          <Pill tone={published ? 'success' : 'muted'} className="h-5 px-2 text-[10px]">
-            {published ? 'Published · v1' : 'Draft'}
-          </Pill>
+          {setup ? (
+            <AuctionStatusBadge status={setup.auction.status} />
+          ) : (
+            <Pill tone="muted">Not saved yet</Pill>
+          )}
         </div>
       </div>
     </header>

@@ -3,8 +3,7 @@
 import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import type { AuctionSetupSummary, SetupFinding, SetupStepSummary } from '@oxneer/api/legacy';
-import { SETUP_STEP_KEY } from '../../../_hooks/useSetupSummary';
-import type { ReviewFlags, WizardStepId } from '../../../_lib/wizard/steps';
+import { setupStepNameOf, type ReviewFlags, type WizardStepId } from '../../../_lib/wizard/steps';
 import type { ReviewIssue } from '../../../_lib/wizard/validation';
 import { STEP_LABELS } from '../../../_lib/wizard/validation';
 import { StatusPill } from './StatusPill';
@@ -76,7 +75,7 @@ export function SetupChecklist({
   onEdit: (step: number) => void;
 }) {
   const serverStep = (step: number): SetupStepSummary | undefined =>
-    server?.steps[SETUP_STEP_KEY[step]!];
+    server?.steps[setupStepNameOf(step)!];
 
   const statusOf = (step: number): { status: RowStatus; label: string } => {
     if (published) return { status: 'locked', label: 'Locked' };

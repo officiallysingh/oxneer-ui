@@ -2,8 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { auctionsApi, type PolicyItemRQ, type WorkflowStepPhase } from '@oxneer/api/legacy';
+import { isApiProblem, updateAuction } from '@oxneer/api';
+import {
+  auctionsApi,
+  type AuctionSetupSummary as LegacySetupSummary,
+  type PolicyItemRQ,
+  type WorkflowStepPhase,
+} from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { tellProblem } from '@/lib/forms/show-problem';
 import { parseApiError } from '@/lib/api-errors';
 import { resolveStr } from '@/components/common/admin/format';
 import {
@@ -36,8 +45,12 @@ import {
 } from '../_lib/wizard/payload';
 import { EMPTY_PENDING_STEPS, type PendingSteps } from '../_lib/wizard/pendingSteps';
 import { isPostStep } from '../_lib/wizard/workflow';
+import { basicsChangeSince } from '../_lib/wizard/basics';
+// Not from the folder's index: it also exports the wizard's own context, which imports this hook.
+import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
+import { auctionQueries } from './auctionQueries';
+import { isAnsweredBySetup } from './useAuctionSetup';
 import { useAuctionLookups } from './useAuctionLookups';
-import { useSetupSummary } from './useSetupSummary';
 import type { WorkflowDrafts } from './useWorkflow';
 import { schedulePayload, useWizardPersistence } from './useWizardPersistence';
 
@@ -48,7 +61,6 @@ export interface AuctionWizardConfig {
   auctionId: string | null;
   auctionType: string;
   initialStep?: number;
-  published?: boolean;
   savedPolicies?: PolicyItemRQ[];
   workflowCounts?: { pre: number; post: number };
   unit?: { id?: string; rawType: string; supported: boolean };
@@ -121,16 +133,19 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   );
   const [reviewFlags, setReviewFlags] = useState<ReviewFlags>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [published, setPublished] = useState(Boolean(config.published));
-  const [publishedAt, setPublishedAt] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  // What the backend holds of the auction: its status, its version and its setup summary. The
+  // wizard's frame reads it directly; the old screens get what they read through this hook.
+  const setup = useAuctionSetupIfCreated();
+  const published = setup?.frozen ?? false;
+  const publishedAt: string | null = null;
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  // The server's summary of each setup step, for the step rail. Fresh after
-  // every save (Next, Save draft, Publish) and every step change, which also
-  // picks up workflow steps the step editor saved on its own.
-  const setupSummary = useSetupSummary(
-    auctionId,
-    `${step}|${savedAt?.getTime() ?? 0}|${published}`,
-  );
+  // The review (T20-21) still reads the summary in the old client's type.
+  const setupSummary = {
+    summary: (setup?.summary ?? null) as unknown as LegacySetupSummary | null,
+    loading: Boolean(setup) && !setup?.summary && !setup?.summaryFailed,
+    error: setup?.summaryFailed ?? false,
+  };
   const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
   const [workflowCount, setWorkflowCount] = useState(config.workflowCounts?.pre ?? 0);
   const [postWorkflowCount, setPostWorkflowCount] = useState(config.workflowCounts?.post ?? 0);
@@ -143,6 +158,14 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     // The edit route passes the saved start time only when a schedule exists.
     scheduled: mode === 'edit' && Boolean(config.startTimeFallback),
     onCreated: setAuctionId,
+    // The one save of the old screens that is on the current API: it sends the wizard's version.
+    updateBasics: setup
+      ? async (basics) => {
+          const change = basicsChangeSince(config.initialState.basics, basics, config.unit?.id);
+          if (!change) return;
+          await setup.save((ifMatch) => updateAuction(api, setup.auctionId, change, ifMatch));
+        }
+      : undefined,
   });
 
   // Participation and Award are each saved whole by one setup call. Until a
@@ -339,6 +362,13 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   };
 
   const reportError = (err: unknown, fallback: string) => {
+    // Changed elsewhere: the wizard's dialog asks what to do with what was typed, and says it all.
+    // Frozen: the screens turn read-only, and the backend's sentence says why the save failed.
+    if (isAnsweredBySetup(err)) {
+      const changedElsewhere = isApiProblem(err) && err.is('resource-changed');
+      if (!changedElsewhere) tellProblem(err);
+      return;
+    }
     const parsed = parseApiError(err);
     // The summary names every violation, e.g. "Sub categories must not be empty."
     const message = parsed.summary || fallback;
@@ -502,8 +532,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       const phases = { PRE_AUCTION: savedPhases.pre, POST_AUCTION: savedPhases.post };
       recordSaved(state, ALL_WRITES, draftsAfter(phases));
       markPhasesSaved(phases);
-      setPublished(true);
-      setPublishedAt(new Date().toISOString());
+      void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
       setSavedAt(new Date());
       toast.success('Auction published.');
       if (isPrivate) goToStep(7);

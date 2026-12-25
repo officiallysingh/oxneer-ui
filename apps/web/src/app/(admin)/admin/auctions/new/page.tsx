@@ -1,7 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { AuctionWizardProvider, type AuctionWizardConfig } from '../_context';
+import {
+  AuctionWizardProvider,
+  NewAuctionSetupProvider,
+  type AuctionWizardConfig,
+} from '../_context';
 import { AuctionWizard } from '../_components/wizard/AuctionWizard';
 import { AUCTION_TYPE } from '../_lib/wizard/payload';
 import { createInitialWizardState } from '../_lib/wizard/types';
@@ -16,8 +20,10 @@ export default function NewAuctionPage() {
   }));
 
   return (
-    <AuctionWizardProvider config={config}>
-      <AuctionWizard />
-    </AuctionWizardProvider>
+    <NewAuctionSetupProvider>
+      <AuctionWizardProvider config={config}>
+        <AuctionWizard />
+      </AuctionWizardProvider>
+    </NewAuctionSetupProvider>
   );
 }

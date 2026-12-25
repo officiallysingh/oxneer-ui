@@ -2,12 +2,22 @@
 
 import { useState } from 'react';
 import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react';
-import type { SetupStepSummary } from '@oxneer/api/legacy';
+import type { SetupStepSummary } from '@oxneer/api';
 import { cn } from '@oxneer/ui';
-import { useAuctionWizard, type AuctionWizardContextValue } from '../../../_context';
+import {
+  useAuctionSetupIfCreated,
+  useAuctionWizard,
+  type AuctionSetup,
+  type AuctionWizardContextValue,
+} from '../../../_context';
 import Tip from '@/components/common/admin/Tip';
-import { SETUP_STEP_KEY } from '../../../_hooks/useSetupSummary';
-import { WIZARD_STEPS, isSetupStep, type WizardStepMeta } from '../../../_lib/wizard/steps';
+import { markText, reviewMarkOf, setupMarkOf } from '../../../_lib/wizard/setupMarks';
+import {
+  WIZARD_STEPS,
+  isSetupStep,
+  setupStepNameOf,
+  type WizardStepMeta,
+} from '../../../_lib/wizard/steps';
 
 type RailTone = 'todo' | 'done' | 'fix' | 'review' | 'muted';
 
@@ -22,40 +32,31 @@ const LOCKED_HINT_ID = 'rail-locked-hint';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-function railState(id: number, wizard: AuctionWizardContextValue): RailState {
-  const {
-    published,
-    visited,
-    reviewFlags,
-    issues,
-    progress,
-    isPrivate,
-    inviteStats,
-    unsavedSteps,
-  } = wizard;
+/**
+ * What the rail says of a step. Of the five setup screens and the review it says what the setup
+ * summary says: nothing about them is worked out here. Only "needs review" is the wizard's own,
+ * a reminder after a choice upstream changed.
+ */
+function railState(
+  id: number,
+  wizard: AuctionWizardContextValue,
+  setup: AuctionSetup | null,
+): RailState {
+  const { reviewFlags, isPrivate, inviteStats } = wizard;
+  const published = setup?.frozen ?? false;
 
   if (isSetupStep(id)) {
-    if (published) return { tone: 'done', text: 'Locked' };
-    const toFix = issues.filter((issue) => issue.step === id && issue.severity === 'must-fix');
-    if (visited.has(id) && toFix.length) return { tone: 'fix', text: `${toFix.length} to fix` };
-    if (reviewFlags[id as keyof typeof reviewFlags])
+    if (!published && reviewFlags[id as keyof typeof reviewFlags]) {
       return { tone: 'review', text: 'Needs review' };
-    // Opened isn't finished: only a step whose settings are saved counts as done.
-    if (visited.has(id)) {
-      return unsavedSteps.has(id)
-        ? { tone: 'todo', text: 'Not saved' }
-        : { tone: 'done', text: 'Done' };
     }
-    return { tone: 'todo', text: 'Not started' };
+    const name = setupStepNameOf(id);
+    const mark = setupMarkOf(name ? setup?.summary?.steps?.[name] : undefined);
+    return { tone: mark.tone, text: markText(mark) };
   }
 
   if (id === 6) {
-    if (published) return { tone: 'done', text: 'Published' };
-    if (!visited.has(6)) return { tone: 'todo', text: 'Not started' };
-    const blockers = progress.mustFix.length + progress.unopened.length + progress.toReview.length;
-    return blockers
-      ? { tone: 'fix', text: `${blockers} to finish` }
-      : { tone: 'done', text: 'Ready to publish' };
+    const mark = reviewMarkOf(setup?.summary, published);
+    return { tone: mark.tone, text: mark.text };
   }
 
   if (!isPrivate) return { tone: 'muted', text: 'Not needed: public auction' };
@@ -141,14 +142,14 @@ function RailItem({
   onToggle: () => void;
 }) {
   const wizard = useAuctionWizard();
-  const { tone, text } = railState(meta.id, wizard);
+  const setup = useAuctionSetupIfCreated();
+  const { tone, text } = railState(meta.id, wizard, setup);
   const current = meta.id === wizard.step;
   const alert = tone === 'fix' || tone === 'review';
-  const editing = current && !alert && !wizard.published && tone !== 'muted';
   // Nothing past Basics and unit exists until that step creates the auction.
   const locked = !wizard.auctionId && meta.id !== 1;
-  const stepKey = SETUP_STEP_KEY[meta.id];
-  const summary = stepKey ? wizard.setupSummary.summary?.steps[stepKey] : undefined;
+  const stepName = setupStepNameOf(meta.id);
+  const summary = stepName ? setup?.summary?.steps?.[stepName] : undefined;
   const panelId = `rail-summary-${meta.id}`;
 
   const stepButton = (
@@ -190,10 +191,8 @@ function RailItem({
         >
           {meta.label}
         </span>
-        <span
-          className={cn('text-[10px] font-medium', editing ? 'text-foreground' : TEXT_TONE[tone])}
-        >
-          {editing ? 'Editing now' : text}
+        <span data-slot="setup-mark" className={cn('text-[10px] font-medium', TEXT_TONE[tone])}>
+          {text}
         </span>
       </span>
     </button>

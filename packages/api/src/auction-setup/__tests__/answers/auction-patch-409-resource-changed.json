@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#resource-changed",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "resource-changed",
+    "title": "Conflict",
+    "detail": "This was changed after you opened it. Reload it and make your change again",
+    "timestamp": "2026-12-25T07:57:33.8133336+05:30"
+  }
+}

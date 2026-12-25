@@ -57,6 +57,27 @@ export const WIZARD_STEPS: readonly WizardStepMeta[] = [
   },
 ];
 
+/** The parts of the setup summary, as the backend names them, in the order of their screens. */
+export const SETUP_STEP_NAMES = [
+  'BASICS_AND_UNIT',
+  'OFFER_RULES',
+  'SCHEDULE_AND_CLOSING',
+  'PARTICIPATION',
+  'AWARD',
+] as const;
+export type SetupStepName = (typeof SETUP_STEP_NAMES)[number];
+
+/** The screen of the wizard that holds a part of the setup summary. */
+export function screenOf(name: string): WizardStepId | undefined {
+  const index = SETUP_STEP_NAMES.indexOf(name as SetupStepName);
+  return index < 0 ? undefined : ((index + 1) as WizardStepId);
+}
+
+/** The part of the setup summary a screen of the wizard shows; none for the review and the invitations. */
+export function setupStepNameOf(step: number): SetupStepName | undefined {
+  return SETUP_STEP_NAMES[step - 1];
+}
+
 /** The step of the wizard a link asks for (`?step=3`), or the first when it names none. */
 export function requestedStep(raw: string | null): WizardStepId {
   const requested = Number(raw);

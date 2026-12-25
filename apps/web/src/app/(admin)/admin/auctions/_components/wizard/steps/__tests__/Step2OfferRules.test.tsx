@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event';
 
 import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
 import { OfferRulesFormProvider } from '../../../../_context/OfferRulesFormContext';
-import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
+import type { SelfSavingScreen } from '../../../../_hooks/useWizardFrame';
 import { initialWizardState } from '../../../../_lib/wizard/types';
 import {
   auctionIn,

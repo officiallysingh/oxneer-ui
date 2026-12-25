@@ -1,26 +1,26 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import {
-  useAuctionWizardController,
-  type AuctionWizardConfig,
-  type AuctionWizardContextValue,
-} from '../_hooks/useAuctionWizardController';
 
-export type { AuctionWizardConfig, AuctionWizardContextValue };
+import { useWizardFrame, type WizardFrame } from '../_hooks/useWizardFrame';
+
+export type AuctionWizardContextValue = WizardFrame;
 
 const AuctionWizardContext = createContext<AuctionWizardContextValue | null>(null);
 
-/** Owns the wizard's state and actions for one auction. The create and edit
- *  routes both render this provider; only their `config` differs. */
+/**
+ * Owns the wizard's frame for one auction: the open screen, the way to another, what is being
+ * saved. The create and the edit route both render it, inside the setup's provider.
+ */
 export function AuctionWizardProvider({
-  config,
+  initialStep,
   children,
 }: {
-  config: AuctionWizardConfig;
+  /** The screen the wizard opens at. It only seeds the wizard: later it moves by itself. */
+  initialStep?: number;
   children: ReactNode;
 }) {
-  const value = useAuctionWizardController(config);
+  const value = useWizardFrame({ initialStep });
   return <AuctionWizardContext value={value}>{children}</AuctionWizardContext>;
 }
 

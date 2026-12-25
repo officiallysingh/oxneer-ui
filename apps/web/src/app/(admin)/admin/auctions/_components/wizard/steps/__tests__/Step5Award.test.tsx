@@ -20,7 +20,7 @@ import userEvent from '@testing-library/user-event';
 
 import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
 import { AwardFormProvider } from '../../../../_context/AwardFormContext';
-import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
+import type { SelfSavingScreen } from '../../../../_hooks/useWizardFrame';
 import {
   auctionIn,
   newQueryClient,

@@ -24,17 +24,20 @@ import { PersonLine } from './PersonLine';
 export function AuctioneersPicker({
   auctioneers,
   onChange,
+  onPreselect = onChange,
   error,
   isNew,
 }: {
   auctioneers: Auctioneer[];
   onChange: (auctioneers: Auctioneer[]) => void;
+  /** Takes the signed-in user named by the screen itself, where that is no change of the person's. */
+  onPreselect?: (auctioneers: Auctioneer[]) => void;
   /** Why they can't be saved: the screen's own check, or the backend's sentence. */
   error?: string;
   /** The auction does not exist yet: the signed-in user is preselected. */
   isNew: boolean;
 }) {
-  usePreselectedSelf({ enabled: isNew, auctioneers, onChange });
+  usePreselectedSelf({ enabled: isNew, auctioneers, onChange: onPreselect });
 
   const remove = (person: Auctioneer) =>
     onChange(auctioneers.filter((named) => named.username !== person.username));

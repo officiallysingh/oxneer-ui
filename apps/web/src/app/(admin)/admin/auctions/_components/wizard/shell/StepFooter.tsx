@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from '@oxneer/ui';
-import { useAuctionWizard } from '../../../_context';
+import { useAuctionWizard, useBasicsScreen } from '../../../_context';
 import { STEP_LABELS, isSetupStep } from '../../../_lib/wizard/steps';
 import { formatTime } from '../../../_lib/wizard/summary';
 import { SetupFindings } from './SetupFindings';
@@ -76,9 +76,11 @@ function SaveStatus() {
  *  rail marks the step "Not saved"). It needs the auction to exist, since
  *  nothing past Basics and unit opens until that step is saved. */
 export function StepFooter() {
-  const { auctionId, step, busy, errors, locked, published, goBack, goNext, goToStep } =
-    useAuctionWizard();
+  const { auctionId, step, busy, locked, published, goBack, goNext, goToStep } = useAuctionWizard();
+  const basics = useBasicsScreen();
   if (!isSetupStep(step)) return null;
+  // A refusal of the Basics save that belongs to no field. The other screens say theirs themselves.
+  const refusal = step === 1 ? basics.errors.general : undefined;
   const advancing = busy === 'step';
   const working = busy !== null;
   const nextLabel = STEP_LABELS[step + 1];
@@ -88,9 +90,9 @@ export function StepFooter() {
     <>
       <SetupFindings step={step} />
       <div className="sticky bottom-0 z-10 -mx-1 border-t border-border bg-background/95 px-1 py-3 backdrop-blur-sm supports-[backdrop-filter]:bg-background/85">
-        {errors.general && (
+        {refusal && (
           <p role="alert" className="mb-2 text-xs text-destructive">
-            {errors.general}
+            {refusal}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">

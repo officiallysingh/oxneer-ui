@@ -37,7 +37,7 @@ export function AuctionRows({
         picking a direction would quietly overwrite it. */}
       <WizardRow
         label="Preset"
-        description="Optional. Sets the direction, offer rules and award to a standard setup. You can still change anything."
+        description="Optional. Sets the direction of a standard setup; you can still change it. The offer rules and the award are set on their own screens."
       >
         <Field label="Start from" htmlFor="preset" className="max-w-md">
           <select

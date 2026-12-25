@@ -13,20 +13,11 @@ import { MutedNote } from '../ui/wizard-ui';
  * screen, and the way to publish it.
  */
 export function Step6Review() {
-  const { errors, goToStep } = useAuctionWizard();
+  const { goToStep } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
 
   return (
     <div className="space-y-4">
-      {errors.general && (
-        <p
-          role="alert"
-          className="rounded-none border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-        >
-          {errors.general}
-        </p>
-      )}
-
       {setup ? (
         <SetupReview onOpenScreen={goToStep} />
       ) : (

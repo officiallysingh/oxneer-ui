@@ -27,7 +27,7 @@ import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
 import { ParticipationFormProvider } from '../../../../_context/ParticipationFormContext';
 import type { FormTypeRevision } from '@oxneer/api';
 
-import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
+import type { SelfSavingScreen } from '../../../../_hooks/useWizardFrame';
 import {
   auctionIn,
   newQueryClient,

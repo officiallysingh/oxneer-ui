@@ -6,17 +6,20 @@ import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 
 import {
   AwardFormProvider,
+  BasicsFormProvider,
   InviteAuctionProvider,
   OfferRulesFormProvider,
   ParticipationFormProvider,
   ScheduleFormProvider,
   useAuctionSetupIfCreated,
   useAuctionWizard,
+  useBasicsScreen,
 } from '../../_context';
 import { mapAuctionToWizardState } from '../../_lib/wizard/editWizardMapping';
 import { isForward } from '../../_lib/wizard/frame';
 import { isByInvitation } from '../../_lib/wizard/review';
 import { isSetupStep } from '../../_lib/wizard/steps';
+import type { BasicsState } from '../../_lib/wizard/types';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
 import { StepFooter } from './shell/StepFooter';
 import { StepNotices } from './shell/StepNotices';
@@ -43,18 +46,17 @@ function useOldShapesOf(auction: Auction | undefined) {
   }, [auction]);
 }
 
-/** The Basics screen is a plain form editor: it gets its slice of state and a patch function.
- *  The other four keep their own forms, on an auction that is created. */
+/** The open setup screen. Basics is a plain form editor that gets its values and a patch
+ *  function; the other four read their own forms, on an auction that is created. */
 function SetupStep() {
-  const wizard = useAuctionWizard();
+  const { step } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
   const saved = useOldShapesOf(setup?.auction);
-  const { step, state, errors } = wizard;
-  const { basics } = state;
+  const { basics, patch, prefill, errors } = useBasicsScreen();
 
   switch (step) {
     case 1:
-      return <Step1BasicsUnit form={basics} onChange={wizard.patchBasics} errors={errors} />;
+      return <Step1BasicsUnit form={basics} onChange={patch} onPrefill={prefill} errors={errors} />;
     case 2:
       // Its form lives on a created auction (`ScreensWithOwnForms`).
       return !setup || !saved ? null : (
@@ -124,9 +126,25 @@ function ScreensWithOwnForms({ children }: { children: ReactNode }) {
   );
 }
 
-/** The seven-step simple-auction wizard. Used as is by both the create and the
- *  edit route; they differ only in the provider's config. */
-export function AuctionWizard() {
+/** The seven-step simple-auction wizard. The create and the edit route both render it; they
+ *  differ in what the Basics form opens with and in whether the auction exists. */
+export function AuctionWizard({
+  basics,
+  unit,
+}: {
+  /** What the Basics form opens with. */
+  basics: BasicsState;
+  /** The saved unit's type, where it is one the Basics screen cannot edit. */
+  unit?: { rawType: string; supported: boolean };
+}) {
+  return (
+    <BasicsFormProvider initial={basics} unit={unit}>
+      <WizardScreens />
+    </BasicsFormProvider>
+  );
+}
+
+function WizardScreens() {
   const { step, locked } = useAuctionWizard();
 
   return (

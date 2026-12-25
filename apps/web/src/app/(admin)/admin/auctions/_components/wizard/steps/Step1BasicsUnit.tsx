@@ -15,10 +15,13 @@ import { WizardSection } from '../ui/wizard-ui';
 export function Step1BasicsUnit({
   form,
   onChange,
+  onPrefill = onChange,
   errors,
 }: {
   form: BasicsState;
   onChange: (patch: Partial<BasicsState>) => void;
+  /** Takes what the screen fills in by itself, which is no change the person made. */
+  onPrefill?: (patch: Partial<BasicsState>) => void;
   errors: Record<string, string>;
 }) {
   useRevealFirstError(errors);
@@ -32,6 +35,7 @@ export function Step1BasicsUnit({
         <AuctioneersRow
           auctioneers={form.auctioneers}
           onChange={(auctioneers) => onChange({ auctioneers })}
+          onPreselect={(auctioneers) => onPrefill({ auctioneers })}
           error={errors.auctioneers}
           isNew={isNew}
         />

@@ -8,9 +8,9 @@ export {
 export {
   AuctionWizardProvider,
   useAuctionWizard,
-  type AuctionWizardConfig,
   type AuctionWizardContextValue,
 } from './AuctionWizardContext';
+export { BasicsFormProvider, useBasicsScreen } from './BasicsFormContext';
 export {
   InviteAuctionProvider,
   useInviteAuction,

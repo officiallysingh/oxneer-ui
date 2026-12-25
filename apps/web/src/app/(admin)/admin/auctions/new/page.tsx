@@ -1,28 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  AuctionWizardProvider,
-  NewAuctionSetupProvider,
-  type AuctionWizardConfig,
-} from '../_context';
+
 import { AuctionWizard } from '../_components/wizard/AuctionWizard';
-import { AUCTION_TYPE } from '../_lib/wizard/payload';
+import { AuctionWizardProvider, NewAuctionSetupProvider } from '../_context';
 import { createInitialWizardState } from '../_lib/wizard/types';
 
 export default function NewAuctionPage() {
-  // Built once per visit so the default start time is relative to now.
-  const [config] = useState<AuctionWizardConfig>(() => ({
-    mode: 'create',
-    auctionId: null,
-    auctionType: AUCTION_TYPE,
-    initialState: createInitialWizardState(),
-  }));
+  // Built once per visit: what a new auction's Basics screen starts from.
+  const [basics] = useState(() => createInitialWizardState().basics);
 
   return (
     <NewAuctionSetupProvider>
-      <AuctionWizardProvider config={config}>
-        <AuctionWizard />
+      <AuctionWizardProvider>
+        <AuctionWizard basics={basics} />
       </AuctionWizardProvider>
     </NewAuctionSetupProvider>
   );

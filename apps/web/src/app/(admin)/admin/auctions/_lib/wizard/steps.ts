@@ -1,4 +1,4 @@
-import type { BasicsState, WizardState } from './types';
+import type { BasicsState } from './types';
 
 export type WizardStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -105,25 +105,12 @@ export const PRESETS = [
   { value: 'reverseL1', label: 'Reverse L1: reverse, open bidding, rank only' },
 ] as const;
 
-/** Applies a preset on top of the current state. It only fills Offer rules and
- *  Award; everything else stays as the admin set it. */
-export function applyPreset(state: WizardState, preset: string): WizardState {
-  const basics: BasicsState = { ...state.basics, preset };
-  if (preset === 'english') {
-    return {
-      ...state,
-      basics: { ...basics, direction: 'FORWARD' },
-      offer: { ...state.offer, mechanism: 'OPEN', offerVisibility: 'FULL' },
-      award: { ...state.award, winnerKth: '1', winnerPriceKth: '1' },
-    };
-  }
-  if (preset === 'reverseL1') {
-    return {
-      ...state,
-      basics: { ...basics, direction: 'REVERSE' },
-      offer: { ...state.offer, mechanism: 'OPEN', offerVisibility: 'RANK' },
-      award: { ...state.award, winnerKth: '1', winnerPriceKth: '1' },
-    };
-  }
-  return { ...state, basics };
+/**
+ * Applies a preset to the Basics screen: the direction it stands for. The offer rules and the
+ * award are set on their own screens, on the auction once it is created.
+ */
+export function applyPreset(basics: BasicsState, preset: string): BasicsState {
+  if (preset === 'english') return { ...basics, preset, direction: 'FORWARD' };
+  if (preset === 'reverseL1') return { ...basics, preset, direction: 'REVERSE' };
+  return { ...basics, preset };
 }

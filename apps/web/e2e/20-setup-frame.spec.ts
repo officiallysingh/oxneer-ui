@@ -6,7 +6,7 @@
  */
 import { getAuction, getSetupSummary, labelOf, nameOf, updateAuction } from '@oxneer/api';
 
-import { openSetup, railEntry } from './20-support';
+import { AUCTIONS, openSetup, railEntry } from './20-support';
 import { expect, test } from './support/fixtures';
 
 const SAVE = 'Save & continue';
@@ -224,4 +224,36 @@ test('the summary beside the screens says what the platform says of the saved au
     facts.getByRole('listitem', { name: `Mechanism: ${labelOf(auction.protocol!.mechanism)}` }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: scheduled.title, level: 1 })).toBeVisible();
+});
+
+test('a new auction nobody touched is left without a question; a typed one asks first', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  await browseAs(auctioneer.session);
+  await page.goto(`${AUCTIONS}/new`);
+
+  // The screen names the signed-in user itself: that is nothing the person has to save.
+  await expect(
+    page.getByRole('list', { name: 'Auctioneers of this auction' }).getByRole('listitem'),
+  ).toHaveCount(1);
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+
+  await page.getByLabel('Title', { exact: true }).fill('Typed and left');
+  await expect(page.getByText('Unsaved changes')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByRole('heading', { name: 'Discard unsaved changes?' })).toBeVisible();
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Typed and left');
+
+  // Untouched again, it is left at once.
+  await page.goto(`${AUCTIONS}/new`);
+  await expect(
+    page.getByRole('list', { name: 'Auctioneers of this auction' }).getByRole('listitem'),
+  ).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/admin\/auctions(\?.*)?$/);
 });

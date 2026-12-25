@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event';
 
 import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
 import { ScheduleFormProvider } from '../../../../_context/ScheduleFormContext';
-import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
+import type { SelfSavingScreen } from '../../../../_hooks/useWizardFrame';
 import {
   auctionIn,
   newQueryClient,

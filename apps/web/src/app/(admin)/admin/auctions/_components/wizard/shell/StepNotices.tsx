@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { Loader2, Lock, Users } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import { statusLabelOf } from '@/lib/auction/status';
-import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
+import {
+  useAuctionSetupIfCreated,
+  useAuctionWizard,
+  useBasicsScreen,
+  type AuctionSetup,
+} from '../../../_context';
 import { isByInvitation } from '../../../_lib/wizard/review';
 import { frozenNote } from '../../../_lib/wizard/setupMarks';
 import { isSetupStep } from '../../../_lib/wizard/steps';
@@ -74,7 +79,8 @@ function ChangedElsewhereNotice({ setup }: { setup: AuctionSetup }) {
 /** Banners above a setup step: the setup is frozen, it changed elsewhere, or the unit is a
  *  legacy type. What a screen lacks is said by the platform's findings under it. */
 export function StepNotices() {
-  const { step, unitNotice } = useAuctionWizard();
+  const { step } = useAuctionWizard();
+  const { unitNotice } = useBasicsScreen();
   const setup = useAuctionSetupIfCreated();
   if (!isSetupStep(step)) return null;
   const frozen = setup?.frozen ?? false;

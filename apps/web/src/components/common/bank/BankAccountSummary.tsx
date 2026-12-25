@@ -11,7 +11,7 @@ export function BankAccountSummary({ account }: { account: SummarisedAccount }) 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3.5">
       <span
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-muted font-display text-[12px] font-semibold text-foreground"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-muted font-display text-xs font-semibold text-foreground"
         aria-hidden
       >
         {bankShortName(account.bank)}
@@ -24,7 +24,7 @@ export function BankAccountSummary({ account }: { account: SummarisedAccount }) 
           </span>
           {account.primary && <PrimaryBadge />}
         </div>
-        <span className="text-[12.5px] text-muted-foreground">IFSC {account.ifscCode}</span>
+        <span className="text-xs text-muted-foreground">IFSC {account.ifscCode}</span>
       </div>
     </div>
   );

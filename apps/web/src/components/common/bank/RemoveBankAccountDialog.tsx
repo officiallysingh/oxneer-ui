@@ -92,9 +92,7 @@ export function RemoveBankAccountDialog({
                   <span className="flex-1">
                     <span className="block font-semibold">{accountLabel(other)}</span>
                     {isChosen && (
-                      <span className="block text-[12.5px] text-muted-foreground">
-                        Becomes primary
-                      </span>
+                      <span className="block text-xs text-muted-foreground">Becomes primary</span>
                     )}
                   </span>
                 </Label>

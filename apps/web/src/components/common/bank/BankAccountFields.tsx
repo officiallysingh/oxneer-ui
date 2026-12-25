@@ -98,7 +98,7 @@ export function BankAccountFields({
         inputClassName="font-mono uppercase tracking-wider"
         suffix={
           isIfscValid ? (
-            <Check className="h-4 w-4 text-success" aria-label="Valid IFSC code" />
+            <Check className="h-4 w-4 text-success" role="img" aria-label="Valid IFSC code" />
           ) : null
         }
       >
@@ -110,7 +110,7 @@ export function BankAccountFields({
             >
               {bankShortName(chosenBank)}
             </span>
-            <span className="min-w-0 flex-1 text-[13.5px] font-semibold">{chosenBank.name}</span>
+            <span className="min-w-0 flex-1 text-sm font-semibold">{chosenBank.name}</span>
             <TextAction onClick={() => setPicksBank(true)} disabled={isSaving}>
               Not right?
             </TextAction>
@@ -176,7 +176,7 @@ export function BankAccountFields({
             inputClassName="font-mono tracking-wider"
           >
             {numbersMatch && (
-              <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-success">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-success">
                 <Check className="h-3.5 w-3.5" aria-hidden />
                 Account numbers match
               </p>
@@ -195,7 +195,7 @@ export function BankAccountFields({
                 Change
               </TextAction>
             </div>
-            <p className="text-[12.5px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Changing the number asks you to enter it twice.
             </p>
           </div>

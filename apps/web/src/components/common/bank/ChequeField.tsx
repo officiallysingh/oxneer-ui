@@ -87,7 +87,7 @@ export function ChequeField({
             />
           )}
         </span>
-        <p className="min-w-0 flex-[1_1_140px] text-[12.5px] text-muted-foreground">
+        <p className="min-w-0 flex-[1_1_140px] text-xs text-muted-foreground">
           JPEG, PNG or WebP. A large photo is made smaller.
         </p>
         <Button
@@ -109,7 +109,7 @@ export function ChequeField({
           tabIndex={-1}
           disabled={disabled || isReading}
           aria-invalid={problem ? true : undefined}
-          aria-describedby={`${id}-hint`}
+          aria-describedby={problem ? `${id}-error ${id}-hint` : `${id}-hint`}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void take(file);
@@ -119,11 +119,11 @@ export function ChequeField({
         />
       </div>
       {problem && (
-        <p role="alert" className="text-xs font-medium text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">
           {problem}
         </p>
       )}
-      <p id={`${id}-hint`} className="text-[12.5px] text-muted-foreground">
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         It shows the account holder, the number and the IFSC code. It can be replaced, not removed.
       </p>
     </div>

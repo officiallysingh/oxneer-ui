@@ -41,7 +41,7 @@ export function BankAccountsCard() {
           <h2 id="bank-accounts-title" className="font-display text-base font-semibold">
             Bank accounts
           </h2>
-          <p className="text-[12.5px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             An auction that asks for bank details offers these. Refunds and payouts go to the one
             you give it.
           </p>
@@ -63,7 +63,7 @@ export function BankAccountsCard() {
       />
 
       {hasAccounts && (
-        <p className="flex items-center gap-2.5 border-t border-border px-5 py-3 text-[12.5px] text-muted-foreground">
+        <p className="flex items-center gap-2.5 border-t border-border px-5 py-3 text-xs text-muted-foreground">
           <Lock className="h-4 w-4 shrink-0" aria-hidden />
           Only the last 4 digits of an account number are shown after saving.
         </p>
@@ -112,7 +112,7 @@ function BankAccountsBody({ bank, onAdd, onEdit, onRemove, onSeeCheque }: BankAc
   return (
     <>
       {!bank.primary && (
-        <p className="flex items-start gap-2.5 border-b border-border bg-warning/10 px-5 py-3 text-[13px] text-foreground">
+        <p className="flex items-start gap-2.5 border-b border-border bg-warning/10 px-5 py-3 text-sm text-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
           None of your accounts is primary. Make one primary from its menu.
         </p>
@@ -166,8 +166,8 @@ function EmptyBankAccounts({ onAdd }: { onAdd: () => void }) {
       <span className="grid h-14 w-14 place-items-center rounded-full bg-muted text-muted-foreground">
         <Landmark className="h-6 w-6" aria-hidden />
       </span>
-      <h3 className="font-display text-[17px] font-semibold">No bank account yet</h3>
-      <p className="max-w-[360px] text-[13px] text-muted-foreground">
+      <h3 className="font-display text-base font-semibold">No bank account yet</h3>
+      <p className="max-w-[360px] text-sm text-muted-foreground">
         Add one before you enter an auction that asks for bank details. Keep the IFSC code, the
         account number and a photo of a cancelled cheque at hand.
       </p>

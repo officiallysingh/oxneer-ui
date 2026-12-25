@@ -25,14 +25,13 @@ export function LengthFields({
   const rest = String(minutes % 60);
 
   return (
-    <div role="group" aria-label={name}>
-      <DurationFields
-        hours={hours}
-        minutes={rest}
-        maxHours={MOST_HOURS}
-        onHours={(value) => onChange(durationOf(value, rest))}
-        onMinutes={(value) => onChange(durationOf(hours, value))}
-      />
-    </div>
+    <DurationFields
+      name={name}
+      hours={hours}
+      minutes={rest}
+      maxHours={MOST_HOURS}
+      onHours={(value) => onChange(durationOf(value, rest))}
+      onMinutes={(value) => onChange(durationOf(hours, value))}
+    />
   );
 }

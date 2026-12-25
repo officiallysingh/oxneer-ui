@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup, useAwardScreen } from '../../../_context';
 import { awardRowId } from '../../../_hooks/useAwardForm';
 import { useConfirmationChanges } from '../../../_hooks/useAwardPolicyChanges';
+import { useSavedPolicyRow } from '../../../_hooks/useSavedPolicyRow';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
 import {
   NEW_AWARD,
@@ -120,25 +121,18 @@ function SavedAwardConfirmation() {
   const setup = useAuctionSetup();
   const { savedConfirmation: saved } = useAwardScreen();
   const changes = useConfirmationChanges(setup);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isAskingToRemove, setIsAskingToRemove] = useState(false);
-  const [removeProblem, setRemoveProblem] = useState<string | null>(null);
+  const {
+    isEditing,
+    setIsEditing,
+    isAskingToRemove,
+    setIsAskingToRemove,
+    removeProblem,
+    closeWhenSaved,
+    remove,
+  } = useSavedPolicyRow(changes.remove);
   const canChange = !setup.frozen;
   // Null while the confirmation just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
-
-  async function closeWhenSaved(change: Promise<ChangeOutcome>): Promise<ChangeOutcome> {
-    const outcome = await change;
-    if (outcome.saved) setIsEditing(false);
-    return outcome;
-  }
-
-  async function remove(id: string) {
-    setIsAskingToRemove(false);
-    setRemoveProblem(null);
-    const outcome = await changes.remove(id);
-    if (!outcome.saved) setRemoveProblem(outcome.problem);
-  }
 
   function noConfirmation() {
     if (isEditing && canChange) {

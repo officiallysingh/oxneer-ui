@@ -9,6 +9,7 @@ import { useChoices } from '../../../_hooks/useChoices';
 import { showsOthers } from '../../../_lib/wizard/offer-rules';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
 import { ClockFormatRows } from './clock/ClockFormatRows';
+import { RowProblem } from './DoesNotApply';
 import {
   ChoiceCardGroup,
   MutedNote,
@@ -34,15 +35,6 @@ const MECHANISM_CARDS: ChoiceCardOption<AuctionMechanismName>[] = [
     description: 'A clock moves the price; participants accept it or stay in',
   },
 ];
-
-function Problem({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="mt-1.5 text-[11px] text-destructive">
-      {message}
-    </p>
-  );
-}
 
 /**
  * The protocol: the mechanism, what participants see of the offers and, with full offers, how
@@ -81,7 +73,7 @@ export function ProtocolRows() {
             />
           )}
         />
-        <Problem message={errors.mechanism?.message} />
+        <RowProblem className="mt-1.5" message={errors.mechanism?.message} />
       </WizardRow>
 
       {mechanism === 'CLOCKED' && <ClockFormatRows />}
@@ -111,7 +103,7 @@ export function ProtocolRows() {
             afterwards.
           </MutedNote>
         )}
-        <Problem message={errors.offerVisibility?.message} />
+        <RowProblem className="mt-1.5" message={errors.offerVisibility?.message} />
       </WizardRow>
 
       <WizardRow
@@ -141,7 +133,7 @@ export function ProtocolRows() {
             is nothing to choose here.
           </MutedNote>
         )}
-        <Problem message={errors.participantVisibility?.message} />
+        <RowProblem className="mt-1.5" message={errors.participantVisibility?.message} />
       </WizardRow>
     </WizardSection>
   );

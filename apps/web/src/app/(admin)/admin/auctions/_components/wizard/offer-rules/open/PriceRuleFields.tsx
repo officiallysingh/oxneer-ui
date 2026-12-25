@@ -4,9 +4,9 @@ import { useId } from 'react';
 
 import { SegmentedControl, type SegmentOption } from '@/components/common/admin/SegmentedControl';
 
-import { durationOf, ruleMinutes } from '../../../../_lib/wizard/offer-rules';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
-import { DurationFields, Field, MoneyField, MutedNote } from '../../ui/wizard-ui';
+import { LengthFields } from '../../ui/LengthFields';
+import { Field, MoneyField, MutedNote } from '../../ui/wizard-ui';
 import { JumpGuardFields } from './JumpGuardFields';
 import { PercentField } from './PercentField';
 import { StepMultiples } from './StepMultiples';
@@ -52,17 +52,9 @@ export function LengthField({
       </Field>
     );
   }
-  const minutes = ruleMinutes(rule);
-  const hours = String(Math.floor(minutes / 60));
-  const rest = String(minutes % 60);
   return (
     <Field label="Runs for">
-      <DurationFields
-        hours={hours}
-        minutes={rest}
-        onHours={(value) => onChange(durationOf(value, rest))}
-        onMinutes={(value) => onChange(durationOf(hours, value))}
-      />
+      <LengthFields name="Runs for" length={rule.duration} onChange={onChange} />
     </Field>
   );
 }

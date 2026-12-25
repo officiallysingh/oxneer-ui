@@ -10,6 +10,7 @@ import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
 import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../../_hooks/useOpenEditor';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { useSealedOfferChanges } from '../../../../_hooks/useSealedOfferChanges';
+import { useSavedPolicyRow } from '../../../../_hooks/useSavedPolicyRow';
 import type { ChangeOutcome } from '../../../../_hooks/useSetupChange';
 import { directionOfAuction } from '../../../../_lib/wizard/clock';
 import { AUCTION_OF } from '../../../../_lib/wizard/offer-rules';
@@ -93,27 +94,20 @@ export function SavedSealedOffers() {
   const setup = useAuctionSetup();
   const { savedMechanism, savedSealedOffers: saved } = useOfferRulesScreen();
   const changes = useSealedOfferChanges(setup);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isAskingToDelete, setIsAskingToDelete] = useState(false);
-  const [deleteProblem, setDeleteProblem] = useState<string | null>(null);
+  const {
+    isEditing,
+    setIsEditing,
+    isAskingToRemove: isAskingToDelete,
+    setIsAskingToRemove: setIsAskingToDelete,
+    removeProblem: deleteProblem,
+    closeWhenSaved,
+    remove: deletePolicy,
+  } = useSavedPolicyRow(changes.remove);
   const direction = directionOfAuction(setup.auction);
   const isSealed = savedMechanism === 'SEALED';
   const canChange = !setup.frozen;
   // Null while the policy just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
-
-  async function closeWhenSaved(change: Promise<ChangeOutcome>): Promise<ChangeOutcome> {
-    const outcome = await change;
-    if (outcome.saved) setIsEditing(false);
-    return outcome;
-  }
-
-  async function deletePolicy(id: string) {
-    setIsAskingToDelete(false);
-    setDeleteProblem(null);
-    const outcome = await changes.remove(id);
-    if (!outcome.saved) setDeleteProblem(outcome.problem);
-  }
 
   function noPolicy() {
     if (!isSealed || !canChange)

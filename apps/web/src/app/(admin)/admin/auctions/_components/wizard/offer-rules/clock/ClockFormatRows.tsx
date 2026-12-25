@@ -12,16 +12,8 @@ import {
 } from '../../../../_lib/wizard/clock';
 import { ModelChoiceGroup } from '../../ui/ModelChoiceGroup';
 import { MutedNote, WizardRow } from '../../ui/wizard-ui';
+import { RowProblem } from '../DoesNotApply';
 import { ShortTimeFields } from './ShortTimeFields';
-
-function Problem({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="mt-1.5 text-[11px] text-destructive">
-      {message}
-    </p>
-  );
-}
 
 /**
  * A clocked auction's part of the protocol: its format, and the one setting that format takes.
@@ -62,7 +54,7 @@ export function ClockFormatRows() {
           In this {direction === 'FORWARD' ? 'forward' : 'reverse'} auction the price{' '}
           {move.falls ? 'falls' : 'rises'} to a {limit}.
         </MutedNote>
-        <Problem message={errors.clockFormat?.message} />
+        <RowProblem className="mt-1.5" message={errors.clockFormat?.message} />
       </WizardRow>
 
       {format === 'FIRST_ACCEPTANCE' ? (
@@ -84,7 +76,7 @@ export function ClockFormatRows() {
               />
             )}
           />
-          <Problem message={errors.onThreshold?.message} />
+          <RowProblem className="mt-1.5" message={errors.onThreshold?.message} />
         </WizardRow>
       ) : (
         <WizardRow
@@ -110,7 +102,7 @@ export function ClockFormatRows() {
             At least {SHORTEST_RESPONSE_SECONDS} seconds, and no longer than the shortest tick of
             the clock rules.
           </p>
-          <Problem message={errors.responseTime?.message} />
+          <RowProblem className="mt-1.5" message={errors.responseTime?.message} />
           <MutedNote>
             Several participants can stop at the same price, so a last remaining clock needs a way
             to break a tie: it is chosen on the Award screen.

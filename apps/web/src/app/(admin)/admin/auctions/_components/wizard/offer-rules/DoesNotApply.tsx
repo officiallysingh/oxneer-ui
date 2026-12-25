@@ -1,4 +1,5 @@
 import type { AuctionMechanismName } from '@oxneer/api';
+import { cn } from '@oxneer/ui';
 
 import { AUCTION_OF } from '../../../_lib/wizard/offer-rules';
 
@@ -15,10 +16,16 @@ export function DoesNotApply({ mechanism }: { mechanism: AuctionMechanismName })
 }
 
 /** What a refused change of a row said, in the backend's sentence. */
-export function RowProblem({ message }: { message: string | null }) {
+export function RowProblem({
+  message,
+  className,
+}: {
+  message: string | null | undefined;
+  className?: string;
+}) {
   if (!message) return null;
   return (
-    <p role="alert" className="text-[11px] text-destructive">
+    <p role="alert" className={cn('text-[11px] text-destructive', className)}>
       {message}
     </p>
   );

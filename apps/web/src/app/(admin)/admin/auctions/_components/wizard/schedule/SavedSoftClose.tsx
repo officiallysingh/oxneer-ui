@@ -8,6 +8,7 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 
 import { useAuctionSetup, useScheduleScreen } from '../../../_context';
 import { scheduleRowId } from '../../../_hooks/useScheduleForm';
+import { useSavedPolicyRow } from '../../../_hooks/useSavedPolicyRow';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
 import { useSoftCloseChanges } from '../../../_hooks/useSoftCloseChanges';
 import { AUCTION_OF } from '../../../_lib/wizard/offer-rules';
@@ -87,9 +88,15 @@ export function SavedSoftClose() {
   const setup = useAuctionSetup();
   const { savedSoftClose: saved, softCloseOffer, zone } = useScheduleScreen();
   const changes = useSoftCloseChanges(setup);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isAskingToRemove, setIsAskingToRemove] = useState(false);
-  const [removeProblem, setRemoveProblem] = useState<string | null>(null);
+  const {
+    isEditing,
+    setIsEditing,
+    isAskingToRemove,
+    setIsAskingToRemove,
+    removeProblem,
+    closeWhenSaved,
+    remove,
+  } = useSavedPolicyRow(changes.remove);
   const mechanism = savedMechanismOf(setup.auction);
   const applies = softCloseOffer === 'offered';
   // Held by an auction that was open when it was set and is sealed or clocked now.
@@ -99,19 +106,6 @@ export function SavedSoftClose() {
   const policyId = saved?.id ?? null;
   const latestClose = setup.auction.latestPossibleClose;
   const removal = leftBehind ? 'Delete' : 'Remove';
-
-  async function closeWhenSaved(change: Promise<ChangeOutcome>): Promise<ChangeOutcome> {
-    const outcome = await change;
-    if (outcome.saved) setIsEditing(false);
-    return outcome;
-  }
-
-  async function remove(id: string) {
-    setIsAskingToRemove(false);
-    setRemoveProblem(null);
-    const outcome = await changes.remove(id);
-    if (!outcome.saved) setRemoveProblem(outcome.problem);
-  }
 
   function noSoftClose() {
     if (softCloseOffer === 'needs-offer-rules') {

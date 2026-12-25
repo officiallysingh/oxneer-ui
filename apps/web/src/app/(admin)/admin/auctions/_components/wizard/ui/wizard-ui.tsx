@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Check, Info, type LucideIcon } from 'lucide-react';
 import { cn, Input } from '@oxneer/ui';
 
@@ -259,6 +259,29 @@ export function OptionRow({
   );
 }
 
+/**
+ * Ties what is wrong with a field to its control: marked as invalid and described by the
+ * problem, beside whatever describes it already. The control is whatever the field's children
+ * hold under the id, an input or a select's trigger, so it is reached by that id.
+ */
+function useProblemAtControl(controlId: string | undefined, problemId: string | undefined): void {
+  useEffect(() => {
+    const control = controlId ? document.getElementById(controlId) : null;
+    if (!control || !problemId) return;
+    const describedBefore = control.getAttribute('aria-describedby');
+    control.setAttribute('aria-invalid', 'true');
+    control.setAttribute(
+      'aria-describedby',
+      [describedBefore, problemId].filter(Boolean).join(' '),
+    );
+    return () => {
+      control.removeAttribute('aria-invalid');
+      if (describedBefore) control.setAttribute('aria-describedby', describedBefore);
+      else control.removeAttribute('aria-describedby');
+    };
+  }, [controlId, problemId]);
+}
+
 export function Field({
   label,
   htmlFor,
@@ -276,6 +299,9 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const problemId = htmlFor && error ? `${htmlFor}-problem` : undefined;
+  useProblemAtControl(htmlFor, problemId);
+
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-baseline gap-1.5">
@@ -289,7 +315,11 @@ export function Field({
       </div>
       {children}
       {hint && !error && <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p>}
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {error && (
+        <p id={problemId} className="text-[11px] text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -358,7 +388,10 @@ export function DurationFields({
   hoursLabel = 'h',
   minutesLabel = 'min',
   maxHours = 72,
+  name,
 }: {
+  /** What the length is of, for assistive technology: "Hours" alone says nothing. */
+  name?: string;
   hours: string;
   minutes: string;
   onHours: (value: string) => void;
@@ -368,7 +401,7 @@ export function DurationFields({
   maxHours?: number;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div role={name ? 'group' : undefined} aria-label={name} className="flex items-center gap-1.5">
       <Input
         type="number"
         inputMode="numeric"

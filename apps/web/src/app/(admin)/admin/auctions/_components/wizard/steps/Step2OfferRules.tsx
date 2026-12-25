@@ -16,10 +16,8 @@ import { InfoNote } from '../ui/wizard-ui';
  */
 export function Step2OfferRules({
   schedule,
-  direction,
-  openingPrice,
   currencyUnit,
-}: Omit<PriceRulesSurroundings, 'symbol'>) {
+}: Pick<PriceRulesSurroundings, 'schedule'> & { currencyUnit: string }) {
   const { form, isSet } = useOfferRulesScreen();
   const mechanism = useWatch({ control: form.control, name: 'mechanism' });
   const { currencies } = useAuctionLookups(currencyUnit);
@@ -32,13 +30,7 @@ export function Step2OfferRules({
       {isSet ? (
         <SavedPriceRules schedule={schedule} symbol={symbol} />
       ) : mechanism === 'OPEN' ? (
-        <OpenPriceRules
-          schedule={schedule}
-          direction={direction}
-          openingPrice={openingPrice}
-          currencyUnit={currencyUnit}
-          symbol={symbol}
-        />
+        <OpenPriceRules schedule={schedule} symbol={symbol} />
       ) : (
         <InfoNote>
           {mechanism === 'SEALED' ? 'Sealed' : 'Clocked'} auctions are not set up on this screen

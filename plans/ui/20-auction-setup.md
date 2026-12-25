@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-11.
+- **Next task:** T20-11b.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -229,10 +229,24 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-11 B2: open auction
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B2.4, B2.5, B2.8; setup.md, "Screen 2: Offer rules", "Policies (`PolicyApi`)"; brief B2.
 - **Files:** `_components/wizard/offer-rules/open/**`.
-- **Done when:** the three kinds of price rule, each with its window and optional jump guard, are saved in order, read back, and changed one by one on a saved auction.
+- **Done when:** the three kinds of price rule, each with its window and optional jump guard, are saved in order by the first save and read back. (Split on 2026-12-25, before starting: the rebuilt editor with the jump guard is one sitting, the changes of a saved auction through three more calls another. T20-11b takes "changed one by one on a saved auction".)
+- **Record (2026-12-25):**
+  - **The backend, asked first:** a jump guard reads back as `jumpGuard: {min, max}` and `null` without one. Refused on the first save, each as a violation without the rule's place (`priceProgressionPolicy.policies[].…`): a max below the min ("Jump guard max must not be less than min"), a range's guard with a max only ("Jump guard min is required for a percentage range"), a guard without a max ("must not be null"), an amount of zero ("must be greater than 0"), a range whose max is not above its min. A guard amount with three decimals is 409 `policy-amount-too-precise`. A jump guard sent on a rule of steps is accepted (201); the guide's table and the brief give it to the two percentage kinds only, and so does the screen.
+  - **The form's rules** (`_lib/wizard/offer-rules.ts`, 51 tests now): a rule holds its guard as two amounts (`guardMin`, `guardMax` on `PriceWindow`), read from `jumpGuard` and sent for a percentage kind only: a fixed percentage with its max and, when given, its min; a range with both. Said before anything is sent, with the rule's number and in the backend's sentences where it has one: no multiple switched on, a guard without its max, a range's guard without its min, a max below the min, an amount of zero. `priceRuleSummary` says a rule in one line ("2% to 5% per offer, between ₹500 and ₹3,000, until the close"), `durationOf`, `ruleMinutes`, `lengthWords` its length.
+  - **The editor, rebuilt:** `offer-rules/open/PriceRuleCard.tsx` (the rule's number and its line; earlier, later, remove; the kind as three choices; the amount or the percentages; hours and minutes, or "Until the close" on the last), `StepMultiples.tsx` (×1 to ×10 switched on and off, with the amounts they come to), `JumpGuardFields.tsx` (a switch, then min and max; switched off it is not sent), `PercentField.tsx`. All on `@oxneer/ui` and the shared admin pieces. The old `PriceWindowEditor.tsx` with its own buttons is gone. The saved list says each rule with the same line.
+  - **Left out on purpose:** the old editor's line of example amounts from the opening price and its "bidders"/"suppliers" wording: T20-20 shows the platform's own description while a rule is edited. The timeline still draws against the old wizard's schedule state, which shows a default period while no schedule is saved (T20-14).
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 112 files; web jest 1,903 passed (114 suites; 24 new here), API unit 455 passed; `api:check`. On the real backend, `e2e/20-offer-rules.spec.ts` got a fourth test: steps of 1,000 (1, 2 or 5) for 30 minutes, then 2% for an hour capped at 2,000, then 2 to 5% until the close between 500 and 3,000 are typed, a range's guard without its min is said before anything is sent, and after the save the API holds the three in that order with their windows and guards and the screen reads each back in its line. With `20-list 20-setup-frame 20-model-lists 20-basics 20-auctioneers 20-unit 20-reserve 20-sub-categories 20-files 20-offer-rules 00-auctions 00-seed`: 53 passed. Looked at the three kinds, the refused guard and the saved list in dark and light at 1440 and 390: no sideways overflow, console clean; on the phone the kind picker cut off "Percentage range", so the three are "Fixed steps", "Fixed %", "% range" with the whole name as tooltip.
+
+### T20-11b B2: open auction, a saved rule changed, added and deleted
+
+- **Status:** todo
+- **Depends on:** T20-11.
+- **Sources:** B2.5; setup.md, "Policies (`PolicyApi`)"; brief B2, "After the first save".
+- **Files:** `_components/wizard/offer-rules/open/**`, `packages/api/src/auction-setup/policies.ts`.
+- **Done when:** on a saved auction each price rule is changed on its own (`PUT …/policies/{ruleId}` with `If-Match`), a rule is added before the last (`POST …/policies/{progressionId}/price-rule-policies`) and one is deleted (`DELETE …/price-rule-policies/{id}`), each read back; the only rule cannot be deleted, with the reason shown.
 
 ### T20-12 B2: clock auction, both formats
 

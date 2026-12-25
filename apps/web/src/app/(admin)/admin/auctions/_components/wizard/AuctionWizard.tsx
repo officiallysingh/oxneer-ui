@@ -35,12 +35,7 @@ function SetupStep() {
     case 2:
       // Its form lives on a created auction (`ScreensWithOwnForms`).
       return !auctionId ? null : (
-        <Step2OfferRules
-          schedule={schedule}
-          direction={basics.direction}
-          openingPrice={basics.openingPrice}
-          currencyUnit={basics.currencyUnit}
-        />
+        <Step2OfferRules schedule={schedule} currencyUnit={basics.currencyUnit} />
       );
     case 3:
       return (

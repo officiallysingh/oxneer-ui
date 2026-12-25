@@ -57,6 +57,46 @@ function priceRulesOf(auction: Auction) {
     }));
 }
 
+interface HeldPriceRule {
+  order: number;
+  type: Record<string, string>;
+  windowDuration?: string;
+  value?: number;
+  steps?: number[];
+  min?: number;
+  max?: number;
+  jumpGuard?: { min?: number | null; max?: number | null } | null;
+}
+
+/** The price rules the backend holds with everything a rule can carry, in their order. */
+function wholePriceRulesOf(auction: Auction) {
+  const progression = (auction.policies ?? []).find(
+    (policy) => nameOf(policy.type) === 'PRICE_PROGRESSION_POLICY',
+  ) as { policies?: HeldPriceRule[] } | undefined;
+  return [...(progression?.policies ?? [])]
+    .sort((one, other) => one.order - other.order)
+    .map((rule) => ({
+      order: rule.order,
+      type: nameOf(rule.type),
+      windowDuration: rule.windowDuration,
+      amounts: [rule.value, rule.min, rule.max].filter(
+        (amount) => amount !== undefined && amount !== null,
+      ),
+      steps: rule.steps ?? null,
+      guard: rule.jumpGuard ? [rule.jumpGuard.min ?? null, rule.jumpGuard.max ?? null] : null,
+    }));
+}
+
+const rule = (page: Page, number: number): Locator =>
+  page.getByRole('group', { name: `Rule ${number}`, exact: true });
+
+async function chooseKind(page: Page, number: number, kind: string): Promise<void> {
+  await rule(page, number)
+    .getByRole('radiogroup', { name: `Rule ${number} moves the price by` })
+    .getByRole('radio', { name: kind })
+    .click();
+}
+
 async function read(viewer: ApiSession, auctionId: string) {
   const { data, etag } = await getAuction(viewer.api, auctionId);
   return { auction: data, etag };
@@ -171,6 +211,85 @@ test('only full offers show the other participants: with any other choice none i
     offerVisibility: 'RANK',
     participantVisibility: 'HIDDEN',
   });
+});
+
+test('the three kinds of price rule, each with its window and its jump guard, are saved in order and read back', async ({
+  page,
+  browseAs,
+  seed,
+  seededAdministrator,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const phones = await seedListingWithStock(seededAdministrator, 'Phones with three rules', 2);
+  await browseAs(auctioneer.session);
+  const auctionId = await newAuctionAtOfferRules(page, phones.name);
+
+  // Steps for the first thirty minutes: one, two or five of them.
+  for (const multiple of ['×3', '×10']) {
+    await rule(page, 1).getByRole('button', { name: multiple, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(rule(page, 1).getByLabel('Minutes')).toHaveValue('30');
+
+  // Then two percent for an hour, by no more than 2,000.
+  await chooseKind(page, 2, 'Fixed %');
+  await rule(page, 2).getByLabel('Percentage').fill('2');
+  await rule(page, 2).getByLabel('Hours').fill('1');
+  await rule(page, 2).getByLabel('Minutes').fill('0');
+  await rule(page, 2).getByRole('switch', { name: 'Jump guard' }).click();
+  await rule(page, 2).getByLabel('Jump guard max').fill('2000');
+
+  // Then two to five percent until the close, by 500 to 3,000.
+  await chooseKind(page, 3, '% range');
+  await rule(page, 3).getByLabel('From').fill('2');
+  await rule(page, 3).getByLabel('To', { exact: true }).fill('5');
+  await rule(page, 3).getByRole('switch', { name: 'Jump guard' }).click();
+  await rule(page, 3).getByLabel('Jump guard max').fill('3000');
+
+  // A range's guard needs both ends: said before anything is sent.
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(page.locator('#offer-rules-rules').getByRole('alert')).toHaveText(
+    'Rule 3: Jump guard min is required for a percentage range.',
+  );
+  expect(protocolOf((await read(auctioneer.session, auctionId)).auction)).toBeNull();
+  await rule(page, 3).getByLabel('Jump guard min').fill('500');
+  await saveAndGoOn(page);
+
+  expect(wholePriceRulesOf((await read(auctioneer.session, auctionId)).auction)).toEqual([
+    {
+      order: 1,
+      type: 'STEP_BASED_OFFER_PRICE_POLICY',
+      windowDuration: 'PT30M',
+      amounts: [1000],
+      steps: [1, 2, 5],
+      guard: null,
+    },
+    {
+      order: 2,
+      type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+      windowDuration: 'PT1H',
+      amounts: [2],
+      steps: null,
+      guard: [null, 2000],
+    },
+    {
+      order: 3,
+      type: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
+      windowDuration: 'PT0S',
+      amounts: [2, 5],
+      steps: null,
+      guard: [500, 3000],
+    },
+  ]);
+
+  // Read back by the screen, each rule in one line.
+  await openSetup(page, auctionId, 2);
+  await expect(savedRules(page)).toHaveText([
+    /Rule 1\s*Steps of ₹1,000 \(1, 2 or 5 steps\), for 30 minutes/,
+    /Rule 2\s*2% per offer, at most ₹2,000, for 1 hour/,
+    /Rule 3\s*2% to 5% per offer, between ₹500 and ₹3,000, until the close/,
+  ]);
 });
 
 test('a price rule that cannot be saved is said at the rules, and what was typed stays', async ({

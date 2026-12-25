@@ -72,6 +72,12 @@ export interface PriceWindow {
    *  and stops at `clockStopAt`. */
   clockEveryMinutes: string;
   clockStopAt: string;
+  /**
+   * The jump guard of a percentage rule: the smallest and the largest move in money, whatever
+   * the percentage gives. Empty means none.
+   */
+  guardMin?: string;
+  guardMax?: string;
 }
 
 export interface OfferState {

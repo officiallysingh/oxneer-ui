@@ -16,25 +16,17 @@ import { endTimeFor, latestCloseFor } from '../../../../_lib/wizard/summary';
 import type { PriceWindow, ScheduleState } from '../../../../_lib/wizard/types';
 import { WindowTrack } from '../../ui/WindowTrack';
 import { WizardRow, WizardSection } from '../../ui/wizard-ui';
-import { WindowEditor, windowMinutes } from './PriceWindowEditor';
+import { PriceRuleCard } from './PriceRuleCard';
 
 export interface PriceRulesSurroundings {
   /** The schedule as the wizard holds it: the rules are drawn against the offer period. */
   schedule: ScheduleState;
-  direction: 'FORWARD' | 'REVERSE';
-  openingPrice: string;
-  currencyUnit: string;
+  /** The currency's sign, or its code where it has none. */
   symbol: string;
 }
 
 /** The price rules of an open auction, as a part of the first save: an ordered list, the last until the close. */
-export function OpenPriceRules({
-  schedule,
-  direction,
-  openingPrice,
-  currencyUnit,
-  symbol,
-}: PriceRulesSurroundings) {
+export function OpenPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
   const { form } = useOfferRulesScreen();
   const rules = useWatch({ control: form.control, name: 'rules' });
   const problem = form.formState.errors.rules?.message;
@@ -43,11 +35,6 @@ export function OpenPriceRules({
     form.clearErrors('rules');
     form.setValue('rules', next, { shouldDirty: true });
   };
-  // Each rule starts when the ones before it have run.
-  const startMinutes = rules.map((_, index) =>
-    rules.slice(0, index).reduce((total, rule) => total + windowMinutes(rule), 0),
-  );
-
   return (
     <WizardSection
       title="Price rules"
@@ -71,19 +58,12 @@ export function OpenPriceRules({
       >
         <div className="space-y-2">
           {rules.map((rule, index) => (
-            <WindowEditor
+            <PriceRuleCard
               key={rule.id}
-              window={rule}
+              rule={rule}
               index={index}
               count={rules.length}
-              startMinute={startMinutes[index] ?? 0}
-              start={schedule.startTime}
-              clock={false}
-              forward={direction === 'FORWARD'}
               symbol={symbol}
-              currencyUnit={currencyUnit}
-              openingPrice={openingPrice}
-              softClose={schedule.softCloseEnabled}
               onChange={(change) => setRules(withRuleChanged(rules, rule.id, change))}
               onMove={(by) => setRules(withRuleMoved(rules, index, by))}
               onRemove={() => setRules(withoutRule(rules, rule.id))}

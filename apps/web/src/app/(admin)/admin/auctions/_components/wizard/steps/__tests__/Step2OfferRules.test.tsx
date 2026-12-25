@@ -122,12 +122,7 @@ function Screen() {
   const setup = useAuctionSetup();
   return (
     <OfferRulesFormProvider setup={setup}>
-      <Step2OfferRules
-        schedule={initialWizardState.schedule}
-        direction="FORWARD"
-        openingPrice="45000"
-        currencyUnit="INR"
-      />
+      <Step2OfferRules schedule={initialWizardState.schedule} currencyUnit="INR" />
     </OfferRulesFormProvider>
   );
 }
@@ -303,6 +298,154 @@ describe('offer rules that are not set yet', () => {
 
     await saveAndContinue();
     await waitFor(() => expect(wizard.unsaved.get(2)).toBe(false));
+  });
+});
+
+describe('the price rules of an open auction, before the first save', () => {
+  const rule = (number: number) => within(screen.getByRole('group', { name: `Rule ${number}` }));
+  const sentRules = () => firstSave.mock.calls[0]![2].priceProgressionPolicy?.policies ?? [];
+
+  async function chooseKind(
+    user: ReturnType<typeof userEvent.setup>,
+    number: number,
+    kind: string,
+  ) {
+    const kinds = rule(number).getByRole('radiogroup', {
+      name: `Rule ${number} moves the price by`,
+    });
+    await user.click(within(kinds).getByRole('radio', { name: kind }));
+  }
+
+  async function type(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+    await user.clear(field);
+    await user.type(field, text);
+  }
+
+  test('a fixed percentage takes a jump guard, sent with its largest move alone', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+
+    await chooseKind(user, 1, 'Fixed %');
+    await type(user, rule(1).getByLabelText('Percentage'), '2');
+    expect(rule(1).queryByLabelText('Jump guard max')).not.toBeInTheDocument();
+    await user.click(rule(1).getByRole('switch', { name: 'Jump guard' }));
+    await type(user, rule(1).getByLabelText('Jump guard max'), '2000');
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(sentRules()).toEqual([
+      {
+        type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+        order: 1,
+        windowDuration: 'PT0S',
+        value: 2,
+        jumpGuard: { max: 2000 },
+      },
+    ]);
+  });
+
+  test('the three kinds are sent in the order they are listed, only the last until the close', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+
+    await chooseKind(user, 2, 'Fixed %');
+    await type(user, rule(2).getByLabelText('Percentage'), '2');
+    await type(user, rule(2).getByLabelText('Hours'), '1');
+    await type(user, rule(2).getByLabelText('Minutes'), '0');
+    await chooseKind(user, 3, '% range');
+    await type(user, rule(3).getByLabelText('From'), '2');
+    await type(user, rule(3).getByLabelText('To'), '5');
+    await user.click(rule(3).getByRole('switch', { name: 'Jump guard' }));
+    await type(user, rule(3).getByLabelText('Jump guard min'), '500');
+    await type(user, rule(3).getByLabelText('Jump guard max'), '3000');
+    expect(rule(3).getByText('Until the close')).toBeInTheDocument();
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(sentRules()).toEqual([
+      expect.objectContaining({
+        type: 'STEP_BASED_OFFER_PRICE_POLICY',
+        order: 1,
+        windowDuration: 'PT30M',
+        value: 1000,
+      }),
+      {
+        type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+        order: 2,
+        windowDuration: 'PT1H',
+        value: 2,
+      },
+      {
+        type: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
+        order: 3,
+        windowDuration: 'PT0S',
+        min: 2,
+        max: 5,
+        jumpGuard: { min: 500, max: 3000 },
+      },
+    ]);
+  });
+
+  test('a range’s jump guard needs both ends: said at the rules, in the backend’s words, and nothing is sent', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await chooseKind(user, 1, '% range');
+    await type(user, rule(1).getByLabelText('From'), '2');
+    await type(user, rule(1).getByLabelText('To'), '5');
+    await user.click(rule(1).getByRole('switch', { name: 'Jump guard' }));
+    await type(user, rule(1).getByLabelText('Jump guard max'), '3000');
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      await screen.findByText('Rule 1: Jump guard min is required for a percentage range.'),
+    ).toBeInTheDocument();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('a jump guard switched off again is not sent', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await chooseKind(user, 1, 'Fixed %');
+    await type(user, rule(1).getByLabelText('Percentage'), '2');
+    await user.click(rule(1).getByRole('switch', { name: 'Jump guard' }));
+    await type(user, rule(1).getByLabelText('Jump guard max'), '2000');
+    await user.click(rule(1).getByRole('switch', { name: 'Jump guard' }));
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(sentRules()[0]).not.toHaveProperty('jumpGuard');
+  });
+
+  test('the multiples of a step are switched off and on one by one', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    const multiples = rule(1).getByRole('group', { name: 'Rule 1: multiples of the step' });
+    expect(within(multiples).getByRole('button', { name: '×5' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(multiples).getByRole('button', { name: '×5' }));
+    await user.click(within(multiples).getByRole('button', { name: '×4' }));
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(sentRules()[0]).toMatchObject({ steps: [1, 2, 3, 4, 10] });
+  });
+
+  test('each rule says itself in one line, and the rules are moved and removed', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+    await chooseKind(user, 2, 'Fixed %');
+    await type(user, rule(2).getByLabelText('Percentage'), '3');
+    expect(rule(2).getByText('3% per offer, until the close')).toBeInTheDocument();
+
+    await user.click(rule(2).getByRole('button', { name: 'Move rule 2 earlier' }));
+    expect(rule(1).getByText('3% per offer, for 30 minutes')).toBeInTheDocument();
+
+    await user.click(rule(1).getByRole('button', { name: 'Remove rule 1' }));
+    expect(screen.queryByRole('group', { name: 'Rule 2' })).not.toBeInTheDocument();
+    expect(rule(1).getByRole('button', { name: 'Remove rule 1' })).toBeDisabled();
   });
 });
 

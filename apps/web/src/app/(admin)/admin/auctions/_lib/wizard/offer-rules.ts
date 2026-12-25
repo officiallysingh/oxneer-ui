@@ -57,6 +57,8 @@ const FIRST_RULE: PriceWindow = {
   steps: [1, 2, 3, 5, 10],
   clockEveryMinutes: '1',
   clockStopAt: '',
+  guardMin: '',
+  guardMax: '',
 };
 
 /** What a new auction's form starts with. Both visibilities are required and have no backend default. */
@@ -132,6 +134,7 @@ interface SavedPriceRule {
   steps?: number[] | null;
   min?: number | null;
   max?: number | null;
+  jumpGuard?: { min?: number | null; max?: number | null } | null;
 }
 
 const PROGRESSION = 'PRICE_PROGRESSION_POLICY';
@@ -162,6 +165,8 @@ function priceWindowOf(rule: SavedPriceRule): PriceWindow {
     steps: rule.steps ?? [],
     clockEveryMinutes: FIRST_RULE.clockEveryMinutes,
     clockStopAt: '',
+    guardMin: textOf(rule.jumpGuard?.min),
+    guardMax: textOf(rule.jumpGuard?.max),
   };
 }
 
@@ -195,22 +200,113 @@ const minutesOf = (duration: string): number => {
   return Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0) + Number(parts[3] ?? 0) / 60;
 };
 
+/** How long a rule runs, in minutes. The last one, which runs until the close, has none. */
+export function ruleMinutes(rule: PriceWindow): number {
+  return minutesOf(rule.duration);
+}
+
+/** A length as the backend takes it: "PT1H30M" of 1 hour and 30 minutes. */
+export function durationOf(hours: string, minutes: string): string {
+  const wholeHours = parseInt(hours, 10) || 0;
+  const wholeMinutes = parseInt(minutes, 10) || 0;
+  if (wholeHours === 0 && wholeMinutes === 0) return UNTIL_THE_CLOSE;
+  return `PT${wholeHours ? `${wholeHours}H` : ''}${wholeMinutes ? `${wholeMinutes}M` : ''}`;
+}
+
+const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
+
+/** A length in words: "1 hour 30 minutes". */
+export function lengthWords(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours && rest) return `${counted(hours, 'hour')} ${counted(rest, 'minute')}`;
+  return hours ? counted(hours, 'hour') : counted(rest, 'minute');
+}
+
+/** A percentage rule has a jump guard when either of its two amounts is given. */
+function hasGuard(rule: PriceWindow): boolean {
+  return rule.type !== 'STEP' && Boolean(rule.guardMin || rule.guardMax);
+}
+
+/**
+ * What is wrong with a jump guard, in the backend's own sentences where it has one: a fixed
+ * percentage needs the largest move, a percentage range both.
+ */
+function jumpGuardProblem(rule: PriceWindow): string | null {
+  if (!hasGuard(rule)) return null;
+  if (!rule.guardMax) return 'Jump guard max is required.';
+  if (rule.type === 'RANGE' && !rule.guardMin) {
+    return 'Jump guard min is required for a percentage range.';
+  }
+  const max = parseFloat(rule.guardMax);
+  const min = rule.guardMin ? parseFloat(rule.guardMin) : null;
+  if (!(max > 0) || (min !== null && !(min > 0))) return 'Jump guard amounts must be above zero.';
+  if (min !== null && max < min) return 'Jump guard max must not be less than min.';
+  return null;
+}
+
+/** What is wrong with one rule, without its place in the list. */
+function priceRuleProblem(rule: PriceWindow, isLast: boolean): string | null {
+  const value = parseFloat(rule.value);
+  if (!(value > 0)) return 'give a step or a percentage above zero.';
+  if (rule.type === 'STEP' && rule.steps.length === 0) {
+    return 'allow at least one multiple of the step.';
+  }
+  if (rule.type === 'RANGE' && !(parseFloat(rule.maxValue) > value)) {
+    return 'the upper end of the range must be above the lower end.';
+  }
+  const guardProblem = jumpGuardProblem(rule);
+  if (guardProblem) return guardProblem;
+  if (!isLast && ruleMinutes(rule) <= 0) return 'give it a length, or remove the rules after it.';
+  return null;
+}
+
 /** What is wrong with the price rules of an open auction, or null. The first problem is said. */
 export function priceRulesProblem(rules: readonly PriceWindow[]): string | null {
   if (rules.length === 0) return 'Add at least one price rule.';
   for (const [index, rule] of rules.entries()) {
-    const label = `Rule ${index + 1}`;
-    const value = parseFloat(rule.value);
-    if (!(value > 0)) return `${label}: give a step or a percentage above zero.`;
-    if (rule.type === 'RANGE' && !(parseFloat(rule.maxValue) > value)) {
-      return `${label}: the upper end of the range must be above the lower end.`;
-    }
-    const isLast = index === rules.length - 1;
-    if (!isLast && minutesOf(rule.duration) <= 0) {
-      return `${label}: give it a length, or remove the rules after it.`;
-    }
+    const problem = priceRuleProblem(rule, index === rules.length - 1);
+    if (problem) return `Rule ${index + 1}: ${problem}`;
   }
   return null;
+}
+
+// ---------- a rule in words
+
+/** "₹1,000", and "AED 1,000" for a currency that is written by its code. */
+export function amountWith(symbol: string, amount: string | number): string {
+  const gap = /^[A-Za-z]+$/.test(symbol) ? ' ' : '';
+  return `${symbol}${gap}${Number(amount || 0).toLocaleString('en-IN')}`;
+}
+
+/** "1, 2 or 5 steps" */
+function multiplesInWords(steps: readonly number[]): string {
+  const sorted = [...steps].sort((one, other) => one - other);
+  const last = sorted.pop();
+  if (last === undefined) return 'no steps';
+  const unit = sorted.length === 0 && last === 1 ? 'step' : 'steps';
+  return sorted.length === 0 ? `${last} ${unit}` : `${sorted.join(', ')} or ${last} ${unit}`;
+}
+
+function guardInWords(rule: PriceWindow, symbol: string): string {
+  if (!hasGuard(rule)) return '';
+  if (!rule.guardMin) return `, at most ${amountWith(symbol, rule.guardMax ?? '')}`;
+  return `, between ${amountWith(symbol, rule.guardMin)} and ${amountWith(symbol, rule.guardMax ?? '')}`;
+}
+
+function moveInWords(rule: PriceWindow, symbol: string): string {
+  if (rule.type === 'STEP') {
+    return `Steps of ${amountWith(symbol, rule.value)} (${multiplesInWords(rule.steps)})`;
+  }
+  const percentage =
+    rule.type === 'RANGE' ? `${rule.value || 0}% to ${rule.maxValue || 0}%` : `${rule.value || 0}%`;
+  return `${percentage} per offer${guardInWords(rule, symbol)}`;
+}
+
+/** One rule in a line: "Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes". */
+export function priceRuleSummary(rule: PriceWindow, symbol: string, isLast: boolean): string {
+  const length = isLast ? 'until the close' : `for ${lengthWords(ruleMinutes(rule))}`;
+  return `${moveInWords(rule, symbol)}, ${length}`;
 }
 
 const protocolRules = {
@@ -271,6 +367,14 @@ const POLICY_OF_MOVE = {
   RANGE: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
 } as const;
 
+/** The jump guard of a percentage rule as it is sent, or nothing when the rule has none. */
+function jumpGuardInputOf(rule: PriceWindow): { jumpGuard?: { min?: number; max: number } } {
+  if (!hasGuard(rule)) return {};
+  const max = parseFloat(rule.guardMax ?? '');
+  if (!rule.guardMin) return { jumpGuard: { max } };
+  return { jumpGuard: { min: parseFloat(rule.guardMin), max } };
+}
+
 function priceRuleInputOf(rule: PriceWindow, index: number, isLast: boolean): PriceRulePolicyInput {
   const placed = {
     // Every rule carries its place, 1, 2, 3 without a gap.
@@ -280,9 +384,17 @@ function priceRuleInputOf(rule: PriceWindow, index: number, isLast: boolean): Pr
   };
   const amount = parseFloat(rule.value);
   if (rule.type === 'RANGE') {
-    return { type: POLICY_OF_MOVE.RANGE, ...placed, min: amount, max: parseFloat(rule.maxValue) };
+    return {
+      type: POLICY_OF_MOVE.RANGE,
+      ...placed,
+      min: amount,
+      max: parseFloat(rule.maxValue),
+      ...jumpGuardInputOf(rule),
+    };
   }
-  if (rule.type === 'PERCENT') return { type: POLICY_OF_MOVE.PERCENT, ...placed, value: amount };
+  if (rule.type === 'PERCENT') {
+    return { type: POLICY_OF_MOVE.PERCENT, ...placed, value: amount, ...jumpGuardInputOf(rule) };
+  }
   return { type: POLICY_OF_MOVE.STEP, ...placed, value: amount, steps: rule.steps };
 }
 

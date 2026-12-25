@@ -3,14 +3,19 @@ import type { Auction } from '@oxneer/api';
 import { auctionIn, refused } from '../../../testing/auction-testing';
 import {
   NEW_OFFER_RULES,
+  durationOf,
   fieldProblemsOf,
   hasOfferRules,
   offerRulesInputOf,
   offerRulesRules,
   offerRulesValuesOf,
+  lengthWords,
+  priceRuleSummary,
   priceRulesProblem,
   protocolChangeOf,
   protocolInputOf,
+  ruleMinutes,
+  savedPriceRulesOf,
   showsOthers,
   withRuleAdded,
   withRuleChanged,
@@ -29,6 +34,8 @@ const window = (patch: Partial<PriceWindow>): PriceWindow => ({
   steps: [1, 2, 5],
   clockEveryMinutes: '1',
   clockStopAt: '',
+  guardMin: '',
+  guardMax: '',
   ...patch,
 });
 
@@ -321,6 +328,172 @@ describe('the list of price rules as it is edited', () => {
       STEPS_30_MIN,
       { ...TWO_PERCENT, value: '3' },
     ]);
+  });
+});
+
+describe('the jump guard: money limits on a move a percentage gives', () => {
+  const guarded = (patch: Partial<PriceWindow>) => window({ ...TWO_PERCENT, ...patch });
+  const sentRule = (rule: PriceWindow) =>
+    offerRulesInputOf({ ...OPEN, rules: [rule] }).priceProgressionPolicy?.policies[0];
+
+  test('is read from a saved rule, and a rule without one reads none', () => {
+    const saved: Auction = {
+      ...SAVED,
+      policies: [
+        {
+          id: 'p-prog',
+          type: { PRICE_PROGRESSION_POLICY: 'Price Progression Policy' },
+          policies: [
+            {
+              id: 'r1',
+              order: 1,
+              type: { FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY: 'Fixed Percentage' },
+              windowDuration: 'PT1H',
+              value: 2,
+              jumpGuard: { max: 2000 },
+            },
+            {
+              id: 'r2',
+              order: 2,
+              type: { PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY: 'Percentage Range' },
+              windowDuration: 'PT0S',
+              min: 2,
+              max: 5,
+              jumpGuard: { min: 500, max: 3000 },
+            },
+          ],
+        },
+      ] as Auction['policies'],
+    };
+
+    expect(savedPriceRulesOf(saved)).toEqual([
+      expect.objectContaining({ id: 'r1', guardMin: '', guardMax: '2000' }),
+      expect.objectContaining({ id: 'r2', guardMin: '500', guardMax: '3000' }),
+    ]);
+    expect(savedPriceRulesOf(SAVED).every((rule) => rule.guardMax === '')).toBe(true);
+  });
+
+  test('a fixed percentage sends its largest move, and its smallest when given', () => {
+    expect(sentRule(guarded({ guardMax: '2000' }))).toMatchObject({ jumpGuard: { max: 2000 } });
+    expect(sentRule(guarded({ guardMin: '100', guardMax: '2000' }))).toMatchObject({
+      jumpGuard: { min: 100, max: 2000 },
+    });
+  });
+
+  test('a percentage range sends both ends of its guard', () => {
+    expect(sentRule(window({ ...RANGE, guardMin: '500', guardMax: '3000' }))).toMatchObject({
+      min: 2,
+      max: 5,
+      jumpGuard: { min: 500, max: 3000 },
+    });
+  });
+
+  test('a rule without a guard sends none, and steps never send one', () => {
+    expect(sentRule(TWO_PERCENT)).not.toHaveProperty('jumpGuard');
+    expect(sentRule(RANGE)).not.toHaveProperty('jumpGuard');
+    expect(sentRule(window({ guardMax: '2000' }))).not.toHaveProperty('jumpGuard');
+  });
+
+  test.each([
+    [
+      'a smallest move without a largest',
+      guarded({ guardMin: '100' }),
+      'Rule 1: Jump guard max is required.',
+    ],
+    [
+      'a largest move below the smallest',
+      guarded({ guardMin: '3000', guardMax: '500' }),
+      'Rule 1: Jump guard max must not be less than min.',
+    ],
+    [
+      'a range with a largest move only',
+      window({ ...RANGE, guardMax: '3000' }),
+      'Rule 1: Jump guard min is required for a percentage range.',
+    ],
+    [
+      'a range with a smallest move only',
+      window({ ...RANGE, guardMin: '500' }),
+      'Rule 1: Jump guard max is required.',
+    ],
+    [
+      'an amount of zero',
+      guarded({ guardMax: '0' }),
+      'Rule 1: Jump guard amounts must be above zero.',
+    ],
+  ])('%s is said before anything is sent', (_case, rule, problem) => {
+    expect(priceRulesProblem([rule])).toBe(problem);
+  });
+
+  test('a guard with both ends, and one with a largest move only on a fixed percentage, hold', () => {
+    expect(priceRulesProblem([guarded({ guardMax: '2000' })])).toBeNull();
+    expect(priceRulesProblem([window({ ...RANGE, guardMin: '500', guardMax: '500' })])).toBeNull();
+  });
+
+  test('steps ignore what a guard field still holds from another kind', () => {
+    expect(priceRulesProblem([window({ guardMin: '9', guardMax: '1' })])).toBeNull();
+  });
+});
+
+describe('the rules of steps', () => {
+  test('need at least one multiple', () => {
+    expect(priceRulesProblem([window({ steps: [] })])).toBe(
+      'Rule 1: allow at least one multiple of the step.',
+    );
+  });
+});
+
+describe('a rule in one line', () => {
+  test('steps: the amount, the multiples, the length', () => {
+    expect(priceRuleSummary(STEPS_30_MIN, '₹', false)).toBe(
+      'Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes',
+    );
+    expect(priceRuleSummary(window({ value: '500', steps: [1] }), '₹', true)).toBe(
+      'Steps of ₹500 (1 step), until the close',
+    );
+  });
+
+  test('a fixed percentage, with what its guard caps', () => {
+    expect(priceRuleSummary(window({ ...TWO_PERCENT, guardMax: '2000' }), '₹', true)).toBe(
+      '2% per offer, at most ₹2,000, until the close',
+    );
+    expect(priceRuleSummary(window({ ...TWO_PERCENT, duration: 'PT1H' }), '₹', false)).toBe(
+      '2% per offer, for 1 hour',
+    );
+  });
+
+  test('a percentage range, with both ends of its guard', () => {
+    expect(
+      priceRuleSummary(
+        window({ ...RANGE, duration: 'PT1H30M', guardMin: '500', guardMax: '3000' }),
+        '₹',
+        false,
+      ),
+    ).toBe('2% to 5% per offer, between ₹500 and ₹3,000, for 1 hour 30 minutes');
+  });
+});
+
+describe('an amount in a currency without a sign', () => {
+  test('stands apart from the currency’s code', () => {
+    expect(priceRuleSummary(window({ value: '500', steps: [1] }), 'AED', true)).toBe(
+      'Steps of AED 500 (1 step), until the close',
+    );
+  });
+});
+
+describe('the length of a rule', () => {
+  test('is written from hours and minutes, and read back as minutes', () => {
+    expect(durationOf('1', '30')).toBe('PT1H30M');
+    expect(durationOf('0', '45')).toBe('PT45M');
+    expect(durationOf('2', '')).toBe('PT2H');
+    expect(durationOf('', '')).toBe('PT0S');
+    expect(ruleMinutes(window({ duration: 'PT1H30M' }))).toBe(90);
+  });
+
+  test('is said in words', () => {
+    expect(lengthWords(1)).toBe('1 minute');
+    expect(lengthWords(30)).toBe('30 minutes');
+    expect(lengthWords(60)).toBe('1 hour');
+    expect(lengthWords(150)).toBe('2 hours 30 minutes');
   });
 });
 

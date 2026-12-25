@@ -2,11 +2,11 @@
 
 import { useOfferRulesScreen } from '../../../_context';
 import { offerRulesRowId } from '../../../_hooks/useOfferRulesForm';
-import { endTimeFor, latestCloseFor, windowSummary } from '../../../_lib/wizard/summary';
+import { priceRuleSummary } from '../../../_lib/wizard/offer-rules';
+import { endTimeFor, latestCloseFor } from '../../../_lib/wizard/summary';
 import { WindowTrack } from '../ui/WindowTrack';
 import { MutedNote, WizardRow, WizardSection } from '../ui/wizard-ui';
 import type { PriceRulesSurroundings } from './open/OpenPriceRules';
-import { lengthLabel, windowMinutes } from './open/PriceWindowEditor';
 
 /** The price rules an auction has saved, in the order they run. */
 export function SavedPriceRules({
@@ -45,11 +45,8 @@ export function SavedPriceRules({
                   <span className="text-xs font-semibold text-muted-foreground">
                     Rule {index + 1}
                   </span>
-                  <span className="font-medium text-foreground">{windowSummary(rule, symbol)}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {index === lastIndex
-                      ? 'until the close'
-                      : `for ${lengthLabel(windowMinutes(rule))}`}
+                  <span className="text-foreground">
+                    {priceRuleSummary(rule, symbol, index === lastIndex)}
                   </span>
                 </li>
               ))}

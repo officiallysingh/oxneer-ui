@@ -1,11 +1,11 @@
 'use client';
 
-import { cn } from '@oxneer/ui';
+import { Input, Textarea } from '@oxneer/ui';
 
 import { PRESETS } from '../../../_lib/wizard/steps';
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
-import { Field, WizardRow, inputClass, selectClass, subLabelClass } from '../ui/wizard-ui';
+import { Field, WizardRow, selectClass, subLabelClass } from '../ui/wizard-ui';
 import { TagsField } from './TagsField';
 
 /** What the auction is: its type, direction and access, and the texts people see first. */
@@ -88,7 +88,7 @@ export function AuctionRows({
       <WizardRow label="About the auction" description="What bidders see first.">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Title" htmlFor="title" error={errors.title}>
-            <input
+            <Input
               id="title"
               value={form.title}
               maxLength={100}
@@ -96,16 +96,15 @@ export function AuctionRows({
               placeholder={
                 isForward ? 'Used car sale: Toyota Innova 2019' : 'School uniform supply'
               }
-              className={inputClass}
             />
           </Field>
           <Field label="Reference ID" htmlFor="referenceId" optional error={errors.referenceId}>
-            <input
+            <Input
               id="referenceId"
               value={form.referenceId}
               onChange={(e) => onChange({ referenceId: e.target.value })}
               placeholder="e.g. AXN_0001"
-              className={cn(inputClass, 'font-mono')}
+              className="font-mono"
             />
           </Field>
         </div>
@@ -116,7 +115,7 @@ export function AuctionRows({
           className="mt-3"
           error={errors.description}
         >
-          <textarea
+          <Textarea
             id="description"
             rows={3}
             value={form.description}
@@ -127,7 +126,7 @@ export function AuctionRows({
                 ? 'What bidders should know before they join'
                 : 'What suppliers should know before they join'
             }
-            className={cn(inputClass, 'resize-y')}
+            className="resize-y"
           />
         </Field>
         <TagsField tags={form.tags} onChange={(tags) => onChange({ tags })} error={errors.tags} />

@@ -3,14 +3,13 @@
 import { useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
 import type { AuctionListing, AuctionUnit } from '@oxneer/api';
-import { Button, cn } from '@oxneer/ui';
+import { Button, cn, Input } from '@oxneer/ui';
 
 import { ListingViewDialog } from '../../../../listings/_components/ListingViewDialog';
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { useUnitStock } from '../../../_hooks/useUnitStock';
 import type { SelectedListing } from '../../../_lib/wizard/types';
 import { mostOf, pickedListingOf, quantityHeldOf, quantityOf } from '../../../_lib/wizard/unit';
-import { inputClass } from '../ui/wizard-ui';
 import { ListingPicker } from './ListingPicker';
 
 const ROW = 'grid grid-cols-[24px_minmax(0,1fr)_92px_28px] items-center gap-2 px-3';
@@ -161,7 +160,7 @@ function UnitItemRow({
               : `Up to ${most} can be taken`}
         </p>
       </div>
-      <input
+      <Input
         type="number"
         inputMode="numeric"
         min={1}
@@ -171,7 +170,7 @@ function UnitItemRow({
         aria-invalid={tooMany || undefined}
         aria-label={`Quantity of ${item.name}`}
         onChange={(event) => onQuantity(event.target.value)}
-        className={cn(inputClass, 'h-7 px-1.5 text-xs tabular-nums')}
+        className="h-7 px-1.5 text-xs tabular-nums md:text-xs"
       />
       <Button
         type="button"

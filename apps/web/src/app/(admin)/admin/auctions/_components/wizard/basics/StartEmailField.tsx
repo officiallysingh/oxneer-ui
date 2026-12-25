@@ -2,9 +2,9 @@
 
 import { START_EMAIL_MIN_MINUTES } from '../../../_lib/wizard/basics';
 import type { BasicsState, StartEmail } from '../../../_lib/wizard/types';
-import { cn } from '@oxneer/ui';
+import { cn, Input } from '@oxneer/ui';
 
-import { Field, inputClass, selectClass } from '../ui/wizard-ui';
+import { Field, selectClass } from '../ui/wizard-ui';
 
 /** Whom the email goes to depends on when it goes out (the backend's description of the field). */
 const WHO_GETS_IT: Record<StartEmail, string> = {
@@ -44,7 +44,7 @@ export function StartEmailField({
         </select>
         {form.startEmail === 'BEFORE' && (
           <>
-            <input
+            <Input
               id="startEmailMinutes"
               type="number"
               inputMode="numeric"
@@ -54,7 +54,7 @@ export function StartEmailField({
               aria-label="Minutes before the start"
               aria-invalid={Boolean(error)}
               onChange={(event) => onChange({ startEmailMinutes: event.target.value })}
-              className={cn(inputClass, 'w-24 tabular-nums')}
+              className="w-24 tabular-nums"
             />
             <span className="text-xs text-muted-foreground">minutes before</span>
           </>

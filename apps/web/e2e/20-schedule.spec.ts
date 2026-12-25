@@ -15,7 +15,7 @@ import {
   type Auction,
   type OfferRulesInput,
 } from '@oxneer/api';
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import {
   SAVE_AND_CONTINUE,

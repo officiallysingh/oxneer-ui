@@ -1,12 +1,14 @@
 'use client';
 
+import { Input } from '@oxneer/ui';
+
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
 import { withSubCategoriesOfNewListings } from '../../../_lib/wizard/subCategories';
 import { formatMoney } from '../../../_lib/wizard/summary';
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
-import { Field, MoneyField, WizardRow, WizardSection, inputClass } from '../ui/wizard-ui';
+import { Field, MoneyField, WizardRow, WizardSection } from '../ui/wizard-ui';
 import { ReservePriceRow } from './ReservePriceRow';
 import { UnitItems } from './UnitItems';
 
@@ -84,13 +86,12 @@ export function UnitSection({
           }
         >
           <Field label="Unit name" htmlFor="unitName" error={errors.unitName}>
-            <input
+            <Input
               id="unitName"
               value={form.unitName}
               maxLength={255}
               onChange={(e) => onChange({ unitName: e.target.value })}
               placeholder={isForward ? 'Toyota Innova 2019' : '1,000 school uniforms'}
-              className={inputClass}
             />
           </Field>
         </WizardRow>

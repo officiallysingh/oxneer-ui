@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { Badge, Button } from '@oxneer/ui';
+import { Badge, Button, Input } from '@oxneer/ui';
 
 import { MAX_TAGS, tagCannotBeAdded, tagProblemWhileTyping } from '../../../_lib/wizard/basics';
-import { Field, inputClass } from '../ui/wizard-ui';
+import { Field } from '../ui/wizard-ui';
 
 /**
  * The auction's tags: typed one by one, each checked against the backend's rule as it is
@@ -77,7 +77,7 @@ export function TagsField({
         </ul>
       )}
       <div className="flex max-w-md gap-2">
-        <input
+        <Input
           id="tags"
           value={typed}
           disabled={full}
@@ -89,7 +89,6 @@ export function TagsField({
             add();
           }}
           placeholder={full ? `${MAX_TAGS} tags is the most` : 'e.g. apple'}
-          className={inputClass}
         />
         <Button
           type="button"

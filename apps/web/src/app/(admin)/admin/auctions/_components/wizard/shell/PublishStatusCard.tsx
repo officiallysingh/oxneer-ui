@@ -6,6 +6,9 @@ import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '.
 import { isByInvitation } from '../../../_lib/wizard/review';
 import { missingCount, warningCount } from '../../../_lib/wizard/setupMarks';
 
+const REVIEW_STEP = 6;
+const INVITE_STEP = 7;
+
 const count = (items: number, one: string, many: string) => `${items} ${items === 1 ? one : many}`;
 
 interface Readiness {
@@ -38,11 +41,12 @@ function readinessOf(setup: AuctionSetup): Readiness {
 /** "Before you publish" in the sidebar: what still blocks publishing, or, once the setup is
  *  frozen, where invitations stand. */
 export function PublishStatusCard() {
-  const { inviteStats, goToStep } = useAuctionWizard();
+  const { step, inviteStats, goToStep } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
   const isPrivate = setup ? isByInvitation(setup.auction) : false;
   const frozen = setup?.frozen ?? false;
   const goInvite = frozen && isPrivate;
+  const target = goInvite ? INVITE_STEP : REVIEW_STEP;
 
   const title = setup && frozen ? statusLabelOf(setup.auction.status) : 'Before you publish';
   const invitations = `${inviteStats?.invited ?? 0} invited · ${inviteStats?.ready ?? 0} ready`;
@@ -58,15 +62,18 @@ export function PublishStatusCard() {
       <p className={cn('mt-0.5 text-xs font-semibold leading-snug', readiness.tone)}>
         {readiness.text}
       </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="mt-2 w-full"
-        onClick={() => goToStep(goInvite ? 7 : 6)}
-      >
-        {goInvite ? 'Invite participants' : 'Open review'}
-      </Button>
+      {/* On the screen it leads to, the button would lead nowhere. */}
+      {step !== target && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => goToStep(target)}
+        >
+          {goInvite ? 'Invite participants' : 'Open review'}
+        </Button>
+      )}
     </div>
   );
 }

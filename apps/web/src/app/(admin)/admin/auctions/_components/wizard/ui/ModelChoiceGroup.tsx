@@ -17,6 +17,7 @@ export function ModelChoiceGroup({
   value,
   onChange,
   columns = 2,
+  disabled = false,
   className,
 }: {
   list: ChoiceList;
@@ -26,6 +27,8 @@ export function ModelChoiceGroup({
   value: string;
   onChange: (name: string) => void;
   columns?: 2 | 3 | 4;
+  /** The choice is made and can no longer change: the others are shown, not offered. */
+  disabled?: boolean;
   className?: string;
 }) {
   const { choices, isPending, failed, readAgain } = useChoices(list);
@@ -53,7 +56,11 @@ export function ModelChoiceGroup({
       className={className}
       value={value}
       onChange={onChange}
-      options={choices.map((choice) => ({ value: choice.name, title: choice.label }))}
+      options={choices.map((choice) => ({
+        value: choice.name,
+        title: choice.label,
+        disabled: disabled && choice.name !== value,
+      }))}
     />
   );
 }

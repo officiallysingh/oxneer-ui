@@ -1,5 +1,4 @@
 import type { Auctioneer } from '@oxneer/api';
-import type { ListingSummaryVM } from '@oxneer/api/legacy';
 
 export type AuctionMechanism = 'OPEN' | 'CLOCK' | 'SEALED';
 export type OfferVisibilityChoice = 'FULL' | 'RANK' | 'NOTHING';
@@ -12,11 +11,10 @@ export interface SelectedListing {
   id: string;
   name: string;
   description?: string;
+  /** How many of the listing the unit holds, as typed. */
   quantity: string;
-  availableQuantity?: number;
   /** The listing's subcategory; the auction is filed under its items' subcategories. */
   subCategoryId?: string;
-  summary?: ListingSummaryVM;
 }
 
 /** When the email about the start goes out: never, at the start, or minutes before it. */

@@ -226,3 +226,39 @@ export async function seedColleague(administrator: ApiSession): Promise<Colleagu
   if (!id) throw new Error('The backend answered no id for the new user.');
   return { id, username, firstName, lastName };
 }
+
+/** A listing of the catalogue with stock for several units. */
+export interface StockedListing {
+  id: string;
+  name: string;
+}
+
+/**
+ * A new listing with this much stock, under the first sub-category the backend has. The seed's
+ * own listings hold one piece each, which is all one auction needs; a unit of several pieces
+ * and two auctions on one listing need more.
+ */
+export async function seedListingWithStock(
+  administrator: ApiSession,
+  label: string,
+  quantity: number,
+): Promise<StockedListing> {
+  const { data: subCategories } = await administrator.api.GET('/api/v1/master/sub-categories');
+  const subCategory = subCategories?.[0]?.id;
+  if (!subCategory) throw new Error('The backend has no sub-category to file a listing under.');
+
+  const name = `${label} ${uniqueName('lot')}`;
+  const { data } = await administrator.api.POST('/api/v1/listings', {
+    body: { name, description: `${name}, made for a unit`, quantity, subCategory },
+  });
+  if (!data?.id) throw new Error(`The backend answered no id for the listing "${name}".`);
+  return { id: data.id, name };
+}
+
+/** How much of a listing no auction holds. */
+export async function freeStockOf(viewer: ApiSession, listingId: string): Promise<number> {
+  const { data } = await viewer.api.GET('/api/v1/listings/{id}', {
+    params: { path: { id: listingId } },
+  });
+  return data?.quantity?.available ?? 0;
+}

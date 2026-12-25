@@ -629,6 +629,33 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the search asks only when its field is first opened, sorts what it gets by name and shows the first 20 with "Showing 20 of 425. Type a name to narrow the list." (`_lib/wizard/auctioneers.ts`, `candidatesToShow`). The preselection of the signed-in user asks with the username as the phrase, never for the whole list.
 - **status:** open
 
+### BF-20-09
+
+- **found:** 2026-12-25, T20-08. `POST /api/v1/auctions` and `PATCH /api/v1/auctions/{id}` with a unit whose item names a listing id that does not exist (`65f014c3e9dc326dd15edef0`) answer 409 `listing-not-enough-quantity-available`, "Not enough quantity available for auction", for a single unit and inside a bundle alike. `setup.md`, "Screen 1", "Errors", says `listing-not-found` 404, "a listing id is unknown: reload the listings".
+- **kind:** the backend and the document disagree.
+- **change:** answer 404 `listing-not-found` for a unit that names an unknown listing, as the guide says, or correct the guide.
+- **why:** the two need different answers from the screen: a listing that is gone has to be taken out of the unit, one short of stock needs a smaller quantity.
+- **meanwhile:** the Basics screen shows either refusal on the listings of the unit (`_lib/wizard/basics.ts`, `FIELD_OF_UNIT_REFUSAL`); a listing that is gone shows no stock in its row.
+- **status:** open
+
+### BF-20-10
+
+- **found:** 2026-12-25, T20-08. The refusal of a unit that asks for more than is free is the same sentence whatever was asked: 409 `listing-not-enough-quantity-available`, "Not enough quantity available for auction". It names neither the listing nor how much of it is free, also for a bundle of several listings. A bundle's quantity below 1 is the violation `unit.items[].quantity`, without the place in the list; the guide's table says `unit.items[n].quantity`.
+- **kind:** the backend looks wrong: a refusal that does not say which of several listings it is about.
+- **change:** name the listing and its free stock in the `detail` ("Only 3 of iPhone X are free, 9 were asked for"), and write the index into the property of a bundle item's violation.
+- **why:** an auctioneer who put five listings into a bundle is told only that something is not enough.
+- **meanwhile:** each row of the unit reads its listing's free stock itself and says "Up to 5 can be taken", or "Only 5 can be taken" in red when the quantity is above it (the free stock and what the saved unit holds already, `_lib/wizard/unit.ts`, `mostOf`); the backend's sentence is shown under the rows.
+- **status:** open
+
+### BF-20-11
+
+- **found:** 2026-12-25, T20-08. `GET /api/v1/listings/summaries` without `phrases`, the call `setup.md` ("Listing: what a unit is made of") gives for the unit's picker, answered all 1,026 listings with free stock of the dev database in one array. It has no page and no size.
+- **kind:** the backend looks wrong: a list a screen opens with has no limit (as BF-20-08 for the auctioneer candidates).
+- **change:** page the summaries, or give them a `size` with the total.
+- **why:** the picker shows a handful and narrows by typing; the whole catalogue is sent each time it opens.
+- **meanwhile:** the picker reads `GET /api/v1/listings?available=true&phrases=&page=0&size=16` instead (paged, by name, with `quantity.available` and the sub-category), `packages/api/src/auction-setup/listings.ts`, `searchAuctionListings` with `withFreeStock`.
+- **status:** open
+
 ## Track 30
 
 (none yet)

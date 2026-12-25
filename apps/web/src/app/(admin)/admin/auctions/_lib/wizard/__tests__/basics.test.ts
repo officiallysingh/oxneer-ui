@@ -94,12 +94,11 @@ describe('what the Basics screen sends of a saved auction', () => {
     expect(change).toEqual({ settings: { roundingMode: 'UP' } });
   });
 
-  test('the unit is sent whole when its price changed, with its id', () => {
-    const change = basicsChangeSince(filled, { ...filled, openingPrice: '12000' }, 'unit-1');
+  test('the unit is sent whole when its price changed, and without an id: the backend ignores one', () => {
+    const change = basicsChangeSince(filled, { ...filled, openingPrice: '12000' });
 
     expect(change).toEqual({
       unit: {
-        id: 'unit-1',
         type: 'SINGLE_UNIT',
         name: 'Watch',
         openingPrice: 12000,
@@ -329,6 +328,50 @@ describe('a refusal of the save, on the field it is about', () => {
     expect(basicsRefusalOnFields(problem)).toEqual({ errors: {}, allShown: false });
   });
 
+  test.each([
+    [
+      'unit-opening-price-too-precise',
+      'The opening price ₹100.005 has more decimals than the currency allows (2)',
+      'openingPrice',
+    ],
+    ['listing-not-enough-quantity-available', 'Not enough quantity available for auction', 'items'],
+    [
+      'unit-update-type-mismatch',
+      "The auction's unit is of type Single Item (Atomic): an update never makes it one of type Bundle of identical or different items (Atomic)",
+      'unitType',
+    ],
+  ])('409 %s: the backend’s sentence on the field that answers it', (code, detail, field) => {
+    expect(basicsRefusalOnFields(refusal(409, code, detail))).toEqual({
+      errors: { [field]: detail },
+      allShown: true,
+    });
+  });
+
+  test.each([
+    ['unit.name', 'size must be between 3 and 255', 'unitName'],
+    ['unit.openingPrice', 'Opening price must be greater than 0', 'openingPrice'],
+    ['unit.item.quantity', 'Quantity must be at least 1', 'items'],
+    ['unit.items[].quantity', 'Quantity must be at least 1', 'items'],
+    ['unit.items', 'must not be empty', 'items'],
+    [
+      'unitOffered',
+      'An auction takes a single unit or a bundle: a multi unit is not available yet',
+      'unitType',
+    ],
+  ])('a violation of %s is shown on its field', (property, message, field) => {
+    const problem = refusal(
+      400,
+      'method-argument-not-valid-exception',
+      'Request validation failed',
+      [violation(property, message)],
+    );
+
+    expect(basicsRefusalOnFields(problem)).toEqual({
+      errors: { [field]: message },
+      allShown: true,
+    });
+  });
+
   test('too many or no auctioneers: the violation is shown on the picker', () => {
     const problem = refusal(
       400,
@@ -364,11 +407,11 @@ describe('a refusal of the save, on the field it is about', () => {
     },
   );
 
-  test('a refusal without violations (not enough stock) is said beside the form', () => {
+  test('a refusal the form has no field for (an unknown sub-category) is said beside the form', () => {
     const problem = refusal(
-      409,
-      'listing-not-enough-quantity-available',
-      'Not enough quantity available for auction',
+      404,
+      'auction-sub-category-not-found',
+      'Sub-category X does not exist. Choose a sub-category from the list and try again',
     );
 
     expect(basicsRefusalOnFields(problem).allShown).toBe(false);

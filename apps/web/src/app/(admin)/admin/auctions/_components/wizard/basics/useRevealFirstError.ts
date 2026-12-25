@@ -12,6 +12,7 @@ const FIELDS_IN_ORDER: [field: string, controlId: string][] = [
   ['startEmail', 'startEmail'],
   ['auctioneers', 'auctioneers'],
   ['unitName', 'unitName'],
+  ['items', 'items'],
   ['openingPrice', 'openingPrice'],
   ['reserveAmount', 'reserveAmount'],
 ];

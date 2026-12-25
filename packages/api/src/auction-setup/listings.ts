@@ -15,16 +15,28 @@ export interface ListingSearch {
   phrase?: string;
   /** How many to answer, by name. */
   size?: number;
+  /**
+   * Only listings with stock that no auction holds: what a unit can still take. A unit reserves
+   * its quantity in a forward and in a reverse auction alike.
+   */
+  withFreeStock?: boolean;
 }
 
 /** The first listings, by name, whose name, description or tag holds the phrase. */
 export async function searchAuctionListings(
   api: Api,
-  { phrase = '', size = 20 }: ListingSearch = {},
+  { phrase = '', size = 20, withFreeStock = false }: ListingSearch = {},
 ): Promise<Page<AuctionListing>> {
   const typed = phrase.trim();
   const answer = await api.GET('/api/v1/listings', {
-    params: { query: { phrases: typed ? [typed] : undefined, page: 0, size } },
+    params: {
+      query: {
+        phrases: typed ? [typed] : undefined,
+        available: withFreeStock ? true : undefined,
+        page: 0,
+        size,
+      },
+    },
   });
   return dataOf(answer) as Page<AuctionListing>;
 }

@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Two phones",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "iPhone X",
+        "description": null,
+        "quantity": 2
+      },
+      "openingPrice": 45000.5
+    }
+  }
+}

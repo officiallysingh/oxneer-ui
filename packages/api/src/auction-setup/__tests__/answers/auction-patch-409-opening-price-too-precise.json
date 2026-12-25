@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#unit-opening-price-too-precise",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "unit-opening-price-too-precise",
+    "title": "Conflict",
+    "detail": "The opening price ₹100.005 has more decimals than the currency allows (2)",
+    "timestamp": "2026-12-25T09:24:56.7151219+05:30"
+  }
+}

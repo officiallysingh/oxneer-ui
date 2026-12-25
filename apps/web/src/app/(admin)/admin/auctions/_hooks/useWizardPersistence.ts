@@ -3,13 +3,12 @@
 import { useRef } from 'react';
 import {
   auctionsApi,
-  listingsApi,
   type AuctionScheduleRQ,
   type AddWorkflowStepRQ,
   type PolicyItemRQ,
   type WorkflowStepPhase,
 } from '@oxneer/api/legacy';
-import { createAuction } from '@oxneer/api';
+import { createAuction, getAuctionListing } from '@oxneer/api';
 import { api } from '@/lib/api';
 import { auctionCreationOf } from '../_lib/wizard/basics';
 import {
@@ -54,10 +53,8 @@ async function unitSubCategories(items: SelectedListing[]): Promise<string[]> {
     items.map(async (item) => {
       if (item.subCategoryId) return item.subCategoryId;
       try {
-        const listing = await listingsApi.getListingById(item.id);
-        return typeof listing.subCategory === 'string'
-          ? listing.subCategory
-          : listing.subCategory?.id;
+        const listing = await getAuctionListing(api, item.id);
+        return listing.subCategory?.id ?? undefined;
       } catch {
         return undefined;
       }

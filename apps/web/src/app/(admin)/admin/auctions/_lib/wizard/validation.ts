@@ -7,6 +7,7 @@ import type {
   WizardState,
 } from './types';
 import { auctioneersProblem } from './auctioneers';
+import { unitProblems } from './unit';
 import { MAX_TAGS, startEmailProblem, tagProblem } from './basics';
 import { STEP_LABELS } from './steps';
 import { endTimeFor, parseDuration } from './summary';
@@ -55,18 +56,8 @@ export function validateBasics(basics: BasicsState, saved?: BasicsState): Record
   const auctioneers = auctioneersProblem(basics.auctioneers, saved?.auctioneers);
   if (auctioneers) errors.auctioneers = auctioneers;
 
-  const unitName = basics.unitName.trim();
-  if (!unitName) errors.unitName = 'Name the unit bidders will see.';
-  else if (unitName.length < 3) errors.unitName = 'The unit name must be at least 3 characters.';
-  if (!basics.items.length) errors.items = 'Add at least one listing.';
-  if (basics.unitType === 'SINGLE_UNIT' && basics.items.length > 1) {
-    errors.items = 'A Single Unit can only contain one listing. Switch to a Bundle for more.';
-  }
-
+  Object.assign(errors, unitProblems(basics, basics.direction === 'FORWARD'));
   const openingPrice = parseFloat(basics.openingPrice);
-  if (!basics.openingPrice || Number.isNaN(openingPrice) || openingPrice <= 0) {
-    errors.openingPrice = 'Enter an opening price above zero.';
-  }
 
   if (basics.reserveEnabled) {
     const reserve = parseFloat(basics.reserveAmount);

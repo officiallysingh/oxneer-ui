@@ -26,6 +26,23 @@ describe('finding listings by name', () => {
 
     expect(backend.onlyCall.search).toBe('?page=0&size=20');
   });
+
+  test('for a unit only listings with free stock are asked for, each with how much is free', async () => {
+    const { api, backend } = setupClientAnswering('listings-available-200.json');
+
+    const page = await searchAuctionListings(api, {
+      phrase: 'iPhone',
+      size: 5,
+      withFreeStock: true,
+    });
+
+    expect(backend.onlyCall.search).toBe('?phrases=iPhone&available=true&page=0&size=5');
+    expect(page.content[0]).toMatchObject({
+      name: 'iPhone X',
+      quantity: { available: 5 },
+      subCategory: { id: ID, name: 'Mobile' },
+    });
+  });
 });
 
 test('one listing is read by its id, to name it', async () => {

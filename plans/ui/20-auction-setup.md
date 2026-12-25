@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-08.
+- **Next task:** T20-08b.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -143,12 +143,39 @@ Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey
   - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 99 files; web jest 1,679 passed (103 suites; 44 new here), API unit 426 passed; `api:check`. On the real backend, `e2e/20-auctioneers.spec.ts`, 4 tests: the creator preselected, a colleague searched by first name and named, both read from the API after the create, the colleague removed and read back, nobody named refused on the picker; a disabled and a deleted auctioneer marked, not offered by the search, kept through a save of another field, asked to be removed when the list changes, and a colleague disabled between picking and saving refused by the backend on the picker with nothing saved; the superadmin with nobody preselected; a real picture read from the backend for a named person and for a candidate. With the track's other specs and the seed's, 35 passed before the picture test was added, then the 4 of this spec. Looked at in dark and light at 1440 and 390 with the list open, with nobody found and with both marks: no sideways scroll, console clean after the key fix.
   - **Not done here:** a published auction's picker is locked by the frame's disabled fieldset like every Basics field (not looked at on a published auction in this task; T20-22 walks the published setup). The auction view's own list of auctioneers is track 30's.
 
-### T20-08 B1: unit, listings, prices, reserve price
+### T20-08 B1: unit, listings, opening price
+
+Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: the task as planned (unit, listings, prices and the reserve price through the policy calls) is more than one commit of about an hour, and the brief's picker for sub-categories (B1, "missing") had no task.
+
+- **Status:** done
+- **Sources:** UI-CHANGES 2026-12-24 (`unit-opening-price-too-precise`); setup.md, "The unit", "Listing: what a unit is made of"; brief B1.
+- **Files:** `_components/wizard/basics/Unit*.tsx`, `basics/ListingPicker.tsx`, `_lib/wizard/unit.ts`, `packages/api/src/auction-setup/listings.ts`.
+- **Done when:** a single unit of one piece, a single unit of several pieces and a bundle are each saved and read back, with no `id` sent in a unit; the listings to pick come from the current API with their free stock; an opening price with too many decimals for the currency and a quantity above the stock each show the backend's sentence on their field. (The plan said "a multi unit": the backend builds none, see the record.)
+- **Record (2026-12-25):**
+  - **The backend, asked first** (7 answers recorded, `auction-unit-*.json`, `auction-create-409-*.json`, `auction-patch-409-*.json`, `listings-available-200.json`; 6 contract tests in `__tests__/unit.test.ts` and `listings.test.ts`): a unit is read with `X-Expand: unit`, with an id of its own that an update keeps whether or not one is sent. **There is no multi unit:** `MULTI_UNIT` answers the violation `unitOffered`, "An auction takes a single unit or a bundle: a multi unit is not available yet", and the model list offers two kinds; what the plan calls a multi unit is a single unit of several pieces. A unit's kind cannot change after the create (409 `unit-update-type-mismatch`, as the guide says). A change reserves or releases only the difference, so a unit may take what is free and what it holds already. Stock is reserved in a reverse auction too, and a listing without free stock is refused there as well. A bundle may hold one listing, takes the same listing twice, and reads its listings back in an order of its own. `100.005` in INR: 409 `unit-opening-price-too-precise` with a sentence that names the price and the decimals; `100.5` is taken. Findings BF-20-09 (an unknown listing answers "not enough stock"), BF-20-10 (that refusal names no listing), BF-20-11 (the listing summaries come all at once).
+  - **API:** `AuctionUnit`, `AuctionUnitInput` (`basics.ts`); `searchAuctionListings` takes `withFreeStock`.
+  - **The unit:** `_lib/wizard/unit.ts` builds the unit that is sent (no id, the two kinds), fills the form from a saved one (the unit's own name: the old mapping showed the listing's), and says what the screen can check itself (name of 3 to 255, a listing, whole quantities, a price above zero). The legacy `buildUnit` and `mapUnit` are gone.
+  - **The screen:** `basics/UnitItems.tsx` (the rows: each reads its listing's free stock, `_hooks/useUnitStock.ts`, and says how many can be taken; the name opens the listing) and `basics/ListingPicker.tsx` on the current API (`_hooks/useListingSearch.ts`: listings with free stock for both directions, 16 by name, with how much each has free and its picture). The unit type is fixed once the auction exists, with a sentence that says how to get the other kind. The reverse auction's text no longer says that no stock is reserved.
+  - **One search field for both pickers:** `ui/SearchPicker.tsx` holds the combobox the listing picker and T20-07's auctioneer search each had a copy of. Its list opens on a click, on typing and on an arrow key, no longer on focus: a refused save puts the cursor in the field, and the open list covered the sentence that said why.
+  - **Refusals on their fields:** the too precise price on the opening price; too little stock, an unknown listing and the violations of a unit's items on the listings; the name's and the price's violations on theirs; the kind's on the unit type.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 101 files; web jest 1,726 passed (105 suites; 47 new here), API unit 432 passed; `api:check`. On the real backend, `e2e/20-unit.spec.ts`, 3 tests: two of five phones in a new auction read from the API with a unit id and three left free, read back by the screen with the kind fixed and "Up to 5 can be taken", changed to three pieces under another name and price with the id kept, nine pieces refused by the backend under the rows with nothing saved, `100.005` refused on the price with the cursor in it, `100.5` taken; a single unit of the last piece, which another new auction then no longer finds; a bundle of two listings read back, then one listing taken out and its stock free again. With the track's other specs and the seed's, 39 passed. Looked at in dark and light at 1440 and 390 with a refused quantity: no sideways scroll, the console holds only the browser's own lines for the refusals provoked.
+  - **Not done here:** the reserve price (T20-08b: it is still sent with the create, and changed later through the old policy paths, which the backend no longer has), the sub-categories (T20-08c: still those of the picked listings, now read through the current API). A listing's picture in the search was not seen: no listing of the dev database has one.
+
+### T20-08b B1: reserve price through the policy calls
 
 - **Status:** todo
-- **Sources:** B1.3, B1.4; UI-CHANGES 2026-12-24 (`unit-opening-price-too-precise`, `policy-amount-too-precise`); setup.md, "Listing: what a unit is made of", "Later edits: policies and workflow steps"; brief B1.
-- **Files:** `_components/wizard/basics/Unit*.tsx`, `_lib/wizard/unit.ts`, `packages/api/src/auction-setup/policies.ts`.
-- **Done when:** a single unit, a multi unit and a bundle are each saved and read back; a reserve price is added, changed and removed on a saved auction through the policy calls; an amount with too many decimals for the currency shows the backend's sentence on its field.
+- **Depends on:** T20-08.
+- **Sources:** B1.3, B1.4; UI-CHANGES 2026-12-24 (`policy-amount-too-precise`); setup.md, "The reserve price", "Later edits: policies and workflow steps"; brief B1.
+- **Files:** `packages/api/src/auction-setup/policies.ts`, `_lib/wizard/reserve.ts`, `_components/wizard/basics/ReservePrice*.tsx`.
+- **Done when:** a reserve price is added, changed and removed on a saved auction through `POST`, `PUT` (with `If-Match`) and `DELETE /auctions/{id}/policies`, and read back; an amount with too many decimals for the currency shows the backend's sentence on its field.
+
+### T20-08c B1: sub-categories picker
+
+- **Status:** todo
+- **Depends on:** T20-08.
+- **Sources:** setup.md, "Create" (`subCategories`), "Read", "Edit", "Master: categories and sub-categories"; brief B1.
+- **Files:** `_components/wizard/basics/SubCategories*.tsx`, `_lib/wizard/subCategories.ts`, `packages/api/src/auction-setup/model.ts`.
+- **Done when:** the auctioneer picks categories and then sub-categories among theirs (1 to 15), a new auction is filed under them, a later change is sent whole and read back as the auction holds them, and an unknown sub-category shows the backend's sentence.
 
 ### T20-09 B1: the auction's files
 

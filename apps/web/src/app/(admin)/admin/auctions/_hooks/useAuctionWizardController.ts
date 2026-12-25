@@ -167,7 +167,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     // The saves of the old screens that are on the current API: the update sends the wizard's version.
     updateBasics: setup
       ? async (basics) => {
-          const change = basicsChangeSince(savedBasics.current, basics, config.unit?.id);
+          const change = basicsChangeSince(savedBasics.current, basics);
           if (!change) return;
           await setup.save((ifMatch) => updateAuction(api, setup.auctionId, change, ifMatch));
           savedBasics.current = basics;

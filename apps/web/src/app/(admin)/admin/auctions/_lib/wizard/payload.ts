@@ -1,5 +1,4 @@
 import type {
-  AuctionUnitBody,
   AuctionWorkflowStep,
   OfferMechanism,
   OfferRulesCreationRQ,
@@ -81,38 +80,6 @@ export function offerVisibilityValue(choice: OfferVisibilityChoice): OfferVisibi
 
 export function offerMechanismValue(mechanism: AuctionMechanism): OfferMechanism {
   return OFFER_MECHANISM[mechanism];
-}
-
-export function buildUnit(basics: BasicsState, unitId?: string): AuctionUnitBody | undefined {
-  const openingPrice = parseFloat(basics.openingPrice);
-  if (Number.isNaN(openingPrice)) return undefined;
-  const toItem = (item: BasicsState['items'][number]) => ({
-    id: item.id,
-    name: item.name,
-    ...(item.description ? { description: item.description } : {}),
-    quantity: parseInt(item.quantity, 10) || 1,
-  });
-
-  if (basics.unitType === 'SINGLE_UNIT') {
-    const item = basics.items[0];
-    if (!item) return undefined;
-    return {
-      ...(unitId ? { id: unitId } : {}),
-      type: 'SINGLE_UNIT',
-      name: basics.unitName.trim() || item.name,
-      openingPrice,
-      item: toItem(item),
-    };
-  }
-
-  if (!basics.items.length) return undefined;
-  return {
-    ...(unitId ? { id: unitId } : {}),
-    type: 'BUNDLE',
-    name: basics.unitName.trim() || basics.items[0]!.name,
-    openingPrice,
-    items: basics.items.map(toItem),
-  };
 }
 
 const RESERVE_VISIBILITY: Record<ReserveVisibility, ReservePriceVisibility> = {

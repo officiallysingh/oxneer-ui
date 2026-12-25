@@ -10,6 +10,20 @@ import { written, type Written } from '../versioned';
 export type AuctionCreation = Schemas['AuctionCreationRQ'];
 
 /**
+ * What participants make offers on, as an auction reads it back: one listing, or several offered
+ * for together. The backend gives it its `id`. A multi unit is not built (a request for one is a
+ * violation of `unitOffered`).
+ */
+export type AuctionUnit = Schemas['SingleUnit'] | Schemas['Bundle'];
+
+/**
+ * The unit as it is sent, whole, on create and on update. It carries no `id`: the backend
+ * ignores one. Its `type` is chosen at the create; an update with another answers 409
+ * `unit-update-type-mismatch`.
+ */
+export type AuctionUnitInput = Schemas['SingleUnitInput'] | Schemas['BundleInput'];
+
+/**
  * Creates the auction as a draft. The answer carries its id and its first version. A title or a
  * reference another auction has is refused with `conflict`, each in a sentence of its own.
  */

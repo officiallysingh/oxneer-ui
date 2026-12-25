@@ -7,7 +7,8 @@ import type { ApiProblem, AuctionChange, AuctionCreation } from '@oxneer/api';
 import { durationToSeconds } from '@/lib/format/duration';
 
 import { usernamesOf } from './auctioneers';
-import { AUCTION_TYPE, buildReservePricePolicy, buildUnit } from './payload';
+import { AUCTION_TYPE, buildReservePricePolicy } from './payload';
+import { unitOf } from './unit';
 import type { BasicsState, StartEmail } from './types';
 
 type SettingsChange = NonNullable<AuctionChange['settings']>;
@@ -85,8 +86,8 @@ export function startEmailProblem(
 // ---------- what is sent
 
 /** An auction's texts, direction, access, settings, tags and unit, as its `PATCH` takes them. */
-function basicsOf(basics: BasicsState, unitId?: string): AuctionChange {
-  const unit = buildUnit(basics, unitId);
+function basicsOf(basics: BasicsState): AuctionChange {
+  const unit = unitOf(basics);
   return {
     title: basics.title.trim(),
     // A text left empty is not sent: the backend keeps a saved text, it cannot remove one (BF-20-05).
@@ -105,8 +106,8 @@ function basicsOf(basics: BasicsState, unitId?: string): AuctionChange {
     },
     // The tags are sent whole: an empty list removes them all.
     tags: basics.tags,
-    // The unit is sent whole. The old wizard builds the two kinds the backend takes here.
-    ...(unit ? { unit: unit as AuctionChange['unit'] } : {}),
+    // The unit is sent whole, without an id: the backend keeps the one it gave.
+    ...(unit ? { unit } : {}),
   };
 }
 
@@ -129,13 +130,9 @@ function withoutSettings(change: AuctionChange): Omit<AuctionChange, 'settings'>
  * Only that is sent: a `PATCH` changes what it is sent, and a field a colleague saved meanwhile
  * must not be sent back as this form still shows it.
  */
-export function basicsChangeSince(
-  saved: BasicsState,
-  now: BasicsState,
-  unitId?: string,
-): AuctionChange | null {
-  const before = basicsOf(saved, unitId);
-  const after = basicsOf(now, unitId);
+export function basicsChangeSince(saved: BasicsState, now: BasicsState): AuctionChange | null {
+  const before = basicsOf(saved);
+  const after = basicsOf(now);
 
   // Of the settings only those sent change, so they are compared one by one.
   const settings = changedEntries(before.settings ?? {}, after.settings ?? {});
@@ -152,7 +149,7 @@ export function auctionCreationOf(
   /** What the auction is filed under: the sub-categories of its listings. */
   subCategories: string[],
 ): AuctionCreation | null {
-  const unit = buildUnit(basics);
+  const unit = unitOf(basics);
   if (!unit) return null;
   const startEmailLead = startEmailLeadOf(basics);
   const reservePricePolicy = buildReservePricePolicy(basics);
@@ -173,7 +170,7 @@ export function auctionCreationOf(
     },
     subCategories,
     tags: basics.tags,
-    unit: unit as AuctionCreation['unit'],
+    unit,
     ...(reservePricePolicy
       ? { reservePricePolicy: reservePricePolicy as AuctionCreation['reservePricePolicy'] }
       : {}),
@@ -193,6 +190,11 @@ const FIELD_OF_PROPERTY: Record<string, string> = {
   'settings.currencySupported': 'currency',
   'settings.roundingModeSupported': 'roundingMode',
   'settings.auctioneers': 'auctioneers',
+  unitOffered: 'unitType',
+  'unit.items': 'items',
+  'unit.item.quantity': 'items',
+  // A bundle's item is named without its place in the list (BF-20-10).
+  'unit.items[].quantity': 'items',
   'unit.name': 'unitName',
   'unit.openingPrice': 'openingPrice',
 };
@@ -220,6 +222,15 @@ export function isAuctioneerRefusal(problem: ApiProblem): boolean {
   return AUCTIONEER_REFUSALS.includes(problem.code);
 }
 
+/** The refusals of a unit, each on the field the person changes to answer it. */
+const FIELD_OF_UNIT_REFUSAL: Record<string, string> = {
+  'unit-opening-price-too-precise': 'openingPrice',
+  // The sentence names neither the listing nor its stock (BF-20-10): each row says what it can take.
+  'listing-not-enough-quantity-available': 'items',
+  'listing-not-found': 'items',
+  'unit-update-type-mismatch': 'unitType',
+};
+
 export interface RefusalOnFields {
   /** The backend's sentences by the form's field. */
   errors: Record<string, string>;
@@ -232,6 +243,8 @@ export function basicsRefusalOnFields(problem: ApiProblem): RefusalOnFields {
   if (isAuctioneerRefusal(problem)) {
     return { errors: { auctioneers: problem.detail }, allShown: true };
   }
+  const unitField = FIELD_OF_UNIT_REFUSAL[problem.code];
+  if (unitField) return { errors: { [unitField]: problem.detail }, allShown: true };
   if (problem.code === 'conflict') {
     const field = fieldOfConflict(problem.detail);
     return field

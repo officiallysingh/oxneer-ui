@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "BUNDLE": "Bundle of identical or different items (Atomic)"
+      },
+      "name": "Phone and more",
+      "items": [
+        {
+          "id": "65f014c3e9dc326dd15edef7",
+          "name": "iPhone X",
+          "description": null,
+          "quantity": 1
+        }
+      ],
+      "openingPrice": 90000
+    }
+  }
+}

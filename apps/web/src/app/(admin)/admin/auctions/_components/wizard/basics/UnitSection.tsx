@@ -1,14 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Package, Trash2 } from 'lucide-react';
 import { Switch } from '@oxneer/ui';
-import type { ListingSummaryVM } from '@oxneer/api/legacy';
 
-import { ListingViewDialog } from '../../../../listings/_components/ListingViewDialog';
+import { useAuctionSetupIfCreated } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
 import { formatMoney } from '../../../_lib/wizard/summary';
-import type { BasicsState, SelectedListing } from '../../../_lib/wizard/types';
+import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
 import {
   ChoiceCardGroup,
@@ -19,7 +16,7 @@ import {
   inputClass,
   subLabelClass,
 } from '../ui/wizard-ui';
-import { ListingPicker } from './ListingPicker';
+import { UnitItems } from './UnitItems';
 
 /** What is sold or bought: the unit, its listings, the opening price and the reserve. */
 export function UnitSection({
@@ -31,9 +28,10 @@ export function UnitSection({
   onChange: (patch: Partial<BasicsState>) => void;
   errors: Record<string, string>;
 }) {
-  const [viewListingId, setViewListingId] = useState<string | null>(null);
   const isForward = form.direction === 'FORWARD';
   const isSingle = form.unitType === 'SINGLE_UNIT';
+  // The kind of unit is chosen when the auction is created: an update never changes it.
+  const typeIsFixed = useAuctionSetupIfCreated() !== null;
   const { currencies } = useAuctionLookups(form.currencyUnit);
   // Until the currencies are read, amounts show the currency's code.
   const symbol =
@@ -42,48 +40,6 @@ export function UnitSection({
   const reserveLabel = isForward ? 'Reserve price' : 'Maximum price';
   const who = isForward ? 'bidders' : 'suppliers';
   const Who = isForward ? 'Bidders' : 'Suppliers';
-  const totalQuantity = useMemo(
-    () => form.items.reduce((sum, item) => sum + (parseInt(item.quantity, 10) || 1), 0),
-    [form.items],
-  );
-
-  const addListing = (
-    id: string,
-    name: string,
-    summary: ListingSummaryVM & { subCategoryId?: string },
-    quantity: string,
-  ) => {
-    const nextItem: SelectedListing = {
-      id,
-      name,
-      description: summary.description,
-      quantity: quantity || '1',
-      availableQuantity: summary.availableQuantity,
-      subCategoryId: summary.subCategoryId,
-      summary,
-    };
-    const items = isSingle
-      ? [nextItem]
-      : form.items.some((item) => item.id === id)
-        ? form.items
-        : [...form.items, nextItem];
-    // Keep the unit type the user chose — adding a second item to a Bundle or
-    // removing one from it must not silently switch Single Unit / Bundle.
-    onChange({ items, unitName: form.unitName || name });
-  };
-
-  const removeItem = (id: string) => {
-    onChange({ items: form.items.filter((item) => item.id !== id) });
-  };
-
-  const setQuantity = (id: string, quantity: string) => {
-    const cleaned = Math.max(1, parseInt(quantity, 10) || 1);
-    onChange({
-      items: form.items.map((item) =>
-        item.id === id ? { ...item, quantity: String(cleaned) } : item,
-      ),
-    });
-  };
 
   return (
     <>
@@ -97,19 +53,16 @@ export function UnitSection({
       >
         <WizardRow
           label="Unit type"
-          description={
-            isForward
-              ? 'Single Units and Bundles are atomic: one price, one winner, no partial awards.'
-              : 'Single Units and Bundles are atomic: one price, one winner, no partial awards.'
-          }
+          description="Single units and bundles are atomic: one price, one winner, no partial awards."
         >
           <ModelChoiceGroup
             list="unitTypes"
             label="Unit type"
             value={form.unitType}
+            disabled={typeIsFixed}
             onChange={(next) => {
               const unitType = next as BasicsState['unitType'];
-              // A Single Unit holds one listing.
+              // A single unit holds one listing.
               onChange(
                 unitType === 'SINGLE_UNIT'
                   ? { unitType, items: form.items.slice(0, 1) }
@@ -117,6 +70,18 @@ export function UnitSection({
               );
             }}
           />
+          {typeIsFixed && (
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              The unit type is chosen when the auction is created. To offer{' '}
+              {isSingle ? 'a bundle' : 'a single unit'} instead, delete this draft and create a new
+              auction.
+            </p>
+          )}
+          {errors.unitType && (
+            <p role="alert" className="mt-1.5 text-[11px] text-destructive">
+              {errors.unitType}
+            </p>
+          )}
         </WizardRow>
 
         <WizardRow
@@ -131,7 +96,7 @@ export function UnitSection({
             <input
               id="unitName"
               value={form.unitName}
-              maxLength={160}
+              maxLength={255}
               onChange={(e) => onChange({ unitName: e.target.value })}
               placeholder={isForward ? 'Toyota Innova 2019' : '1,000 school uniforms'}
               className={inputClass}
@@ -143,94 +108,19 @@ export function UnitSection({
           label={isForward ? 'Items' : 'Required items'}
           description={
             isForward
-              ? 'Pick listings from your catalogue. Quantities are reserved from stock, so the same stock cannot be offered twice.'
-              : 'Describe what you need. Reverse auctions buy against a requirement, so no stock is reserved.'
+              ? 'Pick listings from your catalogue. Their quantities are reserved from stock when you save, so the same stock is never offered twice.'
+              : 'Pick the listings that describe what you need. Their quantities are reserved from stock when you save, as in a sale.'
           }
         >
-          <div className="space-y-2">
-            <ListingPicker
-              selectedIds={form.items.map((item) => item.id)}
-              single={isSingle}
-              forward={isForward}
-              onAdd={(listing) => addListing(listing.id, listing.name, listing, '1')}
-            />
-            {form.items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-6 text-center">
-                <Package className="h-7 w-7 text-muted-foreground/40" aria-hidden />
-                <p className="text-xs text-muted-foreground">
-                  No {isForward ? 'listings' : 'requirements'} added yet.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-md border border-border">
-                <div className="grid grid-cols-[24px_minmax(0,1fr)_92px_28px] items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span>#</span>
-                  <span>{isForward ? 'Listing' : 'Requirement'}</span>
-                  <span>Quantity</span>
-                  <span />
-                </div>
-                <div className="divide-y divide-border/60">
-                  {form.items.map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-[24px_minmax(0,1fr)_92px_28px] items-center gap-2 px-3 py-2"
-                    >
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => setViewListingId(item.id)}
-                          className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:text-primary hover:underline"
-                        >
-                          {item.name}
-                        </button>
-                        <p className="truncate text-[10px] text-muted-foreground">
-                          {item.availableQuantity !== undefined
-                            ? `${item.availableQuantity} available in stock`
-                            : (item.description ?? 'Selected listing')}
-                        </p>
-                      </div>
-                      <input
-                        type="number"
-                        min={1}
-                        max={item.availableQuantity}
-                        value={item.quantity}
-                        onChange={(e) => setQuantity(item.id, e.target.value)}
-                        className="h-7 w-full rounded border border-input bg-background px-1.5 text-xs tabular-nums outline-hidden focus:border-ring focus:ring-2 focus:ring-ring/30"
-                        aria-label={`Quantity for ${item.name}`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Remove ${item.name}`}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {errors.items && <p className="text-[11px] text-destructive">{errors.items}</p>}
-            {isSingle && form.items.length === 1 && (
-              <p className="text-[11px] text-muted-foreground">
-                Single Unit · {totalQuantity} × {form.items[0]!.name}
-              </p>
-            )}
-            {!isSingle && form.items.length > 1 && (
-              <button
-                type="button"
-                onClick={() => onChange({ items: [] })}
-                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="h-3 w-3" />
-                Clear all items
-              </button>
-            )}
-          </div>
+          <UnitItems
+            items={form.items}
+            single={isSingle}
+            onChange={(items) => onChange({ items })}
+            onFirstPick={(name) => {
+              if (!form.unitName.trim()) onChange({ unitName: name });
+            }}
+            error={errors.items}
+          />
         </WizardRow>
 
         <WizardRow
@@ -333,8 +223,6 @@ export function UnitSection({
           </div>
         </WizardRow>
       </WizardSection>
-
-      <ListingViewDialog listingId={viewListingId} onClose={() => setViewListingId(null)} />
     </>
   );
 }

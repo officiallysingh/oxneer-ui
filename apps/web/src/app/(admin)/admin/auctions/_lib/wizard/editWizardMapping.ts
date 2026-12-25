@@ -1,11 +1,12 @@
-import { nameOf, type Auction } from '@oxneer/api';
-import type { AuctionVM, AuctionUnitVM, PolicyItemRQ } from '@oxneer/api/legacy';
+import { nameOf, type Auction, type AuctionUnit } from '@oxneer/api';
+import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { statusNameOf } from '@/lib/auction/status';
-import type { BasicsState, OfferState, PriceWindow, SelectedListing, WizardState } from './types';
+import type { OfferState, PriceWindow, WizardState } from './types';
 import { initialWizardState } from './types';
 import { dateToZonedInput } from './zonedTime';
 import { auctioneersOf } from './auctioneers';
+import { unitBasicsOf } from './unit';
 import { startEmailOf } from './basics';
 import { reserveFromPolicy } from './payload';
 
@@ -42,67 +43,6 @@ function durationParts(value?: string): { days: string; hours: string; minutes: 
 
 function policyType(policy: PolicyItemRQ): string {
   return resolveStr(policy.type);
-}
-
-function itemFromUnit(
-  value:
-    string | { id: string; name?: string; description?: string; quantity?: number } | undefined,
-  fallbackName: string,
-  fallbackQuantity: number,
-): SelectedListing | null {
-  if (!value) return null;
-  if (typeof value === 'string') {
-    return {
-      id: value,
-      name: fallbackName,
-      quantity: String(fallbackQuantity || 1),
-    };
-  }
-  return {
-    id: value.id,
-    name: value.name || fallbackName,
-    description: value.description,
-    quantity: String(value.quantity ?? fallbackQuantity ?? 1),
-  };
-}
-
-function mapUnit(
-  unit: AuctionUnitVM | undefined,
-  title: string,
-): Pick<BasicsState, 'unitType' | 'unitName' | 'items' | 'openingPrice'> {
-  if (!unit) {
-    return {
-      unitType: 'SINGLE_UNIT',
-      unitName: title,
-      items: [],
-      openingPrice: '',
-    };
-  }
-
-  const type = resolveStr(unit.type);
-  const unitType = type === 'SINGLE_UNIT' ? 'SINGLE_UNIT' : 'BUNDLE';
-  const openingPrice = String(unit.openingPrice ?? '');
-
-  if (unitType === 'SINGLE_UNIT') {
-    const item = itemFromUnit(unit.item, title, unit.quantity ?? 1);
-    return {
-      unitType,
-      unitName: item?.name || title,
-      items: item ? [item] : [],
-      openingPrice,
-    };
-  }
-
-  const items = (unit.items ?? [])
-    .map((value, index) => itemFromUnit(value, `${title} item ${index + 1}`, 1))
-    .filter((item): item is SelectedListing => item !== null);
-
-  return {
-    unitType,
-    unitName: title,
-    items,
-    openingPrice,
-  };
 }
 
 function mapWindows(policies: PolicyItemRQ[]): PriceWindow[] {
@@ -253,7 +193,7 @@ export function mapAuctionToWizardState(
   const settings = saved.settings;
   const timeZone = settings?.timeZone || initialWizardState.basics.timeZone;
   const rawStart = auction.schedule?.startTime ?? auction.startTime ?? '';
-  const unitBasics = mapUnit(unit, auction.title ?? '');
+  const unitBasics = unitBasicsOf(saved.unit as AuctionUnit | null | undefined);
   const direction = resolveStr(auction.direction) === 'REVERSE' ? 'REVERSE' : 'FORWARD';
 
   const state: WizardState = {

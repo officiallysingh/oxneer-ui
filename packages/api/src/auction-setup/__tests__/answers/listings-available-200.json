@@ -1,0 +1,54 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings?phrases=iPhone&available=true&page=0&size=5",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "iPhone X",
+        "description": "iPhone X, described",
+        "tags": [],
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "subCategory": {
+          "id": "65f014c3e9dc326dd15edef7",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "category": {
+            "id": "65f014c3e9dc326dd15edef7"
+          }
+        },
+        "quantity": {
+          "available": 5,
+          "reserved": {},
+          "allocated": {},
+          "settled": {}
+        },
+        "editable": true,
+        "available": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/listings?phrases=iPhone&available=true&page=0&size=5"
+        }
+      ],
+      "pageSize": 5,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

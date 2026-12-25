@@ -1,14 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@oxneer/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 import {
   kindsStillToAdd,
@@ -21,6 +14,7 @@ import {
 } from '../../../_lib/wizard/workflow-steps';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
+import { AddStepMenu } from './AddStepMenu';
 import { StepDraftEditor } from './StepDraftEditor';
 import { StepLineRow } from './StepLineRow';
 
@@ -32,28 +26,6 @@ interface Editing {
   isNew: boolean;
 }
 
-/** The kinds that can still be added, to pick one from. */
-function AddStepMenu({ kinds, onPick }: { kinds: StepKind[]; onPick: (kind: StepKind) => void }) {
-  if (kinds.length === 0) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Add a step
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        {kinds.map((kind) => (
-          <DropdownMenuItem key={kind} onSelect={() => onPick(kind)}>
-            {stepKindLabel(kind)}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 /**
  * The steps of a phase that is not saved yet: a list the screen's form holds until its first
  * save sends them together. A step is added, changed and deleted here without a call.
@@ -61,17 +33,29 @@ function AddStepMenu({ kinds, onPick }: { kinds: StepKind[]; onPick: (kind: Step
 export function StepDrafts({
   steps,
   phase,
+  heldElsewhere,
   problem,
   onChange,
+  onEditingChange,
 }: {
   steps: StepDraft[];
   phase: StepPhase;
+  /** The kinds of the steps the auction has saved: some are taken once across both phases. */
+  heldElsewhere: readonly string[];
   /** What a refused save said about the steps. */
   problem: string | null;
   onChange: (steps: StepDraft[]) => void;
+  /** Told whether a step is open in its editor: the screen's save waits for it. */
+  onEditingChange: (isEditing: boolean) => void;
 }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const made = useRef(0);
+
+  const isEditing = editing !== null;
+  useEffect(() => {
+    onEditingChange(isEditing);
+    return () => onEditingChange(false);
+  }, [isEditing, onEditingChange]);
 
   function startNew(kind: StepKind) {
     made.current += 1;
@@ -138,7 +122,10 @@ export function StepDrafts({
       )}
       <RowProblem message={problem} />
       {!editing && (
-        <AddStepMenu kinds={kindsStillToAdd(steps.map((step) => step.kind))} onPick={startNew} />
+        <AddStepMenu
+          kinds={kindsStillToAdd([...heldElsewhere, ...steps.map((step) => step.kind)])}
+          onPick={startNew}
+        />
       )}
     </div>
   );

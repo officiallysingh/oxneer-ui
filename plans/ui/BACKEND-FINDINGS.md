@@ -737,6 +737,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the screen always sends a step with its own name and description (`_lib/wizard/workflow-steps.ts`, `PRESET`), and the minimum always with `preStartValidationDuration`, `PT0S` for the start only (`minimumPolicyInputOf`).
 - **status:** open
 
+### BF-20-21
+
+- **found:** 2026-12-25, T20-16. (1) `PUT /api/v1/auctions/{id}/workflow/{stepId}` with `{"type": "TNC_FORM_STEP", "name": "Terms of sale", "description": "", "mandatory": true, "tncBlobId": "…"}`, or with no `description` at all, answers 200 and the step still reads `"description": "Read them."`; a `name` sent empty or left out is kept the same way. A `deadline` left out of the same call is removed. (2) `POST /api/v1/auctions/{id}/workflow/blobs` takes a PNG (201, `"type": "IMAGE"`), and a terms step saved with it as `tncBlobId` answers 200. The brief names "pdf, doc, docx, rtf, txt, up to 10 MB" for the terms. (3) A terms step sent with both `tncText` and `tncBlobId` answers 200 and reads back with both; setup.md and the brief say a text or a document.
+- **kind:** the backend looks wrong (1); the docs and the backend disagree (2, 3).
+- **change:** (1) let a description be removed, by taking an empty one as none, or say in setup.md that the call keeps what is left out and how it is cleared; (2) refuse a file that is no document as the terms (`415 blob-media-type-not-allowed`), or name pictures in the brief; (3) refuse the two together, or say which of them a participant is shown.
+- **why:** (1) an auctioneer who empties the field sees the old words come back after a save that answered 200; (2, 3) the participant's screen has to know what the terms can be.
+- **meanwhile:** (1) the editor of a saved step does not let a description it holds be emptied, and says so at the field (`stepDraftProblemsOf`); (2) the file dialog offers the five document types and the hint names them, but a picture that is dropped in is taken; (3) the screen sends one of the two, never both (`stepInputOf`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

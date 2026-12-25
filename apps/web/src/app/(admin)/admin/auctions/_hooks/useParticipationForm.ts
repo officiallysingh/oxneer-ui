@@ -7,7 +7,7 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePreAuctionRules, setPreAuctionRules } from '@oxneer/api';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch, type Resolver, type UseFormReturn } from 'react-hook-form';
 
 import { api } from '@/lib/api';
@@ -63,7 +63,11 @@ const lineOfSent = (step: StepDraft): SavedStep => ({
   mandatory: step.mandatory,
   deadline: step.deadline,
   participantOnly: false,
+  draft: null,
 });
+
+const NEW_STEP_IS_OPEN = 'Add or cancel the step that is open first.';
+const SAVED_STEP_IS_OPEN = 'Save or cancel the step that is open first.';
 
 export interface ParticipationForm {
   form: UseFormReturn<ParticipationValues>;
@@ -73,6 +77,10 @@ export interface ParticipationForm {
   change: (values: Partial<ParticipationValues>) => void;
   /** The phase is set: its minimum and its steps are saved things, a save changes the leads. */
   isSet: boolean;
+  /** The saved steps are those the auction reads back, with their ids: they can be changed. */
+  stepsAreRead: boolean;
+  /** Told while a step is open in its editor: a save would pass over what the editor holds. */
+  setStepIsOpen: (open: boolean) => void;
   /**
    * The minimum the auction has saved, or null where it has none. Its `id` is null while the one
    * the first save carried is not read back yet.
@@ -147,7 +155,21 @@ export function useParticipationForm(setup: AuctionSetup): ParticipationForm {
     revealFirstOf(showProblemsAtFields(form, problems));
   }
 
+  const stepIsOpen = useRef(false);
+  const setStepIsOpen = useCallback(
+    (open: boolean) => {
+      stepIsOpen.current = open;
+      if (!open) form.clearErrors('steps');
+    },
+    [form],
+  );
+
   async function save(): Promise<boolean> {
+    if (stepIsOpen.current) {
+      form.setError('steps', { message: isSet ? SAVED_STEP_IS_OPEN : NEW_STEP_IS_OPEN });
+      revealRow(participationRowId('steps'));
+      return false;
+    }
     // A set phase whose leads are as saved has nothing to check or send.
     if (isSet && !reminderLeadsChangeOf(savedLeads.current, form.getValues('reminderLeads'))) {
       form.reset(form.getValues());
@@ -186,6 +208,8 @@ export function useParticipationForm(setup: AuctionSetup): ParticipationForm {
     savedSteps: isRead
       ? savedStepsOf(auction, 'PRE_AUCTION')
       : (sentHere?.steps ?? []).map(lineOfSent),
+    stepsAreRead: isRead,
+    setStepIsOpen,
     save,
   };
 }

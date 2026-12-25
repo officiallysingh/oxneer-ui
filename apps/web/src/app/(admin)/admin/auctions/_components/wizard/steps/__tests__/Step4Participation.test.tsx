@@ -1,11 +1,16 @@
 import {
   addPolicy,
+  addStep as addStepCall,
   changePreAuctionRules,
+  changeStep,
   deletePolicy,
+  deleteStep,
   getAuction,
+  getFile,
   getSetupSummary,
   setPreAuctionRules,
   updatePolicy,
+  uploadFile,
   type Auction,
 } from '@oxneer/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -32,6 +37,11 @@ jest.mock('@oxneer/api', () => ({
   addPolicy: jest.fn(),
   updatePolicy: jest.fn(),
   deletePolicy: jest.fn(),
+  addStep: jest.fn(),
+  changeStep: jest.fn(),
+  deleteStep: jest.fn(),
+  uploadFile: jest.fn(),
+  getFile: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 // The editor of the terms is the UI package's own rich text editor: here a plain field stands in
@@ -71,6 +81,10 @@ const leadsChange = jest.mocked(changePreAuctionRules);
 const minimumAdd = jest.mocked(addPolicy);
 const minimumChange = jest.mocked(updatePolicy);
 const minimumDelete = jest.mocked(deletePolicy);
+const stepAdd = jest.mocked(addStepCall);
+const stepChange = jest.mocked(changeStep);
+const stepDelete = jest.mocked(deleteStep);
+const upload = jest.mocked(uploadFile);
 
 const NO_LEADS = { preAuction: [], postAuction: [] };
 const DRAFT: Auction = {
@@ -107,6 +121,17 @@ const SET = {
 } as unknown as Auction;
 const SET_WITHOUT_MINIMUM = { ...SET, policies: [] } as unknown as Auction;
 
+// As `GET …/workflow/blobs/{id}` describes an uploaded document.
+const TERMS_DOCUMENT = {
+  id: 'f1',
+  fileName: 'terms-of-sale.pdf',
+  mediaType: 'application/pdf',
+  type: 'DOCUMENT',
+  size: '12KB',
+  classifier: 'WORKFLOW_FILE',
+} as const;
+const termsPdf = () => new File(['%PDF'], 'terms-of-sale.pdf', { type: 'application/pdf' });
+
 function Screen() {
   const setup = useAuctionSetup();
   return (
@@ -126,7 +151,8 @@ function showScreen(auction: Auction = DRAFT) {
       <Screen />
     </AuctionSetupProvider>,
   );
-  return { user: userEvent.setup() };
+  const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
+  return { user: userEvent.setup(), fileInput };
 }
 
 /** What the footer's "Save & continue" does: asks the screen to save itself. */
@@ -164,6 +190,11 @@ beforeEach(() => {
   minimumAdd.mockResolvedValue({ id: 'min-new', etag: '"2"' });
   minimumChange.mockResolvedValue({ etag: '"2"' });
   minimumDelete.mockResolvedValue({ etag: '"2"' });
+  stepAdd.mockResolvedValue({ id: 's-new', etag: '"2"' });
+  stepChange.mockResolvedValue({ etag: '"2"' });
+  stepDelete.mockResolvedValue({ etag: '"2"' });
+  upload.mockResolvedValue({ id: 'f1', etag: '"2"' });
+  jest.mocked(getFile).mockResolvedValue(TERMS_DOCUMENT);
 });
 
 describe('a phase that is not set yet', () => {
@@ -309,8 +340,25 @@ describe('the steps before the first save', () => {
     ).toBeInTheDocument();
     // The editor stays open, and the list has no step yet.
     expect(within(stepsSection()).queryByRole('listitem')).not.toBeInTheDocument();
-    expect(await saveAndContinue()).toBe(true);
+  });
+
+  test('a step still open in its editor is not passed over by a save', async () => {
+    const { user } = showScreen();
+    const bank = await addStep(user, 'Bank details');
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      await within(stepsSection()).findByText('Add or cancel the step that is open first.'),
+    ).toBeInTheDocument();
     expect(firstSave).not.toHaveBeenCalled();
+
+    // Given up, the step no longer holds the save back.
+    await user.click(within(bank).getByRole('button', { name: 'Cancel' }));
+    expect(
+      within(stepsSection()).queryByText('Add or cancel the step that is open first.'),
+    ).not.toBeInTheDocument();
+    expect(await saveAndContinue()).toBe(true);
   });
 
   test('a kind an auction takes once is offered until it is in the list', async () => {
@@ -575,5 +623,344 @@ describe('a published auction', () => {
     expect(
       within(remindersSection()).queryByRole('button', { name: 'Add a reminder' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('the saved steps, each on its own', () => {
+  const editor = () => screen.getByRole('group', { name: 'Step: Terms of sale' });
+  const openEditor = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    return editor();
+  };
+
+  test('say their kind, whether and by when they are done, and who alone can do them', async () => {
+    showScreen({
+      ...SET,
+      workflow: [
+        TERMS_STEP,
+        {
+          ...TERMS_STEP,
+          id: 's2',
+          type: { BANK_DETAIL_FORM_STEP: 'x' },
+          name: 'Bank details',
+          deadline: undefined,
+          mandatory: false,
+          participantOnly: false,
+        },
+      ],
+    } as unknown as Auction);
+
+    const lines = await within(stepsSection()).findAllByRole('listitem');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toHaveTextContent('Terms of sale');
+    expect(lines[0]).toHaveTextContent(
+      'Terms and conditions · Mandatory · due 24 hours before the start',
+    );
+    expect(lines[0]).toHaveTextContent('Only the participant can complete it');
+    expect(lines[1]).toHaveTextContent('Optional · by the start');
+    expect(lines[1]).not.toHaveTextContent('Only the participant');
+  });
+
+  test('are changed whole under their id, with the auction’s version', async () => {
+    const { user } = showScreen(SET);
+
+    const step = await openEditor(user);
+    type(within(step).getByLabelText('Name'), 'Terms of the sale');
+    setLength('Deadline', '48');
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    await waitFor(() => expect(stepChange).toHaveBeenCalledTimes(1));
+    expect(stepChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      's1',
+      {
+        type: 'TNC_FORM_STEP',
+        name: 'Terms of the sale',
+        mandatory: true,
+        deadline: 'PT48H',
+        tncText: '<p>Be fair.</p>',
+      },
+      '"1"',
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Step: Terms of sale' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a refused change is said in the editor at its field, and the editor stays', async () => {
+    stepChange.mockRejectedValue(
+      refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+        {
+          code: '400',
+          message: 'A deadline must be more than zero',
+          details: 'Invalid value for property deadline',
+        },
+      ]),
+    );
+    const { user } = showScreen(SET);
+
+    const step = await openEditor(user);
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    expect(await within(editor()).findByText('A deadline must be more than zero')).toBeVisible();
+  });
+
+  test('a refusal about the step as a whole is said in the editor too', async () => {
+    stepChange.mockRejectedValue(
+      refused(404, 'workflow-step-not-found', 'Requested Workflow Step not found'),
+    );
+    const { user } = showScreen(SET);
+
+    const step = await openEditor(user);
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    expect(await within(editor()).findByText('Requested Workflow Step not found')).toBeVisible();
+  });
+
+  test('keep a saved description: the screen does not offer what the backend would not do', async () => {
+    const { user } = showScreen({
+      ...SET,
+      workflow: [{ ...TERMS_STEP, description: 'Read them.' }],
+    } as unknown as Auction);
+
+    const step = await openEditor(user);
+    type(within(step).getByLabelText('Description'), '');
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    expect(
+      within(step).getByText('A saved description can be changed, but not removed.'),
+    ).toBeInTheDocument();
+    expect(stepChange).not.toHaveBeenCalled();
+  });
+
+  test('are deleted after a question', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Terms of sale' }));
+    const question = await screen.findByRole('alertdialog', {
+      name: 'Delete the step “Terms of sale”?',
+    });
+    expect(stepDelete).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole('button', { name: 'Delete step' }));
+
+    await waitFor(() => expect(stepDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 's1'));
+  });
+
+  test('are added one at a time; a kind the auction has is not offered again', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await within(stepsSection()).findByRole('button', { name: 'Add a step' }));
+    expect(await screen.findByRole('menuitem', { name: 'Bank details' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Terms and conditions' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Bank details' }));
+    const step = screen.getByRole('group', { name: 'New step: Bank details' });
+    await user.click(within(step).getByRole('switch', { name: 'Mandatory' }));
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    await waitFor(() => expect(stepAdd).toHaveBeenCalledTimes(1));
+    expect(stepAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+      type: 'BANK_DETAIL_FORM_STEP',
+      phase: 'PRE_AUCTION',
+      name: 'Bank details',
+      description: 'Choose the bank account refunds are paid to.',
+      mandatory: false,
+    });
+  });
+
+  test('still open in their editor are not passed over by a save', async () => {
+    const { user } = showScreen(SET);
+    await openEditor(user);
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      await within(stepsSection()).findByText('Save or cancel the step that is open first.'),
+    ).toBeInTheDocument();
+    await user.click(within(editor()).getByRole('button', { name: 'Cancel' }));
+    expect(await saveAndContinue()).toBe(true);
+  });
+
+  test('of a kind without an editor yet can be deleted, not changed', async () => {
+    showScreen({
+      ...SET,
+      workflow: [
+        { ...TERMS_STEP, id: 's7', type: { PRE_AUCTION_PAYMENT_STEP: 'x' }, name: 'Deposit' },
+      ],
+    } as unknown as Auction);
+
+    expect(await screen.findByRole('button', { name: 'Delete Deposit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Deposit' })).not.toBeInTheDocument();
+  });
+
+  test('of a published auction are shown without anything to change', async () => {
+    showScreen({ ...SET, updateAllowed: false } as unknown as Auction);
+
+    expect(await within(stepsSection()).findByText('Terms of sale')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Terms of sale' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Terms of sale' })).not.toBeInTheDocument();
+    expect(
+      within(stepsSection()).queryByRole('button', { name: 'Add a step' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('the terms as an uploaded document', () => {
+  test('replace the text of a saved step: uploaded first, then named by the step with the upload’s version', async () => {
+    const { user, fileInput } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    const step = screen.getByRole('group', { name: 'Step: Terms of sale' });
+    await user.click(within(step).getByRole('radio', { name: 'Uploaded document' }));
+    expect(within(step).queryByLabelText('Terms')).not.toBeInTheDocument();
+    await user.upload(fileInput(), termsPdf());
+
+    expect(await within(step).findByText('terms-of-sale.pdf')).toBeInTheDocument();
+    expect(upload).toHaveBeenCalledWith(
+      expect.anything(),
+      { address: '/api/v1/auctions/a1/workflow/blobs' },
+      expect.any(File),
+      { asDocument: false },
+    );
+    expect(
+      within(step).getByRole('link', { name: 'Download terms-of-sale.pdf' }),
+    ).toBeInTheDocument();
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    await waitFor(() => expect(stepChange).toHaveBeenCalledTimes(1));
+    expect(stepChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      's1',
+      {
+        type: 'TNC_FORM_STEP',
+        name: 'Terms of sale',
+        mandatory: true,
+        deadline: 'PT24H',
+        tncBlobId: 'f1',
+      },
+      // Each upload is a change of the auction: the step is saved with the version it answered.
+      '"2"',
+    );
+  });
+
+  test('hold the step’s save back while the document is on its way', async () => {
+    let store: (stored: { id: string; etag: string }) => void = () => undefined;
+    upload.mockReturnValue(new Promise((resolve) => (store = resolve)));
+    const { user, fileInput } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    const step = screen.getByRole('group', { name: 'Step: Terms of sale' });
+    await user.click(within(step).getByRole('radio', { name: 'Uploaded document' }));
+    await user.upload(fileInput(), termsPdf());
+
+    // The file is named in the line of uploads before it is stored.
+    await waitFor(() =>
+      expect(within(step).getByRole('button', { name: 'Save step' })).toBeDisabled(),
+    );
+    await act(async () => store({ id: 'f1', etag: '"2"' }));
+    await waitFor(() =>
+      expect(within(step).getByRole('button', { name: 'Save step' })).toBeEnabled(),
+    );
+  });
+
+  test('are asked for before the step is saved', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    const step = screen.getByRole('group', { name: 'Step: Terms of sale' });
+    await user.click(within(step).getByRole('radio', { name: 'Uploaded document' }));
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    expect(
+      within(step).getByText('Terms and conditions need a text or an uploaded file'),
+    ).toBeInTheDocument();
+    expect(stepChange).not.toHaveBeenCalled();
+  });
+
+  test('are shown with their name and a download where the step holds one', async () => {
+    const { user } = showScreen({
+      ...SET,
+      workflow: [{ ...TERMS_STEP, tncText: null, tncBlobId: 'f1' }],
+    } as unknown as Auction);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    const step = screen.getByRole('group', { name: 'Step: Terms of sale' });
+
+    expect(within(step).getByRole('radio', { name: 'Uploaded document' })).toBeChecked();
+    expect(await within(step).findByText('terms-of-sale.pdf')).toBeInTheDocument();
+    expect(getFile).toHaveBeenCalledWith(
+      expect.anything(),
+      { address: '/api/v1/auctions/a1/workflow/blobs' },
+      'f1',
+    );
+  });
+
+  test('a refused upload is said at the file, and the step keeps what it had', async () => {
+    upload.mockRejectedValue(
+      refused(415, 'blob-media-type-not-allowed', 'Invalid Media Type application/zip'),
+    );
+    const { user, fileInput } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Terms of sale' }));
+    const step = screen.getByRole('group', { name: 'Step: Terms of sale' });
+    await user.click(within(step).getByRole('radio', { name: 'Uploaded document' }));
+    // An archive named like a document: what a file is, the backend reads from its content.
+    await user.upload(fileInput(), new File(['PK'], 'terms.pdf', { type: 'application/pdf' }));
+
+    expect(await within(step).findByText('Invalid Media Type application/zip')).toBeInTheDocument();
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+    expect(stepChange).not.toHaveBeenCalled();
+  });
+
+  test('go with the first save of the phase like a typed text', async () => {
+    const { user, fileInput } = showScreen();
+
+    const terms = await addStep(user, 'Terms and conditions');
+    await user.click(within(terms).getByRole('radio', { name: 'Uploaded document' }));
+    await user.upload(fileInput(), termsPdf());
+    expect(await within(terms).findByText('terms-of-sale.pdf')).toBeInTheDocument();
+    await user.click(within(terms).getByRole('button', { name: 'Add step' }));
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave).toHaveBeenCalledWith(expect.anything(), 'a1', {
+      steps: [
+        {
+          type: 'TNC_FORM_STEP',
+          name: 'Terms and conditions',
+          description: 'Read and accept the terms and conditions of this auction.',
+          mandatory: true,
+          tncBlobId: 'f1',
+        },
+      ],
+    });
+  });
+});
+
+describe('bank details, asked once across both phases', () => {
+  test('are not offered before the auction when they are asked after it', async () => {
+    const { user } = showScreen({
+      ...DRAFT,
+      workflow: [
+        {
+          id: 's9',
+          type: { BANK_DETAIL_FORM_STEP: 'Bank Detail Form Step' },
+          name: 'Bank details',
+          order: 1,
+          phase: { POST_AUCTION: 'Post Auction' },
+          mandatory: true,
+          deadline: 'PT48H',
+        },
+      ],
+    } as unknown as Auction);
+
+    await user.click(await within(stepsSection()).findByRole('button', { name: 'Add a step' }));
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Terms and conditions' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Bank details' })).not.toBeInTheDocument();
   });
 });

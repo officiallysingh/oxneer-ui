@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T14:40:18.7899251+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "A deadline must be more than zero: leave it out for a step without a deadline of its own",
+        "details": "Invalid value for property deadline"
+      }
+    ]
+  }
+}

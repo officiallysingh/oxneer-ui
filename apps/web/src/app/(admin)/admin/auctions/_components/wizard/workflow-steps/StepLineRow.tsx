@@ -5,12 +5,15 @@ export function StepLineRow({
   name,
   kindLabel,
   line,
+  note = null,
   children,
 }: {
   name: string;
   kindLabel: string;
   /** "Mandatory · due 24 hours before the start". */
   line: string;
+  /** What else is to know about the step, after its line. */
+  note?: string | null;
   /** What can be done with the step, at the end of its line. */
   children?: ReactNode;
 }) {
@@ -24,6 +27,7 @@ export function StepLineRow({
           {/* A step still named after its kind says the kind once. */}
           {kindLabel !== name && <span>{kindLabel} · </span>}
           <span>{line}</span>
+          {note && <span> · {note}</span>}
         </p>
       </div>
       {children}

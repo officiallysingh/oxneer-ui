@@ -218,3 +218,132 @@ test('the minimum participants of a set phase are changed on their own, removed,
   expect(leadsOf(after)).toEqual([]);
   expect(minimumOf(after)).toBe('MINIMUM 3 PT30M');
 });
+
+test('the steps of a set phase are changed one at a time: the terms take an uploaded document in place of their text, bank details are added, and a step is deleted after a question', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await setPreAuctionRules(viewer.api, draft.id, {
+    steps: [
+      {
+        type: 'TNC_FORM_STEP',
+        name: 'Terms of sale',
+        description: 'Read them.',
+        mandatory: true,
+        tncText: '<p>Offers are binding.</p>',
+        deadline: 'PT24H',
+      },
+    ],
+    reminderLeads: ['PT2H'],
+  });
+  await browseAs(viewer);
+  await openSetup(page, draft.id, PARTICIPATION);
+
+  const steps = stepsSection(page);
+  // Only the participant accepts the terms: the line says so.
+  await expect(steps.getByRole('listitem')).toHaveText(
+    /Terms of sale.*Terms and conditions · Mandatory · due 24 hours before the start · Only the participant can complete it/,
+  );
+  // No call moves a step, so nothing offers to.
+  await expect(steps.locator('[draggable="true"]')).toHaveCount(0);
+  await expect(steps.getByRole('button', { name: /move|drag|reorder/i })).toHaveCount(0);
+
+  // The terms, now as a document: uploaded when it is picked, the step's own once it is saved.
+  await steps.getByRole('button', { name: 'Edit Terms of sale' }).click();
+  const editor = page.getByRole('group', { name: 'Step: Terms of sale' });
+  await editor.getByRole('radio', { name: 'Uploaded document' }).click();
+  await editor.getByRole('button', { name: 'Save step' }).click();
+  await expect(
+    editor.getByText('Terms and conditions need a text or an uploaded file'),
+  ).toBeVisible();
+  await editor.locator('input[type="file"]').setInputFiles({
+    name: 'terms-of-sale.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Offers are binding.\n'),
+  });
+  await expect(editor.getByText('terms-of-sale.txt')).toBeVisible();
+  await expect(editor.getByRole('link', { name: 'Download terms-of-sale.txt' })).toBeVisible();
+  await setLength(editor, 'Deadline', 48);
+  await editor.getByRole('button', { name: 'Save step' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(steps.getByText(/due 48 hours before the start/)).toBeVisible();
+
+  const withDocument = (await held(viewer, draft.id)).workflow?.[0] as {
+    tncText?: string | null;
+    tncBlobId?: string | null;
+    deadline?: string;
+  };
+  expect(withDocument.tncText ?? null).toBeNull();
+  expect(withDocument.tncBlobId).toBeTruthy();
+  expect(withDocument.deadline).toBe('PT48H');
+
+  // Opened again, the step shows the document it holds.
+  await steps.getByRole('button', { name: 'Edit Terms of sale' }).click();
+  await expect(editor.getByRole('radio', { name: 'Uploaded document' })).toBeChecked();
+  await expect(editor.getByText('terms-of-sale.txt')).toBeVisible();
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+
+  // One more step: the terms are there, so only bank details are offered.
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Terms and conditions' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Bank details' }).click();
+  const added = page.getByRole('group', { name: 'New step: Bank details' });
+  await added.getByRole('switch', { name: 'Mandatory' }).click();
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(added).toHaveCount(0);
+  await expect(steps.getByRole('listitem')).toHaveCount(2);
+  expect(stepsOf(await held(viewer, draft.id))).toEqual([
+    'TNC_FORM_STEP mandatory PT48H',
+    'BANK_DETAIL_FORM_STEP optional no deadline',
+  ]);
+  // Both kinds are there once: nothing is left to add.
+  await expect(steps.getByRole('button', { name: 'Add a step' })).toHaveCount(0);
+
+  // The terms deleted, after a question that says what goes with them.
+  await steps.getByRole('button', { name: 'Delete Terms of sale' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Delete the step “Terms of sale”?' });
+  await expect(question.getByText('Its uploaded document is deleted with it.')).toBeVisible();
+  await question.getByRole('button', { name: 'Delete step' }).click();
+  await expect(steps.getByRole('listitem')).toHaveCount(1);
+  expect(stepsOf(await held(viewer, draft.id))).toEqual([
+    'BANK_DETAIL_FORM_STEP optional no deadline',
+  ]);
+});
+
+test('terms given as a document go with the first save of the phase', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, PARTICIPATION);
+
+  await stepsSection(page).getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: 'Terms and conditions' }).click();
+  const terms = page.getByRole('group', { name: 'New step: Terms and conditions' });
+  await terms.getByRole('radio', { name: 'Uploaded document' }).click();
+  await terms.locator('input[type="file"]').setInputFiles({
+    name: 'terms.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Offers are binding.\n'),
+  });
+  // Stored: the document is offered for download. Until then the step can't be added.
+  await expect(terms.getByRole('link', { name: 'Download terms.txt' })).toBeVisible();
+  await terms.getByRole('button', { name: 'Add step' }).click();
+  await expect(stepsSection(page).getByRole('listitem')).toHaveCount(1);
+  await saveAndGoOnToAward(page);
+
+  const saved = (await held(viewer, draft.id)).workflow?.[0] as {
+    tncText?: string | null;
+    tncBlobId?: string | null;
+    participantOnly?: boolean;
+  };
+  expect(saved.tncBlobId).toBeTruthy();
+  expect(saved.tncText ?? null).toBeNull();
+  expect(saved.participantOnly).toBe(true);
+});

@@ -1,32 +1,85 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button, Input, RichTextEditor, Switch } from '@oxneer/ui';
+
+import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
 import {
   TERMS_STEP,
   stepDraftProblemsOf,
   type StepDraft,
-  type StepDraftField,
   type StepPhase,
+  type StepProblems,
+  type TermsSource,
 } from '../../../_lib/wizard/workflow-steps';
+import { RowProblem } from '../offer-rules/DoesNotApply';
 import { LengthFields } from '../ui/LengthFields';
 import { Field } from '../ui/wizard-ui';
+import { TermsDocument } from './TermsDocument';
 
 const DEADLINE_HINT: Record<StepPhase, string> = {
   PRE_AUCTION: 'How long before the start the step must be done. Empty: by the start.',
   POST_AUCTION: 'How long after the award the step must be done. Empty: no deadline of its own.',
 };
 
+const TERMS_SOURCES = [
+  { value: 'TEXT', label: 'Typed text' },
+  { value: 'DOCUMENT', label: 'Uploaded document' },
+] as const;
+
+/** The terms a participant accepts: written here, or a document. One of the two is sent. */
+function TermsFields({
+  draft,
+  problem,
+  onChange,
+  onUploadingChange,
+}: {
+  draft: StepDraft;
+  problem: string | undefined;
+  onChange: (change: Partial<StepDraft>) => void;
+  onUploadingChange: (isUploading: boolean) => void;
+}) {
+  return (
+    <Field label="Terms" error={problem}>
+      <SegmentedControl<TermsSource>
+        label="Terms given as"
+        options={TERMS_SOURCES}
+        value={draft.termsAs}
+        onChange={(termsAs) => onChange({ termsAs })}
+      />
+      {draft.termsAs === 'DOCUMENT' ? (
+        <TermsDocument
+          documentId={draft.tncBlobId}
+          onChange={(tncBlobId) => onChange({ tncBlobId })}
+          onUploadingChange={onUploadingChange}
+        />
+      ) : (
+        <RichTextEditor
+          value={draft.tncText}
+          onChange={(tncText) => onChange({ tncText })}
+          placeholder="The terms and conditions a participant accepts"
+          minHeight="140px"
+        />
+      )}
+    </Field>
+  );
+}
+
 /**
- * A step that is not saved yet, edited in place: what every step has (its name, whether it must
- * be done, by when) and what its kind adds. It is checked here, before it joins the screen's list.
+ * A step edited in place: what every step has (its name, whether it must be done, by when) and
+ * what its kind adds. It is checked here first. A step of a phase that is not saved then joins
+ * the screen's list; a step of a saved phase is saved on its own, and what the backend refuses
+ * comes back to its fields.
  */
 export function StepDraftEditor({
   title,
   start,
   phase,
   saveLabel,
+  saved,
+  busy = false,
   onSave,
   onCancel,
 }: {
@@ -35,22 +88,30 @@ export function StepDraftEditor({
   start: StepDraft;
   phase: StepPhase;
   saveLabel: string;
-  onSave: (step: StepDraft) => void;
+  /** The step as the auction holds it, when it is a saved one. */
+  saved?: { description: string };
+  /** The step's save is on its way. */
+  busy?: boolean;
+  /** Takes the checked step. A save that was refused answers what is wrong with it. */
+  onSave: (step: StepDraft) => void | Promise<StepProblems | null>;
   onCancel: () => void;
 }) {
   const id = useId();
   const [draft, setDraft] = useState(start);
-  const [problems, setProblems] = useState<Partial<Record<StepDraftField, string>>>({});
+  const [problems, setProblems] = useState<StepProblems>({});
+  // A document on its way is not the step's yet: the step is saved once it is stored.
+  const [isUploading, setIsUploading] = useState(false);
 
   function changeDraft(change: Partial<StepDraft>) {
     setProblems({});
     setDraft((before) => ({ ...before, ...change }));
   }
 
-  function save() {
-    const found = stepDraftProblemsOf(draft);
+  async function save() {
+    const found = stepDraftProblemsOf(draft, saved);
     if (Object.keys(found).length > 0) return setProblems(found);
-    onSave(draft);
+    const refused = await onSave(draft);
+    if (refused) setProblems(refused);
   }
 
   return (
@@ -70,7 +131,12 @@ export function StepDraftEditor({
             className="h-9"
           />
         </Field>
-        <Field label="Description" htmlFor={`${id}-description`} optional>
+        <Field
+          label="Description"
+          htmlFor={`${id}-description`}
+          optional={!saved?.description}
+          error={problems.description}
+        >
           <Input
             id={`${id}-description`}
             value={draft.description}
@@ -81,14 +147,12 @@ export function StepDraftEditor({
         </Field>
       </div>
       {draft.kind === TERMS_STEP && (
-        <Field label="Terms" error={problems.tncText}>
-          <RichTextEditor
-            value={draft.tncText}
-            onChange={(tncText) => changeDraft({ tncText })}
-            placeholder="The terms and conditions a participant accepts"
-            minHeight="140px"
-          />
-        </Field>
+        <TermsFields
+          draft={draft}
+          problem={problems.terms}
+          onChange={changeDraft}
+          onUploadingChange={setIsUploading}
+        />
       )}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <div className="flex items-center gap-2.5 pt-5">
@@ -102,7 +166,7 @@ export function StepDraftEditor({
             Participants must complete this step
           </label>
         </div>
-        <Field label="Deadline" optional hint={DEADLINE_HINT[phase]}>
+        <Field label="Deadline" optional hint={DEADLINE_HINT[phase]} error={problems.deadline}>
           <LengthFields
             name="Deadline"
             length={draft.deadline}
@@ -110,11 +174,13 @@ export function StepDraftEditor({
           />
         </Field>
       </div>
+      <RowProblem message={problems.step ?? null} />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="button" size="sm" onClick={save}>
+        <Button type="button" size="sm" disabled={busy || isUploading} onClick={() => void save()}>
+          {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
           {saveLabel}
         </Button>
       </div>

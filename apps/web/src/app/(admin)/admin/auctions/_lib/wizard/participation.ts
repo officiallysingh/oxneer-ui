@@ -244,6 +244,9 @@ const FIELD_OF_POLICY_PROPERTY: Record<string, ParticipationField> = {
 /** Refusals about the steps as a whole, each in the backend's sentence. */
 const STEP_REFUSALS = ['workflow-step-already-exists'];
 
+const TERMS_DOCUMENT_GONE =
+  'The uploaded document of the terms is no longer there: open the step and upload it again.';
+
 const POLICY_PROPERTY = /^policies\[\d+\]\.(.+)$/;
 const STEP_PROPERTY = /^steps\[(\d+)\]/;
 
@@ -274,6 +277,8 @@ export function participationProblemsOf(
 ): ParticipationProblem[] {
   if (!isApiProblem(error)) return [];
   if (STEP_REFUSALS.includes(error.code)) return [{ field: 'steps', message: error.detail }];
+  // The only file a first save names is the document of the terms.
+  if (error.is('blob-not-found')) return [{ field: 'steps', message: TERMS_DOCUMENT_GONE }];
   return error.violations.flatMap((violation) => {
     const problem = problemOf(violation.field ?? '', violation.message, sent);
     return problem ? [problem] : [];

@@ -3,7 +3,13 @@
  * (setup.md, "Steps"). A step that is not saved yet is a draft the screen holds; the first save of
  * its phase sends the drafts together. The platform orders the steps itself, by their kind.
  */
-import { nameOf, type Auction, type PreAuctionStepInput } from '@oxneer/api';
+import {
+  isApiProblem,
+  nameOf,
+  type Auction,
+  type PreAuctionStepInput,
+  type WorkflowStep,
+} from '@oxneer/api';
 
 import { secondsOf, timeWords } from './rule-words';
 
@@ -25,6 +31,9 @@ const LABEL_OF_TYPE: Record<string, string> = {
   PRE_AUCTION_PAYMENT_STEP: 'Payment',
   POST_AUCTION_PAYMENT_STEP: 'Payment',
 };
+
+const isStepKind = (type: string): type is StepKind =>
+  (STEP_KINDS as readonly string[]).includes(type);
 
 export const stepKindLabel = (type: string): string => LABEL_OF_TYPE[type] ?? type;
 
@@ -56,12 +65,27 @@ export interface StepDraft {
   mandatory: boolean;
   /** How long before the start (after the award) the step is due; empty for no deadline of its own. */
   deadline: string;
-  /** The terms, written in the step. Used by a terms step only. */
+  /** How the terms are given: typed here, or as an uploaded document. Used by a terms step only. */
+  termsAs: TermsSource;
+  /** The terms, written in the step. Sent when they are given as a text. */
   tncText: string;
+  /** The uploaded document of the terms; empty for none. Sent when they are given as a document. */
+  tncBlobId: string;
 }
 
+export type TermsSource = 'TEXT' | 'DOCUMENT';
+
 export function newStepDraft(kind: StepKind, key: string): StepDraft {
-  return { key, kind, ...PRESET[kind], mandatory: true, deadline: '', tncText: '' };
+  return {
+    key,
+    kind,
+    ...PRESET[kind],
+    mandatory: true,
+    deadline: '',
+    termsAs: 'TEXT',
+    tncText: '',
+    tncBlobId: '',
+  };
 }
 
 /** The kinds that can still be added, given the kinds the auction's steps already have. */
@@ -69,10 +93,14 @@ export function kindsStillToAdd(held: readonly string[]): StepKind[] {
   return STEP_KINDS.filter((kind) => !(TAKEN_ONCE.includes(kind) && held.includes(kind)));
 }
 
-export type StepDraftField = 'name' | 'tncText';
+export type StepDraftField = 'name' | 'description' | 'terms' | 'deadline';
+
+/** What is wrong with a step: at its fields, or (`step`) with the step as a whole. */
+export type StepProblems = Partial<Record<StepDraftField | 'step', string>>;
 
 const NAME_NEEDED = 'Give the step a name.';
 const TERMS_NEEDED = 'Terms and conditions need a text or an uploaded file';
+const DESCRIPTION_KEPT = 'A saved description can be changed, but not removed.';
 
 /** A rich text editor left empty still holds its tags. */
 function hasText(html: string): boolean {
@@ -84,11 +112,25 @@ function hasText(html: string): boolean {
   );
 }
 
-/** What is wrong with a step, each problem at its field. Empty: nothing. */
-export function stepDraftProblemsOf(draft: StepDraft): Partial<Record<StepDraftField, string>> {
-  const problems: Partial<Record<StepDraftField, string>> = {};
+function hasTerms(draft: StepDraft): boolean {
+  return draft.termsAs === 'DOCUMENT' ? draft.tncBlobId !== '' : hasText(draft.tncText);
+}
+
+/**
+ * What is wrong with a step, each problem at its field. Empty: nothing. `saved` is the step as
+ * the auction holds it: a change that leaves its description out keeps the old one, so the
+ * screen does not offer to empty it.
+ */
+export function stepDraftProblemsOf(
+  draft: StepDraft,
+  saved?: { description: string },
+): StepProblems {
+  const problems: StepProblems = {};
   if (draft.name.trim() === '') problems.name = NAME_NEEDED;
-  if (draft.kind === TERMS_STEP && !hasText(draft.tncText)) problems.tncText = TERMS_NEEDED;
+  if (saved?.description && draft.description.trim() === '') {
+    problems.description = DESCRIPTION_KEPT;
+  }
+  if (draft.kind === TERMS_STEP && !hasTerms(draft)) problems.terms = TERMS_NEEDED;
   return problems;
 }
 
@@ -104,9 +146,68 @@ export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepI
     mandatory: draft.mandatory,
     ...(hasDeadline(draft.deadline) ? { deadline: draft.deadline } : {}),
   };
-  // Terms are before the auction only and carry no phase.
-  if (draft.kind === TERMS_STEP) return { type: TERMS_STEP, ...common, tncText: draft.tncText };
+  if (draft.kind === TERMS_STEP) {
+    // Terms are before the auction only and carry no phase. A step saved with a text and no
+    // document gives up the document it held, and the other way round.
+    return draft.termsAs === 'DOCUMENT'
+      ? { type: TERMS_STEP, ...common, tncBlobId: draft.tncBlobId }
+      : { type: TERMS_STEP, ...common, tncText: draft.tncText };
+  }
   return { type: BANK_DETAILS_STEP, phase, ...common };
+}
+
+/** What a saved step's editor starts from. Null for a kind the screen has no editor for. */
+export function stepDraftOf(step: WorkflowStep): StepDraft | null {
+  const type = step.type ? nameOf(step.type) : '';
+  if (!step.id || !isStepKind(type)) return null;
+  const terms = step as { tncText?: string | null; tncBlobId?: string | null };
+  return {
+    key: step.id,
+    kind: type,
+    name: step.name ?? '',
+    description: step.description ?? '',
+    mandatory: step.mandatory !== false,
+    deadline: step.deadline ?? '',
+    termsAs: terms.tncBlobId ? 'DOCUMENT' : 'TEXT',
+    tncText: terms.tncText ?? '',
+    tncBlobId: terms.tncBlobId ?? '',
+  };
+}
+
+/** The refusals about a step as a whole, said in the backend's sentence. */
+const STEP_REFUSALS = [
+  'workflow-step-already-exists',
+  'workflow-step-not-found',
+  'step-update-type-mismatch',
+  'workflow-step-phase-not-updatable',
+];
+
+const DOCUMENT_GONE = 'The uploaded document is no longer there: upload it again.';
+
+const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
+  name: 'name',
+  description: 'description',
+  deadline: 'deadline',
+  textOrFileGiven: 'terms',
+  tncText: 'terms',
+  tncBlobId: 'terms',
+};
+
+/**
+ * What a refused change of one step says, to be shown in its editor: each refused property at
+ * its field. Null when the refusal is not about the step.
+ */
+export function stepProblemsOf(error: unknown): StepProblems | null {
+  if (!isApiProblem(error)) return null;
+  if (STEP_REFUSALS.includes(error.code)) return { step: error.detail };
+  // An upload no step took is cleared away about an hour later.
+  if (error.is('blob-not-found')) return { terms: DOCUMENT_GONE };
+  const problems: StepProblems = {};
+  for (const violation of error.violations) {
+    const field = FIELD_OF_PROPERTY[violation.field ?? ''];
+    if (field) problems[field] = violation.message;
+  }
+  return Object.keys(problems).length > 0 ? problems : null;
 }
 
 const DUE_WITHOUT_DEADLINE: Record<StepPhase, string> = {
@@ -138,6 +239,14 @@ export interface SavedStep {
   deadline: string;
   /** Only the participant does this step: the auctioneer can't complete or skip it for them. */
   participantOnly: boolean;
+  /** What its editor starts from; null for a kind the screen can't change yet. */
+  draft: StepDraft | null;
+}
+
+/** The kinds of every step the auction holds, before and after it. */
+export function heldKindsOf(auction: Auction): string[] {
+  const kinds = (auction.workflow ?? []).map((step) => (step.type ? nameOf(step.type) : ''));
+  return [...new Set(kinds)].sort();
 }
 
 /** The auction's saved steps of one phase, in the platform's order. */
@@ -155,6 +264,7 @@ export function savedStepsOf(auction: Auction, phase: StepPhase): SavedStep[] {
         mandatory: step.mandatory !== false,
         deadline: step.deadline ?? '',
         participantOnly: step.participantOnly === true,
+        draft: stepDraftOf(step),
       };
     });
 }

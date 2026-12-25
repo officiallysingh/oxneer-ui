@@ -8,3 +8,4 @@ export * from './participation';
 export * from './policies';
 export * from './schedule';
 export * from './status';
+export * from './workflow';

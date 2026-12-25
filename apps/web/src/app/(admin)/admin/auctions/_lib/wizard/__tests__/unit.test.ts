@@ -130,7 +130,8 @@ describe('a listing picked for the unit', () => {
     id: 'listing-1',
     name: 'iPhone X',
     description: 'iPhone X, described',
-    subCategory: { id: 'sub-1', name: 'Mobile' },
+    category: { id: 'cat-1', name: 'Electronics' },
+    subCategory: { id: 'sub-1', name: 'Mobile', category: { id: 'cat-1' } },
     quantity: { available: 5 },
   } as AuctionListing;
 
@@ -140,7 +141,12 @@ describe('a listing picked for the unit', () => {
       name: 'iPhone X',
       description: 'iPhone X, described',
       quantity: '1',
-      subCategoryId: 'sub-1',
+      subCategory: {
+        id: 'sub-1',
+        name: 'Mobile',
+        categoryId: 'cat-1',
+        categoryName: 'Electronics',
+      },
     });
   });
 

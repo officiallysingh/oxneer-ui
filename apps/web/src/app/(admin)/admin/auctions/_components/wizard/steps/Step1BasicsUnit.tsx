@@ -5,6 +5,7 @@ import { useAuctionSetupIfCreated } from '../../../_context';
 import { AuctioneersRow } from '../basics/AuctioneersRow';
 import { AuctionRows } from '../basics/AuctionRows';
 import { RegionalSettingsRow } from '../basics/RegionalSettingsRow';
+import { SubCategoriesRow } from '../basics/SubCategoriesRow';
 import { UnitSection } from '../basics/UnitSection';
 import { useRevealFirstError } from '../basics/useRevealFirstError';
 import { WizardSection } from '../ui/wizard-ui';
@@ -32,6 +33,11 @@ export function Step1BasicsUnit({
           onChange={(auctioneers) => onChange({ auctioneers })}
           error={errors.auctioneers}
           isNew={isNew}
+        />
+        <SubCategoriesRow
+          picked={form.subCategories}
+          onChange={(subCategories) => onChange({ subCategories })}
+          error={errors.subCategories}
         />
       </WizardSection>
       <UnitSection form={form} onChange={onChange} errors={errors} />

@@ -2,6 +2,7 @@
 
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
+import { withSubCategoriesOfNewListings } from '../../../_lib/wizard/subCategories';
 import { formatMoney } from '../../../_lib/wizard/summary';
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
@@ -22,7 +23,8 @@ export function UnitSection({
   const isForward = form.direction === 'FORWARD';
   const isSingle = form.unitType === 'SINGLE_UNIT';
   // The kind of unit is chosen when the auction is created: an update never changes it.
-  const typeIsFixed = useAuctionSetupIfCreated() !== null;
+  const setup = useAuctionSetupIfCreated();
+  const typeIsFixed = setup !== null;
   const { currencies } = useAuctionLookups(form.currencyUnit);
   // Until the currencies are read, amounts show the currency's code.
   const symbol =
@@ -60,9 +62,10 @@ export function UnitSection({
           />
           {typeIsFixed && (
             <p className="mt-1.5 text-[11px] text-muted-foreground">
-              The unit type is chosen when the auction is created. To offer{' '}
-              {isSingle ? 'a bundle' : 'a single unit'} instead, delete this draft and create a new
-              auction.
+              The unit type is chosen when the auction is created.
+              {/* Only a draft can still be deleted to start over. */}
+              {!setup?.frozen &&
+                ` To offer ${isSingle ? 'a bundle' : 'a single unit'} instead, delete this draft and create a new auction.`}
             </p>
           )}
           {errors.unitType && (
@@ -103,7 +106,21 @@ export function UnitSection({
           <UnitItems
             items={form.items}
             single={isSingle}
-            onChange={(items) => onChange({ items })}
+            onChange={(items) =>
+              onChange(
+                typeIsFixed
+                  ? { items }
+                  : // A new auction starts out listed under what its listings are filed under.
+                    {
+                      items,
+                      subCategories: withSubCategoriesOfNewListings(
+                        form.subCategories,
+                        form.items,
+                        items,
+                      ),
+                    },
+              )
+            }
             onFirstPick={(name) => {
               if (!form.unitName.trim()) onChange({ unitName: name });
             }}

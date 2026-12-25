@@ -299,3 +299,78 @@ export async function saveBasicsChange(page: Page): Promise<void> {
   await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
   await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
 }
+
+// ---------- what an auction is listed under
+
+export interface FilingCategory {
+  id: string;
+  name: string;
+  /** Its sub-categories' ids by their names. */
+  subCategories: Record<string, string>;
+}
+
+/** Two categories of fixed names for the journeys to choose among. */
+export const GOODS = {
+  name: 'Setup test goods',
+  // One more than an auction can be listed under.
+  subCategories: Array.from(
+    { length: 16 },
+    (_, index) => `Setup lot ${String(index + 1).padStart(2, '0')}`,
+  ),
+};
+export const SERVICES = {
+  name: 'Setup test services',
+  subCategories: ['Setup service A', 'Setup service B'],
+};
+
+/**
+ * A category of the master data with these sub-categories: found by its name, and made with
+ * whatever of it is missing. The names are fixed, so every run after the first finds them and
+ * the master data does not grow with the runs.
+ */
+export async function ensureFilingCategory(
+  administrator: ApiSession,
+  wanted: { name: string; subCategories: string[] },
+): Promise<FilingCategory> {
+  const { data: categories = [] } = await administrator.api.GET('/api/v1/master/categories');
+  let id = categories.find((category) => category.name === wanted.name)?.id ?? '';
+  if (!id) {
+    const { data } = await administrator.api.POST('/api/v1/master/categories', {
+      body: { name: wanted.name, icon: 'FaBoxOpen' },
+    });
+    id = data?.id ?? '';
+  }
+  if (!id) throw new Error(`The backend answered no id for the category "${wanted.name}".`);
+
+  const subCategoriesOf = async () => {
+    const { data = [] } = await administrator.api.GET(
+      '/api/v1/master/categories/{id}/sub-categories',
+      { params: { path: { id } } },
+    );
+    return data;
+  };
+  const existing = await subCategoriesOf();
+  for (const name of wanted.subCategories) {
+    if (existing.some((subCategory) => subCategory.name === name)) continue;
+    await administrator.api.POST('/api/v1/master/categories/{id}/sub-categories', {
+      params: { path: { id } },
+      body: { name, icon: 'FaBox' },
+    });
+  }
+  const subCategories = Object.fromEntries(
+    (await subCategoriesOf()).map((subCategory) => [subCategory.name ?? '', subCategory.id ?? '']),
+  );
+  return { id, name: wanted.name, subCategories };
+}
+
+/** What the backend holds an auction to be listed under: its sub-categories' and categories' names. */
+export async function filedUnder(
+  viewer: ApiSession,
+  auctionId: string,
+): Promise<{ subCategories: string[]; categories: string[] }> {
+  const { data: auction } = await getAuction(viewer.api, auctionId, []);
+  return {
+    subCategories: (auction.subCategories ?? []).map((subCategory) => subCategory.name ?? ''),
+    categories: (auction.categories ?? []).map((category) => category.name ?? ''),
+  };
+}

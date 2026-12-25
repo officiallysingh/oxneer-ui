@@ -45,7 +45,8 @@ const listing = (id: string, name: string, free: number): AuctionListing =>
     id,
     name,
     description: `${name}, described`,
-    subCategory: { id: 'sub-1', name: 'Mobile' },
+    category: { id: 'cat-1', name: 'Electronics' },
+    subCategory: { id: 'sub-1', name: 'Mobile', category: { id: 'cat-1' } },
     quantity: { available: free },
   }) as AuctionListing;
 const PHONE = listing('listing-1', 'iPhone X', 3);
@@ -187,7 +188,12 @@ describe('picking the listings of a unit', () => {
         name: 'iPhone X',
         description: 'iPhone X, described',
         quantity: '1',
-        subCategoryId: 'sub-1',
+        subCategory: {
+          id: 'sub-1',
+          name: 'Mobile',
+          categoryId: 'cat-1',
+          categoryName: 'Electronics',
+        },
       },
     ]);
     expect(onFirstPick).toHaveBeenCalledWith('iPhone X');

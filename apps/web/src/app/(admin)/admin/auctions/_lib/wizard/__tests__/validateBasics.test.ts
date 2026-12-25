@@ -21,11 +21,20 @@ const complete: BasicsState = {
   openingPrice: '10000',
   items: [{ id: 'listing-1', name: 'Watch', quantity: '1' }],
   auctioneers: [KIRAN],
+  subCategories: [
+    { id: 'sub-1', name: 'Mobiles', categoryId: 'cat-1', categoryName: 'Electronics' },
+  ],
 };
 
 describe('the Basics screen’s own checks', () => {
   test('a complete screen has nothing to say', () => {
     expect(validateBasics(complete)).toEqual({});
+  });
+
+  test('an auction is listed under at least one sub-category', () => {
+    expect(validateBasics({ ...complete, subCategories: [] }).subCategories).toBe(
+      'Choose at least one sub-category for the auction to be listed under.',
+    );
   });
 
   test.each(['Wow, a watch!', 'Really a watch?', 'a~b lot', 'x^2 lot', 'back`tick'])(

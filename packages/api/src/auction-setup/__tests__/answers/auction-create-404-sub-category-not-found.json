@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-sub-category-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions",
+    "method": "POST",
+    "code": "auction-sub-category-not-found",
+    "title": "Not Found",
+    "detail": "Sub-category 65f014c3e9dc326dd15edef7 does not exist. Choose a sub-category from the list and try again",
+    "timestamp": "2026-12-25T10:11:26.5283529+05:30"
+  }
+}

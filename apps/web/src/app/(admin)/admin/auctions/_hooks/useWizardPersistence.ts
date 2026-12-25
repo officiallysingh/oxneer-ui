@@ -8,7 +8,7 @@ import {
   type PolicyItemRQ,
   type WorkflowStepPhase,
 } from '@oxneer/api/legacy';
-import { createAuction, getAuctionListing } from '@oxneer/api';
+import { createAuction } from '@oxneer/api';
 import { api } from '@/lib/api';
 import { auctionCreationOf } from '../_lib/wizard/basics';
 import {
@@ -21,7 +21,7 @@ import {
   workflowStepPhase,
 } from '../_lib/wizard/payload';
 import { resolveStr } from '@/components/common/admin/format';
-import type { SelectedListing, WizardState } from '../_lib/wizard/types';
+import type { WizardState } from '../_lib/wizard/types';
 import { zonedInputToOffsetIso } from '../_lib/wizard/zonedTime';
 import {
   EMPTY_PENDING_STEPS,
@@ -42,24 +42,6 @@ export interface PersistenceOptions {
   onCreated?: (id: string) => void;
   /** Changes the saved auction's texts, settings and unit with the wizard's version. */
   updateBasics?: (basics: WizardState['basics']) => Promise<void>;
-}
-
-/** The auction is filed under the subcategories of the listings in its unit;
- *  the API requires at least one. Items picked in this session carry their
- *  subcategory; for older ones it is looked up from the listing. */
-async function unitSubCategories(items: SelectedListing[]): Promise<string[]> {
-  const ids = await Promise.all(
-    items.map(async (item) => {
-      if (item.subCategoryId) return item.subCategoryId;
-      try {
-        const listing = await getAuctionListing(api, item.id);
-        return listing.subCategory?.id ?? undefined;
-      } catch {
-        return undefined;
-      }
-    }),
-  );
-  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 }
 
 /** Body for `PUT /{id}/schedule`, or null while the times are incomplete.
@@ -123,14 +105,8 @@ export function useWizardPersistence({
       return auctionIdRef.current;
     }
 
-    const subCategories = await unitSubCategories(basics.items);
-    if (!subCategories.length) {
-      throw new Error(
-        'The selected listing has no subcategory, so the auction can’t be filed. Pick a listing with a subcategory.',
-      );
-    }
     // Step 1 creates the auction with its settings, auctioneers, tags, unit and optional reserve price in one call.
-    const creation = auctionCreationOf(basics, subCategories);
+    const creation = auctionCreationOf(basics);
     if (!creation) throw new Error('Add a listing and an opening price first.');
 
     const { id } = await createAuction(api, creation);

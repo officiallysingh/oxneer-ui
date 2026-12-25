@@ -9,6 +9,7 @@ import { auctioneersOf } from './auctioneers';
 import { unitBasicsOf } from './unit';
 import { startEmailOf } from './basics';
 import { reserveBasicsOf, reservePolicyAmong } from './reserve';
+import { subCategoriesOf } from './subCategories';
 
 export interface EditWizardSnapshot {
   state: WizardState;
@@ -211,6 +212,7 @@ export function mapAuctionToWizardState(
       ...startEmailOf(settings?.startEmailLead),
       tags: (saved.tags ?? []).flatMap((tag) => tag ?? []),
       auctioneers: auctioneersOf(saved),
+      subCategories: subCategoriesOf(saved),
       // Saved as a margin on the opening price; the form shows the price itself.
       ...reserveBasicsOf(reserve, unitBasics.openingPrice, direction),
       ...unitBasics,

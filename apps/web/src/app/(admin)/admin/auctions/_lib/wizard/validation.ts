@@ -8,6 +8,7 @@ import type {
 } from './types';
 import { auctioneersProblem } from './auctioneers';
 import { reserveProblem } from './reserve';
+import { subCategoriesProblem } from './subCategories';
 import { unitProblems } from './unit';
 import { MAX_TAGS, startEmailProblem, tagProblem } from './basics';
 import { STEP_LABELS } from './steps';
@@ -56,6 +57,9 @@ export function validateBasics(basics: BasicsState, saved?: BasicsState): Record
 
   const auctioneers = auctioneersProblem(basics.auctioneers, saved?.auctioneers);
   if (auctioneers) errors.auctioneers = auctioneers;
+
+  const subCategories = subCategoriesProblem(basics.subCategories);
+  if (subCategories) errors.subCategories = subCategories;
 
   Object.assign(errors, unitProblems(basics, basics.direction === 'FORWARD'));
   const reserve = reserveProblem(basics);

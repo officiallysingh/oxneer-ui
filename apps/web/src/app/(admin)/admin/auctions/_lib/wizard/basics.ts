@@ -9,6 +9,7 @@ import { durationToSeconds } from '@/lib/format/duration';
 import { usernamesOf } from './auctioneers';
 import { AUCTION_TYPE } from './payload';
 import { reservePolicyOf } from './reserve';
+import { subCategoryIdsOf } from './subCategories';
 import { unitOf } from './unit';
 import type { BasicsState, StartEmail } from './types';
 
@@ -105,6 +106,8 @@ function basicsOf(basics: BasicsState): AuctionChange {
       // Sent whole: whoever is not in the list is no auctioneer any more.
       auctioneers: usernamesOf(basics.auctioneers),
     },
+    // Sent whole, as ids: the auction's categories follow from them.
+    subCategories: subCategoryIdsOf(basics.subCategories),
     // The tags are sent whole: an empty list removes them all.
     tags: basics.tags,
     // The unit is sent whole, without an id: the backend keeps the one it gave.
@@ -145,11 +148,7 @@ export function basicsChangeSince(saved: BasicsState, now: BasicsState): Auction
 }
 
 /** The new auction as `POST /auctions` takes it, or null while the unit is not complete. */
-export function auctionCreationOf(
-  basics: BasicsState,
-  /** What the auction is filed under: the sub-categories of its listings. */
-  subCategories: string[],
-): AuctionCreation | null {
+export function auctionCreationOf(basics: BasicsState): AuctionCreation | null {
   const unit = unitOf(basics);
   if (!unit) return null;
   const startEmailLead = startEmailLeadOf(basics);
@@ -169,7 +168,7 @@ export function auctionCreationOf(
       ...(startEmailLead ? { startEmailLead } : {}),
       auctioneers: usernamesOf(basics.auctioneers),
     },
-    subCategories,
+    subCategories: subCategoryIdsOf(basics.subCategories),
     tags: basics.tags,
     unit,
     ...(reservePricePolicy
@@ -191,6 +190,7 @@ const FIELD_OF_PROPERTY: Record<string, string> = {
   'settings.currencySupported': 'currency',
   'settings.roundingModeSupported': 'roundingMode',
   'settings.auctioneers': 'auctioneers',
+  subCategories: 'subCategories',
   unitOffered: 'unitType',
   'unit.items': 'items',
   'unit.item.quantity': 'items',
@@ -238,6 +238,14 @@ const FIELD_OF_UNIT_REFUSAL: Record<string, string> = {
  */
 const RESERVE_REFUSALS = ['policy-amount-too-precise', 'reserve-price-not-with-first-acceptance'];
 
+/** A chosen sub-category the master data no longer has. Its sentence says which, by id. */
+const SUB_CATEGORY_GONE = 'auction-sub-category-not-found';
+
+/** Whether a save was refused for a sub-category that is gone: what can be chosen is read again. */
+export function isSubCategoryRefusal(problem: ApiProblem): boolean {
+  return problem.code === SUB_CATEGORY_GONE;
+}
+
 export interface RefusalOnFields {
   /** The backend's sentences by the form's field. */
   errors: Record<string, string>;
@@ -252,6 +260,9 @@ export function basicsRefusalOnFields(problem: ApiProblem): RefusalOnFields {
   }
   const unitField = FIELD_OF_UNIT_REFUSAL[problem.code];
   if (unitField) return { errors: { [unitField]: problem.detail }, allShown: true };
+  if (problem.code === SUB_CATEGORY_GONE) {
+    return { errors: { subCategories: problem.detail }, allShown: true };
+  }
   if (RESERVE_REFUSALS.includes(problem.code)) {
     return { errors: { reserveAmount: problem.detail }, allShown: true };
   }

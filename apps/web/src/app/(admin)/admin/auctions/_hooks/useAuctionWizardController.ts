@@ -51,12 +51,14 @@ import {
   basicsChangeSince,
   basicsRefusalOnFields,
   isAuctioneerRefusal,
+  isSubCategoryRefusal,
 } from '../_lib/wizard/basics';
 import { AUCTIONEER_CANDIDATES_KEY } from './useAuctioneerCandidates';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { auctionQueries } from './auctionQueries';
 import { saveReservePrice } from './reserveSave';
+import { SUB_CATEGORY_CHOICES_KEY } from './useSubCategoryChoices';
 import { isAnsweredBySetup } from './useAuctionSetup';
 import type { WorkflowDrafts } from './useWorkflow';
 import { schedulePayload, useWizardPersistence } from './useWizardPersistence';
@@ -397,6 +399,10 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       // Someone named can no longer be: who can is read again, so the search stops offering them.
       if (isAuctioneerRefusal(err)) {
         void queryClient.invalidateQueries({ queryKey: AUCTIONEER_CANDIDATES_KEY });
+      }
+      // A chosen sub-category is gone from the master data: what can be chosen is read again.
+      if (isSubCategoryRefusal(err)) {
+        void queryClient.invalidateQueries({ queryKey: SUB_CATEGORY_CHOICES_KEY });
       }
       setErrors({ ...refusal.errors, ...(refusal.allShown ? {} : { general: err.detail }) });
       // Said on its fields, the screen brings the first into view. What has no field is said here.

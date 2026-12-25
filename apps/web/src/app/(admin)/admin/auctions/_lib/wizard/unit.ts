@@ -5,7 +5,7 @@
  */
 import { nameOf, type AuctionListing, type AuctionUnit, type AuctionUnitInput } from '@oxneer/api';
 
-import type { BasicsState, SelectedListing } from './types';
+import type { BasicsState, PickedSubCategory, SelectedListing } from './types';
 
 const UNIT_NAME_MIN = 3;
 const UNIT_NAME_MAX = 255;
@@ -67,15 +67,29 @@ export function unitBasicsOf(unit: AuctionUnit | null | undefined): UnitOfForm {
   };
 }
 
+/** What a listing is filed under, for a new auction to start out listed under the same. */
+function subCategoryOf(listing: AuctionListing): PickedSubCategory | null {
+  const subCategory = listing.subCategory;
+  const categoryId = subCategory?.category?.id ?? listing.category?.id;
+  if (!subCategory?.id || !categoryId) return null;
+  return {
+    id: subCategory.id,
+    name: subCategory.name ?? '',
+    categoryId,
+    categoryName: listing.category?.name ?? '',
+  };
+}
+
 /** A listing picked for the unit: one of it to begin with. */
 export function pickedListingOf(listing: AuctionListing): SelectedListing | null {
   if (!listing.id || !listing.name) return null;
+  const subCategory = subCategoryOf(listing);
   return {
     id: listing.id,
     name: listing.name,
     ...(listing.description ? { description: listing.description } : {}),
     quantity: '1',
-    ...(listing.subCategory?.id ? { subCategoryId: listing.subCategory.id } : {}),
+    ...(subCategory ? { subCategory } : {}),
   };
 }
 

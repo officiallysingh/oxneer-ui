@@ -1,0 +1,91 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Vintage watch",
+    "description": "Vintage watch, described",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15ede01",
+        "name": "Setup test goods",
+        "icon": "FaBoxOpen"
+      },
+      {
+        "id": "65f014c3e9dc326dd15ede02",
+        "name": "Setup test services",
+        "icon": "FaBoxOpen"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15ede11",
+        "name": "Setup lot 01",
+        "icon": "FaBox",
+        "category": {
+          "id": "65f014c3e9dc326dd15ede01"
+        }
+      },
+      {
+        "id": "65f014c3e9dc326dd15ede12",
+        "name": "Setup lot 02",
+        "icon": "FaBox",
+        "category": {
+          "id": "65f014c3e9dc326dd15ede01"
+        }
+      },
+      {
+        "id": "65f014c3e9dc326dd15ede22",
+        "name": "Setup service B",
+        "icon": "FaBox",
+        "category": {
+          "id": "65f014c3e9dc326dd15ede02"
+        }
+      }
+    ],
+    "tags": null,
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T10:12:23.753+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "updateAllowed": true
+  }
+}

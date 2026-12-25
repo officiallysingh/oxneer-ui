@@ -7,14 +7,22 @@ export type ReserveVisibility = 'HIDDEN' | 'SHOWN' | 'MET_ONLY';
 /** CLOCK windows belong to a clock auction: the platform moves the price on a timer. */
 export type PriceMoveType = 'STEP' | 'PERCENT' | 'RANGE' | 'CLOCK';
 
+/** A sub-category the auction is listed under, with the names the form shows for it. */
+export interface PickedSubCategory {
+  id: string;
+  name: string;
+  categoryId: string;
+  categoryName: string;
+}
+
 export interface SelectedListing {
   id: string;
   name: string;
   description?: string;
   /** How many of the listing the unit holds, as typed. */
   quantity: string;
-  /** The listing's subcategory; the auction is filed under its items' subcategories. */
-  subCategoryId?: string;
+  /** The sub-category of a listing that was just picked: a new auction starts listed under it. */
+  subCategory?: PickedSubCategory;
 }
 
 /** When the email about the start goes out: never, at the start, or minutes before it. */
@@ -38,6 +46,8 @@ export interface BasicsState {
   tags: string[];
   /** The users told by email of what waits in this auction: 1 to 10 of them. */
   auctioneers: Auctioneer[];
+  /** What the auction is listed under: 1 to 15 sub-categories. */
+  subCategories: PickedSubCategory[];
   unitType: 'SINGLE_UNIT' | 'BUNDLE';
   unitName: string;
   items: SelectedListing[];
@@ -232,6 +242,7 @@ export const initialWizardState: WizardState = {
     startEmailMinutes: '',
     tags: [],
     auctioneers: [],
+    subCategories: [],
     unitType: 'SINGLE_UNIT',
     unitName: '',
     items: [],
@@ -289,7 +300,13 @@ export const initialWizardState: WizardState = {
 export function createInitialWizardState(): WizardState {
   const { start, end } = inTwoHours();
   return {
-    basics: { ...initialWizardState.basics, items: [], tags: [], auctioneers: [] },
+    basics: {
+      ...initialWizardState.basics,
+      items: [],
+      tags: [],
+      auctioneers: [],
+      subCategories: [],
+    },
     offer: {
       ...initialWizardState.offer,
       windows: initialWizardState.offer.windows.map((window) => ({

@@ -1,0 +1,23 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T10:12:23.9044229+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "An auction is listed under 1 to 15 sub categories",
+        "details": "Invalid value for property subCategories"
+      }
+    ]
+  }
+}

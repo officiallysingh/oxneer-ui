@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-08c.
+- **Next task:** T20-09.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -180,11 +180,21 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-08c B1: sub-categories picker
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** T20-08.
 - **Sources:** setup.md, "Create" (`subCategories`), "Read", "Edit", "Master: categories and sub-categories"; brief B1.
 - **Files:** `_components/wizard/basics/SubCategories*.tsx`, `_lib/wizard/subCategories.ts`, `packages/api/src/auction-setup/model.ts`.
 - **Done when:** the auctioneer picks categories and then sub-categories among theirs (1 to 15), a new auction is filed under them, a later change is sent whole and read back as the auction holds them, and an unknown sub-category shows the backend's sentence.
+- **Record (2026-12-25):**
+  - **The backend, asked first** (5 answers recorded, `master-sub-categories-200.json`, `auction-sub-categories-200.json`, `auction-create-404-sub-category-not-found.json`, `auction-patch-404-sub-category-not-found.json`, `auction-patch-400-sub-categories.json`; 5 contract tests in `__tests__/subCategories.test.ts`): it is as the guide says. `GET /master/sub-categories` with `X-Expand: true` answers every sub-category with its category, which is all the picker needs in one call. None or sixteen: the violation `subCategories`, "An auction is listed under 1 to 15 sub categories", with the create and the change. An unknown id: 404 `auction-sub-category-not-found`, "Sub-category <id> does not exist. Choose a sub-category from the list and try again", and nothing is saved. The same id twice is kept once. The auction reads them back by name, each with its category's id, and its `categories` beside them. No finding.
+  - **API:** `listSubCategories` in `packages/api/src/auction-setup/model.ts`.
+  - **The choice:** `_lib/wizard/subCategories.ts`: the categories with theirs out of the one list, what a saved auction is listed under in the names it holds, the options of the two steps, the ids as sent (in a fixed order, so choosing in another order is no change), the limit, and which of the chosen the master data no longer has.
+  - **The screen:** `basics/SubCategoriesRow.tsx`, "Listed under", after the auctioneers: categories first, then the sub-categories of the chosen ones, on the shared `MultiSelect` the list's filters use. Taking a category out takes its sub-categories out. A sixteenth is not taken, and the row says why. Once published the row only shows them: the shared select does not follow the wizard's disabled fieldset, so it is not rendered then. `_hooks/useSubCategoryChoices.ts` reads the list; a read that failed is said in place with "Try again".
+  - **A new auction still starts where its listings are filed:** a listing that is picked adds its sub-category, as the old wizard filed every auction, and the auctioneer can take it out or add others. On a saved auction a picked listing adds nothing. The old look-up of each listing's sub-category at save time is gone from `useWizardPersistence.ts`.
+  - **Refusals:** none chosen is stopped by the screen where they are chosen; the backend's violation and its 404 show there too, with the cursor in the field. The 404 names the sub-category by an id the auctioneer never sees, so the row reads the choices again and says which it is: "No longer in the catalogue: <name>. Take it out to save."
+  - **Found on the way:** on a published auction the unit type's note still said "delete this draft and create a new auction"; it now says only that the type is chosen at the create.
+  - **Not as the brief words it:** the brief says a renamed category "shows its old name here until the draft is saved again". The names the auction holds are shown, but they are taken anew only when its sub-categories are sent, and the screen sends them only when they changed (a field a colleague saved meanwhile must not be sent back). So a rename reaches a draft with its next change of sub-categories, not with any save. Nothing offers "take the new names" yet.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 103 files; web jest 1,803 passed (109 suites; 39 new here), API unit 448 passed; `api:check`. On the real backend, `e2e/20-sub-categories.spec.ts`, 3 tests, on two categories of fixed names that the first run makes and later runs find (`20-support.ts`, `ensureFilingCategory`): a new auction starts under its listing's sub-category, takes one of another category chosen first, and is read from the API under both with both categories; read back by the screen; the listing's category taken out with its sub-category and two of a third category added, read from the API as the three by name; none at all stopped by the screen with nothing sent; a sub-category deleted by an administrator while the form holds it refused in the backend's sentence, named by the row, taken out, and the auction created; a published auction shows the list and no picker. With the track's other specs and the seed's, 44 passed. Looked at in dark and light at 1440 and 390, closed and open, and published: no sideways scroll, console clean.
 
 ### T20-09 B1: the auction's files
 

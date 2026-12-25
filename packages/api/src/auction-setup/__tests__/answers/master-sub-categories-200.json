@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/sub-categories",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "65f014c3e9dc326dd15ede11",
+      "name": "Setup lot 01",
+      "icon": "FaBox",
+      "category": {
+        "id": "65f014c3e9dc326dd15ede01",
+        "name": "Setup test goods",
+        "icon": "FaBoxOpen"
+      }
+    },
+    {
+      "id": "65f014c3e9dc326dd15ede12",
+      "name": "Setup lot 02",
+      "icon": "FaBox",
+      "category": {
+        "id": "65f014c3e9dc326dd15ede01",
+        "name": "Setup test goods",
+        "icon": "FaBoxOpen"
+      }
+    },
+    {
+      "id": "65f014c3e9dc326dd15ede21",
+      "name": "Setup service A",
+      "icon": "FaBox",
+      "category": {
+        "id": "65f014c3e9dc326dd15ede02",
+        "name": "Setup test services",
+        "icon": "FaBoxOpen"
+      }
+    }
+  ]
+}

@@ -23,9 +23,13 @@ const person = (username: string, firstName = 'Kiran'): Auctioneer => ({
   deleted: false,
 });
 
+const MOBILES = { id: 'sub-1', name: 'Mobiles', categoryId: 'cat-1', categoryName: 'Electronics' };
+const VANS = { id: 'sub-2', name: 'Vans', categoryId: 'cat-2', categoryName: 'Vehicles' };
+
 const filled: BasicsState = {
   ...initialWizardState.basics,
   auctioneers: [person('kiran.shah')],
+  subCategories: [MOBILES],
   title: 'Vintage watch',
   description: 'A watch from 1962',
   currencyUnit: 'INR',
@@ -139,20 +143,37 @@ describe('the auctioneers of a saved auction', () => {
   });
 });
 
-describe('a new auction as the backend takes it', () => {
-  const named = ['sub-1'];
+describe('what a saved auction is listed under', () => {
+  test('left as it is, in whatever order, it is not sent', () => {
+    const saved = { ...filled, subCategories: [MOBILES, VANS] };
 
+    expect(basicsChangeSince(saved, { ...saved, subCategories: [VANS, MOBILES] })).toBeNull();
+  });
+
+  test('one added: the ids are sent whole, and nothing else', () => {
+    const change = basicsChangeSince(filled, { ...filled, subCategories: [VANS, MOBILES] });
+
+    expect(change).toEqual({ subCategories: ['sub-1', 'sub-2'] });
+  });
+
+  test('one taken out: the ids that stay are sent', () => {
+    const saved = { ...filled, subCategories: [MOBILES, VANS] };
+
+    expect(basicsChangeSince(saved, { ...saved, subCategories: [VANS] })).toEqual({
+      subCategories: ['sub-2'],
+    });
+  });
+});
+
+describe('a new auction as the backend takes it', () => {
   test('texts, settings with the auctioneers, sub-categories, tags and the unit', () => {
-    const creation = auctionCreationOf(
-      {
-        ...filled,
-        referenceId: ' REF-1 ',
-        tags: ['watch'],
-        startEmail: 'BEFORE',
-        startEmailMinutes: '10',
-      },
-      named,
-    );
+    const creation = auctionCreationOf({
+      ...filled,
+      referenceId: ' REF-1 ',
+      tags: ['watch'],
+      startEmail: 'BEFORE',
+      startEmailMinutes: '10',
+    });
 
     expect(creation).toEqual({
       type: 'SIMPLE',
@@ -180,16 +201,18 @@ describe('a new auction as the backend takes it', () => {
   });
 
   test('no email about the start: the lead is left out, not sent as null', () => {
-    const creation = auctionCreationOf(filled, named);
+    const creation = auctionCreationOf(filled);
 
     expect(creation?.settings).not.toHaveProperty('startEmailLead');
   });
 
   test('a reserve price goes with it as a margin on the opening price', () => {
-    const creation = auctionCreationOf(
-      { ...filled, reserveEnabled: true, reserveAmount: '12000', reserveVisibility: 'HIDDEN' },
-      named,
-    );
+    const creation = auctionCreationOf({
+      ...filled,
+      reserveEnabled: true,
+      reserveAmount: '12000',
+      reserveVisibility: 'HIDDEN',
+    });
 
     expect(creation?.reservePricePolicy).toMatchObject({
       type: 'RESERVE_PRICE_POLICY',
@@ -199,7 +222,7 @@ describe('a new auction as the backend takes it', () => {
   });
 
   test('without a listing there is no unit, and nothing to create', () => {
-    expect(auctionCreationOf({ ...filled, items: [] }, named)).toBeNull();
+    expect(auctionCreationOf({ ...filled, items: [] })).toBeNull();
   });
 });
 
@@ -322,10 +345,25 @@ describe('a refusal of the save, on the field it is about', () => {
       400,
       'method-argument-not-valid-exception',
       'Request validation failed',
-      [violation('subCategories', 'must not be empty')],
+      [violation('type', 'must not be null')],
     );
 
     expect(basicsRefusalOnFields(problem)).toEqual({ errors: {}, allShown: false });
+  });
+
+  test('too many sub-categories: the backend’s sentence where they are chosen', () => {
+    const sentence = 'An auction is listed under 1 to 15 sub categories';
+    const problem = refusal(
+      400,
+      'method-argument-not-valid-exception',
+      'Request validation failed',
+      [violation('subCategories', sentence)],
+    );
+
+    expect(basicsRefusalOnFields(problem)).toEqual({
+      errors: { subCategories: sentence },
+      allShown: true,
+    });
   });
 
   test.each([
@@ -418,12 +456,17 @@ describe('a refusal of the save, on the field it is about', () => {
     },
   );
 
-  test('a refusal the form has no field for (an unknown sub-category) is said beside the form', () => {
-    const problem = refusal(
-      404,
-      'auction-sub-category-not-found',
-      'Sub-category X does not exist. Choose a sub-category from the list and try again',
+  test('a sub-category the backend no longer has: its sentence where they are chosen', () => {
+    const sentence =
+      'Sub-category 65f014c3e9dc326dd15edef7 does not exist. Choose a sub-category from the list and try again';
+
+    expect(basicsRefusalOnFields(refusal(404, 'auction-sub-category-not-found', sentence))).toEqual(
+      { errors: { subCategories: sentence }, allShown: true },
     );
+  });
+
+  test('a refusal the form has no field for is said beside the form', () => {
+    const problem = refusal(409, 'auction-not-in-draft', 'The auction is no draft any more');
 
     expect(basicsRefusalOnFields(problem).allShown).toBe(false);
   });

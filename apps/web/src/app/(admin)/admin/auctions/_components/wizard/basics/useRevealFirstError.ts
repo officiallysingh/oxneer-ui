@@ -11,6 +11,7 @@ const FIELDS_IN_ORDER: [field: string, controlId: string][] = [
   ['currency', 'currency'],
   ['startEmail', 'startEmail'],
   ['auctioneers', 'auctioneers'],
+  ['subCategories', 'subCategories'],
   ['unitName', 'unitName'],
   ['items', 'items'],
   ['openingPrice', 'openingPrice'],

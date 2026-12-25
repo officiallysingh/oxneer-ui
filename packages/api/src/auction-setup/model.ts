@@ -47,6 +47,21 @@ export async function listEntryCloseTypes(api: Api): Promise<EntryCloseType[]> {
   return dataOf(answer) as EntryCloseType[];
 }
 
+/** A sub-category an auction can be listed under, with the category it belongs to. */
+export type SubCategoryOption = Schemas['SubCategoryVM'];
+
+/**
+ * Every sub-category of the master data, each with its category: what the Basics screen offers
+ * in two steps, categories first (setup.md, "Master: categories and sub-categories").
+ */
+export async function listSubCategories(api: Api): Promise<SubCategoryOption[]> {
+  const answer = await api.GET('/api/v1/master/sub-categories', {
+    // Without it a sub-category does not say which category it belongs to.
+    params: { header: { 'x-expand': true } },
+  });
+  return dataOf(answer);
+}
+
 /** A currency an auction can be priced in: its code, name, symbol and decimal places. */
 export type CurrencyOption = Schemas['CurrencyOption'];
 /** A time zone an auction can use. `defaultZone` marks the deployment's. */

@@ -800,6 +800,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** (1), (2) `describedStep` (`apps/web/src/app/(admin)/admin/auctions/_lib/wizard/described.ts`) shows `result` only where it is a text and, for a step with heads, the heads and the deadline from `details` in place of `description`. (3) The clock rules of the first save are not sent to the preview and keep the line the screen writes ("Drops ₹500 every 10 minutes, down to a floor of ₹8,000"); a saved clock rule is described in its editor.
 - **status:** open
 
+### BF-20-28
+
+- **found:** 2026-12-25, T20-21, a probe of `GET /api/v1/auctions/{id}/setup-summary` on a draft with the header `X-Expand: yes`. setup.md ("Screen 6: Review and publish") says "Any value but `true` or `false` is a 400". The backend answered 200 with the plain summary, as for `false`.
+- **kind:** the document and the backend disagree.
+- **change:** refuse a value that is neither `true` nor `false` with 400, or take the sentence out of setup.md.
+- **why:** a client that misspells the value gets the short summary and no sign that its header was not understood.
+- **meanwhile:** nothing depends on it: `getSetupSummary` sends `true` or no header.
+- **status:** open
+
 ## Track 30
 
 (none yet)

@@ -51,6 +51,56 @@ describe('the setup summary', () => {
 
     expect(backend.onlyCall.headers.get('x-expand')).toBe('true');
   });
+
+  test('with the full descriptions a rule or step that is set up comes as an evaluation, and its sentence is left out', async () => {
+    const { api } = setupClientAnswering('setup-summary-200-expanded.json');
+
+    const summary = await getSetupSummary(api, ID, { withEvaluations: true });
+
+    const offerRules = summary.steps?.OFFER_RULES;
+    // The settings keep their sentences; the price rule is said by its evaluation alone.
+    expect(offerRules?.points?.map((point) => point.type)).toEqual([
+      'MECHANISM',
+      'PARTICIPANT_VISIBILITY',
+      'OFFER_VISIBILITY',
+    ]);
+    expect(offerRules?.evaluations?.map((one) => [one.kind, one.type])).toEqual([
+      ['POLICY', 'PRICE_PROGRESSION_POLICY'],
+      ['POLICY', 'STEP_BASED_OFFER_PRICE_POLICY'],
+    ]);
+    // A price rule names the progression it belongs to.
+    expect(offerRules?.evaluations?.[1]).toMatchObject({
+      id: ID,
+      parentId: ID,
+      evaluation: {
+        result: 'Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹100.',
+      },
+    });
+    expect(summary.steps?.PARTICIPATION?.evaluations?.[0]).toMatchObject({
+      kind: 'STEP',
+      type: 'TNC_FORM_STEP',
+      evaluation: {
+        result: 'Terms and Conditions',
+        description:
+          'Participants are required to accept the Terms and Conditions to join the Auction',
+      },
+    });
+  });
+
+  test('with the full descriptions what is not set up keeps its sentence, and a screen without rules has no evaluation', async () => {
+    const { api } = setupClientAnswering('setup-summary-200-draft-expanded.json');
+
+    const summary = await getSetupSummary(api, ID, { withEvaluations: true });
+
+    expect(summary.steps?.OFFER_RULES).toMatchObject({ complete: false, evaluations: [] });
+    expect(summary.steps?.AWARD?.points?.map((point) => point.text)).toEqual([
+      'The winner is awarded at the close, without a confirmation',
+      'The price is collected outside the platform',
+    ]);
+    expect(summary.steps?.AWARD?.evaluations?.map((one) => one.type)).toEqual([
+      'WINNER_DETERMINATION_POLICY',
+    ]);
+  });
 });
 
 test('the three answers to "until when can people enter?" come with the platform’s sentences', async () => {

@@ -16,11 +16,14 @@ export const subLabelClass =
 export function WizardSection({
   title,
   hint,
+  actions,
   children,
   className,
 }: {
   title?: string;
   hint?: string;
+  /** What stands beside the title: a mark, a button. */
+  actions?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -33,6 +36,11 @@ export function WizardSection({
         <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
           {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+          {actions && (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 self-center">
+              {actions}
+            </div>
+          )}
         </header>
       )}
       <div className="divide-y divide-border/60">{children}</div>

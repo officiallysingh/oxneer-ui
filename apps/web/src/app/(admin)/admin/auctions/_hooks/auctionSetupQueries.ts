@@ -43,6 +43,16 @@ export const auctionSetupQueries = {
       staleTime: 0,
     }),
   /**
+   * The same summary with the evaluation of every rule and step, which then stands in place of
+   * its short sentence: for the review's "Show full descriptions". Read only when asked for.
+   */
+  summaryWithDescriptions: (auctionId: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'setup', auctionId, 'summary', 'with-descriptions'] as const,
+      queryFn: () => getSetupSummary(api, auctionId, { withEvaluations: true }),
+      staleTime: 0,
+    }),
+  /**
    * The platform's words for a policy that is not saved, by name. The policy is part of the key
    * as text: an editor builds it anew on every render. What the auction holds decides the words
    * too (its opening price, its start), and a save reads everything under `of` again.

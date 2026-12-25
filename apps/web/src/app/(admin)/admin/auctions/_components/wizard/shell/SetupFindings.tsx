@@ -2,10 +2,11 @@
 
 import type { SetupFinding } from '@oxneer/api';
 import { AlertCircle, AlertTriangle, type LucideIcon } from 'lucide-react';
-import { Button, cn } from '@oxneer/ui';
+import { cn } from '@oxneer/ui';
 
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { setupStepNameOf } from '../../../_lib/wizard/steps';
+import { ReadProblem } from '../ui/ReadProblem';
 
 interface FindingListProps {
   title: string;
@@ -14,7 +15,8 @@ interface FindingListProps {
   className: string;
 }
 
-function FindingList({ title, findings, icon: Icon, className }: FindingListProps) {
+/** Findings of one kind under their heading, in the platform's sentences; nothing where there are none. */
+export function FindingList({ title, findings, icon: Icon, className }: FindingListProps) {
   if (findings.length === 0) return null;
   return (
     <div>
@@ -49,18 +51,11 @@ export function SetupFindings({ step }: { step: number }) {
 
   if (setup.summaryFailed) {
     return (
-      <section
-        aria-label="Findings on this screen"
-        role="alert"
-        className="flex flex-wrap items-center gap-3 rounded-none border border-border bg-card px-4 py-3"
-      >
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          What is missing on this screen could not be read.
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={setup.readSummaryAgain}>
-          Try again
-        </Button>
-      </section>
+      <ReadProblem
+        label="Findings on this screen"
+        message="What is missing on this screen could not be read."
+        onRetry={setup.readSummaryAgain}
+      />
     );
   }
 

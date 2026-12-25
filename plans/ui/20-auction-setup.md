@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-21.
+- **Next task:** T20-22.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -33,6 +33,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 7. **`apps/web/src/app/(main)/profile/__tests__/Profile.test.tsx` (track 10's):** "a copy read earlier is not what the form starts from" failed once in a run of the whole web suite (the first name read "Old"), and passed twice alone. Either the test or the form depends on timing: track 10's to look at.
 8. **For track 50 (T20-17):** `packages/api/src/auction-setup/form-types.ts` reads the form types a step chooses from (`listFormTypes`, `listFormTypeRevisions`, `getFormType`). They are metadata's calls, and track 50's `packages/api/src/metadata/` does not exist yet. When it does, they belong there, and this file re-exports them or the wizard imports them from there. Nothing to do until then.
 9. **For the track that owns payments (T20-18):** `packages/api/src/auction-setup/payment-steps.ts` reads `GET /api/v1/payments/modes` (`listPaymentModes`) for the setup's mode picker. No folder for the payments API exists yet; when one does, the call belongs there and this file re-exports it. Nothing to do until then.
+10. **`_components/wizard/review/timeline.ts` and `review/FormFields.tsx` (this track's), kept for track 30 (T20-21):** the review no longer uses them, but `[id]/view/_hooks/useAuctionViewModel.ts` and `[id]/view/_lib/steps.ts` (track 30's) import `timeline.ts`, which imports `FormFields.tsx`, the old API's workflow types and the old wizard's state. They can be deleted once the view reads the setup summary and the evaluations itself (T30's "Setup" section), or track 30 takes the two files over.
 
 ## Tasks
 
@@ -466,10 +467,26 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-21 B6: review from the server's summary
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B6.3, B.5; setup.md, "Screen 6: Review and publish (the setup summary)"; brief B6.
-- **Files:** `_components/wizard/steps/Step6Review.tsx`, `_components/wizard/review/**`; the last of the old controller, persistence and mapping files are deleted here.
+- **Files:** `_components/wizard/steps/Step6Review.tsx`, `_components/wizard/review/**`, `_lib/wizard/review.ts`, `_hooks/auctionSetupQueries.ts`.
 - **Done when:** the review shows the summary's points, what is missing and its warnings per screen, with a link to the screen; the evaluations come with `X-Expand: true`.
+- **Split (2026-12-25):** the task also said "the last of the old controller, persistence and mapping files are deleted here". The wizard's whole frame still reads the old controller (the header, the rail, the footer, the summary panel, the facts: nine files call `useAuctionWizard()`), so taking it out is a task of its own, T20-21b. Here the review's content is rebuilt on the setup summary; the old publish button stays until T20-22 replaces it.
+
+- **Record (2026-12-25):**
+  - **The backend, asked first** (one probe, 6 calls; 2 answers recorded). With `X-Expand: true` every screen of the summary carries `evaluations` (an empty list where it holds no rule or step), each `{kind, type, id, parentId, evaluation}`, and the points about rules and steps that are set up are left out; the settings and what is not set up ("No reserve price", "Participants join directly") keep their points. A price progression answers its own evaluation (no line, "Price Progression Policy runs its price rule policies one after another…") before those of its rules. A value of the header that is neither `true` nor `false` is answered 200, not 400 (BF-20-28). The seed's SCHEDULED auction is not published: its summary says `publishable`.
+  - **Built:** `_lib/wizard/review.ts`: `reviewScreensOf` (the five screens in order, each with its name, its mark, what is missing, the warnings, the points and, expanded, each rule and step through `describedPolicy` and `describedStep`) and `reviewHeadlineOf` (ready only where the summary says `publishable`; otherwise how much is missing, counted from the summary). `review/SetupReview.tsx`: the headline, the switch "Show full descriptions" (the query `summaryWithDescriptions`, read only once it is switched on), and per screen a section with its mark, "Missing", "Warnings", the points and the descriptions; "Edit" on each section and every point about a rule or step lead to its screen. While the summary is read a skeleton of the five sections stands; a summary or descriptions that can't be read are said with "Try again", and the short sentences stay. A published auction shows the frozen note, no mark and no findings, "View" in place of "Edit", and "Invite participants" where it is by invitation. `WizardSection` takes `actions` beside its title; `FindingList` (the navigator's findings) and the new `ui/ReadProblem.tsx` and `DescribedText` are shared with the screens' own blocks.
+  - **Removed:** the review in the UI's own words: `review/rules.ts`, `RulesAsText.tsx`, `RulesTimeline.tsx`, `SetupChecklist.tsx`, `IssuesList.tsx`, `ReviewBanner.tsx`, `StatusPill.tsx`, and with them the review's own read of the workflow through the old API and the checklist that mixed the old wizard's "issues" into the summary's.
+  - **Deviations:** (1) the publish button and its dialog under the review are still the old wizard's ("Publish and lock", "version 1"): T20-22. (2) `review/timeline.ts` and `review/FormFields.tsx` stay: track 30's view imports the first (Shared changes, 10). (3) A point about a rule leads to the rule's screen, not to the rule: the wizard has no address for one rule. (4) The links are in the text colour with an underline: gold on a light card is 2.4:1 (`design/contrast.md`).
+  - **Checked:** `npm run typecheck`; `npm run lint` (43 and 1 warnings, no error); `check-ui-rules`, 0 in 145 files; web jest 2,418 passed (130 suites; 22 new, seen failing first: 9 in the lib, 13 on the screen, one of which found a crash on an auction without `accessibility`); API unit 590 passed (2 new contract tests); `api:check`. On the real backend the new `20-review.spec.ts` (3 journeys): a draft shows every point and warning of the summary word for word, what is missing on the schedule, the price rule's full description in place of its line and back, and both ways to a screen; a complete setup says "Ready to publish" with its warnings counted; a published auction says it is frozen, with "View" and no findings. The track's journeys: 74 passed. Looked at in dark and light at 1440 and 390 (a draft, with the full descriptions, a published auction): no sideways scroll, a clean console.
+
+### T20-21b The wizard's frame without the old controller
+
+- **Status:** todo
+- **Sources:** as T20-21; brief B ("the frame").
+- **Files:** `_components/wizard/AuctionWizard.tsx`, `EditAuctionWizard.tsx`, `_components/wizard/shell/**`, `_context/AuctionWizardContext.tsx`, `_hooks/useAuctionWizardController.ts`, `_hooks/useWizardPersistence.ts`, `_lib/wizard/editWizardMapping.ts`, `validation.ts`, `types.ts`, `summary.ts`.
+- **Depends on:** T20-22 (the old controller's last call is its publish).
+- **Done when:** nothing of the wizard reads a state the UI keeps of the whole auction: the frame's header, navigator, footer, summary panel and facts read the auction and its setup summary; the old controller, its persistence and its mapping are deleted, or what another track's file still imports of them is listed under "Shared changes needed".
 
 ### T20-22 B6: publish
 

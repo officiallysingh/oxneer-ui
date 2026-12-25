@@ -1,6 +1,5 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Loader2, Rocket } from 'lucide-react';
 import {
   AlertDialog,
@@ -14,147 +13,24 @@ import {
   AlertDialogTrigger,
   Button,
 } from '@oxneer/ui';
-import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api/legacy';
-import { parseApiError } from '@/lib/api-errors';
-import { useAuctionWizard } from '../../../_context';
-import type { WizardState } from '../../../_lib/wizard/types';
-import { formatDateTime, formatMoney } from '../../../_lib/wizard/summary';
-import { isPostStep } from '../../../_lib/wizard/workflow';
-import { ReviewBanner } from '../review/ReviewBanner';
-import { SetupChecklist } from '../review/SetupChecklist';
-import { IssuesList } from '../review/IssuesList';
-import { RulesTimeline } from '../review/RulesTimeline';
-import { RulesAsText } from '../review/RulesAsText';
-import { buildRules } from '../review/rules';
 
-const MECHANISM: Record<string, string> = {
-  OPEN: 'Open',
-  CLOCK: 'Clock',
-  SEALED: 'Sealed',
-};
+import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
+import { SetupReview } from '../review/SetupReview';
+import { MutedNote } from '../ui/wizard-ui';
 
-function checklistRows(state: WizardState, workflowCount: number, postWorkflowCount: number) {
-  const { basics, offer, schedule, participation } = state;
-  const forward = basics.direction === 'FORWARD';
-  const windowList = offer.mechanism === 'CLOCK' ? offer.clockWindows : offer.windows;
-  const windows = `${windowList.length} window${windowList.length === 1 ? '' : 's'}`;
-  return [
-    {
-      step: 1,
-      summary: `SIMPLE · ${forward ? 'Forward' : 'Reverse'} · ${
-        basics.accessibility === 'PRIVATE' ? 'Private' : 'Public'
-      } · ${basics.unitType === 'SINGLE_UNIT' ? 'Single Unit' : 'Bundle'} · ${
-        forward ? 'opening' : 'starting'
-      } price ${formatMoney(basics.openingPrice, basics.currencyUnit)}`,
-    },
-    {
-      step: 2,
-      summary: `${MECHANISM[offer.mechanism]} · ${
-        offer.mechanism === 'SEALED'
-          ? 'no price progression'
-          : `Price progression policy, ${windows}`
-      }`,
-    },
-    {
-      step: 3,
-      summary: `Starts ${formatDateTime(schedule.startTime)} · ${
-        offer.mechanism === 'OPEN' && schedule.softCloseEnabled
-          ? 'Soft close policy'
-          : 'no soft close'
-      }`,
-    },
-    {
-      step: 4,
-      summary: `${workflowCount} workflow step${workflowCount === 1 ? '' : 's'} before the auction · ${
-        participation.minimumEnabled ? 'Minimum participants policy' : 'no minimum'
-      }`,
-    },
-    {
-      step: 5,
-      summary: `${
-        offer.mechanism === 'SEALED'
-          ? 'Who wins, Ties and Winning price'
-          : 'Who wins and Winning price'
-      } policies · ${postWorkflowCount} workflow step${
-        postWorkflowCount === 1 ? '' : 's'
-      } after the auction`,
-    },
-  ];
-}
-
-/** Workflow steps for the timeline. Steps are saved by their screens (4 and 5), so this
- *  reloads whenever the review screen opens. */
-function useWorkflowSteps(auctionId: string | null) {
-  const [steps, setSteps] = useState<AuctionWorkflowStep[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!auctionId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await auctionsApi.getAuctionWorkflow(auctionId);
-      setSteps([...data].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
-    } catch (err) {
-      setError(parseApiError(err).summary);
-    } finally {
-      setLoading(false);
-    }
-  }, [auctionId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const pre = useMemo<AuctionWorkflowStep[]>(
-    () => steps.filter((step) => !isPostStep(step)),
-    [steps],
-  );
-  const post = useMemo<AuctionWorkflowStep[]>(() => steps.filter(isPostStep), [steps]);
-  return { pre, post, loading, error };
-}
-
+/**
+ * "Review and publish": the setup as the platform's summary says it, screen by screen, and the
+ * way to publish. The publishing below is still the old wizard's; T20-22 replaces it.
+ */
 export function Step6Review() {
-  const {
-    auctionId,
-    state,
-    workflowCount,
-    postWorkflowCount,
-    issues,
-    progress,
-    visited,
-    reviewFlags,
-    published,
-    publishedAt,
-    isPrivate,
-    busy,
-    errors,
-    goToStep,
-    publish,
-    setupSummary,
-  } = useAuctionWizard();
-  const workflow = useWorkflowSteps(auctionId);
+  const { state, progress, published, isPrivate, busy, errors, goToStep, publish } =
+    useAuctionWizard();
+  const setup = useAuctionSetupIfCreated();
   const publishing = busy === 'publish';
-  // What the steps lack is the setup summary's to say, not the old wizard's.
-  const allIssues = issues;
   const ready = progress.ready;
-
-  const rules = useMemo(
-    () => buildRules(state, workflow.pre, workflow.post),
-    [state, workflow.pre, workflow.post],
-  );
 
   return (
     <div className="space-y-4">
-      <ReviewBanner
-        published={published}
-        publishedAt={publishedAt}
-        isPrivate={isPrivate}
-        progress={progress}
-        onInvite={() => goToStep(7)}
-      />
-
       {errors.general && (
         <p
           role="alert"
@@ -164,33 +40,13 @@ export function Step6Review() {
         </p>
       )}
 
-      <SetupChecklist
-        server={setupSummary.summary}
-        serverLoading={setupSummary.loading}
-        fallbackRows={checklistRows(state, workflowCount, postWorkflowCount)}
-        issues={allIssues}
-        visited={visited}
-        reviewFlags={reviewFlags}
-        published={published}
-        ready={ready}
-        onEdit={goToStep}
-      />
-
-      <IssuesList issues={allIssues} published={published} onEdit={goToStep} />
-
-      <section className="overflow-hidden rounded-none border border-border bg-card">
-        <RulesTimeline
-          state={state}
-          preSteps={workflow.pre}
-          postSteps={workflow.post}
-          loadingSteps={workflow.loading}
-          stepsError={workflow.error}
-          workflowCount={workflowCount}
-          postWorkflowCount={postWorkflowCount}
-          published={published}
-        />
-        <RulesAsText sections={rules} state={state} />
-      </section>
+      {setup ? (
+        <SetupReview onOpenScreen={goToStep} />
+      ) : (
+        <MutedNote>
+          There is nothing to review yet: the auction is created with its basics and unit.
+        </MutedNote>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <Button

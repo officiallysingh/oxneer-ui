@@ -8,6 +8,22 @@ import { describedPolicy, describedStep, type Described } from '../../../_lib/wi
 
 const LABEL = 'The platform’s description';
 
+/** A rule or a step in the platform's words: its line, its full text, what it says besides. */
+export function DescribedText({ described }: { described: Described }) {
+  const { line, text, notes } = described;
+  return (
+    <div className="space-y-0.5">
+      {line && <p className="text-xs leading-snug font-medium text-foreground">{line}</p>}
+      {text && <p className="text-[11px] leading-snug text-muted-foreground">{text}</p>}
+      {notes.map((note) => (
+        <p key={note} className="text-[11px] leading-snug text-muted-foreground">
+          {note}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /**
  * How the platform describes the rule or the step being edited: its one line, its full text and
  * what it says besides, as the participants and the review will read them. The words are the
@@ -15,7 +31,6 @@ const LABEL = 'The platform’s description';
  */
 export function LiveDescription({ described }: { described: Described | null }) {
   if (!described) return null;
-  const { line, text, notes } = described;
 
   return (
     <div
@@ -24,14 +39,10 @@ export function LiveDescription({ described }: { described: Described | null }) 
       aria-label={LABEL}
       className="rounded-md bg-muted/50 px-3 py-2"
     >
-      <p className="text-[11px] leading-snug text-muted-foreground">As the platform describes it</p>
-      {line && <p className="mt-1 text-xs leading-snug font-medium text-foreground">{line}</p>}
-      {text && <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{text}</p>}
-      {notes.map((note) => (
-        <p key={note} className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-          {note}
-        </p>
-      ))}
+      <p className="mb-1 text-[11px] leading-snug text-muted-foreground">
+        As the platform describes it
+      </p>
+      <DescribedText described={described} />
     </div>
   );
 }

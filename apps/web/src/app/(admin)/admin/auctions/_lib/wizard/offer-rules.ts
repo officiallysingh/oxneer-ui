@@ -30,6 +30,13 @@ import {
   type ThresholdActionName,
 } from './clock';
 import { lengthWords, secondsOf, amountWith } from './rule-words';
+import {
+  NEW_SEALED_OFFERS,
+  revisionsProblem,
+  savedSealedOffersOf,
+  sealedOfferInputOf,
+  type SealedOfferValues,
+} from './sealed';
 import type { PriceMoveType, PriceWindow } from './types';
 
 export { amountWith, durationOf, lengthWords } from './rule-words';
@@ -47,7 +54,8 @@ const PARTICIPANT_VISIBILITIES = [
   'HIDDEN',
 ] as const satisfies ParticipantVisibilityName[];
 
-export interface OfferRulesValues {
+/** A sealed auction's own two values count for a sealed auction only, as a clock's do for a clock. */
+export interface OfferRulesValues extends SealedOfferValues {
   mechanism: AuctionMechanismName;
   offerVisibility: OfferVisibilityName;
   /**
@@ -94,6 +102,7 @@ export const NEW_OFFER_RULES: OfferRulesValues = {
   onThreshold: 'HOLD',
   responseTime: 'PT1M',
   clockRules: [FIRST_CLOCK_RULE],
+  ...NEW_SEALED_OFFERS,
 };
 
 // ---------- the list of price rules as it is edited
@@ -253,7 +262,15 @@ export function offerRulesValuesOf(auction: Auction): OfferRulesValues {
     rules: priceRules.length > 0 ? priceRules : NEW_OFFER_RULES.rules,
     ...clockSettingsOf(protocol),
     clockRules: clockRules.length > 0 ? clockRules : NEW_OFFER_RULES.clockRules,
+    ...sealedValuesOf(auction),
   };
+}
+
+/** The saved sealed offer policy's two values, or what a new form starts with. */
+function sealedValuesOf(auction: Auction): SealedOfferValues {
+  const saved = savedSealedOffersOf(auction);
+  if (!saved) return NEW_SEALED_OFFERS;
+  return { revisions: saved.revisions, improvingOnly: saved.improvingOnly };
 }
 
 /** The settings a saved clock holds; what it does not hold is what a new form starts with. */
@@ -370,6 +387,8 @@ const protocolRules = {
   onThreshold: z.enum(THRESHOLD_ACTIONS),
   responseTime: z.string(),
   clockRules: z.array(z.custom<PriceWindow>()),
+  revisions: z.string(),
+  improvingOnly: z.boolean(),
 };
 
 /** A last remaining clock needs a response time the backend takes; no other auction has one. */
@@ -390,8 +409,13 @@ export const openRules = z
     if (problem) context.addIssue({ code: 'custom', path: ['rules'], message: problem });
   });
 
-/** A sealed auction: its own policy is T20-13's; the price rules of an open one are not held against it. */
-export const sealedRules = z.object({ mechanism: z.literal('SEALED'), ...protocolRules });
+/** A sealed auction: the protocol and its sealed offer policy. No price rules are held against it. */
+export const sealedRules = z
+  .object({ mechanism: z.literal('SEALED'), ...protocolRules })
+  .superRefine((values, context) => {
+    const problem = revisionsProblem(values.revisions);
+    if (problem) context.addIssue({ code: 'custom', path: ['revisions'], message: problem });
+  });
 
 /** A clocked auction: the protocol with the format's setting, and its clock rules. */
 export const clockedRules = z
@@ -511,7 +535,9 @@ export function offerRulesInputOf(values: OfferRulesValues): OfferRulesInput {
       },
     };
   }
-  if (values.mechanism !== 'OPEN') return { protocol };
+  if (values.mechanism === 'SEALED') {
+    return { protocol, sealedOfferPolicy: sealedOfferInputOf(values) };
+  }
   const lastIndex = values.rules.length - 1;
   return {
     protocol,
@@ -555,11 +581,16 @@ const FIELD_OF_PROPERTY: Record<string, OfferRulesField> = {
   'protocol.offerVisibility': 'offerVisibility',
   'protocol.participantVisibility': 'participantVisibility',
   'protocol.identityShownOnlyWithFullOffers': 'participantVisibility',
+  // A sealed auction's two values are shown in one row.
+  'sealedOfferPolicy.revisions': 'revisions',
+  'sealedOfferPolicy.improvingOnly': 'revisions',
 };
 
-/** The rules a mechanism takes are shown in their own row: a clock's apart from an open auction's. */
-const rulesFieldOf = (mechanism: AuctionMechanismName): OfferRulesField =>
-  mechanism === 'CLOCKED' ? 'clockRules' : 'rules';
+/** The rules a mechanism takes are shown in their own row: each mechanism's apart from the others'. */
+function rulesFieldOf(mechanism: AuctionMechanismName): OfferRulesField {
+  if (mechanism === 'CLOCKED') return 'clockRules';
+  return mechanism === 'SEALED' ? 'revisions' : 'rules';
+}
 
 function fieldOfProperty(
   property: string | null,

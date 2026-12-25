@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-13.
+- **Next task:** T20-13b.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -287,10 +287,25 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-13 B2: sealed auction
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B2.6; setup.md, "Screen 2: Offer rules"; brief B2.
 - **Files:** `_components/wizard/offer-rules/sealed/**`.
 - **Done when:** a sealed auction with its sealed offer policy is saved and published; the texts "can't be saved yet" are gone.
+- **Split (2026-12-25):** the sealed offer policy set by the first save, changed on its own afterwards and published is this task; what a change of the mechanism to or from sealed leaves behind is T20-13b.
+- **Record (2026-12-25):**
+  - **The backend, asked first:** a sealed auction's first save takes the protocol with `sealedOfferPolicy {type, revisions, improvingOnly}` and nothing else (without it, with a price progression, or with both: 400 at `offerRulesPolicyForMechanism`); both values are required (`must not be null`), `revisions` is 0 or more. It reads back as a policy of its own ("Sealed Offer Policy", with an id) and no price progression. It is changed with `PUT /policies/{id}`, whole, with `If-Match` (violations unprefixed: `revisions`, `improvingOnly`); while the auction is sealed it is not deleted (409 `required-policy-delete-not-allowed`), a second one is not added (409 `policy-already-exists`) and a price progression is not either (409 `policy-not-for-mechanism`). Not publishable without a tie-breaking policy ("Offers can tie in this auction: choose how a tie is broken"), and the publish asks until when people can enter. The summary says it as "One sealed bid per bidder, at or above the opening price; it is final / it may be replaced once, by a higher bid / 3 times, each time by a higher bid / 2 times". A number that is not whole is cut down silently: BF-20-16.
+  - **Built:** `_lib/wizard/sealed.ts` (the two values, their check, the policy as sent and as read, its line in words, its refusals); the form holds the two values and its first save sends them for a sealed auction (`offer-rules.ts`); `offer-rules/sealed/SealedOffers.tsx` is the form's section before the first save, `SavedSealedOffers.tsx` the saved policy in a line with its own editor and save, both on `SealedOfferFields.tsx`. With no replacement the "Improving only" switch is off and cannot be set: there is nothing to improve on. `_hooks/useSetupChange.ts` is the one way a thing is changed on its own through the frame; the price rules' hook is rebuilt on it and `useSealedOfferChanges.ts` uses it. The text "Sealed auctions are not set up on this screen yet" is gone.
+  - **Words:** the line is the screen's own until T20-20 brings the platform's ("One sealed offer each; it may be replaced once, by a higher offer"; "lower" in a reverse auction).
+  - **Not here:** tie-breaking is T20-19's (the journey adds it through the API); what a change of the mechanism leaves behind is T20-13b (a sealed auction without its policy shows "No rules for sealed offers are saved." until then).
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 122 files; web jest 2,037 passed (117 suites; 42 new: 30 of the rules, 12 of the screen); API unit 483 passed (8 new, on 8 recorded answers); `api:check`. On the real backend, `e2e/20-sealed.spec.ts`, 2 tests: a sealed auction is set on the screen (an empty number is not sent), read from the API (`SEALED`, 2 replacements improving only, no price progression, nothing missing in the summary's offer rules), read back by the screen, changed twice on its own (to once by any offer, to none), the protocol saved afterwards without a question, published from the list once a tie-break is added, and shown without an Edit afterwards; a change after someone else changed the auction is asked about by the frame and not saved. The helpers the clock's and the sealed spec share moved to `e2e/20-support.ts`. Looked at the new, the refused, the saved and the editing state in dark and light at 1440 and 390: no sideways overflow, console clean.
+
+### T20-13b B2: sealed auction, after a change of the mechanism
+
+- **Status:** todo
+- **Depends on:** T20-13, T20-12b.
+- **Sources:** as T20-13; brief B2, "After the first save".
+- **Files:** `_components/wizard/offer-rules/sealed/**`, `_components/wizard/offer-rules/open/**`.
+- **Done when:** a sealed auction made open or clocked shows its sealed offer policy as no longer applying, it is deleted, and the price rules are added; an open or clocked auction made sealed shows its price rules as no longer applying, they are deleted together, and the rules for sealed offers are added.
 
 ### T20-14 B3: schedule and reschedule
 

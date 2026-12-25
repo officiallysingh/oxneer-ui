@@ -1,0 +1,16 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#required-policy-delete-not-allowed",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+    "method": "DELETE",
+    "code": "required-policy-delete-not-allowed",
+    "title": "Conflict",
+    "detail": "Sealed Offer Policy is required in Offer rules: update it instead of deleting it",
+    "timestamp": "2026-12-25T12:41:27.4256156+05:30"
+  }
+}

@@ -692,6 +692,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** `_lib/wizard/offer-rules.ts` (`basisOf`) reads both shapes.
 - **status:** open
 
+### BF-20-16
+
+- **found:** 2026-12-25, T20-13. `POST /api/v1/auctions/{id}/offer-rules` with `"sealedOfferPolicy": {"type": "SEALED_OFFER_POLICY", "revisions": 1.5, "improvingOnly": true}` answers 201, and the auction then holds `"revisions": 1`: the half is dropped without a word. `"revisions": 2147483648` answers 400 `http-message-not-readable-exception` "Malformed request body", which names no field; `1000` is taken ("it may be replaced 1000 times, each time by a higher bid").
+- **kind:** the backend looks wrong (small).
+- **change:** refuse a number of replacements that is not whole at `sealedOfferPolicy.revisions`, as `-1` is ("must be greater than or equal to 0"), and say the largest number it takes, if there is one, at the same property.
+- **why:** a client that sends what was typed gets another number saved than the one on the screen, and for a number too long a sentence that does not say which field is meant.
+- **meanwhile:** the screen sends whole numbers of at most nine digits only (`_lib/wizard/sealed.ts`, `revisionsProblem`), and says its own sentence for anything else.
+- **status:** open
+
 ## Track 30
 
 (none yet)

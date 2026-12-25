@@ -5,7 +5,7 @@
  * protocol and the rules together; afterwards the protocol alone is sent, whole, when it changed.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changeProtocol, setOfferRules } from '@oxneer/api';
+import { changeProtocol, setOfferRules, type AuctionMechanismName } from '@oxneer/api';
 import { useRef, useState } from 'react';
 import { useForm, type Resolver, type UseFormReturn } from 'react-hook-form';
 
@@ -23,7 +23,8 @@ import {
   type OfferRulesField,
   type OfferRulesValues,
 } from '../_lib/wizard/offer-rules';
-import { savedProgressionOf } from '../_lib/wizard/saved-price-rules';
+import { savedMechanismOf, savedProgressionOf } from '../_lib/wizard/saved-price-rules';
+import { savedSealedOffersOf, type SealedOfferValues } from '../_lib/wizard/sealed';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
@@ -37,6 +38,7 @@ const FIELDS_IN_ORDER: OfferRulesField[] = [
   'participantVisibility',
   'rules',
   'clockRules',
+  'revisions',
 ];
 
 /** The id of the row a field is shown in. */
@@ -56,12 +58,27 @@ function rulesSentWith(values: OfferRulesValues): PriceWindow[] {
   return values.mechanism === 'CLOCKED' ? values.clockRules : [];
 }
 
+/** The sealed offer policy the first save set, when it set a sealed auction. */
+function sealedOffersSentWith(
+  values: OfferRulesValues | null,
+): OfferRulesForm['savedSealedOffers'] {
+  if (values?.mechanism !== 'SEALED') return null;
+  return { id: null, revisions: values.revisions, improvingOnly: values.improvingOnly };
+}
+
 export interface OfferRulesForm {
   form: UseFormReturn<OfferRulesValues>;
   /** The offer rules are set: the protocol changes as a block, each rule on its own. */
   isSet: boolean;
+  /** The mechanism as it is saved. Null until the offer rules are set. */
+  savedMechanism: AuctionMechanismName | null;
   /** The saved price rules, in the order they run. */
   savedRules: PriceWindow[];
+  /**
+   * The saved sealed offer policy, or null when the auction has none. Its `id` is null while the
+   * policy just set is not read back yet.
+   */
+  savedSealedOffers: (SealedOfferValues & { id: string | null }) | null;
   /**
    * The saved price progression's id, under which its rules are added and deleted. Null while
    * the auction has none, or while the rules just set are not read back yet.
@@ -75,8 +92,8 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
   const { auctionId } = setup;
   const isRead = hasOfferRules(setup.auction);
   // The first save sets them; the read that shows them comes a moment later.
-  const [rulesSetHere, setRulesSetHere] = useState<PriceWindow[] | null>(null);
-  const isSet = isRead || rulesSetHere !== null;
+  const [setHere, setSetHere] = useState<OfferRulesValues | null>(null);
+  const isSet = isRead || setHere !== null;
 
   const [filledWith] = useState(() => offerRulesValuesOf(setup.filledFrom));
   // What the auction holds as this form knows it: a later save sends what changed since.
@@ -92,7 +109,7 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
     if (!isSet) {
       const rules = offerRulesInputOf(values);
       await setup.save((ifMatch) => setOfferRules(api, auctionId, rules, ifMatch));
-      setRulesSetHere(rulesSentWith(values));
+      setSetHere(values);
       return;
     }
     const protocol = protocolChangeOf(saved.current, values);
@@ -134,6 +151,13 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
   }
 
   const progression = isRead ? savedProgressionOf(setup.auction) : null;
-  const savedRules = progression?.rules ?? rulesSetHere ?? [];
-  return { form, isSet, savedRules, progressionId: progression?.id ?? null, save };
+  return {
+    form,
+    isSet,
+    savedMechanism: savedMechanismOf(setup.auction) ?? setHere?.mechanism ?? null,
+    savedRules: progression?.rules ?? (setHere ? rulesSentWith(setHere) : []),
+    progressionId: progression?.id ?? null,
+    savedSealedOffers: isRead ? savedSealedOffersOf(setup.auction) : sealedOffersSentWith(setHere),
+    save,
+  };
 }

@@ -17,27 +17,23 @@ import {
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, findInList, openMenuOf, openSetup, statusOf } from './20-support';
+import {
+  SAVE_AND_CONTINUE,
+  choice,
+  held,
+  openPublishDialog,
+  openSetup,
+  saveAndGoOn,
+  schedule,
+  statusOf,
+} from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
-const choice = (page: Page, group: string, name: string): Locator =>
-  page
-    .getByRole('radiogroup', { name: group })
-    .getByRole('radio', { name: new RegExp(`^${name}`) });
 const rule = (page: Page, number: number): Locator =>
   page.getByRole('group', { name: `Rule ${number}`, exact: true });
 const savedClockRules = (page: Page): Locator =>
   page.getByRole('list', { name: 'Clock rules' }).getByRole('listitem');
-
-async function saveAndGoOn(page: Page): Promise<void> {
-  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
-  await expect(page.getByRole('heading', { name: 'Schedule and closing', level: 2 })).toBeVisible();
-}
-
-async function held(viewer: ApiSession, auctionId: string): Promise<Auction> {
-  return (await getAuction(viewer.api, auctionId)).data;
-}
 
 /** The protocol as the backend holds it, by the names a request sends. */
 function protocolOf(auction: Auction) {
@@ -77,25 +73,6 @@ function clockRulesOf(auction: Auction): string[] {
         ' ',
       ),
     );
-}
-
-/** A start three days ahead and two hours of offers: all a clock with its rules needs besides. */
-async function schedule(auctioneer: ApiSession, auctionId: string): Promise<void> {
-  const { etag } = await getAuction(auctioneer.api, auctionId, []);
-  const startTime = new Date(Date.now() + 3 * 86_400_000).toISOString().replace('Z', '+00:00');
-  await auctioneer.api.PUT('/api/v1/auctions/{id}/schedule', {
-    params: { path: { id: auctionId }, header: { 'If-Match': etag } },
-    body: { startTime, endMode: 'DURATION', offerDuration: 'PT2H' },
-  });
-}
-
-async function openPublishDialog(page: Page, title: string): Promise<Locator> {
-  await findInList(page, title, 'draft');
-  await openMenuOf(page, title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
-  return dialog;
 }
 
 test('a first acceptance clock is set on the screen, read back, takes no reserve, and is published with the answer to who can still enter', async ({

@@ -1,7 +1,7 @@
 /** What the specs of track 20 share: the list with one auction in it, and auctions the seed has no recipe for. */
 import { randomBytes } from 'node:crypto';
 
-import { createUser, getAuction, nameOf, type AuctionStatusName } from '@oxneer/api';
+import { createUser, getAuction, nameOf, type Auction, type AuctionStatusName } from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -373,4 +373,42 @@ export async function filedUnder(
     subCategories: (auction.subCategories ?? []).map((subCategory) => subCategory.name ?? ''),
     categories: (auction.categories ?? []).map((category) => category.name ?? ''),
   };
+}
+
+// ---------- the Offer rules screen, and an auction published from the list
+
+/** One choice of a group of cards: `choice(page, 'Mechanism', 'Sealed')`. */
+export const choice = (page: Page, group: string, name: string): Locator =>
+  page
+    .getByRole('radiogroup', { name: group })
+    .getByRole('radio', { name: new RegExp(`^${name}`) });
+
+/** Saves the Offer rules screen with the footer's button and waits for the next screen. */
+export async function saveAndGoOn(page: Page): Promise<void> {
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(page.getByRole('heading', { name: 'Schedule and closing', level: 2 })).toBeVisible();
+}
+
+/** The auction as the backend holds it, with its policies. */
+export async function held(viewer: ApiSession, auctionId: string): Promise<Auction> {
+  return (await getAuction(viewer.api, auctionId)).data;
+}
+
+/** A start three days ahead and two hours of offers: all an auction with its offer rules needs besides. */
+export async function schedule(auctioneer: ApiSession, auctionId: string): Promise<void> {
+  const { etag } = await getAuction(auctioneer.api, auctionId, []);
+  const startTime = new Date(Date.now() + 3 * 86_400_000).toISOString().replace('Z', '+00:00');
+  await auctioneer.api.PUT('/api/v1/auctions/{id}/schedule', {
+    params: { path: { id: auctionId }, header: { 'If-Match': etag } },
+    body: { startTime, endMode: 'DURATION', offerDuration: 'PT2H' },
+  });
+}
+
+export async function openPublishDialog(page: Page, title: string): Promise<Locator> {
+  await findInList(page, title, 'draft');
+  await openMenuOf(page, title);
+  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
+  return dialog;
 }

@@ -4,8 +4,7 @@
  * The price rules of a saved open auction changed one at a time, each through the wizard's frame:
  * a change of a rule sends the auction's version, and every answer is the setup's next one.
  */
-import { addPriceRule, deletePriceRule, updatePolicy, type Written } from '@oxneer/api';
-import { useState } from 'react';
+import { addPriceRule, deletePriceRule, updatePolicy } from '@oxneer/api';
 
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
@@ -13,12 +12,10 @@ import { tellProblem } from '@/lib/forms/show-problem';
 import { clockRulesToRename, ruleInputAt, ruleRefusalOf } from '../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
+import { useSetupChange, type ChangeOutcome } from './useSetupChange';
 
 /** How a change of one rule ended. A refusal about the rule comes back in the backend's sentence. */
-export type RuleChangeOutcome =
-  | { saved: true }
-  /** `problem` is null when the refusal was told elsewhere: by the wizard's frame, or as a toast. */
-  | { saved: false; problem: string | null };
+export type RuleChangeOutcome = ChangeOutcome;
 
 export interface PriceRuleChanges {
   /** A change is on its way: the list waits. */
@@ -46,7 +43,7 @@ export function usePriceRuleChanges(
   rules: readonly PriceWindow[],
 ): PriceRuleChanges {
   const { auctionId } = setup;
-  const [busy, setBusy] = useState(false);
+  const { busy, attempt } = useSetupChange(setup, ruleRefusalOf);
 
   /** The rule is added or deleted by now: a rename that fails is told, and takes nothing back. */
   async function rename(rulesInOrder: readonly (PriceWindow | null)[]): Promise<void> {
@@ -56,26 +53,6 @@ export function usePriceRuleChanges(
       }
     } catch (error) {
       if (!isAnsweredBySetup(error)) tellProblem(error);
-    }
-  }
-
-  async function attempt(
-    write: (ifMatch: string) => Promise<Written>,
-    rulesAfterwards?: readonly (PriceWindow | null)[],
-  ): Promise<RuleChangeOutcome> {
-    setBusy(true);
-    try {
-      await setup.save(write);
-      if (rulesAfterwards) await rename(rulesAfterwards);
-      return { saved: true };
-    } catch (error) {
-      // A setup changed elsewhere, or published meanwhile: the wizard's frame says so.
-      if (isAnsweredBySetup(error)) return { saved: false, problem: null };
-      const problem = ruleRefusalOf(error);
-      if (problem === null) tellProblem(error);
-      return { saved: false, problem };
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -89,12 +66,12 @@ export function usePriceRuleChanges(
     add: (rule, order) =>
       attempt(
         () => addPriceRule(api, auctionId, progressionId, ruleInputAt(rule, order, false)),
-        [...rules.slice(0, order - 1), null, ...rules.slice(order - 1)],
+        () => rename([...rules.slice(0, order - 1), null, ...rules.slice(order - 1)]),
       ),
     remove: (ruleId) =>
       attempt(
         () => deletePriceRule(api, auctionId, progressionId, ruleId),
-        rules.filter((rule) => rule.id !== ruleId),
+        () => rename(rules.filter((rule) => rule.id !== ruleId)),
       ),
   };
 }

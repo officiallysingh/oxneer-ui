@@ -1231,3 +1231,232 @@ describe('the clock rules of a saved auction, one at a time', () => {
     expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
   });
 });
+
+describe('a sealed auction', () => {
+  const SEALED_PROTOCOL = {
+    mechanism: { SEALED: 'Hidden offers by a deadline, opened together at auction end' },
+    participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+    offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+  };
+  const savedSealed = (patch: object = {}): Auction =>
+    ({
+      ...DRAFT,
+      direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+      protocol: SEALED_PROTOCOL,
+      policies: [
+        {
+          id: 's-1',
+          name: 'Sealed Offer Policy',
+          order: 1,
+          type: { SEALED_OFFER_POLICY: 'Sealed Offer Policy' },
+          revisions: 1,
+          improvingOnly: true,
+        },
+      ],
+      ...patch,
+    }) as unknown as Auction;
+
+  const editor = () => within(screen.getByRole('group', { name: 'Rules for sealed offers' }));
+
+  async function chooseSealed(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(within(await group('Mechanism')).getByRole('radio', { name: /^Sealed/ }));
+  }
+
+  test('asks how often an offer may be replaced, and takes no price rules', async () => {
+    const { user } = showScreen();
+    await chooseSealed(user);
+
+    expect(screen.getByLabelText('Replacements allowed')).toHaveValue(1);
+    expect(screen.getByRole('switch', { name: 'Improving only' })).toBeChecked();
+    expect(
+      screen.getByText('One sealed offer each; it may be replaced once, by a higher offer'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not set up on this screen yet/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
+    expect(screen.getByText(/chosen on the Award screen/)).toBeInTheDocument();
+  });
+
+  test('is set by one save: the protocol with the sealed offer policy', async () => {
+    const { user } = showScreen();
+    await chooseSealed(user);
+    const replacements = screen.getByLabelText('Replacements allowed');
+    await user.clear(replacements);
+    await user.type(replacements, '2');
+    await user.click(screen.getByRole('switch', { name: 'Improving only' }));
+    expect(
+      screen.getByText('One sealed offer each; it may be replaced 2 times'),
+    ).toBeInTheDocument();
+
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(firstSave).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      {
+        protocol: { mechanism: 'SEALED', offerVisibility: 'FULL', participantVisibility: 'ALIAS' },
+        sealedOfferPolicy: { type: 'SEALED_OFFER_POLICY', revisions: 2, improvingOnly: false },
+      },
+      '"1"',
+    );
+    // What was just set is shown as saved, until the auction is read again.
+    expect(
+      await screen.findByText('One sealed offer each; it may be replaced 2 times'),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Replacements allowed')).not.toBeInTheDocument();
+  });
+
+  test('with no replacement the first offer is final, and there is nothing to improve on', async () => {
+    const { user } = showScreen();
+    await chooseSealed(user);
+    await user.clear(screen.getByLabelText('Replacements allowed'));
+    await user.type(screen.getByLabelText('Replacements allowed'), '0');
+
+    expect(screen.getByText('One sealed offer each; it is final')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Improving only' })).toBeDisabled();
+  });
+
+  test('without a number of replacements nothing is sent, and the row says so', async () => {
+    const { user } = showScreen();
+    await chooseSealed(user);
+    await user.clear(screen.getByLabelText('Replacements allowed'));
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      await screen.findByText(
+        'Give how many times an offer may be replaced: a whole number, 0 or more.',
+      ),
+    ).toBeInTheDocument();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('in a purchase a better offer is a lower one', async () => {
+    const { user } = showScreen({
+      ...DRAFT,
+      direction: { REVERSE: 'Reverse/Descending Price - Buy side' },
+    } as unknown as Auction);
+    await chooseSealed(user);
+
+    expect(
+      screen.getByText('One sealed offer each; it may be replaced once, by a lower offer'),
+    ).toBeInTheDocument();
+  });
+
+  test('saved, it shows its rules in a line, and no price rules', async () => {
+    showScreen(savedSealed());
+
+    expect(await chosenIn('Mechanism')).toHaveAccessibleName(/^Sealed/);
+    expect(
+      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No price rules are saved.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Price rules' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Replacements allowed')).not.toBeInTheDocument();
+  });
+
+  test('its rules are changed on their own, under the policy’s id with the wizard’s version', async () => {
+    const { user } = showScreen(savedSealed());
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit the rules for sealed offers' }),
+    );
+    const replacements = editor().getByLabelText('Replacements allowed');
+    await user.clear(replacements);
+    await user.type(replacements, '3');
+    await user.click(editor().getByRole('button', { name: 'Save rules' }));
+
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        's-1',
+        { type: 'SEALED_OFFER_POLICY', revisions: 3, improvingOnly: true },
+        '"1"',
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('group', { name: 'Rules for sealed offers' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(protocolChange).not.toHaveBeenCalled();
+  });
+
+  test('a number that is not one is said in the editor, and nothing is sent', async () => {
+    const { user } = showScreen(savedSealed());
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit the rules for sealed offers' }),
+    );
+    await user.clear(editor().getByLabelText('Replacements allowed'));
+    await user.click(editor().getByRole('button', { name: 'Save rules' }));
+
+    expect(
+      editor().getByText(
+        'Give how many times an offer may be replaced: a whole number, 0 or more.',
+      ),
+    ).toBeInTheDocument();
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('a refused change is said in the editor in the backend’s sentence, and what was typed stays', async () => {
+    ruleChange.mockRejectedValue(
+      refused(
+        409,
+        'policy-not-for-mechanism',
+        'Sealed Offer Policy does not apply to Open auctions',
+      ),
+    );
+    const { user } = showScreen(savedSealed());
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit the rules for sealed offers' }),
+    );
+    const replacements = editor().getByLabelText('Replacements allowed');
+    await user.clear(replacements);
+    await user.type(replacements, '4');
+    await user.click(editor().getByRole('button', { name: 'Save rules' }));
+
+    expect(
+      await editor().findByText('Sealed Offer Policy does not apply to Open auctions'),
+    ).toBeInTheDocument();
+    expect(editor().getByLabelText('Replacements allowed')).toHaveValue(4);
+  });
+
+  test('an edit that is cancelled sends nothing and shows the saved line again', async () => {
+    const { user } = showScreen(savedSealed());
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit the rules for sealed offers' }),
+    );
+    await user.click(editor().getByRole('switch', { name: 'Improving only' }));
+    await user.click(editor().getByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.getByText('One sealed offer each; it may be replaced once, by a higher offer'),
+    ).toBeInTheDocument();
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('nothing changed: the wizard goes on, and nothing is sent', async () => {
+    showScreen(savedSealed());
+    await screen.findByRole('button', { name: 'Edit the rules for sealed offers' });
+
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(firstSave).not.toHaveBeenCalled();
+    expect(protocolChange).not.toHaveBeenCalled();
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('published, it shows its rules and offers no change', async () => {
+    showScreen(savedSealed({ updateAllowed: false }));
+
+    expect(
+      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit the rules for sealed offers' }),
+    ).not.toBeInTheDocument();
+  });
+});

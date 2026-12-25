@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/offer-rules",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/offer-rules",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T12:41:26.612064+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "Send the offer rules the chosen mechanism takes and no others: for an open or a clocked auction a price progression policy whose price rule policies apply to it (clock based price change policies for a clocked one), for a sealed auction a sealed offer policy",
+        "details": "Invalid value for property offerRulesPolicyForMechanism"
+      }
+    ]
+  }
+}

@@ -17,7 +17,6 @@ import {
 import { auctionsApi, type AuctionWorkflowStep } from '@oxneer/api/legacy';
 import { parseApiError } from '@/lib/api-errors';
 import { useAuctionWizard } from '../../../_context';
-import type { WorkflowDrafts } from '../../../_hooks/useWorkflow';
 import type { WizardState } from '../../../_lib/wizard/types';
 import { formatDateTime, formatMoney } from '../../../_lib/wizard/summary';
 import { isPostStep } from '../../../_lib/wizard/workflow';
@@ -83,10 +82,9 @@ function checklistRows(state: WizardState, workflowCount: number, postWorkflowCo
   ];
 }
 
-/** Workflow steps for the timeline. Steps are edited in 4 and 5, so this
- *  reloads whenever the review screen opens. A phase not saved yet shows its
- *  draft steps, which publishing saves. */
-function useWorkflowSteps(auctionId: string | null, drafts: WorkflowDrafts) {
+/** Workflow steps for the timeline. Steps are saved by their screens (4 and 5), so this
+ *  reloads whenever the review screen opens. */
+function useWorkflowSteps(auctionId: string | null) {
   const [steps, setSteps] = useState<AuctionWorkflowStep[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,16 +108,10 @@ function useWorkflowSteps(auctionId: string | null, drafts: WorkflowDrafts) {
   }, [load]);
 
   const pre = useMemo<AuctionWorkflowStep[]>(
-    () =>
-      drafts.draft.PRE_AUCTION
-        ? drafts.steps.PRE_AUCTION
-        : steps.filter((step) => !isPostStep(step)),
-    [steps, drafts],
+    () => steps.filter((step) => !isPostStep(step)),
+    [steps],
   );
-  const post = useMemo<AuctionWorkflowStep[]>(
-    () => (drafts.draft.POST_AUCTION ? drafts.steps.POST_AUCTION : steps.filter(isPostStep)),
-    [steps, drafts],
-  );
+  const post = useMemo<AuctionWorkflowStep[]>(() => steps.filter(isPostStep), [steps]);
   return { pre, post, loading, error };
 }
 
@@ -140,12 +132,11 @@ export function Step6Review() {
     errors,
     goToStep,
     publish,
-    workflowDrafts,
     setupSummary,
   } = useAuctionWizard();
-  const workflow = useWorkflowSteps(auctionId, workflowDrafts);
+  const workflow = useWorkflowSteps(auctionId);
   const publishing = busy === 'publish';
-  // `issues` already includes problems in the saved steps (see the controller).
+  // What the steps lack is the setup summary's to say, not the old wizard's.
   const allIssues = issues;
   const ready = progress.ready;
 

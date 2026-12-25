@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isApiProblem, updateAuction } from '@oxneer/api';
 import {
-  auctionsApi,
   type AuctionSetupSummary as LegacySetupSummary,
   type AuctionVM,
   type PolicyItemRQ,
@@ -28,10 +27,8 @@ import {
 } from '../_lib/wizard/steps';
 import type { BasicsState, InviteStats, WizardState } from '../_lib/wizard/types';
 import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
-import { collectWorkflowIssues } from '../_lib/wizard/stepDraft';
 import { mapAuctionToWizardState } from '../_lib/wizard/editWizardMapping';
 import { savedStepsOf } from '../_lib/wizard/workflow-steps';
-import { EMPTY_PENDING_STEPS } from '../_lib/wizard/pendingSteps';
 import {
   basicsChangeSince,
   basicsRefusalOnFields,
@@ -45,7 +42,6 @@ import { auctionQueries } from './auctionQueries';
 import { saveReservePrice } from './reserveSave';
 import { SUB_CATEGORY_CHOICES_KEY } from './useSubCategoryChoices';
 import { isAnsweredBySetup } from './useAuctionSetup';
-import type { WorkflowDrafts } from './useWorkflow';
 import { useWizardPersistence } from './useWizardPersistence';
 
 export interface AuctionWizardConfig {
@@ -102,13 +98,6 @@ const STEP_WRITES: Record<number, WriteKind[]> = {
   3: [],
   4: [],
   5: [],
-};
-
-/** No step is a draft held by the wizard any more: the review (T20-21) reads the saved ones. */
-const NO_WORKFLOW_DRAFTS: WorkflowDrafts = {
-  draft: { PRE_AUCTION: false, POST_AUCTION: false },
-  steps: EMPTY_PENDING_STEPS,
-  onChange: () => {},
 };
 
 const snapshotWrites = (state: WizardState, kinds: WriteKind[]) =>
@@ -254,31 +243,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  // Problems in the saved workflow steps (e.g. a payment with no Bank details
-  // before it). Loaded here on every step change so the rail is always right.
-  const [workflowIssues, setWorkflowIssues] = useState<ReviewIssue[]>([]);
-  useEffect(() => {
-    if (!auctionId) return;
-    let active = true;
-    auctionsApi
-      .getAuctionWorkflow(auctionId)
-      .then((steps) => {
-        if (!active) return;
-        const sorted = [...steps].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        setWorkflowIssues(collectWorkflowIssues(sorted));
-      })
-      .catch(() => {
-        // Keep the last known issues; the step screens show load errors themselves.
-      });
-    return () => {
-      active = false;
-    };
-  }, [auctionId, step]);
-
-  const issues = useMemo(
-    () => [...collectIssues(state, { published }), ...(published ? [] : workflowIssues)],
-    [state, published, workflowIssues],
-  );
+  const issues = useMemo(() => collectIssues(state, { published }), [state, published]);
 
   const progress = useMemo<WizardProgress>(() => {
     const mustFix = issues.filter((issue) => issue.severity === 'must-fix');
@@ -562,7 +527,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     workflowCount,
     postWorkflowCount,
     inviteStats,
-    workflowDrafts: NO_WORKFLOW_DRAFTS,
     setupSummary,
     unitNotice:
       config.unit && !config.unit.supported && config.unit.rawType

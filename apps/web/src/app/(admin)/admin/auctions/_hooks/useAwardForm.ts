@@ -24,6 +24,7 @@ import {
   isAwardSet,
   postAuctionRulesInputOf,
   savedConfirmationOf,
+  savedMissedDeadlineActionOf,
   savedTieBreakingOf,
   type AwardField,
   type AwardSettings,
@@ -133,6 +134,23 @@ export function useAwardForm(setup: AuctionSetup): AwardForm {
     form.reset(held);
     setSentHere(null);
   }, [isRead, auction, form]);
+
+  // The backend drops the answer to a missed deadline with the last mandatory step, in the call
+  // that deletes the step or makes it optional. The form follows: the next mandatory step asks
+  // again, unanswered.
+  const heldAnswer = savedMissedDeadlineActionOf(auction);
+  useEffect(() => {
+    if (heldAnswer !== '' || savedSettings.current.missedDeadlineAction === '') return;
+    savedSettings.current = { ...savedSettings.current, missedDeadlineAction: '' };
+    // The field has no input of its own to reset: the form takes "no answer" as what is saved,
+    // and keeps everything else as it is typed.
+    form.setValue('missedDeadlineAction', '');
+    const asSaved: AwardValues = {
+      ...(form.formState.defaultValues as AwardValues),
+      missedDeadlineAction: '',
+    };
+    form.reset(asSaved, { keepValues: true, keepErrors: true });
+  }, [heldAnswer, form]);
 
   const savedSteps = isRead
     ? savedStepsOf(auction, 'POST_AUCTION')

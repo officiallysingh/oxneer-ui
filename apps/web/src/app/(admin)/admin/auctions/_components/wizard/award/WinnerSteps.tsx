@@ -11,11 +11,11 @@ const PHASE = 'POST_AUCTION';
 
 /**
  * The winner's steps: drafts of the form until the first save, afterwards the steps the
- * auction has saved.
+ * auction has saved, each added, changed and deleted on its own.
  */
 export function WinnerSteps({ asSaved }: { asSaved: boolean }) {
   const setup = useAuctionSetup();
-  const { form, values, change, savedSteps, setStepIsOpen } = useAwardScreen();
+  const { form, values, change, savedSteps, stepsAreRead, setStepIsOpen } = useAwardScreen();
   const problem = form.formState.errors.steps?.message ?? null;
   const heldKinds = heldKindsOf(setup.auction);
 
@@ -34,8 +34,7 @@ export function WinnerSteps({ asSaved }: { asSaved: boolean }) {
             steps={savedSteps}
             phase={PHASE}
             heldKinds={heldKinds}
-            // A saved step of the winner is changed on its own from T20-19c on.
-            canChange={false}
+            canChange={!setup.frozen && stepsAreRead}
             problem={problem}
             onEditingChange={setStepIsOpen}
           />

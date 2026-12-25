@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-19c.
+- **Next task:** T20-20.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -424,10 +424,16 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-19c B5: award, the saved steps
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** as T20-19; setup.md, "Later edits: policies and workflow steps".
 - **Files:** `_components/wizard/workflow-steps/**`; the old `_components/wizard/workflow/**`, `_hooks/useWorkflow.ts`, `_lib/wizard/stepDraft.ts` and `_lib/wizard/pendingSteps.ts` are deleted here.
 - **Done when:** a step of a saved phase after the auction is added, changed whole and deleted on its own; the missed-deadline choice is asked again after the last mandatory step went and came back; nothing of the old step editors is left.
+- **Record (2026-12-25):**
+  - **The backend, seen in the journey:** a step after the auction is added by `POST /workflow` and placed by the platform (bank details before the payment), changed whole by `PUT /workflow/{stepId}` with `If-Match`, deleted by `DELETE`. With the last mandatory step the auction's `missedDeadlineAction` goes, in the same call, as setup.md says ("it goes by itself with the last such step"); a mandatory step added afterwards leaves it absent, and the summary misses the answer again. No finding.
+  - **Built:** the winner's saved steps take the controls T20-16 gave the steps before the auction: `award/WinnerSteps.tsx` passes `canChange` to `SavedSteps` (off for a published auction, and until a first save's steps are read back with their ids). `useAwardForm` follows the backend where the answer to a missed deadline went with a step: "no answer" becomes what is saved, the rest of what is typed is kept, and the screen holds nothing unsaved because of it.
+  - **Deleted:** `_components/wizard/workflow/**` (six files), `_hooks/useWorkflow.ts`, `_lib/wizard/stepDraft.ts`, `_lib/wizard/pendingSteps.ts`, and `_components/wizard/ui/PolicyRow.tsx`, which nothing read since T20-19. With them the controller's `workflowDrafts` and its own read of the workflow for "a payment needs bank details before it": what the steps lack is the setup summary's to say (`setup.participation.refund.bank.details.not.set` and `setup.award.refund.bank.details.not.set`, warnings). `Step6Review` reads the saved steps only (it is rebuilt in T20-21).
+  - **Deviation:** none from the pattern. The old wizard stopped a publish for a payment without bank details before it; the backend only warns, and the screen now says what the backend says.
+  - **Checked:** `npm run typecheck`; `npm run lint` (44 and 1 warnings, no error; three fewer with the old files); `check-ui-rules`, 0 in 148 files; web jest 2,352 passed (126 suites; 6 new for the screen, seen failing first); API unit 574 passed; `api:check`. On the real backend, `e2e/20-award.spec.ts` (now 6 tests): after a first save with a mandatory payment, bank details are added on their own and not offered again, the payment is changed whole, the bank details are deleted after a question with the answer kept, the payment is deleted and the answer is gone from the API and the question from the screen, a payment added again brings the question back unanswered with the summary's finding, and a save answers it. The track's journeys: 71 passed. Looked at in dark and light at 1440 and 390, with the saved lines, a step open in its editor, the menu of kinds and the question before a delete: no sideways scroll, a clean console.
 
 ### T20-20 Live descriptions
 

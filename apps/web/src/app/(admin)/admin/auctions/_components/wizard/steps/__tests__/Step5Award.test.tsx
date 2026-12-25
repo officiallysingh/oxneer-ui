@@ -1,7 +1,10 @@
 import {
   addPolicy,
+  addStep,
   changePostAuctionRules,
+  changeStep,
   deletePolicy,
+  deleteStep,
   getAuction,
   getSetupSummary,
   listChoices,
@@ -34,6 +37,9 @@ jest.mock('@oxneer/api', () => ({
   addPolicy: jest.fn(),
   updatePolicy: jest.fn(),
   deletePolicy: jest.fn(),
+  addStep: jest.fn(),
+  changeStep: jest.fn(),
+  deleteStep: jest.fn(),
   listChoices: jest.fn(),
   listPaymentModes: jest.fn(),
 }));
@@ -61,6 +67,9 @@ const settingsChange = jest.mocked(changePostAuctionRules);
 const policyAdd = jest.mocked(addPolicy);
 const policyChange = jest.mocked(updatePolicy);
 const policyDelete = jest.mocked(deletePolicy);
+const stepAdd = jest.mocked(addStep);
+const stepChange = jest.mocked(changeStep);
+const stepDelete = jest.mocked(deleteStep);
 
 const CLEARING = { CLEARING: 'Applies after the auction has completed' };
 const NO_LEADS = { preAuction: [], postAuction: [] };
@@ -217,7 +226,7 @@ async function openStepMenu(user: User) {
   return screen.findAllByRole('menuitem');
 }
 
-async function addStep(user: User, kind: string) {
+async function openNewStep(user: User, kind: string) {
   await user.click(within(stepsSection()).getByRole('button', { name: 'Add a step' }));
   await user.click(await screen.findByRole('menuitem', { name: kind }));
   return screen.getByRole('group', { name: `New step: ${kind}` });
@@ -225,7 +234,7 @@ async function addStep(user: User, kind: string) {
 
 /** Adds the payment of the whole price as it comes, due the given hours after the award. */
 async function addWinningAmount(user: User, dueAfterHours: string) {
-  const payment = await addStep(user, 'Payment');
+  const payment = await openNewStep(user, 'Payment');
   await within(payment).findByRole('radio', { name: 'Online' });
   setLength('Deadline', dueAfterHours);
   await user.click(within(payment).getByRole('button', { name: 'Add step' }));
@@ -242,6 +251,9 @@ beforeEach(() => {
   policyAdd.mockResolvedValue({ id: 'new-1', etag: '"2"' });
   policyChange.mockResolvedValue({ etag: '"2"' });
   policyDelete.mockResolvedValue({ etag: '"2"' });
+  stepAdd.mockResolvedValue({ id: 'new-step', etag: '"2"' });
+  stepChange.mockResolvedValue({ etag: '"2"' });
+  stepDelete.mockResolvedValue({ etag: '"2"' });
   jest.mocked(listPaymentModes).mockResolvedValue(PAYMENT_MODES);
   jest
     .mocked(listChoices)
@@ -393,7 +405,7 @@ describe('a phase that is not set yet', () => {
     const { user } = showScreen();
     await within(winnerSection()).findByText('The highest bid wins and pays its own price');
 
-    const bank = await addStep(user, 'Bank details');
+    const bank = await openNewStep(user, 'Bank details');
     expect(within(bank).getByText('The winner must complete this step')).toBeInTheDocument();
     await user.click(within(bank).getByRole('button', { name: 'Add step' }));
     expect(within(bank).getByText(DEADLINE_NEEDED)).toBeInTheDocument();
@@ -433,7 +445,7 @@ describe('a phase that is not set yet', () => {
     const { user } = showScreen();
     await within(winnerSection()).findByText('The highest bid wins and pays its own price');
 
-    const payment = await addStep(user, 'Payment');
+    const payment = await openNewStep(user, 'Payment');
 
     expect(within(payment).getByRole('switch', { name: 'Mandatory' })).toBeDisabled();
     expect(
@@ -445,7 +457,7 @@ describe('a phase that is not set yet', () => {
     const { user } = showScreen(BUYING);
     await within(winnerSection()).findByText('The lowest ask wins and is paid its own price');
 
-    const payment = await addStep(user, 'Payment');
+    const payment = await openNewStep(user, 'Payment');
     const head = within(payment).getByRole('group', { name: 'Head 1' });
 
     expect(within(head).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Fee');
@@ -545,7 +557,7 @@ describe('a phase that is not set yet', () => {
   test('a save does not pass over a step still open in its editor', async () => {
     const { user } = showScreen();
     await within(winnerSection()).findByText('The highest bid wins and pays its own price');
-    await addStep(user, 'Bank details');
+    await openNewStep(user, 'Bank details');
 
     expect(await saveAndContinue()).toBe(false);
 
@@ -649,6 +661,158 @@ describe('a phase that is set', () => {
 
     await within(winnerSection()).findByText('The earliest offer wins a tie');
     expect(screen.queryByRole('region', { name: MISSED_DEADLINE })).not.toBeInTheDocument();
+  });
+});
+
+describe('the winner’s steps of a set phase', () => {
+  /** The auction as the next read gives it: after a change the screen follows the backend. */
+  const readsFromNowOn = (auction: Auction) =>
+    jest.mocked(getAuction).mockResolvedValue({ data: auction, etag: '"2"' });
+  const WITHOUT_THE_PAYMENT = {
+    ...SET,
+    workflow: [BANK_STEP],
+    // The backend drops the answer with the last mandatory step.
+    settings: { ...SETTINGS, reminderLeads: { preAuction: [], postAuction: ['PT24H'] } },
+  } as unknown as Auction;
+  const WITH_A_NEW_PAYMENT = {
+    ...WITHOUT_THE_PAYMENT,
+    workflow: [BANK_STEP, { ...WINNING_AMOUNT_STEP, id: 's3' }],
+  } as unknown as Auction;
+
+  test('a saved step is changed whole, under its id and with the auction’s version', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Winning amount' }));
+    const editor = screen.getByRole('group', { name: 'Step: Winning amount' });
+    await within(editor).findByRole('radio', { name: 'Offline' });
+    setLength('Deadline', '96');
+    await user.click(within(editor).getByRole('button', { name: 'Save step' }));
+
+    await waitFor(() =>
+      expect(stepChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        's2',
+        {
+          type: 'POST_AUCTION_PAYMENT_STEP',
+          name: 'Winning amount',
+          description: 'Pay the price.',
+          mandatory: true,
+          deadline: 'PT96H',
+          mode: 'OFFLINE',
+          heads: [
+            {
+              name: 'Winning amount',
+              description: 'The price of the winning bid',
+              type: 'PRICE',
+              basis: 'PERCENTAGE_OF_PRICE',
+              value: 100,
+              refundTerms: { unfulfilment: 'REFUNDABLE' },
+            },
+          ],
+        },
+        '"1"',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Step: Winning amount' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a step is added on its own, of a kind the auction does not hold yet', async () => {
+    const { user } = showScreen({ ...SET, workflow: [WINNING_AMOUNT_STEP] } as unknown as Auction);
+    await within(stepsSection()).findByText('Mandatory · due 72 hours after the award');
+
+    const kinds = await openStepMenu(user);
+    expect(kinds.map((kind) => kind.textContent)).toEqual([
+      'Custom form',
+      'Bank details',
+      'Payment',
+    ]);
+    await user.click(screen.getByRole('menuitem', { name: 'Bank details' }));
+    const editor = screen.getByRole('group', { name: 'New step: Bank details' });
+    setLength('Deadline', '48');
+    await user.click(within(editor).getByRole('button', { name: 'Add step' }));
+
+    await waitFor(() =>
+      expect(stepAdd).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        expect.objectContaining({
+          type: 'BANK_DETAIL_FORM_STEP',
+          phase: 'POST_AUCTION',
+          mandatory: true,
+          deadline: 'PT48H',
+        }),
+      ),
+    );
+  });
+
+  test('bank details the auction already asks for are not offered again', async () => {
+    const { user } = showScreen(SET);
+    await within(stepsSection()).findByText('Optional · no deadline of its own');
+
+    const kinds = await openStepMenu(user);
+
+    expect(kinds.map((kind) => kind.textContent)).toEqual(['Custom form', 'Payment']);
+  });
+
+  test('a step is deleted after a question', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Bank details' }));
+    const question = await screen.findByRole('alertdialog', {
+      name: 'Delete the step “Bank details”?',
+    });
+    expect(within(question).getByText('The winner is no longer asked for it.')).toBeInTheDocument();
+    expect(stepDelete).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole('button', { name: 'Delete step' }));
+
+    await waitFor(() => expect(stepDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 's1'));
+  });
+
+  test('the answer to a missed deadline goes with the last mandatory step, and is asked again, unanswered, when one comes back', async () => {
+    const { user } = showScreen(SET);
+    expect(
+      await within(missedDeadlineSection()).findByRole('radio', { name: /^I decide\./ }),
+    ).toBeChecked();
+
+    readsFromNowOn(WITHOUT_THE_PAYMENT);
+    await user.click(screen.getByRole('button', { name: 'Delete Winning amount' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete step' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: MISSED_DEADLINE })).not.toBeInTheDocument(),
+    );
+
+    readsFromNowOn(WITH_A_NEW_PAYMENT);
+    await addWinningAmount(user, '72');
+    const answers = within(await screen.findByRole('region', { name: MISSED_DEADLINE }));
+    expect(await answers.findByRole('radio', { name: /^I decide\./ })).not.toBeChecked();
+    expect(answers.getByRole('radio', { name: /^The auction ends\./ })).not.toBeChecked();
+    // Nothing is held that is not saved: the answer went with the step, on the backend too.
+    expect(wizard.unsaved.get(5)).toBe(false);
+
+    await user.click(answers.getByRole('radio', { name: /^The auction ends\./ }));
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(settingsChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      { missedDeadlineAction: 'END_AUCTION' },
+      expect.any(String),
+    );
+  });
+
+  test('a save does not pass over a saved step still open in its editor', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Bank details' }));
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      within(stepsSection()).getByText('Save or cancel the step that is open first.'),
+    ).toBeInTheDocument();
+    expect(settingsChange).not.toHaveBeenCalled();
   });
 });
 

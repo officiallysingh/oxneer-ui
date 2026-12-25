@@ -4,7 +4,9 @@
  * the reminder leads and what a missed deadline does together; afterwards the leads and that
  * answer are the screen's own settings. What the auction still needs is what the setup summary
  * finds. On a set phase the tie rule, the confirmation and the winner rule's name are each
- * changed on their own; a tie rule left behind by a change of the mechanism is deleted.
+ * changed on their own; a tie rule left behind by a change of the mechanism is deleted. So is
+ * each of the winner's steps: added, changed whole and deleted, one call each, and the answer to
+ * a missed deadline goes with the last mandatory one.
  */
 import {
   changeProtocol,
@@ -100,6 +102,13 @@ const winnerRuleNameOf = (auction: Auction) =>
   (auction.policies ?? []).find(
     (policy) => policy.type && nameOf(policy.type) === 'WINNER_DETERMINATION_POLICY',
   )?.name;
+
+/** The name of the auction's one step of the type, as its line and its controls say it. */
+function stepNameOf(auction: Auction, type: string): string {
+  const step = (auction.workflow ?? []).find((one) => one.type && nameOf(one.type) === type);
+  if (!step?.name) throw new Error(`The auction has no ${type}`);
+  return step.name;
+}
 
 const leadsOf = (auction: Auction) => auction.settings?.reminderLeads?.postAuction ?? [];
 const answerOf = (auction: Auction) =>
@@ -425,4 +434,100 @@ test('a tie rule left behind when a sealed auction is made open is said not to a
   await expect(winner.getByText('A tie is broken at random')).toHaveCount(0);
   await expect(page.getByText(LEFT_BEHIND)).toHaveCount(0);
   expect(awardPoliciesOf(await held(viewer, draft.id))).toEqual([]);
+});
+
+test('on a set phase a step of the winner is added, changed whole and deleted on its own; the answer to a missed deadline goes with the last mandatory step and is asked again, unanswered, with the next one', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  test.setTimeout(120_000);
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+
+  // The first save: a mandatory payment, the answer to a missed deadline and a reminder.
+  await addPayment(page, 72);
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^I decide\./ })
+    .click();
+  await remindersSection(page).getByRole('button', { name: 'Add a reminder' }).click();
+  await saveAndGoOnToReview(page);
+  const first = await held(viewer, draft.id);
+  expect(winnerStepsOf(first)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT72H']);
+  expect(answerOf(first)).toBe('AWAIT_DECISION');
+  const payment = stepNameOf(first, 'POST_AUCTION_PAYMENT_STEP');
+
+  await openSetup(page, draft.id, AWARD);
+  const steps = stepsSection(page);
+  await expect(steps.getByText('Mandatory · due 72 hours after the award')).toBeVisible();
+
+  // One more step, on its own: the platform places it before the payment.
+  const bank = await startStep(page, 'Bank details');
+  await setLength(bank, 'Deadline', 48);
+  await bank.getByRole('button', { name: 'Add step' }).click();
+  await expect(bank).toHaveCount(0);
+  await expect(steps.getByText('Mandatory · due 48 hours after the award')).toBeVisible();
+  const withBank = await held(viewer, draft.id);
+  expect(winnerStepsOf(withBank)).toEqual([
+    'BANK_DETAIL_FORM_STEP mandatory PT48H',
+    'POST_AUCTION_PAYMENT_STEP mandatory PT72H',
+  ]);
+  const bankName = stepNameOf(withBank, 'BANK_DETAIL_FORM_STEP');
+  // Bank details are asked once: they are not offered again.
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Payment' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Bank details' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // The payment is changed whole, under its id.
+  await steps.getByRole('button', { name: `Edit ${payment}` }).click();
+  const editor = page.getByRole('group', { name: `Step: ${payment}` });
+  await setLength(editor, 'Deadline', 96);
+  await editor.getByRole('button', { name: 'Save step' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(steps.getByText('Mandatory · due 96 hours after the award')).toBeVisible();
+  expect(winnerStepsOf(await held(viewer, draft.id))).toEqual([
+    'BANK_DETAIL_FORM_STEP mandatory PT48H',
+    'POST_AUCTION_PAYMENT_STEP mandatory PT96H',
+  ]);
+
+  // A step is deleted after a question. A mandatory one is left: the answer stays.
+  await steps.getByRole('button', { name: `Delete ${bankName}` }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByText('The winner is no longer asked for it.')).toBeVisible();
+  await question.getByRole('button', { name: 'Delete step' }).click();
+  await expect(steps.getByText('Mandatory · due 48 hours after the award')).toHaveCount(0);
+  const withoutBank = await held(viewer, draft.id);
+  expect(winnerStepsOf(withoutBank)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT96H']);
+  expect(answerOf(withoutBank)).toBe('AWAIT_DECISION');
+  await expect(missedDeadline(page).getByRole('radio', { name: /^I decide\./ })).toBeChecked();
+
+  // The last mandatory step goes, and the answer with it: nothing asks about a missed deadline.
+  await steps.getByRole('button', { name: `Delete ${payment}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete step' }).click();
+  await expect(missedDeadline(page)).toHaveCount(0);
+  await expect(
+    steps.getByText('No steps: nothing is asked of the winner on the platform.'),
+  ).toBeVisible();
+  const withoutSteps = await held(viewer, draft.id);
+  expect(winnerStepsOf(withoutSteps)).toEqual([]);
+  expect(answerOf(withoutSteps)).toBeNull();
+
+  // A mandatory step comes back: the question is asked again, with no answer chosen.
+  await addPayment(page, 72);
+  await expect(steps.getByText('Mandatory · due 72 hours after the award')).toBeVisible();
+  await expect(missedDeadline(page).getByRole('radio')).toHaveCount(2);
+  await expect(missedDeadline(page).getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(findings(page).getByText(ANSWER_MISSING)).toBeVisible();
+  expect(answerOf(await held(viewer, draft.id))).toBeNull();
+
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^The auction ends\./ })
+    .click();
+  await saveAndGoOnToReview(page);
+  const answered = await held(viewer, draft.id);
+  expect(winnerStepsOf(answered)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT72H']);
+  expect(answerOf(answered)).toBe('END_AUCTION');
 });

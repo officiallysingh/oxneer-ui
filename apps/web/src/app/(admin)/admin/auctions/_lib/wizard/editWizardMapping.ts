@@ -77,6 +77,16 @@ function mapWindows(policies: PolicyItemRQ[]): PriceWindow[] {
             )
           : '2',
       clockStopAt: policy.thresholdPrice !== undefined ? String(policy.thresholdPrice) : '',
+      // What a clock rule moves by and its tick as the backend holds them: the summary says "2% / 30 s".
+      ...(mappedType === 'CLOCK' && policy.duration
+        ? {
+            clockBasis:
+              resolveStr(policy.basis) === 'PERCENTAGE_BASED'
+                ? ('PERCENTAGE_BASED' as const)
+                : ('AMOUNT_BASED' as const),
+            clockTick: policy.duration,
+          }
+        : {}),
     };
   });
 }

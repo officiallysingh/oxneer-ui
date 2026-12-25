@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7/price-rule-policies",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#policy-not-for-mechanism",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7/price-rule-policies",
+    "method": "POST",
+    "code": "policy-not-for-mechanism",
+    "title": "Conflict",
+    "detail": "Step Based Offer Price Policy does not apply to Clocked auctions",
+    "timestamp": "2026-12-25T12:25:21.8700487+05:30"
+  }
+}

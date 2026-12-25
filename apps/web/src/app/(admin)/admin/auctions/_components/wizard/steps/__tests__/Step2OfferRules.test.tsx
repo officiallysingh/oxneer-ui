@@ -986,3 +986,248 @@ describe('a clocked auction', () => {
     );
   });
 });
+
+describe('the clock rules of a saved auction, one at a time', () => {
+  const clockRuleSaved = (number: number, patch: object) => ({
+    id: `c-${number}`,
+    name: `Clock rule ${number}`,
+    order: number,
+    type: { CLOCK_BASED_PRICE_CHANGE_POLICY: 'Clock Based Price Change Policy' },
+    windowDuration: 'PT0S',
+    basis: 'AMOUNT_BASED',
+    value: 500,
+    duration: 'PT10M',
+    thresholdPrice: 8000,
+    ...patch,
+  });
+  const CLOCK_PROTOCOL = {
+    mechanism: { CLOCKED: 'A clock moves the price; participants accept it or stay in' },
+    format: {
+      FIRST_ACCEPTANCE: "The price moves in the participants' favour; the first to accept it wins",
+    },
+    onThreshold: { HOLD: 'The price holds at the threshold until the scheduled end' },
+    participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+    offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+  };
+  const OPEN_PROTOCOL = {
+    mechanism: { OPEN: 'Open offers, each beating the standing price' },
+    participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+    offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+  };
+  const withClockRules = (protocol: object, rules: object[]): Auction =>
+    ({
+      ...DRAFT,
+      direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+      protocol,
+      policies: [
+        {
+          id: 'p-prog',
+          type: { PRICE_PROGRESSION_POLICY: 'Price Progression Policy' },
+          policies: rules,
+        },
+      ],
+    }) as unknown as Auction;
+  const TWO_CLOCK_RULES = [
+    clockRuleSaved(1, { windowDuration: 'PT30M' }),
+    clockRuleSaved(2, {
+      basis: 'PERCENTAGE_BASED',
+      value: 2,
+      duration: 'PT5M',
+      thresholdPrice: 6000,
+    }),
+  ];
+  const CLOCK = withClockRules(CLOCK_PROTOCOL, TWO_CLOCK_RULES);
+
+  const editor = (name: string) => within(screen.getByRole('group', { name }));
+  const button = (name: string) => screen.findByRole('button', { name });
+
+  async function type(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+    await user.clear(field);
+    await user.type(field, text);
+  }
+
+  test('a clock rule is changed under its own id, sent whole with its name and its place', async () => {
+    const { user } = showScreen(CLOCK);
+
+    await user.click(await button('Edit rule 1'));
+    // What a clock rule moves by can change: it stays a clock rule.
+    expect(editor('Rule 1').getByRole('radio', { name: 'Percentage' })).toBeInTheDocument();
+    expect(editor('Rule 1').queryByText(/delete it and add a new one/)).not.toBeInTheDocument();
+    await type(user, editor('Rule 1').getByLabelText('Drops by'), '250');
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Save rule' }));
+
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'c-1',
+        {
+          type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+          name: 'Clock rule 1',
+          order: 1,
+          windowDuration: 'PT30M',
+          basis: 'AMOUNT_BASED',
+          value: 250,
+          duration: 'PT10M',
+          thresholdPrice: 8000,
+        },
+        '"1"',
+      ),
+    );
+    expect(ruleChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('group', { name: 'Rule 1' })).not.toBeInTheDocument();
+  });
+
+  test('a tick under five seconds is said in the editor, and nothing is sent', async () => {
+    const { user } = showScreen(CLOCK);
+
+    await user.click(await button('Edit rule 2'));
+    await user.clear(editor('Rule 2').getByLabelText('Every, minutes'));
+    await user.type(editor('Rule 2').getByLabelText('Every, seconds'), '3');
+    await user.click(editor('Rule 2').getByRole('button', { name: 'Save rule' }));
+
+    expect(
+      await editor('Rule 2').findByText(
+        'Rule 2: the price must stand for at least 5 seconds between two ticks.',
+      ),
+    ).toBeInTheDocument();
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('a new clock rule goes before the last, and the rule behind it is renamed to its new place', async () => {
+    const { user } = showScreen(CLOCK);
+
+    await user.click(await button('Add a rule'));
+    expect(editor('New rule').getByRole('combobox', { name: 'Where it runs' })).toHaveTextContent(
+      'Before rule 2, the last',
+    );
+    await user.type(editor('New rule').getByLabelText('Drops by'), '300');
+    await user.type(editor('New rule').getByLabelText('Floor price'), '7000');
+    await user.click(editor('New rule').getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(ruleAdd).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog', {
+        type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+        name: 'Clock rule 2',
+        order: 2,
+        windowDuration: 'PT30M',
+        basis: 'AMOUNT_BASED',
+        value: 300,
+        duration: 'PT10M',
+        thresholdPrice: 7000,
+      }),
+    );
+    // The old rule 2 is the third now: the backend calls it by its name.
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'c-2',
+        expect.objectContaining({
+          name: 'Clock rule 3',
+          order: 3,
+          windowDuration: 'PT0S',
+          basis: 'PERCENTAGE_BASED',
+          value: 2,
+        }),
+        '"2"',
+      ),
+    );
+    expect(ruleChange).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'New rule' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a deleted clock rule closes the gap, and the rule behind it is renamed', async () => {
+    const { user } = showScreen(CLOCK);
+
+    await user.click(await button('Delete rule 1'));
+    const question = within(await screen.findByRole('alertdialog'));
+    expect(question.getByText('Delete rule 1?')).toBeInTheDocument();
+    expect(question.getByText(/Drops INR 500 every 10 minutes/)).toBeInTheDocument();
+    await user.click(question.getByRole('button', { name: 'Delete rule' }));
+
+    await waitFor(() =>
+      expect(ruleDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog', 'c-1'),
+    );
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'c-2',
+        expect.objectContaining({ name: 'Clock rule 1', order: 1, windowDuration: 'PT0S' }),
+        '"2"',
+      ),
+    );
+  });
+
+  test('deleting the last clock rule renames nothing: the one before it runs until the close', async () => {
+    const { user } = showScreen(CLOCK);
+
+    await user.click(await button('Delete rule 2'));
+    const question = within(await screen.findByRole('alertdialog'));
+    expect(question.getByText(/Rule 1 then runs until the close/)).toBeInTheDocument();
+    await user.click(question.getByRole('button', { name: 'Delete rule' }));
+
+    await waitFor(() =>
+      expect(ruleDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog', 'c-2'),
+    );
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('the only clock rule cannot be deleted', async () => {
+    showScreen(withClockRules(CLOCK_PROTOCOL, [clockRuleSaved(1, {})]));
+
+    expect(await button('Delete rule 1')).toBeDisabled();
+    expect(screen.getByText(/A clocked auction needs a clock rule/)).toBeInTheDocument();
+  });
+
+  test('once the auction is open, its clock rules no longer apply: they are deleted, and an open rule is added', async () => {
+    const { user } = showScreen(withClockRules(OPEN_PROTOCOL, TWO_CLOCK_RULES));
+
+    const rules = within(await screen.findByRole('list', { name: 'Price rules' }));
+    expect(rules.getAllByText(/Does not apply to an open auction/)).toHaveLength(2);
+    // Such a rule is deleted, not changed.
+    expect(screen.queryByRole('button', { name: 'Edit rule 1' })).not.toBeInTheDocument();
+    expect(await button('Delete rule 1')).toBeEnabled();
+
+    await user.click(await button('Add a rule'));
+    expect(
+      editor('New rule').getByRole('radiogroup', { name: 'New rule moves the price by' }),
+    ).toBeInTheDocument();
+    await user.click(editor('New rule').getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(ruleAdd).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'p-prog',
+        expect.objectContaining({ type: 'STEP_BASED_OFFER_PRICE_POLICY', order: 2 }),
+      ),
+    );
+  });
+
+  test('once an open auction is clocked, its price rules no longer apply, and a clock rule is added', async () => {
+    const { user } = showScreen({
+      ...WITH_RULES,
+      protocol: CLOCK_PROTOCOL,
+    } as unknown as Auction);
+
+    const rules = within(await screen.findByRole('list', { name: 'Clock rules' }));
+    expect(rules.getAllByText(/Does not apply to a clocked auction/)).toHaveLength(2);
+
+    await user.click(await button('Add a rule'));
+    expect(editor('New rule').getByLabelText('Drops by')).toBeInTheDocument();
+    expect(editor('New rule').getByLabelText('Floor price')).toBeInTheDocument();
+  });
+
+  test('a published clock shows its rules and offers no change', async () => {
+    showScreen({ ...CLOCK, updateAllowed: false });
+
+    const rules = within(await screen.findByRole('list', { name: 'Clock rules' }));
+    expect(rules.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Edit rule 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
+  });
+});

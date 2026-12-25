@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-12b.
+- **Next task:** T20-13.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -272,11 +272,18 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-12b B2: clock auction, a saved clock rule changed, added and deleted
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** T20-12, T20-11b.
 - **Sources:** as T20-11b; brief B2, "After the first save".
 - **Files:** `_components/wizard/offer-rules/open/**`, `_components/wizard/offer-rules/clock/**`.
 - **Done when:** on a saved clock auction each clock rule is changed on its own, one is added before the last and one is deleted, through the calls and the list T20-11b built; after a change of the mechanism between open and clocked the rules that no longer apply can be deleted and the fitting ones added.
+- **Record (2026-12-25):**
+  - **The backend, asked first:** a clock rule is changed, added and deleted through the same three calls as an open auction's rule. A `PUT` may change what the rule moves by (`basis`) and its `name`; without a name the rule is called by its kind ("Clock Based Price Change Policy"), and two rules may carry one name. Its violations are unprefixed (`tickAtLeastFiveSeconds`, `thresholdPrice`). An add or a delete leaves the names of the other rules as they were, so after an add at place 2 two rules are called "Clock rule 2". A rule of another mechanism is not added (409 `policy-not-for-mechanism`, "Step Based Offer Price Policy does not apply to Clocked auctions"), but one that is held stays after the mechanism changes, can still be changed, and is deleted like any other; the setup summary lists it as missing work ("… does not apply to Open auctions, remove it") until it is gone.
+  - **The rules of one rule:** `_lib/wizard/saved-price-rules.ts` sends, checks and words a rule by its kind, starts a new clock rule with a length, and `clockRulesToRename` names the clock rules that an add or a delete moved. 9 new tests; 2 contract tests on 2 recorded answers.
+  - **Names kept true:** the backend calls a clock rule by its name ("Clock rule 2 never moves the price"), so after an add or a delete `_hooks/usePriceRuleChanges.ts` sends each clock rule that moved again, whole, under the name of its new place, one after another through the frame's `save`. A rename that fails is told and takes nothing back: the rule is added or deleted by then.
+  - **The screen:** `offer-rules/open/SavedPriceRules.tsx` lists the rules of an open and of a clocked auction alike ("Price rules", "Clock rules"), and `SavedRuleEditor.tsx` shows a clock rule's fields for a clock rule; what a clock rule moves by can be changed, as the backend allows. A new rule is of the saved mechanism's kind. A rule of the other mechanism says "Does not apply to an open auction: delete it." (or "a clocked"), has no Edit, and where it is the only rule the line under the list says to add a rule first. A sealed auction that still holds a progression shows the list alone (T20-13).
+  - **Also here:** the summary panel, which still reads the auction through the old mapping, called a 2% clock rule "₹2 / 5 min"; `editWizardMapping.ts` now carries the rule's basis and tick, and it says "2% / 5 min".
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 119 files; web jest 1,995 passed (116 suites; 20 new here); API unit 475 passed (2 new); `api:check`. On the real backend, `e2e/20-clock.spec.ts`, two more tests (5 now): on a saved clock, rule 1 is changed and read from the API, a floor with three decimals is refused in the backend's sentence inside the editor, a rule is added before the last and the rule behind it is read as "Clock rule 3", rule 1 is deleted and the two left are read as "Clock rule 1" and "Clock rule 2", and the protocol is saved afterwards without a question; a clocked auction is made open on the screen, its clock rule says it no longer applies and cannot be deleted while it is the only one, an open rule is added, the clock rule deleted, and the setup summary has nothing missing for the offer rules. With the track's other journeys and `00-auctions 00-seed`: 61 passed. Looked at the saved clock list, a rule's editor, the new rule's editor and the rules that no longer apply in dark and light at 1440 and 390: no sideways overflow, console clean.
 
 ### T20-13 B2: sealed auction
 

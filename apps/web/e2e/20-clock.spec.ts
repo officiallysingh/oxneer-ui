@@ -2,9 +2,19 @@
  * A clocked auction set up on the real backend, in both formats: its format with the one setting
  * that format takes, saved inside the protocol with the clock rules by the first save, read back,
  * changed later as a block, and published from the list (brief B2, "Clocked"; setup.md, "Clocked,
- * first acceptance" and "Clocked, last remaining").
+ * first acceptance" and "Clocked, last remaining"). Once saved, each clock rule is changed, added
+ * and deleted on its own, and after a change of the mechanism the rules that no longer apply are
+ * deleted and the fitting ones added (brief B2, "After the first save").
  */
-import { addPolicy, getAuction, nameOf, type Auction } from '@oxneer/api';
+import {
+  addPolicy,
+  getAuction,
+  getSetupSummary,
+  nameOf,
+  setOfferRules,
+  type Auction,
+  type OfferRulesInput,
+} from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
 import { SAVE_AND_CONTINUE, findInList, openMenuOf, openSetup, statusOf } from './20-support';
@@ -268,4 +278,180 @@ test('what the backend refuses of a clock rule is said at the clock rules, in it
   ).toBeVisible();
   await expect(rule(page, 1).getByLabel('Drops by')).toHaveValue('500.005');
   expect((await held(auctioneer.session, draft.id)).protocol ?? null).toBeNull();
+});
+
+/** A first acceptance clock as the guide writes it, with the clock rules given. */
+function firstAcceptanceClock(
+  ...rules: { windowDuration: string; value: number; thresholdPrice: number }[]
+): OfferRulesInput {
+  return {
+    protocol: {
+      mechanism: 'CLOCKED',
+      format: 'FIRST_ACCEPTANCE',
+      onThreshold: 'HOLD',
+      participantVisibility: 'HIDDEN',
+      offerVisibility: 'RANK',
+    },
+    priceProgressionPolicy: {
+      type: 'PRICE_PROGRESSION_POLICY',
+      name: 'Clock',
+      policies: rules.map((one, index) => ({
+        type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+        name: `Clock rule ${index + 1}`,
+        order: index + 1,
+        basis: 'AMOUNT_BASED',
+        duration: 'PT10M',
+        ...one,
+      })),
+    },
+  };
+}
+
+async function setClock(
+  viewer: ApiSession,
+  auctionId: string,
+  rules: OfferRulesInput,
+): Promise<void> {
+  const { etag } = await getAuction(viewer.api, auctionId, []);
+  await setOfferRules(viewer.api, auctionId, rules, etag);
+}
+
+const editor = (page: Page, name: string): Locator =>
+  page.getByRole('group', { name, exact: true });
+
+test('on a saved clock a rule is changed, one is added before the last and one is deleted, each keeping the name of its place', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setClock(
+    viewer,
+    draft.id,
+    firstAcceptanceClock(
+      { windowDuration: 'PT30M', value: 500, thresholdPrice: 8000 },
+      { windowDuration: 'PT0S', value: 200, thresholdPrice: 6000 },
+    ),
+  );
+  const heldRules = async () => clockRulesOf(await held(viewer, draft.id));
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  await expect(savedClockRules(page)).toHaveCount(2);
+
+  // Changed: under its own id, at its place.
+  await page.getByRole('button', { name: 'Edit rule 1' }).click();
+  await editor(page, 'Rule 1').getByLabel('Drops by').fill('250');
+  await editor(page, 'Rule 1').getByRole('button', { name: 'Save rule' }).click();
+  await expect(editor(page, 'Rule 1')).toHaveCount(0);
+  await expect(savedClockRules(page).first()).toContainText('Drops ₹250 every 10 minutes');
+  expect(await heldRules()).toEqual([
+    'Clock rule 1 AMOUNT_BASED 250 PT10M 8000 PT30M',
+    'Clock rule 2 AMOUNT_BASED 200 PT10M 6000 PT0S',
+  ]);
+
+  // Refused by the backend: said in the editor, in its sentence, with what was typed kept.
+  await page.getByRole('button', { name: 'Edit rule 2' }).click();
+  await editor(page, 'Rule 2').getByLabel('Floor price').fill('6000.005');
+  await editor(page, 'Rule 2').getByRole('button', { name: 'Save rule' }).click();
+  await expect(editor(page, 'Rule 2').getByRole('alert')).toHaveText(
+    /^The amount .6000\.005 of Clock rule 2 has more decimals than the currency allows \(2\)$/,
+  );
+  await expect(editor(page, 'Rule 2').getByLabel('Floor price')).toHaveValue('6000.005');
+  await editor(page, 'Rule 2').getByRole('button', { name: 'Cancel' }).click();
+
+  // Added before the last: the rule behind it moves down, and is renamed to its new place.
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(
+    editor(page, 'New rule').getByRole('combobox', { name: 'Where it runs' }),
+  ).toContainText('Before rule 2, the last');
+  await editor(page, 'New rule').getByLabel('Drops by').fill('300');
+  await editor(page, 'New rule').getByLabel('Floor price').fill('7000');
+  await editor(page, 'New rule').getByRole('button', { name: 'Add rule' }).click();
+  await expect(editor(page, 'New rule')).toHaveCount(0);
+  await expect(savedClockRules(page)).toHaveCount(3);
+  expect(await heldRules()).toEqual([
+    'Clock rule 1 AMOUNT_BASED 250 PT10M 8000 PT30M',
+    'Clock rule 2 AMOUNT_BASED 300 PT10M 7000 PT30M',
+    'Clock rule 3 AMOUNT_BASED 200 PT10M 6000 PT0S',
+  ]);
+
+  // Deleted: the gap closes, and the rules behind it take the names of their new places.
+  await page.getByRole('button', { name: 'Delete rule 1' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Delete rule 1?');
+  await expect(question).toContainText('The rules after it move up one place.');
+  await question.getByRole('button', { name: 'Delete rule' }).click();
+  await expect(savedClockRules(page)).toHaveCount(2);
+  await expect
+    .poll(heldRules)
+    .toEqual([
+      'Clock rule 1 AMOUNT_BASED 300 PT10M 7000 PT30M',
+      'Clock rule 2 AMOUNT_BASED 200 PT10M 6000 PT0S',
+    ]);
+
+  // The wizard kept the auction's version through all of it: the protocol is saved without a question.
+  await expect(page.getByRole('button', { name: 'Add a rule' })).toBeEnabled();
+  await choice(page, 'At the floor', 'Close').click();
+  await saveAndGoOn(page);
+  expect(protocolOf(await held(viewer, draft.id))?.onThreshold).toBe('CLOSE');
+});
+
+test('a clocked auction made open: its clock rule no longer applies, an open rule is added and the clock rule deleted', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setClock(
+    viewer,
+    draft.id,
+    firstAcceptanceClock({ windowDuration: 'PT0S', value: 500, thresholdPrice: 8000 }),
+  );
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  await expect(savedClockRules(page)).toHaveCount(1);
+
+  // The mechanism changes inside the protocol; the backend deletes nothing.
+  await choice(page, 'Mechanism', 'Open').click();
+  await saveAndGoOn(page);
+  expect(protocolOf(await held(viewer, draft.id))?.mechanism).toBe('OPEN');
+
+  await openSetup(page, draft.id, 2);
+  const priceRules = page.getByRole('list', { name: 'Price rules' }).getByRole('listitem');
+  await expect(priceRules).toHaveCount(1);
+  await expect(priceRules.first()).toContainText('Does not apply to an open auction: delete it.');
+  // It is the only rule: a fitting one is added first.
+  await expect(page.getByRole('button', { name: 'Delete rule 1' })).toBeDisabled();
+  await expect(page.getByText(/add a rule first, then delete this one/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit rule 1' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(
+    editor(page, 'New rule').getByRole('radiogroup', { name: 'New rule moves the price by' }),
+  ).toBeVisible();
+  await editor(page, 'New rule').getByLabel('One step').fill('750');
+  await editor(page, 'New rule').getByRole('button', { name: 'Add rule' }).click();
+  await expect(priceRules).toHaveCount(2);
+
+  // The clock rule is the last now: deleted, the rule of steps runs until the close.
+  await page.getByRole('button', { name: 'Delete rule 2' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete rule' }).click();
+  await expect(priceRules).toHaveCount(1);
+  await expect(priceRules.first()).toContainText('Steps of ₹750');
+  await expect(priceRules.first()).toContainText('until the close');
+  await expect(page.getByText(/Does not apply/)).toHaveCount(0);
+
+  const progression = ((await held(viewer, draft.id)).policies ?? []).find(
+    (policy) => nameOf(policy.type) === 'PRICE_PROGRESSION_POLICY',
+  ) as { policies: { type: Record<string, string>; value: number; windowDuration: string }[] };
+  expect(
+    progression.policies.map((one) => `${nameOf(one.type)} ${one.value} ${one.windowDuration}`),
+  ).toEqual(['STEP_BASED_OFFER_PRICE_POLICY 750 PT0S']);
+  // Nothing of the offer rules is missing any more.
+  const summary = await getSetupSummary(viewer.api, draft.id);
+  expect(summary.steps?.OFFER_RULES?.missing ?? []).toEqual([]);
 });

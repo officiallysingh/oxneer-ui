@@ -3,11 +3,25 @@
  * (`PolicyApi`)"): a rule is changed under its own id and keeps its kind and its place, a new one
  * goes before the last, and a deleted one closes the gap. The last rule always runs until the close.
  */
-import { isApiProblem, type Auction, type PriceRulePolicyInput } from '@oxneer/api';
+import {
+  isApiProblem,
+  nameOf,
+  type Auction,
+  type AuctionMechanismName,
+  type PriceRulePolicyInput,
+} from '@oxneer/api';
 
-import { clockRuleSummary, type ClockMove } from './clock';
+import {
+  FIRST_CLOCK_RULE,
+  clockRuleInputOf,
+  clockRuleNameAt,
+  clockRuleProblem,
+  clockRuleSummary,
+  type ClockMove,
+} from './clock';
 import {
   FIRST_RULE,
+  MECHANISMS,
   PROGRESSION,
   RULES_REFUSALS,
   priceRuleInputOf,
@@ -32,6 +46,13 @@ export function savedProgressionOf(auction: Auction): SavedProgression | null {
   return { id: progression.id, rules: savedPriceRulesOf(auction) };
 }
 
+/** The mechanism the auction has saved, or null while its offer rules are not set. */
+export function savedMechanismOf(auction: Auction): AuctionMechanismName | null {
+  if (!auction.protocol) return null;
+  const mechanism: string = nameOf(auction.protocol.mechanism);
+  return MECHANISMS.find((one) => one === mechanism) ?? null;
+}
+
 /** A saved rule in one line, whatever its kind. `move` is the way a clock rule moves the price. */
 export function savedRuleSummary(
   rule: PriceWindow,
@@ -50,17 +71,45 @@ export function ruleInputAt(
   order: number,
   isLast: boolean,
 ): PriceRulePolicyInput {
-  return priceRuleInputOf(rule, order - 1, isLast);
+  return rule.type === 'CLOCK'
+    ? clockRuleInputOf(rule, order - 1, isLast)
+    : priceRuleInputOf(rule, order - 1, isLast);
 }
 
 /** What is wrong with a rule before it is sent, under the name the screen gives it, or null. */
 export function ruleProblemOf(rule: PriceWindow, label: string, isLast: boolean): string | null {
-  const problem = priceRuleProblem(rule, isLast);
+  const problem =
+    rule.type === 'CLOCK' ? clockRuleProblem(rule, isLast) : priceRuleProblem(rule, isLast);
   return problem ? `${label}: ${problem}` : null;
 }
 
 /** What a rule added to a saved auction starts as. It goes before the last, so it has a length. */
 export const NEW_SAVED_RULE: PriceWindow = { ...FIRST_RULE, id: 'new-rule', duration: 'PT30M' };
+export const NEW_SAVED_CLOCK_RULE: PriceWindow = {
+  ...FIRST_CLOCK_RULE,
+  id: 'new-rule',
+  duration: 'PT30M',
+};
+
+export interface RuleToRename {
+  ruleId: string;
+  /** The rule whole, as a change of it is sent, under the name of its new place. */
+  rule: PriceRulePolicyInput;
+}
+
+/**
+ * The saved clock rules whose name no longer says their place, after one was added or deleted.
+ * `rulesInOrder` is the list as it is now; `null` stands for a rule just added, which was sent
+ * under its right name. The backend calls a clock rule by its name ("Clock rule 2 never moves
+ * the price"), so a rule that moved is sent again under the name of its new place.
+ */
+export function clockRulesToRename(rulesInOrder: readonly (PriceWindow | null)[]): RuleToRename[] {
+  const lastIndex = rulesInOrder.length - 1;
+  return rulesInOrder.flatMap((rule, index) => {
+    if (!rule || rule.type !== 'CLOCK' || rule.name === clockRuleNameAt(index)) return [];
+    return [{ ruleId: rule.id, rule: clockRuleInputOf(rule, index, index === lastIndex) }];
+  });
+}
 
 export interface RulePlace {
   /** The `order` the new rule takes; the rules from there on move one down. */
@@ -80,8 +129,15 @@ export function placesForNewRule(heldRules: number): RulePlace[] {
   return places;
 }
 
-/** A rule keeps its kind: the backend refuses a change into another one. */
-const RULE_REFUSALS = [...RULES_REFUSALS, 'policy-update-type-mismatch'];
+/**
+ * A rule keeps its kind: the backend refuses a change into another one. And it takes only the
+ * rules of the auction's mechanism: no rule of steps in a clocked auction.
+ */
+const RULE_REFUSALS = [
+  ...RULES_REFUSALS,
+  'policy-update-type-mismatch',
+  'policy-not-for-mechanism',
+];
 
 /** "must not be null" says what is wrong but not with what: the property goes in front. */
 function sentenceOf(violation: { field: string | null; message: string }): string {

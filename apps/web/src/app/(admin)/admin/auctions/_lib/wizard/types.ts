@@ -72,6 +72,8 @@ export interface PriceWindow {
    *  and stops at `clockStopAt`. */
   clockEveryMinutes: string;
   clockStopAt: string;
+  /** The name the backend holds a saved rule under: it calls a clock rule by it ("Clock rule 1"). */
+  name?: string;
   /** A clock rule moves the price by an amount of money or by a percentage of the price. */
   clockBasis?: 'AMOUNT_BASED' | 'PERCENTAGE_BASED';
   /** A clock rule's tick, as the backend takes it ("PT10M", "PT30S"): how long each price stands. */

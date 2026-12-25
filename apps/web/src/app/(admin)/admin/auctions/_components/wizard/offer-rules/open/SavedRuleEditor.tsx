@@ -5,10 +5,15 @@ import { Loader2 } from 'lucide-react';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@oxneer/ui';
 
 import type { RuleChangeOutcome } from '../../../../_hooks/usePriceRuleChanges';
-import { priceRuleSummary } from '../../../../_lib/wizard/offer-rules';
-import { ruleProblemOf, type RulePlace } from '../../../../_lib/wizard/saved-price-rules';
+import type { ClockMove } from '../../../../_lib/wizard/clock';
+import {
+  ruleProblemOf,
+  savedRuleSummary,
+  type RulePlace,
+} from '../../../../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
 import { Field } from '../../ui/wizard-ui';
+import { ClockRuleFields } from '../clock/ClockRuleFields';
 import { PriceRuleFields } from './PriceRuleFields';
 
 /**
@@ -20,6 +25,7 @@ export function SavedRuleEditor({
   rule,
   isLast,
   symbol,
+  move,
   places,
   saveLabel,
   busy,
@@ -31,6 +37,8 @@ export function SavedRuleEditor({
   rule: PriceWindow;
   isLast: boolean;
   symbol: string;
+  /** Which way a clock rule moves the price. */
+  move: ClockMove;
   /** Where a new rule can go. Left out for a saved rule, which stays where it is. */
   places?: RulePlace[];
   saveLabel: string;
@@ -42,6 +50,11 @@ export function SavedRuleEditor({
   const [draft, setDraft] = useState(rule);
   const [order, setOrder] = useState<number | null>(places?.[0]?.order ?? null);
   const [problem, setProblem] = useState<string | null>(null);
+
+  function changeDraft(change: Partial<PriceWindow>) {
+    setProblem(null);
+    setDraft((before) => ({ ...before, ...change }));
+  }
 
   async function save() {
     const ownProblem = ruleProblemOf(draft, label, isLast);
@@ -56,7 +69,7 @@ export function SavedRuleEditor({
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-xs font-semibold text-foreground">{label}</span>
         <span className="text-[11px] text-muted-foreground">
-          {priceRuleSummary(draft, symbol, isLast)}
+          {savedRuleSummary(draft, symbol, isLast, move)}
         </span>
       </div>
 
@@ -77,17 +90,25 @@ export function SavedRuleEditor({
         </Field>
       )}
 
-      <PriceRuleFields
-        rule={draft}
-        label={label}
-        isLast={isLast}
-        symbol={symbol}
-        kindIsFixed={!places}
-        onChange={(change) => {
-          setProblem(null);
-          setDraft((before) => ({ ...before, ...change }));
-        }}
-      />
+      {draft.type === 'CLOCK' ? (
+        <ClockRuleFields
+          rule={draft}
+          label={label}
+          isLast={isLast}
+          symbol={symbol}
+          move={move}
+          onChange={changeDraft}
+        />
+      ) : (
+        <PriceRuleFields
+          rule={draft}
+          label={label}
+          isLast={isLast}
+          symbol={symbol}
+          kindIsFixed={!places}
+          onChange={changeDraft}
+        />
+      )}
 
       {problem && (
         <p role="alert" className="text-[11px] text-destructive">

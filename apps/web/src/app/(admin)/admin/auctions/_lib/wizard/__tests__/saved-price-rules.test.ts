@@ -1,9 +1,13 @@
 import type { Auction } from '@oxneer/api';
 
 import { auctionIn, refused } from '../../../testing/auction-testing';
+import { FIRST_CLOCK_RULE } from '../clock';
 import {
+  NEW_SAVED_CLOCK_RULE,
   NEW_SAVED_RULE,
+  clockRulesToRename,
   placesForNewRule,
+  savedRuleSummary,
   ruleInputAt,
   ruleProblemOf,
   ruleRefusalOf,
@@ -172,5 +176,107 @@ describe('what the backend refuses of one rule', () => {
       ruleRefusalOf(refused(409, 'resource-changed', 'This was changed after you opened it')),
     ).toBeNull();
     expect(ruleRefusalOf(new Error('network'))).toBeNull();
+  });
+});
+
+describe('a saved clock rule, on its own', () => {
+  const clockRule = (patch: Partial<PriceWindow>): PriceWindow => ({
+    ...FIRST_CLOCK_RULE,
+    duration: 'PT30M',
+    value: '500',
+    clockStopAt: '8000',
+    ...patch,
+  });
+  const FIRST = clockRule({ id: 'c1', name: 'Clock rule 1' });
+  const SECOND = clockRule({ id: 'c2', name: 'Clock rule 2', duration: 'PT20M' });
+  const LAST = clockRule({ id: 'c3', name: 'Clock rule 3', duration: 'PT0S' });
+
+  test('is sent whole at its place, under the name that says the place', () => {
+    expect(ruleInputAt(FIRST, 1, false)).toEqual({
+      type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+      name: 'Clock rule 1',
+      order: 1,
+      windowDuration: 'PT30M',
+      basis: 'AMOUNT_BASED',
+      value: 500,
+      duration: 'PT10M',
+      thresholdPrice: 8000,
+    });
+    expect(ruleInputAt(LAST, 3, true)).toEqual(
+      expect.objectContaining({ name: 'Clock rule 3', order: 3, windowDuration: 'PT0S' }),
+    );
+  });
+
+  test('is checked as a clock rule, under the name the screen gives it', () => {
+    expect(ruleProblemOf(FIRST, 'Rule 1', false)).toBeNull();
+    expect(ruleProblemOf(clockRule({ clockTick: 'PT3S' }), 'Rule 1', false)).toBe(
+      'Rule 1: the price must stand for at least 5 seconds between two ticks.',
+    );
+    expect(ruleProblemOf(clockRule({ clockStopAt: '' }), 'New rule', false)).toBe(
+      'New rule: give the price the clock stops at, above zero.',
+    );
+  });
+
+  test('is said in one line as a clock rule, an open rule as an open one', () => {
+    expect(savedRuleSummary(LAST, '₹', true, { falls: true })).toBe(
+      'Drops ₹500 every 10 minutes, down to a floor of ₹8,000, until the close',
+    );
+    expect(savedRuleSummary(rule({ duration: 'PT30M' }), '₹', false, { falls: true })).toBe(
+      'Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes',
+    );
+  });
+
+  test('a new one starts with a length: it goes before the last', () => {
+    expect(NEW_SAVED_CLOCK_RULE).toMatchObject({ type: 'CLOCK', duration: 'PT30M' });
+    expect(ruleProblemOf(NEW_SAVED_CLOCK_RULE, 'New rule', false)).toBe(
+      'New rule: give an amount or a percentage above zero.',
+    );
+  });
+
+  describe('keeps a name that says its place: the backend calls a rule by it', () => {
+    test('after an add, the rules behind the new one are renamed', () => {
+      // A new rule went to place 2; it was sent under its own name already.
+      expect(clockRulesToRename([FIRST, null, SECOND, LAST])).toEqual([
+        {
+          ruleId: 'c2',
+          rule: expect.objectContaining({
+            name: 'Clock rule 3',
+            order: 3,
+            windowDuration: 'PT20M',
+          }),
+        },
+        {
+          ruleId: 'c3',
+          rule: expect.objectContaining({ name: 'Clock rule 4', order: 4, windowDuration: 'PT0S' }),
+        },
+      ]);
+    });
+
+    test('after a delete, the rules behind the gap are renamed', () => {
+      expect(clockRulesToRename([SECOND, LAST])).toEqual([
+        { ruleId: 'c2', rule: expect.objectContaining({ name: 'Clock rule 1', order: 1 }) },
+        {
+          ruleId: 'c3',
+          rule: expect.objectContaining({ name: 'Clock rule 2', order: 2, windowDuration: 'PT0S' }),
+        },
+      ]);
+    });
+
+    test('the last one deleted renames nothing', () => {
+      // The last was deleted: the one before it keeps its name and its place.
+      expect(clockRulesToRename([FIRST, SECOND])).toEqual([]);
+    });
+
+    test('a rule of an open auction has no name of its place, and is left alone', () => {
+      expect(clockRulesToRename([rule({ id: 'r1' }), null, LAST])).toEqual([]);
+      expect(clockRulesToRename([rule({ id: 'r1' }), FIRST])).toEqual([
+        { ruleId: 'c1', rule: expect.objectContaining({ name: 'Clock rule 2', order: 2 }) },
+      ]);
+    });
+  });
+
+  test('a rule of another mechanism is refused in the backend’s sentence', () => {
+    const detail = 'Step Based Offer Price Policy does not apply to Clocked auctions';
+    expect(ruleRefusalOf(refused(409, 'policy-not-for-mechanism', detail))).toBe(detail);
   });
 });

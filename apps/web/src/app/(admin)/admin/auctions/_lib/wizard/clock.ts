@@ -142,6 +142,9 @@ export function clockRuleShort(rule: PriceWindow, symbol: string): string {
 
 export const CLOCK_RULE = 'CLOCK_BASED_PRICE_CHANGE_POLICY';
 
+/** The name a clock rule is sent under: its place among the rules. */
+export const clockRuleNameAt = (index: number): string => `Clock rule ${index + 1}`;
+
 /**
  * A clock rule as it is sent, at its place. It carries a name: the backend says "Clock rule 1
  * never moves the price" by it, where a rule without one is called by its kind.
@@ -153,7 +156,7 @@ export function clockRuleInputOf(
 ): PriceRulePolicyInput {
   return {
     type: CLOCK_RULE,
-    name: `Clock rule ${index + 1}`,
+    name: clockRuleNameAt(index),
     order: index + 1,
     // Only the last rule runs until the close, which the backend writes as no time at all.
     windowDuration: isLast ? 'PT0S' : rule.duration,

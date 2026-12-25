@@ -158,6 +158,7 @@ export function hasOfferRules(auction: Auction): boolean {
 /** A price rule as the auction reads it back: only what this screen shows of it. */
 interface SavedPriceRule {
   id?: string | null;
+  name?: string | null;
   order?: number | null;
   type?: Record<string, string> | null;
   windowDuration?: string | null;
@@ -198,6 +199,7 @@ function clockRuleOf(rule: SavedPriceRule): PriceWindow {
   return {
     ...FIRST_CLOCK_RULE,
     id: rule.id ?? `rule-${rule.order ?? 0}`,
+    name: rule.name ?? undefined,
     duration: rule.windowDuration ?? 'PT0S',
     value: textOf(rule.value),
     clockBasis: basisOf(rule),

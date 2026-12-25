@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 
-import { ruleInputAt, ruleRefusalOf } from '../_lib/wizard/saved-price-rules';
+import { clockRulesToRename, ruleInputAt, ruleRefusalOf } from '../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
@@ -36,14 +36,37 @@ export interface PriceRuleChanges {
   remove: (ruleId: string) => Promise<RuleChangeOutcome>;
 }
 
-export function usePriceRuleChanges(setup: AuctionSetup, progressionId: string): PriceRuleChanges {
+/**
+ * `rules` are the saved rules in their order: an add and a delete move the rules behind them,
+ * and a clock rule that moved is sent again under the name of its new place.
+ */
+export function usePriceRuleChanges(
+  setup: AuctionSetup,
+  progressionId: string,
+  rules: readonly PriceWindow[],
+): PriceRuleChanges {
   const { auctionId } = setup;
   const [busy, setBusy] = useState(false);
 
-  async function attempt(write: (ifMatch: string) => Promise<Written>): Promise<RuleChangeOutcome> {
+  /** The rule is added or deleted by now: a rename that fails is told, and takes nothing back. */
+  async function rename(rulesInOrder: readonly (PriceWindow | null)[]): Promise<void> {
+    try {
+      for (const { ruleId, rule } of clockRulesToRename(rulesInOrder)) {
+        await setup.save((ifMatch) => updatePolicy(api, auctionId, ruleId, rule, ifMatch));
+      }
+    } catch (error) {
+      if (!isAnsweredBySetup(error)) tellProblem(error);
+    }
+  }
+
+  async function attempt(
+    write: (ifMatch: string) => Promise<Written>,
+    rulesAfterwards?: readonly (PriceWindow | null)[],
+  ): Promise<RuleChangeOutcome> {
     setBusy(true);
     try {
       await setup.save(write);
+      if (rulesAfterwards) await rename(rulesAfterwards);
       return { saved: true };
     } catch (error) {
       // A setup changed elsewhere, or published meanwhile: the wizard's frame says so.
@@ -64,7 +87,14 @@ export function usePriceRuleChanges(setup: AuctionSetup, progressionId: string):
       ),
     // Adding and deleting take no `If-Match` (BF-20-13).
     add: (rule, order) =>
-      attempt(() => addPriceRule(api, auctionId, progressionId, ruleInputAt(rule, order, false))),
-    remove: (ruleId) => attempt(() => deletePriceRule(api, auctionId, progressionId, ruleId)),
+      attempt(
+        () => addPriceRule(api, auctionId, progressionId, ruleInputAt(rule, order, false)),
+        [...rules.slice(0, order - 1), null, ...rules.slice(order - 1)],
+      ),
+    remove: (ruleId) =>
+      attempt(
+        () => deletePriceRule(api, auctionId, progressionId, ruleId),
+        rules.filter((rule) => rule.id !== ruleId),
+      ),
   };
 }

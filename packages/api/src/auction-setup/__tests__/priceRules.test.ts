@@ -127,3 +127,40 @@ describe('a price rule deleted', () => {
     expect(problem.detail).toBe('The only price rule policy can not be deleted, update it instead');
   });
 });
+
+describe('a clock rule, on its own', () => {
+  const CLOCK_RULE: PriceRulePolicyInput = {
+    type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+    name: 'Clock rule 1',
+    order: 1,
+    windowDuration: 'PT30M',
+    basis: 'AMOUNT_BASED',
+    value: 500,
+    duration: 'PT3S',
+    thresholdPrice: 8000,
+  };
+
+  test('with a tick under five seconds is refused at the tick: a rule sent alone names no list', async () => {
+    const { api } = setupClientAnswering('price-rule-put-400-clock-tick.json');
+
+    const problem = await refusalOf(updatePolicy(api, ID, STEP_RULE, CLOCK_RULE, '"5"'));
+
+    expect(problem.status).toBe(400);
+    expect(problem.violations).toEqual([
+      {
+        field: 'tickAtLeastFiveSeconds',
+        message: 'The price of a clock must stand for at least 5 seconds between two ticks',
+      },
+    ]);
+  });
+
+  test('a rule of steps is not added to a clocked auction, in the backend’s sentence', async () => {
+    const { api } = setupClientAnswering('price-rule-post-409-not-for-mechanism.json');
+
+    const problem = await refusalOf(addPriceRule(api, ID, PROGRESSION, STEPS));
+
+    expect(problem.status).toBe(409);
+    expect(problem.code).toBe('policy-not-for-mechanism');
+    expect(problem.detail).toBe('Step Based Offer Price Policy does not apply to Clocked auctions');
+  });
+});

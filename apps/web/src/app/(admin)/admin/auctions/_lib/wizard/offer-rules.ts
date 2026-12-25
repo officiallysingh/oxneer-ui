@@ -18,7 +18,21 @@ import {
 } from '@oxneer/api';
 import { z } from 'zod';
 
+import {
+  CLOCK_FORMATS,
+  FIRST_CLOCK_RULE,
+  THRESHOLD_ACTIONS,
+  clockRuleInputOf,
+  clockRulesProblem,
+  responseTimeProblem,
+  type ClockBasisName,
+  type ClockFormatName,
+  type ThresholdActionName,
+} from './clock';
+import { lengthWords, secondsOf, amountWith } from './rule-words';
 import type { PriceMoveType, PriceWindow } from './types';
+
+export { amountWith, durationOf, lengthWords } from './rule-words';
 
 export const MECHANISMS = ['OPEN', 'SEALED', 'CLOCKED'] as const satisfies AuctionMechanismName[];
 const OFFER_VISIBILITIES = [
@@ -43,6 +57,14 @@ export interface OfferRulesValues {
   participantVisibility: ParticipantVisibilityName;
   /** The price rules of an open auction, in the order they run. The last runs until the close. */
   rules: PriceWindow[];
+  /** How a round of a clocked auction ends. It counts for a clocked auction only, as the next three do. */
+  clockFormat: ClockFormatName;
+  /** A first acceptance clock: what happens once the price reaches its threshold. */
+  onThreshold: ThresholdActionName;
+  /** A last remaining clock: how long each price can be confirmed, as the backend takes it ("PT1M"). */
+  responseTime: string;
+  /** The clock rules of a clocked auction, kept apart from an open auction's price rules. */
+  clockRules: PriceWindow[];
 }
 
 /** The fields of the form a problem can be shown at. */
@@ -68,6 +90,10 @@ export const NEW_OFFER_RULES: OfferRulesValues = {
   offerVisibility: 'FULL',
   participantVisibility: 'ALIAS',
   rules: [FIRST_RULE],
+  clockFormat: 'FIRST_ACCEPTANCE',
+  onThreshold: 'HOLD',
+  responseTime: 'PT1M',
+  clockRules: [FIRST_CLOCK_RULE],
 };
 
 // ---------- the list of price rules as it is edited
@@ -87,9 +113,13 @@ function withLastUntilTheClose(rules: PriceWindow[]): PriceWindow[] {
   });
 }
 
-/** A new rule of steps at the end, under the given id. */
-export function withRuleAdded(rules: readonly PriceWindow[], id: string): PriceWindow[] {
-  return withLastUntilTheClose([...rules, { ...FIRST_RULE, id }]);
+/** A new rule at the end, under the given id: one of steps, or what `start` gives it. */
+export function withRuleAdded(
+  rules: readonly PriceWindow[],
+  id: string,
+  start: PriceWindow = FIRST_RULE,
+): PriceWindow[] {
+  return withLastUntilTheClose([...rules, { ...start, id }]);
 }
 
 /** The rules without one of them. The only rule stays: an open auction needs one. */
@@ -136,6 +166,10 @@ interface SavedPriceRule {
   min?: number | null;
   max?: number | null;
   jumpGuard?: { min?: number | null; max?: number | null } | null;
+  /** A clock rule's own: what it moves by, its tick and where it stops. */
+  basis?: string | Record<string, string> | null;
+  duration?: string | null;
+  thresholdPrice?: number | null;
 }
 
 export const PROGRESSION = 'PRICE_PROGRESSION_POLICY';
@@ -153,8 +187,30 @@ export const typeNameOf = (policy: { type?: unknown }): string =>
 const textOf = (amount: number | null | undefined): string =>
   amount === null || amount === undefined ? '' : String(amount);
 
+/** A clock rule's basis: the backend reads it back as the name alone. */
+function basisOf(rule: SavedPriceRule): ClockBasisName {
+  const basis = typeof rule.basis === 'string' ? rule.basis : rule.basis ? nameOf(rule.basis) : '';
+  return basis === 'PERCENTAGE_BASED' ? 'PERCENTAGE_BASED' : 'AMOUNT_BASED';
+}
+
+function clockRuleOf(rule: SavedPriceRule): PriceWindow {
+  const tick = rule.duration ?? 'PT0S';
+  return {
+    ...FIRST_CLOCK_RULE,
+    id: rule.id ?? `rule-${rule.order ?? 0}`,
+    duration: rule.windowDuration ?? 'PT0S',
+    value: textOf(rule.value),
+    clockBasis: basisOf(rule),
+    clockTick: tick,
+    // The old summary reads the tick in whole minutes.
+    clockEveryMinutes: String(Math.max(1, Math.round(secondsOf(tick) / 60))),
+    clockStopAt: textOf(rule.thresholdPrice),
+  };
+}
+
 function priceWindowOf(rule: SavedPriceRule): PriceWindow {
   const type = MOVE_OF_POLICY[typeNameOf(rule)] ?? 'STEP';
+  if (type === 'CLOCK') return clockRuleOf(rule);
   const isRange = type === 'RANGE';
   return {
     id: rule.id ?? `rule-${rule.order ?? 0}`,
@@ -185,43 +241,43 @@ export function savedPriceRulesOf(auction: Auction): PriceWindow[] {
 export function offerRulesValuesOf(auction: Auction): OfferRulesValues {
   const protocol = auction.protocol;
   if (!protocol) return NEW_OFFER_RULES;
+  const saved = savedPriceRulesOf(auction);
+  const clockRules = saved.filter((rule) => rule.type === 'CLOCK');
+  const priceRules = saved.filter((rule) => rule.type !== 'CLOCK');
   return {
     mechanism: nameOf(protocol.mechanism),
     offerVisibility: nameOf(protocol.offerVisibility),
     participantVisibility: nameOf(protocol.participantVisibility),
-    rules: savedPriceRulesOf(auction),
+    rules: priceRules.length > 0 ? priceRules : NEW_OFFER_RULES.rules,
+    ...clockSettingsOf(protocol),
+    clockRules: clockRules.length > 0 ? clockRules : NEW_OFFER_RULES.clockRules,
+  };
+}
+
+/** The settings a saved clock holds; what it does not hold is what a new form starts with. */
+function clockSettingsOf(
+  protocol: NonNullable<Auction['protocol']>,
+): Pick<OfferRulesValues, 'clockFormat' | 'onThreshold' | 'responseTime'> {
+  const held = protocol as {
+    format?: Record<string, string> | null;
+    onThreshold?: Record<string, string> | null;
+    responseTime?: string | null;
+  };
+  const format: string = held.format ? nameOf(held.format) : '';
+  const onThreshold: string = held.onThreshold ? nameOf(held.onThreshold) : '';
+  return {
+    clockFormat: CLOCK_FORMATS.find((one) => one === format) ?? NEW_OFFER_RULES.clockFormat,
+    onThreshold:
+      THRESHOLD_ACTIONS.find((one) => one === onThreshold) ?? NEW_OFFER_RULES.onThreshold,
+    responseTime: held.responseTime ?? NEW_OFFER_RULES.responseTime,
   };
 }
 
 // ---------- the form's own rules
 
-const minutesOf = (duration: string): number => {
-  const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration);
-  if (!parts) return 0;
-  return Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0) + Number(parts[3] ?? 0) / 60;
-};
-
 /** How long a rule runs, in minutes. The last one, which runs until the close, has none. */
 export function ruleMinutes(rule: PriceWindow): number {
-  return minutesOf(rule.duration);
-}
-
-/** A length as the backend takes it: "PT1H30M" of 1 hour and 30 minutes. */
-export function durationOf(hours: string, minutes: string): string {
-  const wholeHours = parseInt(hours, 10) || 0;
-  const wholeMinutes = parseInt(minutes, 10) || 0;
-  if (wholeHours === 0 && wholeMinutes === 0) return UNTIL_THE_CLOSE;
-  return `PT${wholeHours ? `${wholeHours}H` : ''}${wholeMinutes ? `${wholeMinutes}M` : ''}`;
-}
-
-const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
-/** A length in words: "1 hour 30 minutes". */
-export function lengthWords(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours && rest) return `${counted(hours, 'hour')} ${counted(rest, 'minute')}`;
-  return hours ? counted(hours, 'hour') : counted(rest, 'minute');
+  return secondsOf(rule.duration) / 60;
 }
 
 /** A percentage rule has a jump guard when either of its two amounts is given. */
@@ -274,12 +330,6 @@ export function priceRulesProblem(rules: readonly PriceWindow[]): string | null 
 
 // ---------- a rule in words
 
-/** "₹1,000", and "AED 1,000" for a currency that is written by its code. */
-export function amountWith(symbol: string, amount: string | number): string {
-  const gap = /^[A-Za-z]+$/.test(symbol) ? ' ' : '';
-  return `${symbol}${gap}${Number(amount || 0).toLocaleString('en-IN')}`;
-}
-
 /** "1, 2 or 5 steps" */
 function multiplesInWords(steps: readonly number[]): string {
   const sorted = [...steps].sort((one, other) => one - other);
@@ -314,7 +364,21 @@ const protocolRules = {
   offerVisibility: z.enum(OFFER_VISIBILITIES),
   participantVisibility: z.enum(PARTICIPANT_VISIBILITIES),
   rules: z.array(z.custom<PriceWindow>()),
+  clockFormat: z.enum(CLOCK_FORMATS),
+  onThreshold: z.enum(THRESHOLD_ACTIONS),
+  responseTime: z.string(),
+  clockRules: z.array(z.custom<PriceWindow>()),
 };
+
+/** A last remaining clock needs a response time the backend takes; no other auction has one. */
+function responseTimeProblemOf(values: {
+  mechanism: AuctionMechanismName;
+  clockFormat: ClockFormatName;
+  responseTime: string;
+}): string | null {
+  if (values.mechanism !== 'CLOCKED' || values.clockFormat !== 'LAST_REMAINING') return null;
+  return responseTimeProblem(values.responseTime);
+}
 
 /** An open auction: the protocol and its price rules. */
 export const openRules = z
@@ -327,8 +391,15 @@ export const openRules = z
 /** A sealed auction: its own policy is T20-13's; the price rules of an open one are not held against it. */
 export const sealedRules = z.object({ mechanism: z.literal('SEALED'), ...protocolRules });
 
-/** A clocked auction: its format and clock rules are T20-12's. */
-export const clockedRules = z.object({ mechanism: z.literal('CLOCKED'), ...protocolRules });
+/** A clocked auction: the protocol with the format's setting, and its clock rules. */
+export const clockedRules = z
+  .object({ mechanism: z.literal('CLOCKED'), ...protocolRules })
+  .superRefine((values, context) => {
+    const late = responseTimeProblemOf(values);
+    if (late) context.addIssue({ code: 'custom', path: ['responseTime'], message: late });
+    const problem = clockRulesProblem(values.clockRules);
+    if (problem) context.addIssue({ code: 'custom', path: ['clockRules'], message: problem });
+  });
 
 /** The first save: the protocol with the rules its mechanism takes. */
 export const offerRulesRules = z.discriminatedUnion('mechanism', [
@@ -338,7 +409,12 @@ export const offerRulesRules = z.discriminatedUnion('mechanism', [
 ]);
 
 /** A later change: the protocol alone. The rules are changed one by one. */
-export const protocolOnlyRules = z.object({ mechanism: z.enum(MECHANISMS), ...protocolRules });
+export const protocolOnlyRules = z
+  .object({ mechanism: z.enum(MECHANISMS), ...protocolRules })
+  .superRefine((values, context) => {
+    const late = responseTimeProblemOf(values);
+    if (late) context.addIssue({ code: 'custom', path: ['responseTime'], message: late });
+  });
 
 // ---------- sending
 
@@ -352,14 +428,28 @@ export function showsOthers(offerVisibility: OfferVisibilityName): boolean {
  * takes `HIDDEN` only (`protocol.identityShownOnlyWithFullOffers`).
  */
 export function protocolInputOf(values: OfferRulesValues): AuctionProtocolInput {
-  return {
-    mechanism: values.mechanism,
+  const seen = {
     offerVisibility: values.offerVisibility,
     participantVisibility: showsOthers(values.offerVisibility)
       ? values.participantVisibility
-      : 'HIDDEN',
-    // A clock's format and its settings come with T20-12.
-  } as AuctionProtocolInput;
+      : ('HIDDEN' as const),
+  };
+  if (values.mechanism !== 'CLOCKED') return { mechanism: values.mechanism, ...seen };
+  // Each format takes its own setting, and the backend refuses the other's.
+  if (values.clockFormat === 'FIRST_ACCEPTANCE') {
+    return {
+      mechanism: 'CLOCKED',
+      format: 'FIRST_ACCEPTANCE',
+      onThreshold: values.onThreshold,
+      ...seen,
+    };
+  }
+  return {
+    mechanism: 'CLOCKED',
+    format: 'LAST_REMAINING',
+    responseTime: values.responseTime,
+    ...seen,
+  };
 }
 
 const POLICY_OF_MOVE = {
@@ -406,6 +496,19 @@ export function priceRuleInputOf(
 /** What the first save sends: the protocol with the rules its mechanism takes. */
 export function offerRulesInputOf(values: OfferRulesValues): OfferRulesInput {
   const protocol = protocolInputOf(values);
+  if (values.mechanism === 'CLOCKED') {
+    const lastClockRule = values.clockRules.length - 1;
+    return {
+      protocol,
+      priceProgressionPolicy: {
+        type: PROGRESSION,
+        name: 'Clock',
+        policies: values.clockRules.map((rule, index) =>
+          clockRuleInputOf(rule, index, index === lastClockRule),
+        ),
+      },
+    };
+  }
   if (values.mechanism !== 'OPEN') return { protocol };
   const lastIndex = values.rules.length - 1;
   return {
@@ -441,15 +544,28 @@ export const RULES_REFUSALS = [
 
 const FIELD_OF_PROPERTY: Record<string, OfferRulesField> = {
   'protocol.mechanism': 'mechanism',
+  'protocol.format': 'clockFormat',
+  'protocol.onThreshold': 'onThreshold',
+  'protocol.thresholdActionOfFirstAcceptance': 'onThreshold',
+  'protocol.responseTime': 'responseTime',
+  'protocol.responseTimeOfLastRemaining': 'responseTime',
+  'protocol.responseTimeAtLeastFifteenSeconds': 'responseTime',
   'protocol.offerVisibility': 'offerVisibility',
   'protocol.participantVisibility': 'participantVisibility',
   'protocol.identityShownOnlyWithFullOffers': 'participantVisibility',
-  offerRulesPolicyForMechanism: 'rules',
 };
 
-function fieldOfProperty(property: string | null): OfferRulesField | null {
+/** The rules a mechanism takes are shown in their own row: a clock's apart from an open auction's. */
+const rulesFieldOf = (mechanism: AuctionMechanismName): OfferRulesField =>
+  mechanism === 'CLOCKED' ? 'clockRules' : 'rules';
+
+function fieldOfProperty(
+  property: string | null,
+  rulesField: OfferRulesField,
+): OfferRulesField | null {
   if (property === null) return null;
-  if (property.startsWith('priceProgressionPolicy')) return 'rules';
+  if (property.startsWith('priceProgressionPolicy')) return rulesField;
+  if (property === 'offerRulesPolicyForMechanism') return rulesField;
   return FIELD_OF_PROPERTY[property] ?? null;
 }
 
@@ -458,12 +574,19 @@ export interface FieldProblem {
   message: string;
 }
 
-/** What a refused save says at the form's fields, in the backend's sentences. Empty: it names none. */
-export function fieldProblemsOf(error: unknown): FieldProblem[] {
+/**
+ * What a refused save says at the form's fields, in the backend's sentences. Empty: it names
+ * none. `mechanism` is the one that was sent: it says which rules a refusal about them means.
+ */
+export function fieldProblemsOf(
+  error: unknown,
+  mechanism: AuctionMechanismName = 'OPEN',
+): FieldProblem[] {
   if (!isApiProblem(error)) return [];
-  if (RULES_REFUSALS.includes(error.code)) return [{ field: 'rules', message: error.detail }];
+  const rulesField = rulesFieldOf(mechanism);
+  if (RULES_REFUSALS.includes(error.code)) return [{ field: rulesField, message: error.detail }];
   return error.violations.flatMap((violation) => {
-    const field = fieldOfProperty(violation.field);
+    const field = fieldOfProperty(violation.field, rulesField);
     return field ? [{ field, message: violation.message }] : [];
   });
 }

@@ -85,6 +85,20 @@ const CHOICES: Partial<Record<ChoiceList, { name: string; label: string }[]>> = 
     { name: 'ALIAS', label: 'Alias and avatar only' },
     { name: 'HIDDEN', label: 'Nothing of who the others are' },
   ],
+  clockFormats: [
+    {
+      name: 'FIRST_ACCEPTANCE',
+      label: "The price moves in the participants' favour; the first to accept it wins",
+    },
+    {
+      name: 'LAST_REMAINING',
+      label: 'The price moves against the participants; the last one still in wins',
+    },
+  ],
+  clockThresholdActions: [
+    { name: 'HOLD', label: 'The price holds at the threshold until the scheduled end' },
+    { name: 'CLOSE', label: 'The round closes once the threshold price has stood for one tick' },
+  ],
 };
 
 const IDENTITY_ONLY_WITH_FULL =
@@ -691,5 +705,284 @@ describe('the price rules of a saved auction, one at a time', () => {
     expect(screen.queryByRole('button', { name: 'Edit rule 1' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete rule 1' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
+  });
+});
+
+describe('a clocked auction', () => {
+  const CLOCK_PROTOCOL = {
+    mechanism: { CLOCKED: 'A clock moves the price; participants accept it or stay in' },
+    participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+    offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+  };
+  const clockRuleSaved = {
+    id: 'c-1',
+    name: 'Clock rule 1',
+    order: 1,
+    type: { CLOCK_BASED_PRICE_CHANGE_POLICY: 'Clock Based Price Change Policy' },
+    windowDuration: 'PT0S',
+    basis: 'AMOUNT_BASED',
+    value: 500,
+    duration: 'PT10M',
+    thresholdPrice: 8000,
+  };
+  const savedClock = (protocol: object): Auction =>
+    ({
+      ...DRAFT,
+      direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+      protocol: { ...CLOCK_PROTOCOL, ...protocol },
+      policies: [
+        {
+          id: 'p-prog',
+          type: { PRICE_PROGRESSION_POLICY: 'Price Progression Policy' },
+          policies: [clockRuleSaved],
+        },
+      ],
+    }) as unknown as Auction;
+  const FIRST_ACCEPTANCE = savedClock({
+    format: {
+      FIRST_ACCEPTANCE: "The price moves in the participants' favour; the first to accept it wins",
+    },
+    onThreshold: { HOLD: 'The price holds at the threshold until the scheduled end' },
+  });
+  const LAST_REMAINING = savedClock({
+    format: {
+      LAST_REMAINING: 'The price moves against the participants; the last one still in wins',
+    },
+    responseTime: 'PT1M30S',
+  });
+
+  const rule = (number: number) => screen.getByRole('group', { name: `Rule ${number}` });
+  const sentProtocol = () => firstSave.mock.calls[0]![2].protocol;
+
+  async function chooseClocked(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(within(await group('Mechanism')).getByRole('radio', { name: /^Clocked/ }));
+  }
+
+  /** The least a clock rule needs: what it moves by and where it stops. */
+  async function fillRule(user: ReturnType<typeof userEvent.setup>, change: string, stop: string) {
+    await user.type(within(rule(1)).getByLabelText(/^(Drops|Rises) by$/), change);
+    await user.type(within(rule(1)).getByLabelText(/^(Floor|Ceiling) price$/), stop);
+  }
+
+  test('asks for its format, in the platform’s words, and says which way the price moves', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+
+    expect(await chosenIn('Clock format')).toHaveAccessibleName(/^First acceptance/);
+    expect(
+      within(await group('Clock format')).getByRole('radio', {
+        name: /^Last remaining.*The price moves against the participants; the last one still in wins/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/the price falls to a floor/)).toBeInTheDocument();
+    // An open auction's price rules are not asked of a clock.
+    expect(screen.queryByText(/must beat the standing price/)).not.toBeInTheDocument();
+  });
+
+  test('a first acceptance clock is set with what happens at the floor and its clock rule', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+
+    expect(await chosenIn('At the floor')).toHaveAccessibleName(/^Hold/);
+    expect(screen.queryByLabelText('Response time, seconds')).not.toBeInTheDocument();
+    await fillRule(user, '500', '8000');
+    expect(
+      within(rule(1)).getByText(
+        /Drops INR 500 every 10 minutes, down to a floor of INR 8,000, until the close/,
+      ),
+    ).toBeInTheDocument();
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave).toHaveBeenCalledWith(
+      {},
+      'a1',
+      {
+        protocol: {
+          mechanism: 'CLOCKED',
+          format: 'FIRST_ACCEPTANCE',
+          onThreshold: 'HOLD',
+          offerVisibility: 'FULL',
+          participantVisibility: 'ALIAS',
+        },
+        priceProgressionPolicy: {
+          type: 'PRICE_PROGRESSION_POLICY',
+          name: 'Clock',
+          policies: [
+            {
+              type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+              name: 'Clock rule 1',
+              order: 1,
+              windowDuration: 'PT0S',
+              basis: 'AMOUNT_BASED',
+              value: 500,
+              duration: 'PT10M',
+              thresholdPrice: 8000,
+            },
+          ],
+        },
+      },
+      '"1"',
+    );
+  });
+
+  test('a last remaining clock is set with its response time, and the price rises to a ceiling', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+    await user.click(
+      within(await group('Clock format')).getByRole('radio', { name: /^Last remaining/ }),
+    );
+
+    expect(screen.getByText(/the price rises to a ceiling/)).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /^At the/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Response time, minutes')).toHaveValue(1);
+    expect(screen.getByText(/At least 15 seconds/)).toBeInTheDocument();
+    await fillRule(user, '500', '12000');
+    await user.clear(screen.getByLabelText('Response time, minutes'));
+    await user.type(screen.getByLabelText('Response time, seconds'), '45');
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(sentProtocol()).toEqual({
+      mechanism: 'CLOCKED',
+      format: 'LAST_REMAINING',
+      responseTime: 'PT45S',
+      offerVisibility: 'FULL',
+      participantVisibility: 'ALIAS',
+    });
+  });
+
+  test('a response time under fifteen seconds is said at its row, and nothing is sent', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+    await user.click(
+      within(await group('Clock format')).getByRole('radio', { name: /^Last remaining/ }),
+    );
+    await fillRule(user, '500', '12000');
+    await user.clear(screen.getByLabelText('Response time, minutes'));
+    await user.type(screen.getByLabelText('Response time, seconds'), '10');
+
+    expect(await saveAndContinue()).toBe(false);
+    expect(
+      await screen.findByText('The response time of a clock must be at least 15 seconds'),
+    ).toBeInTheDocument();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('the tick shows its minimum, and one under five seconds is said at the rules', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+    await fillRule(user, '500', '8000');
+
+    expect(within(rule(1)).getByText(/At least 5 seconds/)).toBeInTheDocument();
+    await user.clear(within(rule(1)).getByLabelText('Every, minutes'));
+    await user.type(within(rule(1)).getByLabelText('Every, seconds'), '3');
+
+    expect(await saveAndContinue()).toBe(false);
+    expect(
+      await screen.findByText(
+        'Rule 1: the price must stand for at least 5 seconds between two ticks.',
+      ),
+    ).toBeInTheDocument();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('a rule moves the price by a percentage, and a second rule gives the first a length', async () => {
+    const { user } = showScreen();
+    await chooseClocked(user);
+    await fillRule(user, '500', '8000');
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+    await user.click(within(rule(2)).getByRole('radio', { name: 'Percentage' }));
+    await user.type(within(rule(2)).getByLabelText('Drops by'), '2');
+    await user.type(within(rule(2)).getByLabelText('Floor price'), '6000');
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave.mock.calls[0]![2].priceProgressionPolicy?.policies).toEqual([
+      expect.objectContaining({ name: 'Clock rule 1', order: 1, windowDuration: 'PT30M' }),
+      expect.objectContaining({
+        name: 'Clock rule 2',
+        order: 2,
+        windowDuration: 'PT0S',
+        basis: 'PERCENTAGE_BASED',
+        value: 2,
+        thresholdPrice: 6000,
+      }),
+    ]);
+  });
+
+  test('what the backend refuses of a clock rule is said at the clock rules, with what was typed kept', async () => {
+    const detail =
+      'The amount ₹500.005 of Clock rule 1 has more decimals than the currency allows (2)';
+    firstSave.mockRejectedValue(refused(409, 'policy-amount-too-precise', detail));
+    const { user } = showScreen();
+    await chooseClocked(user);
+    await fillRule(user, '500.005', '8000');
+
+    expect(await saveAndContinue()).toBe(false);
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(within(rule(1)).getByLabelText('Drops by')).toHaveValue(500.005);
+  });
+
+  test('in a purchase a first acceptance clock rises to a ceiling', async () => {
+    const { user } = showScreen({
+      ...DRAFT,
+      direction: { REVERSE: 'Reverse/Descending Price - Buy side' },
+    } as unknown as Auction);
+    await chooseClocked(user);
+
+    expect(await screen.findByText(/the price rises to a ceiling/)).toBeInTheDocument();
+    expect(await group('At the ceiling')).toBeInTheDocument();
+    expect(within(rule(1)).getByLabelText('Rises by')).toBeInTheDocument();
+    expect(within(rule(1)).getByLabelText('Ceiling price')).toBeInTheDocument();
+  });
+
+  test('a saved first acceptance clock shows its setting and its rules in words, and changes the setting inside the protocol', async () => {
+    const { user } = showScreen(FIRST_ACCEPTANCE);
+
+    expect(await chosenIn('Clock format')).toHaveAccessibleName(/^First acceptance/);
+    expect(await chosenIn('At the floor')).toHaveAccessibleName(/^Hold/);
+    const rules = within(screen.getByRole('list', { name: 'Clock rules' }));
+    expect(rules.getByRole('listitem')).toHaveTextContent(
+      'Drops INR 500 every 10 minutes, down to a floor of INR 8,000, until the close',
+    );
+
+    await user.click(within(await group('At the floor')).getByRole('radio', { name: /^Close/ }));
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(firstSave).not.toHaveBeenCalled();
+    expect(protocolChange).toHaveBeenCalledWith(
+      {},
+      'a1',
+      {
+        mechanism: 'CLOCKED',
+        format: 'FIRST_ACCEPTANCE',
+        onThreshold: 'CLOSE',
+        offerVisibility: 'RANK',
+        participantVisibility: 'HIDDEN',
+      },
+      '"1"',
+    );
+  });
+
+  test('a saved last remaining clock shows its response time, and a shorter one than fifteen seconds is not sent', async () => {
+    const { user } = showScreen(LAST_REMAINING);
+
+    expect(await chosenIn('Clock format')).toHaveAccessibleName(/^Last remaining/);
+    expect(screen.getByLabelText('Response time, minutes')).toHaveValue(1);
+    expect(screen.getByLabelText('Response time, seconds')).toHaveValue(30);
+    expect(screen.getByRole('list', { name: 'Clock rules' })).toHaveTextContent(
+      'Rises INR 500 every 10 minutes, up to a ceiling of INR 8,000, until the close',
+    );
+
+    await user.clear(screen.getByLabelText('Response time, minutes'));
+    await user.clear(screen.getByLabelText('Response time, seconds'));
+    await user.type(screen.getByLabelText('Response time, seconds'), '10');
+    expect(await saveAndContinue()).toBe(false);
+    expect(protocolChange).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Response time, seconds'));
+    await user.type(screen.getByLabelText('Response time, seconds'), '20');
+    expect(await saveAndContinue()).toBe(true);
+    expect(protocolChange.mock.calls[0]![2]).toEqual(
+      expect.objectContaining({ format: 'LAST_REMAINING', responseTime: 'PT20S' }),
+    );
   });
 });

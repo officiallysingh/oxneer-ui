@@ -1,3 +1,4 @@
+import { clockRuleShort } from './clock';
 import type { PriceWindow, ScheduleState, WizardState } from './types';
 
 // Moved to the shared admin format helpers; re-exported for the wizard's existing imports.
@@ -55,10 +56,13 @@ export function formatDuration(duration: string): string {
 }
 
 export function windowSummary(window: PriceWindow, currency = '₹'): string {
-  if (window.type === 'CLOCK')
+  if (window.type === 'CLOCK') {
+    // A rule read from the backend knows its tick and what it moves by.
+    if (window.clockTick) return clockRuleShort(window, currency);
     return `${currency}${Number(window.value || 0).toLocaleString('en-IN')} / ${
       window.clockEveryMinutes || 1
     } min`;
+  }
   if (window.type === 'STEP')
     return `${currency}${Number(window.value || 0).toLocaleString('en-IN')} steps`;
   if (window.type === 'RANGE') return `${window.value || 0}–${window.maxValue || 0}%`;

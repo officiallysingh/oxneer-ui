@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#entry-close-not-for-mechanism",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+    "method": "POST",
+    "code": "entry-close-not-for-mechanism",
+    "title": "Conflict",
+    "detail": "Until when people can enter is not chosen for this Auction: its mechanism takes nobody in once it has started",
+    "timestamp": "2026-12-25T12:00:32.0885891+05:30"
+  }
+}

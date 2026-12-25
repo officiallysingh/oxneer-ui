@@ -4,6 +4,7 @@ import { useWatch } from 'react-hook-form';
 
 import { useOfferRulesScreen } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
+import { ClockRules } from '../offer-rules/clock/ClockRules';
 import { OpenPriceRules, type PriceRulesSurroundings } from '../offer-rules/open/OpenPriceRules';
 import { ProtocolRows } from '../offer-rules/ProtocolRows';
 import { SavedPriceRules } from '../offer-rules/open/SavedPriceRules';
@@ -31,11 +32,10 @@ export function Step2OfferRules({
         <SavedPriceRules schedule={schedule} symbol={symbol} />
       ) : mechanism === 'OPEN' ? (
         <OpenPriceRules schedule={schedule} symbol={symbol} />
+      ) : mechanism === 'CLOCKED' ? (
+        <ClockRules schedule={schedule} symbol={symbol} />
       ) : (
-        <InfoNote>
-          {mechanism === 'SEALED' ? 'Sealed' : 'Clocked'} auctions are not set up on this screen
-          yet.
-        </InfoNote>
+        <InfoNote>Sealed auctions are not set up on this screen yet.</InfoNote>
       )}
     </div>
   );

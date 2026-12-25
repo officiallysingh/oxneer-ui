@@ -680,7 +680,16 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **kind:** a screen needs something no call gives (or the guide leaves it out of its hard-code list).
 - **change:** add `GET /api/v1/auctions/model/mechanism-types`, answering the three as name and label like the other lists. Or name the mechanism in setup.md's list of values to hard-code.
 - **why:** the Offer rules screen offers the mechanism before anything is saved, so it cannot take the words from a read. A fourth mechanism, or a changed sentence, would then not reach the screen.
-- **meanwhile:** the three are written into `_components/wizard/offer-rules/ProtocolRows.tsx` with the sentences `Mechanism.java` holds today, and into the form's rules (`_lib/wizard/offer-rules.ts`).
+- **meanwhile:** the three are written into `_components/wizard/offer-rules/ProtocolRows.tsx` with the sentences `Mechanism.java` holds today, and into the form's rules (`_lib/wizard/offer-rules.ts`). The same holds for what a clock rule moves the price by (T20-12): `basis` is `AMOUNT_BASED` or `PERCENTAGE_BASED`, no list answers the two, and setup.md's hard-code list names "payment head types and bases" only; they are written into `offer-rules/clock/ClockRuleFields.tsx` as "Amount" and "Percentage".
+- **status:** open
+
+### BF-20-15
+
+- **found:** 2026-12-25, T20-12. A clocked auction is read with `GET /api/v1/auctions/{id}` (`X-Expand: *`). Each clock rule of its price progression carries `"basis": "AMOUNT_BASED"` (or `"PERCENTAGE_BASED"`): the bare name. The OpenAPI document says `ClockBasedPriceChangePolicy.basis` is name and label (`Labelled<"PERCENTAGE_BASED" | "AMOUNT_BASED">`), as every other enum of a response is, and a reserve price policy's `basis` of the same two names does come back as `{"AMOUNT_BASED": "…"}`. Recorded: `packages/api/src/auction-setup/__tests__/answers/auction-clock-first-acceptance-200.json`.
+- **kind:** the document and the running backend disagree.
+- **change:** write a clock rule's `basis` as name and label, like the reserve price policy's and as the document says. Or correct the document to a plain string for this one.
+- **why:** the generated type says an object, so code that reads the name from it as the type allows (`nameOf(rule.basis)`) takes the first letter's key of a string and gets nothing useful: a percentage rule would be shown and sent back as an amount.
+- **meanwhile:** `_lib/wizard/offer-rules.ts` (`basisOf`) reads both shapes.
 - **status:** open
 
 ## Track 30

@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 200,
+  "etag": "\"5\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

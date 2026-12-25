@@ -5,12 +5,14 @@
  */
 import { isApiProblem, type Auction, type PriceRulePolicyInput } from '@oxneer/api';
 
+import { clockRuleSummary, type ClockMove } from './clock';
 import {
   FIRST_RULE,
   PROGRESSION,
   RULES_REFUSALS,
   priceRuleInputOf,
   priceRuleProblem,
+  priceRuleSummary,
   savedPriceRulesOf,
   typeNameOf,
 } from './offer-rules';
@@ -28,6 +30,18 @@ export function savedProgressionOf(auction: Auction): SavedProgression | null {
   const progression = (auction.policies ?? []).find((policy) => typeNameOf(policy) === PROGRESSION);
   if (!progression?.id) return null;
   return { id: progression.id, rules: savedPriceRulesOf(auction) };
+}
+
+/** A saved rule in one line, whatever its kind. `move` is the way a clock rule moves the price. */
+export function savedRuleSummary(
+  rule: PriceWindow,
+  symbol: string,
+  isLast: boolean,
+  move: ClockMove,
+): string {
+  return rule.type === 'CLOCK'
+    ? clockRuleSummary(rule, symbol, isLast, move)
+    : priceRuleSummary(rule, symbol, isLast);
 }
 
 /** One rule as it is sent on its own: at its place (1, 2, 3…), the last until the close. */

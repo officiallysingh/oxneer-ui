@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#reserve-price-not-with-first-acceptance",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+    "method": "POST",
+    "code": "reserve-price-not-with-first-acceptance",
+    "title": "Conflict",
+    "detail": "A reserve price can't be set where the first to accept the clock's price wins: the clock moves the price away from a reserve price, and its floor or ceiling limits the price instead",
+    "timestamp": "2026-12-25T12:02:19.3992158+05:30"
+  }
+}

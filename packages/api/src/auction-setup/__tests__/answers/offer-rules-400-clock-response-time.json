@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/offer-rules",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/offer-rules",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T11:59:33.3868744+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The response time of a clock must be at least 15 seconds",
+        "details": "Invalid value for property protocol.responseTimeAtLeastFifteenSeconds"
+      }
+    ]
+  }
+}

@@ -72,6 +72,10 @@ export interface PriceWindow {
    *  and stops at `clockStopAt`. */
   clockEveryMinutes: string;
   clockStopAt: string;
+  /** A clock rule moves the price by an amount of money or by a percentage of the price. */
+  clockBasis?: 'AMOUNT_BASED' | 'PERCENTAGE_BASED';
+  /** A clock rule's tick, as the backend takes it ("PT10M", "PT30S"): how long each price stands. */
+  clockTick?: string;
   /**
    * The jump guard of a percentage rule: the smallest and the largest move in money, whatever
    * the percentage gives. Empty means none.

@@ -10,28 +10,44 @@ import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { usePriceRuleChanges } from '../../../../_hooks/usePriceRuleChanges';
 import { priceRuleSummary } from '../../../../_lib/wizard/offer-rules';
-import { NEW_SAVED_RULE, placesForNewRule } from '../../../../_lib/wizard/saved-price-rules';
+import { clockMoveOfAuction, type ClockMove } from '../../../../_lib/wizard/clock';
+import {
+  NEW_SAVED_RULE,
+  placesForNewRule,
+  savedRuleSummary,
+} from '../../../../_lib/wizard/saved-price-rules';
 import { endTimeFor, latestCloseFor } from '../../../../_lib/wizard/summary';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
 import { WindowTrack } from '../../ui/WindowTrack';
 import { MutedNote, WizardRow, WizardSection } from '../../ui/wizard-ui';
 import type { PriceRulesSurroundings } from './OpenPriceRules';
-import { RuleIconButton } from './PriceRuleCard';
+import { RuleIconButton } from '../RuleCardFrame';
 import { SavedRuleEditor } from './SavedRuleEditor';
 
 /** What is open: one saved rule being changed, or a new one being added. One at a time. */
 type OpenEditor = { kind: 'change'; ruleId: string } | { kind: 'add' } | null;
 
 /** The saved rules as a list alone: of a published auction, or while they are not read back yet. */
-function RuleList({ rules, symbol }: { rules: PriceWindow[]; symbol: string }) {
+function RuleList({
+  rules,
+  symbol,
+  label,
+  move,
+}: {
+  rules: PriceWindow[];
+  symbol: string;
+  /** "Price rules", or "Clock rules". */
+  label: string;
+  move: ClockMove;
+}) {
   const lastIndex = rules.length - 1;
   return (
-    <ol aria-label="Price rules" className="divide-y divide-border rounded-md border border-border">
+    <ol aria-label={label} className="divide-y divide-border rounded-md border border-border">
       {rules.map((rule, index) => (
         <li key={rule.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
           <span className="text-xs font-semibold text-muted-foreground">Rule {index + 1}</span>
           <span className="text-foreground">
-            {priceRuleSummary(rule, symbol, index === lastIndex)}
+            {savedRuleSummary(rule, symbol, index === lastIndex, move)}
           </span>
         </li>
       ))}
@@ -187,12 +203,17 @@ function whatDeletingDoes(rule: PriceWindow, rules: PriceWindow[], symbol: strin
 export function SavedPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
   const setup = useAuctionSetup();
   const { form, savedRules, progressionId } = useOfferRulesScreen();
-  const problem = form.formState.errors.rules?.message;
-  const canChange = progressionId !== null && !setup.frozen;
+  // A clock's rules are its own kind, shown in their own row.
+  const isClock = savedRules.some((rule) => rule.type === 'CLOCK');
+  const title = isClock ? 'Clock rules' : 'Price rules';
+  const row = isClock ? 'clockRules' : 'rules';
+  const problem = form.formState.errors[row]?.message;
+  // A saved clock rule is changed on its own from T20-12b on.
+  const canChange = progressionId !== null && !setup.frozen && !isClock;
 
   return (
-    <WizardSection title="Price rules" hint="As they are saved, in the order they run.">
-      <WizardRow id={offerRulesRowId('rules')} label="Rules">
+    <WizardSection title={title} hint="As they are saved, in the order they run.">
+      <WizardRow id={offerRulesRowId(row)} label="Rules">
         {savedRules.length === 0 ? (
           <MutedNote>No price rules are saved.</MutedNote>
         ) : (
@@ -204,12 +225,17 @@ export function SavedPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
               start={schedule.startTime}
               closing={endTimeFor(schedule)}
               latestClose={latestCloseFor(schedule)}
-              softClose={schedule.softCloseEnabled}
+              softClose={!isClock && schedule.softCloseEnabled}
             />
             {canChange ? (
               <ChangeableRules rules={savedRules} symbol={symbol} progressionId={progressionId} />
             ) : (
-              <RuleList rules={savedRules} symbol={symbol} />
+              <RuleList
+                rules={savedRules}
+                symbol={symbol}
+                label={title}
+                move={clockMoveOfAuction(setup.auction)}
+              />
             )}
           </div>
         )}

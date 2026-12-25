@@ -8,6 +8,7 @@ import { offerRulesRowId } from '../../../_hooks/useOfferRulesForm';
 import { useChoices } from '../../../_hooks/useChoices';
 import { showsOthers } from '../../../_lib/wizard/offer-rules';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
+import { ClockFormatRows } from './clock/ClockFormatRows';
 import {
   ChoiceCardGroup,
   MutedNote,
@@ -82,6 +83,8 @@ export function ProtocolRows() {
         />
         <Problem message={errors.mechanism?.message} />
       </WizardRow>
+
+      {mechanism === 'CLOCKED' && <ClockFormatRows />}
 
       <WizardRow
         id={offerRulesRowId('offerVisibility')}

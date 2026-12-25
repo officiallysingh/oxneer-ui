@@ -30,9 +30,13 @@ import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 /** The form's fields in the order of the screen: the first one with a problem is brought into view. */
 const FIELDS_IN_ORDER: OfferRulesField[] = [
   'mechanism',
+  'clockFormat',
+  'onThreshold',
+  'responseTime',
   'offerVisibility',
   'participantVisibility',
   'rules',
+  'clockRules',
 ];
 
 /** The id of the row a field is shown in. */
@@ -44,6 +48,12 @@ function revealFirstOf(fields: readonly string[]): void {
   const row = document.getElementById(offerRulesRowId(first));
   row?.scrollIntoView({ block: 'center' });
   row?.focus({ preventScroll: true });
+}
+
+/** The rules the first save set: those of the mechanism that was chosen. */
+function rulesSentWith(values: OfferRulesValues): PriceWindow[] {
+  if (values.mechanism === 'OPEN') return values.rules;
+  return values.mechanism === 'CLOCKED' ? values.clockRules : [];
 }
 
 export interface OfferRulesForm {
@@ -82,17 +92,17 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
     if (!isSet) {
       const rules = offerRulesInputOf(values);
       await setup.save((ifMatch) => setOfferRules(api, auctionId, rules, ifMatch));
-      setRulesSetHere(values.mechanism === 'OPEN' ? values.rules : []);
+      setRulesSetHere(rulesSentWith(values));
       return;
     }
     const protocol = protocolChangeOf(saved.current, values);
     if (protocol) await setup.save((ifMatch) => changeProtocol(api, auctionId, protocol, ifMatch));
   }
 
-  function showRefusal(error: unknown): void {
+  function showRefusal(error: unknown, sent: OfferRulesValues): void {
     // A setup changed elsewhere, or published meanwhile: the wizard's frame says so.
     if (isAnsweredBySetup(error)) return;
-    const problems = fieldProblemsOf(error);
+    const problems = fieldProblemsOf(error, sent.mechanism);
     if (problems.length === 0) return tellProblem(error);
 
     const messagesOf = new Map<OfferRulesField, string[]>();
@@ -115,7 +125,7 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
           form.reset(values);
           isSaved = true;
         } catch (error) {
-          showRefusal(error);
+          showRefusal(error, values);
         }
       },
       (problems) => revealFirstOf(Object.keys(problems)),

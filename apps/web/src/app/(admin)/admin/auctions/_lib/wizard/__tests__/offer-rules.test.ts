@@ -44,6 +44,7 @@ const TWO_PERCENT = window({ id: 'w2', type: 'PERCENT', value: '2', steps: [] })
 const RANGE = window({ id: 'w3', type: 'RANGE', value: '2', maxValue: '5', steps: [] });
 
 const OPEN: OfferRulesValues = {
+  ...NEW_OFFER_RULES,
   mechanism: 'OPEN',
   offerVisibility: 'FULL',
   participantVisibility: 'ALIAS',
@@ -114,6 +115,8 @@ describe('what the form starts from', () => {
 
   test('a saved auction: its protocol by name, and its price rules in the order they run', () => {
     expect(offerRulesValuesOf(SAVED)).toEqual({
+      // An open auction holds nothing of a clock: those start as a new form's.
+      ...NEW_OFFER_RULES,
       mechanism: 'OPEN',
       offerVisibility: 'PRICE',
       participantVisibility: 'HIDDEN',
@@ -281,9 +284,12 @@ describe('the rules of the form', () => {
     expect(priceRulesProblem([STEPS_30_MIN, TWO_PERCENT])).toBeNull();
   });
 
-  test('the rules of another mechanism are not held against a sealed or a clocked auction', () => {
+  test('the price rules of an open auction are not held against a sealed or a clocked one', () => {
     expect(problemsOf({ ...OPEN, mechanism: 'SEALED', rules: [] })).toEqual({});
-    expect(problemsOf({ ...OPEN, mechanism: 'CLOCKED', rules: [] })).toEqual({});
+    // A clock is held to its own rules, which a new form does not fill in.
+    expect(Object.keys(problemsOf({ ...OPEN, mechanism: 'CLOCKED', rules: [] }))).toEqual([
+      'clockRules',
+    ]);
   });
 });
 

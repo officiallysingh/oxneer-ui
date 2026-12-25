@@ -34,7 +34,7 @@ const START_OF_KIND: Record<OpenRuleKind, Partial<PriceWindow>> = {
 };
 
 /** How long a rule runs: hours and minutes, or "until the close" for the last one. */
-function LengthField({
+export function LengthField({
   rule,
   isLast,
   onChange,

@@ -1,0 +1,167 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.hieixsok",
+    "description": "Seeded DRAFT auction.hieixsok, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "CLOCKED": "A clock moves the price; participants accept it or stay in"
+      },
+      "format": {
+        "FIRST_ACCEPTANCE": "The price moves in the participants' favour; the first to accept it wins"
+      },
+      "onThreshold": {
+        "HOLD": "The price holds at the threshold until the scheduled end"
+      },
+      "participantVisibility": {
+        "HIDDEN": "Nothing of who the others are"
+      },
+      "offerVisibility": {
+        "RANK": "Only the participant's own rank; never the winning price"
+      }
+    },
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.srymlmuu",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.srymlmuu",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T12:00:31.126+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Clock",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "65f014c3e9dc326dd15edef7",
+            "name": "Clock rule 1",
+            "description": "Clock Based Price Change Policy",
+            "order": 1,
+            "type": {
+              "CLOCK_BASED_PRICE_CHANGE_POLICY": "Clock Based Price Change Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT30M",
+            "basis": "AMOUNT_BASED",
+            "value": 500,
+            "duration": "PT10M",
+            "thresholdPrice": 8000
+          },
+          {
+            "id": "65f014c3e9dc326dd15edef7",
+            "name": "Clock rule 2",
+            "description": "Clock Based Price Change Policy",
+            "order": 2,
+            "type": {
+              "CLOCK_BASED_PRICE_CHANGE_POLICY": "Clock Based Price Change Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "basis": "PERCENTAGE_BASED",
+            "value": 2,
+            "duration": "PT5M",
+            "thresholdPrice": 6000
+          }
+        ]
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [],
+    "updateAllowed": true
+  }
+}

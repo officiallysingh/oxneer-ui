@@ -1,0 +1,76 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Recorded phone lot 1",
+        "description": "Recorded phone lot 1, made by the seed",
+        "tags": [],
+        "category": {
+          "id": "6b2d2353771e24693283ca9a",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "subCategory": {
+          "id": "6b2d2353771e24693283ca9b",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "category": {
+            "id": "6b2d2353771e24693283ca9a"
+          }
+        },
+        "quantity": {
+          "available": 1,
+          "reserved": {},
+          "allocated": {},
+          "settled": {}
+        },
+        "editable": true,
+        "available": true
+      },
+      {
+        "id": "65f014c3e9dc326dd15edeb1",
+        "name": "Recorded phone lot 2",
+        "description": "Recorded phone lot 2, made by the seed",
+        "tags": [],
+        "category": {
+          "id": "6b2d2353771e24693283ca9a",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "subCategory": {
+          "id": "6b2d2353771e24693283ca9b",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "category": {
+            "id": "6b2d2353771e24693283ca9a"
+          }
+        },
+        "quantity": {
+          "available": 1,
+          "reserved": {},
+          "allocated": {},
+          "settled": {}
+        },
+        "editable": true,
+        "available": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": true,
+      "hasPrevious": false,
+      "header": "Page 1 of 623",
+      "isFirst": true,
+      "isLast": false,
+      "links": [],
+      "pageSize": 2,
+      "totalPages": 623,
+      "totalRecords": 1246
+    }
+  }
+}

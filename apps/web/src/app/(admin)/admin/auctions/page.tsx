@@ -22,11 +22,14 @@ import { AuctionsStatusTabs } from './_components/list/AuctionsStatusTabs';
 import { buildAuctionListColumns } from './_components/list/auctionListColumns';
 import { PublishDialog } from './_components/wizard/review/PublishDialog';
 import { useAuctionActions } from './_hooks/useAuctionActions';
+import { useAttentionByAuction } from './_hooks/useAuctionAttention';
+import { useListingNames } from './_hooks/useListingNames';
 import { useCategories } from '@/hooks/useCategories';
 import { useAuctionsFilters } from './_hooks/useAuctionsFilters';
 import { PAGE_SIZE_OPTIONS, useAuctionsList } from './_hooks/useAuctionsList';
 import { useAuctionStatusCounts } from './_hooks/useAuctionStatusCounts';
 import { auctionTitle } from './_lib/auction-display';
+import { sortOfTable, tableSortOf } from './_lib/auctions-list';
 import { setupPath } from './_lib/wizard/steps';
 import {
   categoryOptions as toCategoryOptions,
@@ -43,6 +46,8 @@ export default function AuctionsPage() {
   const list = useAuctionsList(filters);
   const counts = useAuctionStatusCounts();
   const categories = useCategories();
+  const listingNames = useListingNames(filters.listings);
+  const attention = useAttentionByAuction();
   const [pending, setPending] = useState<PendingAction>(null);
 
   // A change is not applied to the rows by hand: the rows and the tabs' counts are read again.
@@ -109,6 +114,9 @@ export default function AuctionsPage() {
         onCategoriesChange={setCategories}
         categoryOptions={categoryOptions}
         subCategoryOptions={subCategoryOptions}
+        listingNames={listingNames}
+        sort={list.sort}
+        onSortChange={list.setSort}
       />
 
       <AuctionsActiveFilterChips
@@ -118,6 +126,7 @@ export default function AuctionsPage() {
         onClearAll={resetFilters}
         categoryOptions={categoryOptions}
         subCategoryOptions={subCategoryOptions}
+        listingNames={listingNames}
       />
 
       {list.problem && list.hasRowsReadBefore && (
@@ -129,8 +138,11 @@ export default function AuctionsPage() {
       ) : (
         <DataTable
           data={list.auctions}
-          columns={buildAuctionListColumns(handlers)}
+          columns={buildAuctionListColumns(handlers, attention)}
           isLoading={list.isLoading}
+          manualSorting
+          sorting={tableSortOf(list.sort)}
+          onSortingChange={(sorting) => list.setSort(sortOfTable(sorting))}
           hideSearch
           getRowId={(a) => a.id}
           onRowClick={handlers.onView}
@@ -168,7 +180,9 @@ export default function AuctionsPage() {
               isLoading={list.isLoading}
             />
           }
-          renderMobileCard={(a) => <AuctionCard auction={a} handlers={handlers} />}
+          renderMobileCard={(a) => (
+            <AuctionCard auction={a} handlers={handlers} attention={attention} />
+          )}
         />
       )}
 

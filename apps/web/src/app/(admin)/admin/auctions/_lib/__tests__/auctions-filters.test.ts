@@ -34,6 +34,7 @@ describe('auctions filters', () => {
       status: 'closed',
       categories: ['vehicles'],
       subCategories: ['cars'],
+      listings: ['65f014c3e9dc326dd15edef7', '65f014c3e9dc326dd15edeb1'],
       accessibility: 'PRIVATE',
       direction: 'REVERSE',
       fromTime: '2026-11-01T10:00',
@@ -53,6 +54,20 @@ describe('auctions filters', () => {
     expect(parsed.status).toBe('all');
     expect(parsed.accessibility).toBe('any');
     expect(parsed.direction).toBe('any');
+  });
+
+  it('drops a listing id of a link that is no id: the backend would refuse the whole list', () => {
+    const parsed = parseFilters(
+      new URLSearchParams('listings=nope&listings=65f014c3e9dc326dd15edef7&listings=65F0'),
+    );
+    expect(parsed.listings).toEqual(['65f014c3e9dc326dd15edef7']);
+  });
+
+  it('sends the chosen listings by their ids, and counts them as a filter', () => {
+    const filters = { ...EMPTY_FILTERS, listings: ['65f014c3e9dc326dd15edef7'] };
+    expect(toAuctionQuery(filters).listings).toEqual(['65f014c3e9dc326dd15edef7']);
+    expect(toAuctionQuery(EMPTY_FILTERS).listings).toBeUndefined();
+    expect(hasAnyFilter(filters)).toBe(true);
   });
 
   it('caps search phrases at the API limit', () => {

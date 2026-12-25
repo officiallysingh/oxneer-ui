@@ -2,7 +2,8 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Auction } from '@oxneer/api';
-import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
+import { auctionTitle, type AttentionByAuction } from '../../_lib/auction-display';
+import { TITLE_COLUMN } from '../../_lib/auctions-list';
 import type { AuctionRowHandlers } from './AuctionActionsMenu';
 import { AuctionRowActions } from './AuctionRowActions';
 import {
@@ -10,24 +11,32 @@ import {
   AuctionPriceCell,
   AuctionProtocolTags,
   AuctionScheduleCell,
+  AuctionStatusCell,
 } from './AuctionListCells';
 
-/** No column sorts: the list comes by its start, the latest first (the sort by title is T20-02). */
-export function buildAuctionListColumns(handlers: AuctionRowHandlers): ColumnDef<Auction>[] {
+/**
+ * The title's header sorts, the only order the backend offers besides its own (the latest start
+ * first). `attention` is what waits on each auction, for the mark in its status cell.
+ */
+export function buildAuctionListColumns(
+  handlers: AuctionRowHandlers,
+  attention: AttentionByAuction,
+): ColumnDef<Auction>[] {
   return [
     {
-      id: 'auction',
+      id: TITLE_COLUMN,
+      accessorFn: (auction) => auctionTitle(auction),
       header: 'Auction',
       size: 300,
-      enableSorting: false,
+      enableSorting: true,
       cell: ({ row }) => <AuctionIdentity auction={row.original} />,
     },
     {
       id: 'status',
       header: 'Status',
-      size: 130,
+      size: 150,
       enableSorting: false,
-      cell: ({ row }) => <AuctionStatusBadge status={row.original.status} size="sm" />,
+      cell: ({ row }) => <AuctionStatusCell auction={row.original} attention={attention} />,
     },
     {
       id: 'schedule',

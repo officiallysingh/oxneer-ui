@@ -10,7 +10,7 @@ import type { ApiSession } from './support/session';
 export const AUCTIONS = `${ROUTES.admin}/auctions`;
 
 /** The tab of the list an auction of each status is under. */
-type Tab = 'draft' | 'upcoming' | 'live' | 'ended';
+type Tab = 'draft' | 'upcoming' | 'live' | 'closed' | 'awarded' | 'ended';
 
 /** Opens the list with only this auction in it: its title is searched for. */
 export async function findInList(page: Page, title: string, tab: Tab): Promise<Locator> {
@@ -101,4 +101,15 @@ export async function scheduledAuctionWithoutOfferRules(seed: Seed): Promise<See
     body: { startTime: fromNow(60 * 60_000), endMode: 'DURATION', offerDuration: 'PT1H' },
   });
   return { ...draft, status: 'SCHEDULED' };
+}
+
+/** The listing an auction of the seed sells: the one item of its unit. */
+export async function listingOf(
+  viewer: ApiSession,
+  auction: SeededAuction,
+): Promise<{ id: string; name: string }> {
+  const { data } = await getAuction(viewer.api, auction.id, ['unit']);
+  const item = (data.unit as { item?: { id?: string; name?: string } } | null | undefined)?.item;
+  if (!item?.id || !item.name) throw new Error(`The auction ${auction.id} names no listing.`);
+  return { id: item.id, name: item.name };
 }

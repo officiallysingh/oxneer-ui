@@ -3,6 +3,7 @@
 import { TextAction } from '@/components/common/admin/TextAction';
 import { RemovableChip } from '@/components/common/admin/RemovableChip';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
+import type { ListingNames } from '../../_hooks/useListingNames';
 import {
   accessLabel,
   directionLabel,
@@ -17,6 +18,7 @@ interface AuctionsActiveFilterChipsProps {
   onClearAll: () => void;
   categoryOptions: CheckListOption[];
   subCategoryOptions: CheckListOption[];
+  listingNames: ListingNames;
 }
 
 interface Chip {
@@ -37,6 +39,7 @@ export function AuctionsActiveFilterChips({
   onClearAll,
   categoryOptions,
   subCategoryOptions,
+  listingNames,
 }: AuctionsActiveFilterChipsProps) {
   const chips: Chip[] = [
     ...filters.categories.map((id) => ({
@@ -48,6 +51,12 @@ export function AuctionsActiveFilterChips({
       key: `sub:${id}`,
       label: `Sub-category: ${labelOf(subCategoryOptions, id)}`,
       remove: () => onChange({ subCategories: filters.subCategories.filter((s) => s !== id) }),
+    })),
+    ...filters.listings.map((id) => ({
+      key: `listing:${id}`,
+      // Until its name is read the chip shows none: an id tells the reader nothing.
+      label: `Listing: ${listingNames.get(id) ?? '…'}`,
+      remove: () => onChange({ listings: filters.listings.filter((chosen) => chosen !== id) }),
     })),
   ];
   if (filters.accessibility !== 'any') {

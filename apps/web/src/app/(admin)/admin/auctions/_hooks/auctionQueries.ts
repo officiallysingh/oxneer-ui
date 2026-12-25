@@ -1,5 +1,10 @@
 /** What the auction screens read from the backend. Every key starts with `auctions`. */
-import { listAuctions, type AuctionQuery, type AuctionStatusName } from '@oxneer/api';
+import {
+  listAuctions,
+  listAuctionsNeedingAttention,
+  type AuctionQuery,
+  type AuctionStatusName,
+} from '@oxneer/api';
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -20,6 +25,16 @@ export const auctionQueries = {
       queryFn: () => listAuctions(api, query, ['unit']),
       placeholderData: keepPreviousData,
       refetchInterval: (read) => auctionListInterval(read.state.data, Date.now()),
+    }),
+  /**
+   * The auctions something should have happened to by now, or that wait for a decision. Usually
+   * none. Jobs and other people settle them, so it is read again like the list.
+   */
+  attention: () =>
+    queryOptions({
+      queryKey: ['auctions', 'attention'] as const,
+      queryFn: () => listAuctionsNeedingAttention(api),
+      refetchInterval: POLL.adminList,
     }),
   /** Every count of the tabs: read again when a row of the list moved to another status. */
   counts: ['auctions', 'count'] as const,

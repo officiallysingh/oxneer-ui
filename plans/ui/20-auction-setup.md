@@ -12,8 +12,8 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-02.
-- **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review.
+- **Next task:** T20-03.
+- **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands.
 
 ## Questions for the user
 
@@ -23,7 +23,8 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 1. **Made, one line (T20-01):** `packages/api/src/index.ts` (track 00's) exports the track's folder, `export * from './auction-setup';`, as T10-02 did for `./account`. Without it no screen can import the track's calls.
 2. **`apps/web/src/app/globals.css` (the app's, not this track's):** the rule `a { color: inherit; text-decoration: none; }` stands outside any layer, so it beats every Tailwind utility on a link. Seen in the browser (T20-01): "Forgot password?" and "Sign up" on `/sign-in` carry `text-primary` and are drawn in the text colour (`rgb(239, 236, 231)`), and a primary `Button asChild` around a `Link` gets the page's light text on gold. Change needed: delete the rule (Tailwind's base layer already has `a { color: inherit; text-decoration: inherit }`) or move it into `@layer base`. Meanwhile `PublishDialog.tsx` marks its link colours important (`text-primary!`, `underline!`, `text-primary-foreground!`); those marks go when the rule goes. Every other link in the app that is styled with a colour utility is affected and not worked around.
-3. **`packages/api/src/problem.ts`, `PROBLEM_CODES` (track 00's):** the codes the publish dialog acts on are not in the list, so `problem.is(…)` does not take them: `auction-setup-incomplete`, `auction-publish-needs-entry-close`, `entry-close-not-for-mechanism`, `entry-close-not-with-step-deadline`, `entry-close-lead-exceeds-schedule`, `auction-publish-not-allowed`, `auction-not-found`. Until they are added, `_lib/publish.ts` compares `problem.code` with texts of its own.
+3. **`packages/api/src/listings/**` (track 50's, not there yet):** the auction screens read listings through `packages/api/src/auction-setup/listings.ts` (`searchAuctionListings`, `getAuctionListing`), written here because the list's filter (T20-02) and the unit (T20-08) need them now. When track 50 writes the listings' own calls, these two should become theirs, or be deleted in favour of theirs.
+4. **`packages/api/src/problem.ts`, `PROBLEM_CODES` (track 00's):** the codes the publish dialog acts on are not in the list, so `problem.is(…)` does not take them: `auction-setup-incomplete`, `auction-publish-needs-entry-close`, `entry-close-not-for-mechanism`, `entry-close-not-with-step-deadline`, `entry-close-lead-exceeds-schedule`, `auction-publish-not-allowed`, `auction-not-found`. Until they are added, `_lib/publish.ts` compares `problem.code` with texts of its own.
 
 ## Tasks
 
@@ -48,10 +49,18 @@ Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey
 
 ### T20-02 List: filters, sort and the rest
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** A.9 and the section's "Not built yet"; auctioneer.md, "The auction list"; brief A.
 - **Files:** `_lib/auctions-filters.ts`, `_components/list/**`.
 - **Done when:** the `listings` filter and the sort by title work; a row shows its auctioneers, since when it has its status, and a mark when something waits for a decision.
+- **Record (2026-12-25):**
+  - **The backend, asked first:** `sort=title`, `title,asc` and `title,desc` sort; any other property is 400 `invalid-sort-property` ("allowed values are title"). `listings=<id>` answers the auctions whose unit holds the listing, an id nobody has answers none, a text that is no id is 400 `constraint-violation-exception` for the whole list. An auctioneer may read `GET /listings` (by phrase, by name) and `GET /listings/{id}`; an unknown one is 404 `listing-not-found`.
+  - **Listings filter:** `_components/list/ListingsFilter.tsx`, a "Listings" button beside the categories and a group in the phone's filter sheet. There are over a thousand listings, so they are searched on the backend as the auctioneer types (after the typing stops, the first 20 by name, "First 20 of 1,296: search to narrow"); the chosen ones stay on top. The link holds the ids (`listings=…`, the API's key); a text in the link that is no id is dropped, since it would refuse the whole list. The chips name the listings: `_hooks/useListingNames.ts` reads each by id, and a listing ticked in the search is named from the search's answer at once. New in the track's API folder: `packages/api/src/auction-setup/listings.ts` (`searchAuctionListings`, `getAuctionListing`; 3 contract tests on 2 recorded answers). T20-08 uses them for the unit.
+  - **Sort:** `_lib/auctions-list.ts` (the users list's pattern): the header of "Auction" sorts A to Z, Z to A, and back to the backend's own order; a phone, which shows no headers, has a sort menu beside its filters. Kept by the list hook, like the page size.
+  - **The row:** the auctioneers under the title (the first by name, the others counted, all in the tooltip and for a screen reader); under the status badge "since 7:13 AM IST" for a change of today and "since 14 Nov 2026" for an earlier one, the whole time in the tooltip; a warning pill when something waits: the platform's own reason for an auction `GET /auctions/needs-attention` lists ("Settlement overdue", "Waits for your decision"), and "Waits for your decision" for every CLOSED auction. A live row also says when it really started if the start ran late ("started 9:03 AM IST, 3 minutes late"), how often its close moved ("1 extension") and what its round stands at ("Standing ₹10,200.00", "Clock ₹9,800.00"). The pure rules are in `_lib/auction-display.ts`.
+  - **A column of their own for the auctioneers was tried and taken back:** it pushed the row's actions off the screen at 1280, which `e2e/00-auctions-list.spec.ts` checks.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules` on the feature, 0; the feature's jest 177 passed (36 new), the whole web suite before the last two additions 1,498; API unit 392 passed. On the real backend, `e2e/20-list-filters.spec.ts`, 4 tests: the list narrowed to the auction of a listing found by its name, the link kept over a reload, the chip named and removed; the header sorting two auctions A to Z, Z to A and back, with the `sort` the backend was asked; a closed row with its auctioneer, its "since" and its mark, a published one without the mark, a live one with its standing price; on a phone the sort menu and the listings in the sheet. `00-auctions-list` and the track's specs together, 18 passed. Looked at in dark and light at 1440, 1280, 1024 and 390: no sideways scroll of the page, console clean.
+  - **Not seen in a browser:** a start that ran late and an extension (no seeded auction has either; component tests only), a clock price (T20-12 makes a clock auction), and a mark that comes from the platform's list (it is empty on this database; T20-03 makes an overdue auction).
 
 ### T20-03 "Needs attention" above the list
 

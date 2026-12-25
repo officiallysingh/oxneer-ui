@@ -42,6 +42,8 @@ export interface AuctionsFilters {
   status: StatusTabId;
   categories: string[];
   subCategories: string[];
+  /** Ids of listings: the auctions whose unit holds any of them. */
+  listings: string[];
   accessibility: AccessFilter;
   direction: DirectionFilter;
   /** Start-time range as picker values ("yyyy-MM-ddTHH:mm", local time); '' when unset. */
@@ -54,6 +56,7 @@ export const EMPTY_FILTERS: AuctionsFilters = {
   status: 'all',
   categories: [],
   subCategories: [],
+  listings: [],
   accessibility: 'any',
   direction: 'any',
   fromTime: '',
@@ -87,6 +90,7 @@ export function hasAnyFilter(filters: AuctionsFilters): boolean {
     filters.status !== 'all' ||
     filters.categories.length > 0 ||
     filters.subCategories.length > 0 ||
+    filters.listings.length > 0 ||
     moreFiltersCount(filters) > 0
   );
 }
@@ -138,6 +142,11 @@ function directionOf(value: string | null): DirectionFilter {
   return value === 'FORWARD' || value === 'REVERSE' ? value : 'any';
 }
 
+/** An id as the backend takes one. One malformed id in a link would refuse the whole list. */
+function isId(value: string): boolean {
+  return /^[0-9a-f]{24}$/.test(value);
+}
+
 /** URL query → filters. Keys match the API's so links stay readable and stable. */
 export function parseFilters(params: URLSearchParams): AuctionsFilters {
   return {
@@ -145,6 +154,7 @@ export function parseFilters(params: URLSearchParams): AuctionsFilters {
     status: statusTabOf(params.get('status')),
     categories: params.getAll('categories'),
     subCategories: params.getAll('subCategories'),
+    listings: params.getAll('listings').filter(isId),
     accessibility: accessOf(params.get('accessibility')),
     direction: directionOf(params.get('direction')),
     fromTime: params.get('fromTime') ?? '',
@@ -158,6 +168,7 @@ export function filtersToSearchParams(filters: AuctionsFilters): URLSearchParams
   if (filters.status !== 'all') params.set('status', filters.status);
   filters.categories.forEach((c) => params.append('categories', c));
   filters.subCategories.forEach((s) => params.append('subCategories', s));
+  filters.listings.forEach((id) => params.append('listings', id));
   if (filters.accessibility !== 'any') params.set('accessibility', filters.accessibility);
   if (filters.direction !== 'any') params.set('direction', filters.direction);
   if (filters.fromTime) params.set('fromTime', filters.fromTime);
@@ -188,6 +199,7 @@ export function toAuctionQuery(filters: AuctionsFilters): AuctionQuery {
     statuses: unlessEmpty(statusesOf(filters.status)),
     categories: unlessEmpty(filters.categories),
     subCategories: unlessEmpty(filters.subCategories),
+    listings: unlessEmpty(filters.listings),
     accessibility: filters.accessibility === 'any' ? undefined : filters.accessibility,
     direction: filters.direction === 'any' ? undefined : filters.direction,
     fromTime: localToIso(filters.fromTime),

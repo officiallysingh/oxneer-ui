@@ -1,0 +1,35 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "name": "Recorded phone lot 1",
+    "description": "Recorded phone lot 1, made by the seed",
+    "tags": [],
+    "category": {
+      "id": "6b2d2353771e24693283ca9a",
+      "name": "Electronics",
+      "icon": "FaKeyboard"
+    },
+    "subCategory": {
+      "id": "6b2d2353771e24693283ca9b",
+      "name": "Mobile",
+      "icon": "FaMobileAlt",
+      "category": {
+        "id": "6b2d2353771e24693283ca9a"
+      }
+    },
+    "quantity": {
+      "available": 0,
+      "reserved": {
+        "6b2dc7538efd73db607bffa4": 1
+      },
+      "allocated": {},
+      "settled": {}
+    },
+    "editable": true,
+    "available": false
+  }
+}

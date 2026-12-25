@@ -9,6 +9,7 @@ import { statusNameOf } from '@/lib/auction/status';
 import { isBeyondLastPage, lastPageOf } from '@/lib/pages';
 
 import { toAuctionQuery, type AuctionsFilters } from '../_lib/auctions-filters';
+import { DEFAULT_SORT, toSortQuery, type AuctionsSort } from '../_lib/auctions-list';
 import { auctionQueries } from './auctionQueries';
 
 const DEFAULT_PAGE_SIZE = 16;
@@ -42,18 +43,24 @@ function useCountsFollowTheRows(pageKey: string, page: Page<Auction> | undefined
 }
 
 /**
- * The auctions list for the filters: its page and its rows. The backend orders it by the start,
- * the latest first. The rows are read again while a job or a person can still move one of them
+ * The auctions list for the filters: its page and its rows, by the latest start first or by the
+ * title. The rows are read again while a job or a person can still move one of them
  * (`auctionListInterval`), so a status that changes shows without a reload.
  */
 export function useAuctionsList(filters: AuctionsFilters) {
   const queryClient = useQueryClient();
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  // Other filters or another page size are another list: it begins at its first page.
-  const { pageIndex, setPageIndex, pageKey } = usePageOf(JSON.stringify([filters, pageSize]));
+  const [sort, setSort] = useState<AuctionsSort>(DEFAULT_SORT);
+  // Other filters, another order or another page size are another list: it begins at its first page.
+  const { pageIndex, setPageIndex, pageKey } = usePageOf(JSON.stringify([filters, sort, pageSize]));
 
   const list = useQuery(
-    auctionQueries.list({ ...toAuctionQuery(filters), page: pageIndex, size: pageSize }),
+    auctionQueries.list({
+      ...toAuctionQuery(filters),
+      page: pageIndex,
+      size: pageSize,
+      sort: toSortQuery(sort),
+    }),
   );
 
   const page = list.data;
@@ -74,6 +81,8 @@ export function useAuctionsList(filters: AuctionsFilters) {
     setPageIndex,
     pageSize,
     setPageSize,
+    sort,
+    setSort,
     // Rows of another list that are none tell nothing about this one: it is still loading.
     isLoading: list.isPending || (isOfAnotherList && page?.content.length === 0),
     isReading: list.isFetching,

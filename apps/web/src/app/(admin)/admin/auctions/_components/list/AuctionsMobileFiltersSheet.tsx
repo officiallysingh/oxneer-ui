@@ -16,8 +16,10 @@ import {
   SearchableCheckList,
   type CheckListOption,
 } from '@/components/common/admin/SearchableCheckList';
+import type { ListingNames } from '../../_hooks/useListingNames';
 import { moreFiltersCount, type AuctionsFilters } from '../../_lib/auctions-filters';
 import { AuctionsMoreFiltersFields } from './AuctionsMoreFilters';
+import { ListingsCheckList } from './ListingsFilter';
 
 interface AuctionsMobileFiltersSheetProps {
   filters: AuctionsFilters;
@@ -25,6 +27,7 @@ interface AuctionsMobileFiltersSheetProps {
   onCategoriesChange: (ids: string[]) => void;
   categoryOptions: CheckListOption[];
   subCategoryOptions: CheckListOption[];
+  listingNames: ListingNames;
 }
 
 /** Phone layout: one Filters button (with a count) opening every filter in a bottom sheet. */
@@ -34,9 +37,13 @@ export function AuctionsMobileFiltersSheet({
   onCategoriesChange,
   categoryOptions,
   subCategoryOptions,
+  listingNames,
 }: AuctionsMobileFiltersSheetProps) {
   const active =
-    filters.categories.length + filters.subCategories.length + moreFiltersCount(filters);
+    filters.categories.length +
+    filters.subCategories.length +
+    filters.listings.length +
+    moreFiltersCount(filters);
 
   return (
     <Sheet>
@@ -79,6 +86,13 @@ export function AuctionsMobileFiltersSheet({
               searchPlaceholder="Search sub-categories..."
               emptyMessage="No sub-categories found"
               autoFocus={false}
+            />
+          </FilterGroup>
+          <FilterGroup title="Listings">
+            <ListingsCheckList
+              value={filters.listings}
+              onChange={(listings) => onChange({ listings })}
+              names={listingNames}
             />
           </FilterGroup>
           <AuctionsMoreFiltersFields filters={filters} onChange={onChange} />

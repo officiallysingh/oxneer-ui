@@ -1,22 +1,24 @@
 'use client';
 
 import type { Auction } from '@oxneer/api';
-import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
+import type { AttentionByAuction } from '../../_lib/auction-display';
 import { AuctionActionsMenu, type AuctionRowHandlers } from './AuctionActionsMenu';
 import {
   AuctionIdentity,
   AuctionPriceCell,
   AuctionProtocolTags,
   AuctionScheduleCell,
+  AuctionStatusCell,
 } from './AuctionListCells';
 
 interface AuctionCardProps {
   auction: Auction;
   handlers: AuctionRowHandlers;
+  attention: AttentionByAuction;
 }
 
 /** Mobile list item: same data and actions as a table row. */
-export function AuctionCard({ auction, handlers }: AuctionCardProps) {
+export function AuctionCard({ auction, handlers, attention }: AuctionCardProps) {
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5">
       <div className="flex items-start gap-2.5">
@@ -29,8 +31,8 @@ export function AuctionCard({ auction, handlers }: AuctionCardProps) {
         </button>
         <AuctionActionsMenu auction={auction} handlers={handlers} variant="card" />
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <AuctionStatusBadge status={auction.status} size="sm" />
+      <div className="flex flex-wrap items-start gap-1.5">
+        <AuctionStatusCell auction={auction} attention={attention} />
         <AuctionProtocolTags auction={auction} />
       </div>
       <div className="flex items-end justify-between gap-3">

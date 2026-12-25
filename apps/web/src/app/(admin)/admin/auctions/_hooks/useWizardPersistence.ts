@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 import {
   auctionsApi,
-  type AuctionScheduleRQ,
   type AddWorkflowStepRQ,
   type PolicyItemRQ,
   type WorkflowStepPhase,
@@ -21,7 +20,6 @@ import {
 } from '../_lib/wizard/payload';
 import { resolveStr } from '@/components/common/admin/format';
 import type { WizardState } from '../_lib/wizard/types';
-import { zonedInputToOffsetIso } from '../_lib/wizard/zonedTime';
 import {
   EMPTY_PENDING_STEPS,
   pendingRequests,
@@ -36,58 +34,19 @@ export const AWARD_NEEDS_PAYMENT =
 export interface PersistenceOptions {
   /** Null until the create flow saves Basics for the first time. */
   initialAuctionId: string | null;
-  /** Edit only: the auction already has a schedule, which the API sets once. */
-  scheduled?: boolean;
   onCreated?: (id: string) => void;
   /** Changes the saved auction's texts, settings and unit with the wizard's version. */
   updateBasics?: (basics: WizardState['basics']) => Promise<void>;
-}
-
-/** Body for `PUT /{id}/schedule`, or null while the times are incomplete.
- *  Times are read in the auction's time zone; soft close goes with it, and
- *  only for open bidding. */
-export function schedulePayload(state: WizardState): AuctionScheduleRQ | null {
-  const { schedule, offer, basics } = state;
-  const startTime = zonedInputToOffsetIso(schedule.startTime, basics.timeZone);
-  if (!startTime) return null;
-
-  let end: Pick<AuctionScheduleRQ, 'endMode' | 'offerDuration' | 'endTime'>;
-  if (schedule.endMode === 'FIXED') {
-    const endTime = zonedInputToOffsetIso(schedule.endTime, basics.timeZone);
-    if (!endTime) return null;
-    end = { endMode: 'TIME_RANGE', endTime };
-  } else {
-    const hours = parseInt(schedule.durationHours, 10) || 0;
-    const minutes = parseInt(schedule.durationMinutes, 10) || 0;
-    if (hours * 60 + minutes <= 0) return null;
-    end = { endMode: 'DURATION', offerDuration: `PT${hours}H${minutes}M` };
-  }
-
-  const extendMinutes = parseInt(schedule.extendMinutes, 10) || 0;
-  const limit = parseInt(schedule.extensionLimit, 10) || 0;
-  const softClose =
-    schedule.softCloseEnabled && offer.mechanism === 'OPEN' && extendMinutes >= 1
-      ? {
-          reference: schedule.extensionReference,
-          duration: `PT${extendMinutes}M`,
-          // No limit is sent as no `limit` at all.
-          ...(schedule.limitEnabled && limit >= 1 ? { limit } : {}),
-        }
-      : undefined;
-
-  return { startTime, ...end, ...(softClose ? { softClose } : {}) };
 }
 
 /** Every API write the wizard makes. Create and edit share it: the only
  *  difference is whether the auction exists yet, and which policies it already has. */
 export function useWizardPersistence({
   initialAuctionId,
-  scheduled = false,
   onCreated,
   updateBasics,
 }: PersistenceOptions) {
   const auctionIdRef = useRef(initialAuctionId);
-  const scheduledRef = useRef(scheduled);
 
   const requireId = () => {
     if (!auctionIdRef.current) throw new Error('Save Basics and unit first.');
@@ -203,30 +162,14 @@ export function useWizardPersistence({
       },
     });
 
-  /** Setup step 3. The API sets a schedule once (it fails with
-   *  AUCTION_ALREADY_SCHEDULED afterwards) and has no reschedule call yet, so a
-   *  saved schedule can't be changed from here. */
-  const persistSchedule = async (state: WizardState) => {
-    if (scheduledRef.current) {
-      throw new Error(
-        'The schedule is already saved, and it can’t be changed yet. Rescheduling isn’t available.',
-      );
-    }
-    const payload = schedulePayload(state);
-    if (!payload) return;
-    await auctionsApi.scheduleAuction(requireId(), payload);
-    scheduledRef.current = true;
-  };
-
-  /** Saves every setup step. Returns which of Participation and Award are now
+  /** Saves the setup steps the old wizard still writes (Offer rules and Schedule save
+   *  themselves). Returns which of Participation and Award are now
    *  saved, so the caller can drop their draft steps. */
   const persistAll = async (
     state: WizardState,
     drafts: PendingSteps = EMPTY_PENDING_STEPS,
   ): Promise<{ pre: boolean; post: boolean }> => {
     await persistBasics(state);
-    // Right after offer rules, which the schedule needs. A saved schedule is kept.
-    if (!scheduledRef.current) await persistSchedule(state);
     const pre = await persistPreAuctionRules(state, drafts.PRE_AUCTION);
     const post = await persistPostAuctionRules(state, drafts.POST_AUCTION);
     return { pre, post };
@@ -239,12 +182,9 @@ export function useWizardPersistence({
   };
 
   return {
-    /** True once the auction has a schedule, which can't be changed afterwards. */
-    isScheduled: () => scheduledRef.current,
     persistBasics,
     persistPreAuctionRules,
     persistPostAuctionRules,
-    persistSchedule,
     persistAll,
     publish,
   };

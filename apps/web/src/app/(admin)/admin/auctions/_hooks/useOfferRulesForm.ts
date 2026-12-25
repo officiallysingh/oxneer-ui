@@ -26,6 +26,7 @@ import {
 import { savedMechanismOf, savedProgressionOf } from '../_lib/wizard/saved-price-rules';
 import { savedSealedOffersOf, type SealedOfferValues } from '../_lib/wizard/sealed';
 import type { PriceWindow } from '../_lib/wizard/types';
+import { revealRow, showProblemsAtFields } from './formProblems';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
 /** The form's fields in the order of the screen: the first one with a problem is brought into view. */
@@ -46,10 +47,7 @@ export const offerRulesRowId = (field: OfferRulesField) => `offer-rules-${field}
 
 function revealFirstOf(fields: readonly string[]): void {
   const first = FIELDS_IN_ORDER.find((field) => fields.includes(field));
-  if (!first) return;
-  const row = document.getElementById(offerRulesRowId(first));
-  row?.scrollIntoView({ block: 'center' });
-  row?.focus({ preventScroll: true });
+  if (first) revealRow(offerRulesRowId(first));
 }
 
 /** The rules the first save set: those of the mechanism that was chosen. */
@@ -121,15 +119,7 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
     if (isAnsweredBySetup(error)) return;
     const problems = fieldProblemsOf(error, sent.mechanism);
     if (problems.length === 0) return tellProblem(error);
-
-    const messagesOf = new Map<OfferRulesField, string[]>();
-    for (const { field, message } of problems) {
-      messagesOf.set(field, [...(messagesOf.get(field) ?? []), message]);
-    }
-    for (const [field, messages] of messagesOf) {
-      form.setError(field, { type: 'server', message: [...new Set(messages)].join(' · ') });
-    }
-    revealFirstOf([...messagesOf.keys()]);
+    revealFirstOf(showProblemsAtFields(form, problems));
   }
 
   async function save(): Promise<boolean> {

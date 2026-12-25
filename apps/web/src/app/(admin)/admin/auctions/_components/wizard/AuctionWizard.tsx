@@ -5,11 +5,12 @@ import type { ReactNode } from 'react';
 import {
   InviteAuctionProvider,
   OfferRulesFormProvider,
+  ScheduleFormProvider,
   useAuctionSetupIfCreated,
   useAuctionWizard,
 } from '../../_context';
 import { isSetupStep } from '../../_lib/wizard/steps';
-import { endTimeFor, latestCloseFor, windowSummary } from '../../_lib/wizard/summary';
+import { endTimeFor, latestCloseFor } from '../../_lib/wizard/summary';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
 import { StepFooter } from './shell/StepFooter';
 import { StepNotices } from './shell/StepNotices';
@@ -38,24 +39,8 @@ function SetupStep() {
         <Step2OfferRules schedule={schedule} currencyUnit={basics.currencyUnit} />
       );
     case 3:
-      return (
-        <Step3Schedule
-          form={schedule}
-          onChange={wizard.patchSchedule}
-          mechanism={offer.mechanism}
-          direction={basics.direction}
-          timeZone={basics.timeZone}
-          lastWindowLabel={
-            offer.windows.length
-              ? `${offer.windows.length} (${windowSummary(
-                  offer.windows[offer.windows.length - 1]!,
-                  basics.currencyUnit === 'INR' ? '₹' : basics.currencyUnit,
-                )})`
-              : undefined
-          }
-          errors={errors}
-        />
-      );
+      // Its form lives on a created auction too.
+      return auctionId ? <Step3Schedule /> : null;
     case 4:
       return auctionId ? (
         <Step4Participation
@@ -132,7 +117,11 @@ function InviteStep() {
 function ScreensWithOwnForms({ children }: { children: ReactNode }) {
   const setup = useAuctionSetupIfCreated();
   if (!setup) return children;
-  return <OfferRulesFormProvider setup={setup}>{children}</OfferRulesFormProvider>;
+  return (
+    <OfferRulesFormProvider setup={setup}>
+      <ScheduleFormProvider setup={setup}>{children}</ScheduleFormProvider>
+    </OfferRulesFormProvider>
+  );
 }
 
 /** The seven-step simple-auction wizard. Used as is by both the create and the

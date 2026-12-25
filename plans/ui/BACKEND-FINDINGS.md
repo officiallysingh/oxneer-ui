@@ -701,6 +701,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the screen sends whole numbers of at most nine digits only (`_lib/wizard/sealed.ts`, `revisionsProblem`), and says its own sentence for anything else.
 - **status:** open
 
+### BF-20-17
+
+- **found:** 2026-12-25, T20-14. `PUT /api/v1/auctions/{id}/schedule`, asked on a draft with open offer rules. (1) A start or an end in the past answers `"must be a future date"` at `startTime` / `endTime`, and a soft close limit of 0 `"must be greater than or equal to 1"` at `softClose.limit`; setup.md, "Screen 3: Schedule and closing", gives "must be in the future" and "must be at least 1". (2) `"startTime": "2027-12-20T10:00:00"` (no offset) answers 400 `bad-request` "Malformed request body", which names no field. (3) `{"startTime": …, "endMode": "DURATION", "offerDuration": "PT2H", "endTime": …}` answers 201 and the end time is dropped without a word.
+- **kind:** a document that is wrong (1); the backend looks wrong, small (2, 3).
+- **change:** in setup.md write the two sentences as the backend says them; refuse a time without an offset at its property with a sentence that says an offset is needed; refuse (or document as ignored) the field of the other end mode.
+- **why:** a screen that shows the backend's sentence at the field cannot be checked against the guide, and a client that sends a local time gets no hint which field is meant.
+- **meanwhile:** the screen always sends times with the auction zone's offset and only the field of the chosen end mode (`_lib/wizard/schedule.ts`, `scheduleInputOf`), and shows whatever sentence the backend gives.
+- **status:** open
+
+### BF-20-18
+
+- **found:** 2026-12-25, T20-14. A schedule set with `"softClose": {"reference": "FROM_LATEST_OFFER_TIME", "duration": "PT3M"}` (no limit) reads back, under `GET /api/v1/auctions/{id}` with `x-expand: *`, as the policy `SOFT_CLOSE_POLICY` with `"limit": 0`, while a sent `"limit": 0` is refused ("must be greater than or equal to 1"). And a schedule set with `"endMode": "DURATION", "offerDuration": "PT2H"` reads back as `schedule {startTime, endTime, endMode}`: the length that was set is not in the answer.
+- **kind:** the backend looks wrong (small); something a screen needs that no call gives.
+- **change:** read a soft close without a limit back without `limit` (or `null`), so that what is read can be sent; give `schedule.offerDuration` for a schedule that runs for a set time.
+- **why:** the screen has to know that 0 means "no limit" on the way back only, and has to work the length out of two times to show the field it was typed in.
+- **meanwhile:** `savedSoftCloseOf` reads a limit of 0 as none, and `scheduleValuesOf` takes the time between start and end as the length (both in `_lib/wizard/schedule.ts`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

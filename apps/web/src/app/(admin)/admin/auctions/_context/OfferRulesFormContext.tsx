@@ -1,11 +1,11 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { useFormState } from 'react-hook-form';
 
 import { useOfferRulesForm, type OfferRulesForm } from '../_hooks/useOfferRulesForm';
 import type { AuctionSetup } from '../_hooks/useAuctionSetup';
-import { useAuctionWizard } from './AuctionWizardContext';
+import { useSelfSavingScreen } from '../_hooks/useSelfSavingScreen';
 
 /** The place of the Offer rules screen among the wizard's steps. */
 const OFFER_RULES_STEP = 2;
@@ -25,23 +25,8 @@ export function OfferRulesFormProvider({
   children: ReactNode;
 }) {
   const offerRules = useOfferRulesForm(setup);
-  const { registerScreen, setScreenUnsaved } = useAuctionWizard();
   const { isDirty } = useFormState({ control: offerRules.form.control });
-
-  // The wizard keeps one way to save the screen; it always runs the latest.
-  const save = useRef(offerRules.save);
-  useEffect(() => {
-    save.current = offerRules.save;
-  });
-  useEffect(() => {
-    registerScreen(OFFER_RULES_STEP, { save: () => save.current() });
-    return () => registerScreen(OFFER_RULES_STEP, null);
-  }, [registerScreen]);
-
-  useEffect(() => {
-    setScreenUnsaved(OFFER_RULES_STEP, isDirty);
-    return () => setScreenUnsaved(OFFER_RULES_STEP, false);
-  }, [setScreenUnsaved, isDirty]);
+  useSelfSavingScreen(OFFER_RULES_STEP, offerRules.save, isDirty);
 
   return <OfferRulesFormContext value={offerRules}>{children}</OfferRulesFormContext>;
 }

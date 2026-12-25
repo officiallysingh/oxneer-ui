@@ -1,0 +1,111 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.orgaqsga",
+    "description": "Seeded DRAFT auction.orgaqsga, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.guheyrnm",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.guheyrnm",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "SCHEDULED": "Scheduled"
+      },
+      "changedAt": "2026-12-25T13:18:11.366+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "schedule": {
+      "startTime": "2027-12-20T10:00:00+05:30",
+      "endTime": "2027-12-20T12:00:00+05:30",
+      "endMode": {
+        "TIME_RANGE": "Ends at a set time"
+      }
+    },
+    "closesAt": "2027-12-20T12:00:00+05:30",
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2027-12-20T10:00:00+05:30",
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [],
+    "updateAllowed": true
+  }
+}

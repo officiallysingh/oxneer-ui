@@ -5,4 +5,5 @@ export * from './listings';
 export * from './model';
 export * from './offer-rules';
 export * from './policies';
+export * from './schedule';
 export * from './status';

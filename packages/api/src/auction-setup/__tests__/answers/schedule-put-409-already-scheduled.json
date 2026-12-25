@@ -1,0 +1,16 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-already-scheduled",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+    "method": "PUT",
+    "code": "auction-already-scheduled",
+    "title": "Conflict",
+    "detail": "Auction is already scheduled, reschedule it instead",
+    "timestamp": "2026-12-25T13:18:10.2461925+05:30"
+  }
+}

@@ -33,7 +33,6 @@ import type {
   BasicsState,
   InviteStats,
   ParticipationState,
-  ScheduleState,
   WizardState,
 } from '../_lib/wizard/types';
 import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
@@ -61,7 +60,7 @@ import { saveReservePrice } from './reserveSave';
 import { SUB_CATEGORY_CHOICES_KEY } from './useSubCategoryChoices';
 import { isAnsweredBySetup } from './useAuctionSetup';
 import type { WorkflowDrafts } from './useWorkflow';
-import { schedulePayload, useWizardPersistence } from './useWizardPersistence';
+import { useWizardPersistence } from './useWizardPersistence';
 
 export interface AuctionWizardConfig {
   mode: 'create' | 'edit';
@@ -102,13 +101,12 @@ export interface SelfSavingScreen {
 }
 
 /** The API writes a setup step of the old wizard makes, keyed by what each one sends. */
-type WriteKind = 'basics' | 'schedule' | 'preRules' | 'postRules';
+type WriteKind = 'basics' | 'preRules' | 'postRules';
 
-const ALL_WRITES: WriteKind[] = ['basics', 'schedule', 'preRules', 'postRules'];
+const ALL_WRITES: WriteKind[] = ['basics', 'preRules', 'postRules'];
 
 const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) => string> = {
   basics: (state) => JSON.stringify(state.basics),
-  schedule: (state) => JSON.stringify(schedulePayload(state)),
   // Policies plus the phase's draft steps; saved steps change through the step editor.
   preRules: (state, drafts) =>
     JSON.stringify([
@@ -124,9 +122,9 @@ const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) 
 
 const STEP_WRITES: Record<number, WriteKind[]> = {
   1: ['basics'],
-  // Offer rules saves itself (`SelfSavingScreen`).
+  // Offer rules and Schedule save themselves (`SelfSavingScreen`).
   2: [],
-  3: ['schedule'],
+  3: [],
   4: ['preRules'],
   5: ['postRules'],
 };
@@ -156,17 +154,21 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const setup = useAuctionSetupIfCreated();
   const published = setup?.frozen ?? false;
   const publishedAt: string | null = null;
-  // The Offer rules screen keeps its own form. What the old readers take for the offer rules
-  // (the summary at the side, the review, the list of issues) is what the auction has saved.
+  // The Offer rules and Schedule screens keep their own forms. What the old readers take for
+  // them (the summary at the side, the review, the list of issues) is what the auction has saved.
   const savedAuction = setup?.auction;
-  const savedOffer = useMemo(() => {
+  const savedScreens = useMemo(() => {
     if (!savedAuction) return null;
     const policies = (savedAuction.policies ?? []) as unknown as PolicyItemRQ[];
-    return mapAuctionToWizardState(savedAuction as unknown as AuctionVM, policies).state.offer;
+    const { offer, schedule } = mapAuctionToWizardState(
+      savedAuction as unknown as AuctionVM,
+      policies,
+    ).state;
+    return { offer, schedule };
   }, [savedAuction]);
   const state = useMemo(
-    () => (savedOffer ? { ...typed, offer: savedOffer } : typed),
-    [typed, savedOffer],
+    () => (savedScreens ? { ...typed, ...savedScreens } : typed),
+    [typed, savedScreens],
   );
 
   const selfSavingScreens = useRef(new Map<number, SelfSavingScreen>());
@@ -202,8 +204,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
   const persistence = useWizardPersistence({
     initialAuctionId: config.auctionId,
-    // The edit route passes the saved start time only when a schedule exists.
-    scheduled: mode === 'edit' && Boolean(config.startTimeFallback),
     onCreated: setAuctionId,
     // The saves of the old screens that are on the current API: the update sends the wizard's version.
     updateBasics: setup
@@ -275,9 +275,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   };
   const pendingWrites = (target: number) =>
     (STEP_WRITES[target] ?? []).filter(
-      (kind) =>
-        !(kind === 'schedule' && !schedulePayload(state)) &&
-        savedWrites.current[kind] !== WRITE_INPUT[kind](state, pendingSteps),
+      (kind) => savedWrites.current[kind] !== WRITE_INPUT[kind](state, pendingSteps),
     );
 
   /** Edits (including drafted workflow steps) not yet sent to the server. */
@@ -393,7 +391,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     patch('basics', value);
   };
 
-  const patchSchedule = (value: Partial<ScheduleState>) => patch('schedule', value);
   const patchParticipation = (value: Partial<ParticipationState>) => patch('participation', value);
   const patchAward = (value: Partial<AwardState>) => patch('award', value);
 
@@ -513,7 +510,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
           return;
         }
       }
-      if (writes.includes('schedule')) await persistence.persistSchedule(state);
       const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
       if (writes.includes('preRules')) {
         savedPhases.PRE_AUCTION = await persistence.persistPreAuctionRules(
@@ -575,19 +571,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         openCreated(id, step);
         return;
       }
-      // The Offer rules screen saves itself; the schedule needs its rules to be there.
-      const offerRulesSaved = Boolean(setup.auction.protocol);
-      // The schedule needs saved offer rules and open bidding, and is set once.
-      if (
-        offerRulesSaved &&
-        state.offer.mechanism === 'OPEN' &&
-        !persistence.isScheduled() &&
-        !Object.keys(validateStep(3, state)).length &&
-        schedulePayload(state)
-      ) {
-        await persistence.persistSchedule(state);
-        saved.push('schedule');
-      }
+      // Offer rules and Schedule save themselves, each with its own "Save & continue".
       // Participation and Award go in when they're valid and changed since the
       // last save. Award's first save needs the winner's payment step (the API
       // takes it whole), so until there is one it stays a draft.
@@ -697,7 +681,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         : null,
     startTime: state.schedule.startTime || config.startTimeFallback || '',
     patchBasics,
-    patchSchedule,
     patchParticipation,
     patchAward,
     markReviewed,

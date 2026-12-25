@@ -1,0 +1,16 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#schedule-needs-duration",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+    "method": "PUT",
+    "code": "schedule-needs-duration",
+    "title": "Bad Request",
+    "detail": "Set how long the offer period runs",
+    "timestamp": "2026-12-25T13:18:09.7210769+05:30"
+  }
+}

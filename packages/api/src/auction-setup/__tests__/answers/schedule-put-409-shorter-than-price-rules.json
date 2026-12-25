@@ -1,0 +1,16 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#schedule-shorter-than-price-rule-policies",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/schedule",
+    "method": "PUT",
+    "code": "schedule-shorter-than-price-rule-policies",
+    "title": "Conflict",
+    "detail": "The auction would run 20 Minutes, but the price rule policies before the last one in Offer rules run 30 Minutes, and the last price rule policy needs some time too: run the auction longer, or shorten the price rule policies in Offer rules first",
+    "timestamp": "2026-12-25T13:18:09.9985049+05:30"
+  }
+}

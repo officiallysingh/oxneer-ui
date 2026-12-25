@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Check, Info, type LucideIcon } from 'lucide-react';
-import { cn } from '@oxneer/ui';
+import { cn, Input } from '@oxneer/ui';
 
 export const inputClass =
   'w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-hidden transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60';
@@ -361,23 +361,25 @@ export function DurationFields({
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      <input
+      <Input
         type="number"
+        inputMode="numeric"
         min={0}
         max={maxHours}
         value={hours}
         onChange={(e) => onHours(e.target.value)}
-        className="h-9 w-14 rounded-md border border-input bg-background px-2 text-sm tabular-nums outline-hidden focus:border-ring focus:ring-2 focus:ring-ring/30"
+        className="h-9 w-16 px-2 tabular-nums"
         aria-label="Hours"
       />
       <span className="text-xs text-muted-foreground">{hoursLabel}</span>
-      <input
+      <Input
         type="number"
+        inputMode="numeric"
         min={0}
         max={59}
         value={minutes}
         onChange={(e) => onMinutes(e.target.value)}
-        className="h-9 w-14 rounded-md border border-input bg-background px-2 text-sm tabular-nums outline-hidden focus:border-ring focus:ring-2 focus:ring-ring/30"
+        className="h-9 w-16 px-2 tabular-nums"
         aria-label="Minutes"
       />
       <span className="text-xs text-muted-foreground">{minutesLabel}</span>

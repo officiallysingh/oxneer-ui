@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-22.
+- **Next task:** T20-21b.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -21,6 +21,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 2. **The step buttons of "Needs attention" (T20-03).** The brief gives an entry the buttons "Complete the step, Confirm, Reject, Declare default". Their calls (`…/participants/{participantId}/workflow…`) and dialogs belong to track 30 (the view's People tab, T30-10). The block shows one button for them, "Decide on “<step>”", which opens that tab. Should the block carry the four buttons itself once track 30 has the dialogs to share, or is the way to the tab enough?
 
 3. **The lines of saved rules and steps (T20-20).** The brief (B, "Already set") wants each saved rule or step as a card "with its one-line summary and full description from the platform". The screens of T20-10 to T20-19 list a saved rule with a line of the screen's own ("Each late offer extends the auction by 2 minutes from the end time, up to 5 times"), because each of those tasks asked for the saved content "read back in words" and none for the evaluations. Since T20-20 the form being filled in shows the platform's words, so the same rule reads differently before and after it is saved. `GET /{id}/policies/evaluations` and `GET /{id}/workflow/evaluations` give the platform's line for every saved rule and step in one call each. Should the saved lines take them (one more task, about a dozen components and their tests), or stay as they are? Until answered they stay.
+4. **After publishing (T20-22).** The brief (B6, "States") says: "After publishing: go to the auction view (C), with Invite (D) as the next action (prominent for a private auction)". This file's T20-22 says "after publishing the wizard is read-only". Built as this file says: the wizard stays open on the review, frozen, and an auction by invitation gets "Invite participants" (the wizard's screen 7) in the frozen note. Should publishing from the wizard lead to the auction view instead, once track 30 has rebuilt it?
 
 ## Shared changes needed
 
@@ -490,10 +491,15 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-22 B6: publish
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B6.1, B6.2, A.8; setup.md, "Publish: `POST /{id}/publish`"; guide, "Entering an auction after its start"; brief B6.
 - **Files:** `_components/wizard/review/PublishDialog.tsx` (shared with the list's row action of T20-01).
 - **Done when:** "Publish" is enabled by `publishable`; the dialog asks until when people can enter when the summary requires it; each refusal shows its own text by `code`; after publishing the wizard is read-only.
+- **Record (2026-12-25):**
+  - **Built:** `review/PublishFromReview.tsx`: "Publish auction…" under the review, pressable once the setup summary says `publishable` and while no save and no file of the auction is on its way; beside it why it can't be pressed ("Complete what is missing to publish.") or what it means ("Publishing freezes the setup.", and for an auction by invitation "Then you invite the participants."), from `publishNoteOf`. It opens the dialog of T20-01 (`PublishDialog`, now with `onPublished`), which asks until when people can enter where the summary requires it and shows each refusal by its `code`. Once published the wizard reads the auction again and takes its version (`setup.reload('keep')`): the status is "Published", every screen is read-only, the review says the setup is frozen with "View" in place of "Edit", and nothing says "changed elsewhere".
+  - **Removed:** the old wizard's publish: the "Publish and lock … version 1" question in `Step6Review.tsx`, `publish` of `useAuctionWizardController` and of `useWizardPersistence` (the last call through `@oxneer/api/legacy` of the two).
+  - **Deviations:** (1) After publishing the wizard stays open, read-only, as this task's "Done when" says; the brief (B6, "States") says to go to the auction view: Question 4. (2) The old publish saved the Basics screen first; the new one publishes what is saved, which is what the review shows. (3) The dialog's words are those of T20-01, not the brief's one sentence with the start time: a row of the list, which shares the dialog, has no schedule to name. (4) The resulting time under the entry question ("People can enter until …") is not shown, as in T20-01.
+  - **Checked:** `npm run typecheck`; `npm run lint` (43 warnings, no error); `check-ui-rules`, 0 in 146 files; `api:check`; web jest 2,431 passed (131 suites; 13 new, seen failing first: 9 on the button and its dialog, 4 on the note). On the real backend 3 more journeys in `20-review.spec.ts`: an auction that asks nothing is published from the review and the wizard is frozen (status, "View", a disabled screen, no word of a change elsewhere); one that asks is not published without the answer and the answer is kept (`settings.entryClose`); a draft with something missing offers no publishing and says why. The track's journeys: 77 passed. Looked at in dark and light at 1440 and 390 (the button, disabled and enabled, the question, the wizard after publishing): no sideways scroll, a clean console; the dialog measured on a phone, 390 wide at x 0.
 
 ### T20-23 Journeys
 

@@ -90,6 +90,19 @@ export function isByInvitation(auction: Pick<Auction, 'accessibility'>): boolean
   return auction.accessibility ? nameOf(auction.accessibility) === 'PRIVATE' : false;
 }
 
+/** What stands beside the publish button: why it can't be pressed, or what pressing it means. */
+export function publishNoteOf(
+  summary: AuctionSetupSummary | undefined,
+  auction: Pick<Auction, 'accessibility'>,
+): string | null {
+  if (!summary) return null;
+  if (summary.publishable !== true) return 'Complete what is missing to publish.';
+  if (isByInvitation(auction)) {
+    return 'Publishing freezes the setup. Then you invite the participants.';
+  }
+  return 'Publishing freezes the setup.';
+}
+
 export interface ReviewHeadline {
   /** The summary says the auction can be published. */
   ready: boolean;

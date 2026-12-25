@@ -38,7 +38,6 @@ import {
 import { AUCTIONEER_CANDIDATES_KEY } from './useAuctioneerCandidates';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
-import { auctionQueries } from './auctionQueries';
 import { saveReservePrice } from './reserveSave';
 import { SUB_CATEGORY_CHOICES_KEY } from './useSubCategoryChoices';
 import { isAnsweredBySetup } from './useAuctionSetup';
@@ -164,7 +163,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     loading: Boolean(setup) && !setup?.summary && !setup?.summaryFailed,
     error: setup?.summaryFailed ?? false,
   };
-  const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
+  const [busy, setBusy] = useState<'step' | 'save' | null>(null);
   // What the backend holds of the Basics screen: a save sends what differs from it.
   const savedBasics = useRef(config.initialState.basics);
   // The steps that are saved: the Participation and the Award screen change them themselves.
@@ -422,7 +421,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
   const goBack = () => goToStep(Math.max(1, step - 1));
 
-  // ---------- saving and publishing
+  // ---------- saving
 
   const saveDraft = async () => {
     if (waitsForFiles()) return;
@@ -462,42 +461,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       toast.success(mode === 'edit' ? 'Changes saved.' : 'Draft saved.');
     } catch (err) {
       reportError(err, 'Could not save the auction.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const publish = async () => {
-    if (published || waitsForFiles()) return;
-    const { mustFix, unopened, toReview } = progress;
-    if (mustFix.length) {
-      const first = mustFix[0]!;
-      goToStep(first.goto);
-      toast.error(first.message);
-      return;
-    }
-    if (unopened.length || toReview.length) {
-      const target = (unopened[0] ?? toReview[0])!;
-      goToStep(target);
-      toast.error(
-        unopened.length
-          ? `Open ${STEP_LABELS[target]} before publishing.`
-          : `Review ${STEP_LABELS[target]} before publishing.`,
-      );
-      return;
-    }
-
-    setBusy('publish');
-    setErrors({});
-    try {
-      await persistence.publish(state);
-      recordSaved(state, ALL_WRITES);
-      void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
-      setSavedAt(new Date());
-      toast.success('Auction published.');
-      if (isPrivate) goToStep(7);
-    } catch (err) {
-      reportError(err, 'Could not publish the auction.');
     } finally {
       setBusy(null);
     }
@@ -543,7 +506,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     setScreenUnsaved,
     goBack,
     saveDraft,
-    publish,
     exit,
     finish,
     // React state setters are stable, so children can list them as effect deps.

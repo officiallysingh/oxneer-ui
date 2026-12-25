@@ -1,6 +1,6 @@
 import type { Auction, AuctionSetupSummary } from '@oxneer/api';
 
-import { isByInvitation, reviewHeadlineOf, reviewScreensOf } from '../review';
+import { isByInvitation, publishNoteOf, reviewHeadlineOf, reviewScreensOf } from '../review';
 
 const NO_RESERVE = {
   code: 'setup.basics.reserve.price.not.set',
@@ -268,4 +268,30 @@ test('an auction is by invitation only where its accessibility says private', ()
   expect(isByInvitation({ accessibility: { PUBLIC: 'Any registered user' } })).toBe(false);
   // An auction is not asked twice for what it lacks: without the field it is not private.
   expect(isByInvitation({} as Auction)).toBe(false);
+});
+
+describe('what stands beside the publish button', () => {
+  const ready = { publishable: true } as AuctionSetupSummary;
+  const open = { accessibility: { PUBLIC: 'Any registered user' } } as Auction;
+  const byInvitation = { accessibility: { PRIVATE: 'Invited users only' } } as Auction;
+
+  test('nothing while the summary is not read', () => {
+    expect(publishNoteOf(undefined, open)).toBeNull();
+  });
+
+  test('that something is missing, while the summary says so', () => {
+    expect(publishNoteOf({ publishable: false } as AuctionSetupSummary, open)).toBe(
+      'Complete what is missing to publish.',
+    );
+  });
+
+  test('that publishing freezes the setup', () => {
+    expect(publishNoteOf(ready, open)).toBe('Publishing freezes the setup.');
+  });
+
+  test('and of an auction by invitation, that the invitations come next', () => {
+    expect(publishNoteOf(ready, byInvitation)).toBe(
+      'Publishing freezes the setup. Then you invite the participants.',
+    );
+  });
 });

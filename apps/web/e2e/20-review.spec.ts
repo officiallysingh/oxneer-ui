@@ -1,13 +1,20 @@
 /**
  * "Review and publish" on the real backend: the setup as the platform's summary says it, screen
  * by screen, with what is missing and the warnings, the way to each screen, and the platform's
- * full descriptions of the rules and steps when they are asked for (brief B6; setup.md,
- * "Screen 6: Review and publish (the setup summary)").
+ * full descriptions of the rules and steps when they are asked for, and the publishing, after
+ * which the wizard is read-only (brief B6; setup.md, "Screen 6: Review and publish (the setup
+ * summary)" and "Publish").
  */
-import { getAuction, getSetupSummary, setOfferRules, type OfferRulesInput } from '@oxneer/api';
+import {
+  getAuction,
+  getSetupSummary,
+  nameOf,
+  setOfferRules,
+  type OfferRulesInput,
+} from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { choice, openSetup } from './20-support';
+import { choice, held, openSetup, scheduledAuctionThatAsksNothing, statusOf } from './20-support';
 import { expect, test } from './support/fixtures';
 
 const REVIEW = 6;
@@ -27,6 +34,9 @@ const OPEN_RULES = {
     ],
   },
 } as OfferRulesInput;
+
+const ASK_TO_PUBLISH = 'Publish auction…';
+const NOBODY_AFTER_THE_START = 'Nobody enters once the auction has started';
 
 const part = (page: Page, name: string): Locator => page.getByRole('region', { name, exact: true });
 const headline = (page: Page): Locator =>
@@ -156,4 +166,90 @@ test('a complete setup that is not published yet is said to be ready, with its w
   await expect(page.getByText('Warnings', { exact: true })).toHaveCount(
     Object.values(summary.steps ?? {}).filter((step) => (step.warnings ?? []).length > 0).length,
   );
+});
+
+test('a complete setup is published from the review, and the wizard is read-only from then on', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const auction = await scheduledAuctionThatAsksNothing(seed);
+
+  await browseAs(viewer);
+  await openSetup(page, auction.id, REVIEW);
+  await expect(headline(page)).toContainText('Ready to publish');
+
+  await page.getByRole('button', { name: ASK_TO_PUBLISH }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: `Publish “${auction.title}”?` })).toBeVisible();
+  // This auction's one step is due before the start: there is nothing to ask.
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await expect(dialog.getByText(/its listings can never be changed again/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Publish auction' }).click();
+
+  await expect(page.getByText(`Published “${auction.title}”`)).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(await statusOf(viewer, auction.id)).toBe('PUBLISHED');
+  // The wizard follows: frozen, nothing left to publish or to edit, and no word of a change made elsewhere.
+  await expect(headline(page)).toContainText(/setup is frozen/);
+  await expect(page.locator('[data-slot="auction-status-badge"]')).toHaveAttribute(
+    'data-status',
+    'PUBLISHED',
+  );
+  await expect(page.getByRole('button', { name: ASK_TO_PUBLISH })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'View Offer rules' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Offer rules' })).toHaveCount(0);
+  await expect(page.getByText(/changed (elsewhere|by someone else|since)/i)).toHaveCount(0);
+
+  // A screen opened now only shows what was set up.
+  await page.getByRole('button', { name: 'View Offer rules' }).click();
+  await expect(page.getByText(/^step 2 of 7$/i)).toBeVisible();
+  await expect(choice(page, 'Mechanism', 'Open')).toBeDisabled();
+});
+
+test('where the platform asks until when people can enter, the review’s dialog asks it and sends the answer', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const auction = await seed.auction('SCHEDULED');
+  expect((await getSetupSummary(viewer.api, auction.id)).entryCloseRequired).toBe(true);
+
+  await browseAs(viewer);
+  await openSetup(page, auction.id, REVIEW);
+  await page.getByRole('button', { name: ASK_TO_PUBLISH }).click();
+  const dialog = page.getByRole('dialog');
+  const publish = dialog.getByRole('button', { name: 'Publish auction' });
+
+  // Nothing is chosen for the auctioneer, and nothing is published without the answer.
+  await expect(dialog.getByRole('radio')).toHaveCount(3);
+  await expect(publish).toBeDisabled();
+  await dialog.getByRole('radio', { name: NOBODY_AFTER_THE_START }).check();
+  await publish.click();
+
+  await expect(page.getByText(`Published “${auction.title}”`)).toBeVisible();
+  await expect(headline(page)).toContainText(/setup is frozen/);
+  const published = await held(viewer, auction.id);
+  expect(Object.keys(published.status.type)).toEqual(['PUBLISHED']);
+  const entryClose = published.settings?.entryClose;
+  expect(entryClose && nameOf(entryClose.type)).toBe('AT_START');
+});
+
+test('while something is missing the review offers no publishing, and says why', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  expect((await getSetupSummary(viewer.api, draft.id)).publishable).toBe(false);
+
+  await browseAs(viewer);
+  await openSetup(page, draft.id, REVIEW);
+
+  await expect(headline(page)).toContainText(/missing before the auction can be published/);
+  await expect(page.getByRole('button', { name: ASK_TO_PUBLISH })).toBeDisabled();
+  await expect(page.getByText('Complete what is missing to publish.')).toBeVisible();
 });

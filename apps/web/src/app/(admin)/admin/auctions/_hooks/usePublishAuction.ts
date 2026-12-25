@@ -31,7 +31,12 @@ export type AuctionToPublish = Pick<Auction, 'id' | 'title'>;
  * summary is read when the dialog opens, and again whenever the backend's refusal shows that it
  * no longer holds.
  */
-export function usePublishAuction(auction: AuctionToPublish, onClose: () => void) {
+export function usePublishAuction(
+  auction: AuctionToPublish,
+  onClose: () => void,
+  /** Told once the auction is published, before the dialog closes. */
+  onPublished?: () => void,
+) {
   const queryClient = useQueryClient();
   const summary = useQuery(auctionSetupQueries.summary(auction.id));
   const asksEntryClose = summary.data?.entryCloseRequired === true;
@@ -52,6 +57,7 @@ export function usePublishAuction(auction: AuctionToPublish, onClose: () => void
     onSuccess: () => {
       toast.success(`Published “${auctionTitle(auction)}”`);
       void readAuctionsAgain();
+      onPublished?.();
       onClose();
     },
     onError: (problem) => {

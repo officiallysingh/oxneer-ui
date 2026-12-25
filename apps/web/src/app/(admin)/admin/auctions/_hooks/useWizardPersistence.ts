@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import { auctionsApi } from '@oxneer/api/legacy';
 import { createAuction } from '@oxneer/api';
 import { api } from '@/lib/api';
 import { auctionCreationOf } from '../_lib/wizard/basics';
@@ -15,8 +14,8 @@ export interface PersistenceOptions {
   updateBasics?: (basics: WizardState['basics']) => Promise<void>;
 }
 
-/** The API writes the old wizard still makes: the Basics screen's, and the publish. Every
- *  other screen saves itself. Create and edit share it: the only difference is whether the
+/** The API write the old wizard still makes: the Basics screen's. Every other screen saves
+ *  itself, and the review publishes through its dialog. Create and edit share it: the only difference is whether the
  *  auction exists yet. */
 export function useWizardPersistence({
   initialAuctionId,
@@ -24,11 +23,6 @@ export function useWizardPersistence({
   updateBasics,
 }: PersistenceOptions) {
   const auctionIdRef = useRef(initialAuctionId);
-
-  const requireId = () => {
-    if (!auctionIdRef.current) throw new Error('Save Basics and unit first.');
-    return auctionIdRef.current;
-  };
 
   /** Creates the draft on first save and updates it afterwards. */
   const persistBasics = async (state: WizardState): Promise<string> => {
@@ -51,14 +45,7 @@ export function useWizardPersistence({
     return id;
   };
 
-  /** Saves what the Basics screen holds, then publishes the auction. */
-  const publish = async (state: WizardState) => {
-    await persistBasics(state);
-    await auctionsApi.publishAuction(requireId());
-  };
-
   return {
     persistBasics,
-    publish,
   };
 }

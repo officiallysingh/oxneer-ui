@@ -31,6 +31,8 @@ interface PublishDialogProps {
   auction: AuctionToPublish;
   /** Closes the dialog: after the publishing, or when the person leaves it. */
   onClose: () => void;
+  /** Told once the auction is published: the setup wizard then reads it again. */
+  onPublished?: () => void;
 }
 
 /**
@@ -38,8 +40,8 @@ interface PublishDialogProps {
  * It reads the setup summary first: what is missing is shown with the way to its screen, and
  * where the rules leave it open the auctioneer says until when people can enter.
  */
-export function PublishDialog({ auction, onClose }: PublishDialogProps) {
-  const publishing = usePublishAuction(auction, onClose);
+export function PublishDialog({ auction, onClose, onPublished }: PublishDialogProps) {
+  const publishing = usePublishAuction(auction, onClose, onPublished);
   const { summary, isPublishing } = publishing;
   const isBlocked = summary.isSuccess && !publishing.isPublishable;
 

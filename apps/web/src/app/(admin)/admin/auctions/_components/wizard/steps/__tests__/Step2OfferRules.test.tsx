@@ -1,5 +1,7 @@
 import {
+  addPriceRule,
   changeProtocol,
+  deletePriceRule,
   getAuction,
   getSetupSummary,
   listChoices,
@@ -7,6 +9,7 @@ import {
   listRoundingModes,
   listTimeZones,
   setOfferRules,
+  updatePolicy,
   type Auction,
   type ChoiceList,
 } from '@oxneer/api';
@@ -36,6 +39,9 @@ jest.mock('@oxneer/api', () => ({
   listTimeZones: jest.fn(),
   setOfferRules: jest.fn(),
   changeProtocol: jest.fn(),
+  updatePolicy: jest.fn(),
+  addPriceRule: jest.fn(),
+  deletePriceRule: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 
@@ -58,6 +64,9 @@ prepareJsdomForMenus();
 
 const firstSave = jest.mocked(setOfferRules);
 const protocolChange = jest.mocked(changeProtocol);
+const ruleChange = jest.mocked(updatePolicy);
+const ruleAdd = jest.mocked(addPriceRule);
+const ruleDelete = jest.mocked(deletePriceRule);
 
 // As the backend's model lists answer them.
 const CHOICES: Partial<Record<ChoiceList, { name: string; label: string }[]>> = {
@@ -163,6 +172,9 @@ beforeEach(() => {
   jest.mocked(listRoundingModes).mockResolvedValue([]);
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
   protocolChange.mockResolvedValue({ etag: '"2"' });
+  ruleChange.mockResolvedValue({ etag: '"2"' });
+  ruleAdd.mockResolvedValue({ id: 'p-new', etag: '"2"' });
+  ruleDelete.mockResolvedValue({ etag: '"2"' });
 });
 
 describe('offer rules that are not set yet', () => {
@@ -489,5 +501,195 @@ describe('offer rules that are set', () => {
 
     expect(protocolChange).not.toHaveBeenCalled();
     expect(firstSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('the price rules of a saved auction, one at a time', () => {
+  const editor = (name: string) => within(screen.getByRole('group', { name }));
+  const button = (name: string) => screen.findByRole('button', { name });
+
+  async function type(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+    await user.clear(field);
+    await user.type(field, text);
+  }
+
+  test('a rule is changed under its own id, sent whole with its place and the wizard’s version', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Edit rule 1'));
+    // A rule keeps its kind: the choice is not offered, with the way to another one.
+    expect(editor('Rule 1').queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(editor('Rule 1').getByText(/delete it and add a new one/)).toBeInTheDocument();
+    await type(user, editor('Rule 1').getByLabelText('One step'), '750');
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Save rule' }));
+
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'p-1',
+        {
+          type: 'STEP_BASED_OFFER_PRICE_POLICY',
+          order: 1,
+          windowDuration: 'PT30M',
+          value: 750,
+          steps: [1, 2, 5],
+        },
+        '"1"',
+      ),
+    );
+    expect(await button('Edit rule 1')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Rule 1' })).not.toBeInTheDocument();
+  });
+
+  test('the last rule has no length to give: it is sent until the close', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Edit rule 2'));
+    expect(editor('Rule 2').queryByLabelText('Minutes')).not.toBeInTheDocument();
+    await type(user, editor('Rule 2').getByLabelText('Percentage'), '3');
+    await user.click(editor('Rule 2').getByRole('button', { name: 'Save rule' }));
+
+    await waitFor(() =>
+      expect(ruleChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'p-2',
+        {
+          type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+          order: 2,
+          windowDuration: 'PT0S',
+          value: 3,
+        },
+        '"1"',
+      ),
+    );
+  });
+
+  test('a rule that does not hold is said in its editor, and nothing is sent', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Edit rule 1'));
+    await user.clear(editor('Rule 1').getByLabelText('One step'));
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Save rule' }));
+
+    expect(
+      await editor('Rule 1').findByText('Rule 1: give a step or a percentage above zero.'),
+    ).toBeInTheDocument();
+    expect(ruleChange).not.toHaveBeenCalled();
+  });
+
+  test('a refused change is said in the editor in the backend’s sentence, and what was typed stays', async () => {
+    const tooLong =
+      'The price rule policies before the last one run 3 Hours, but the auction runs 2 Hours';
+    ruleChange.mockRejectedValue(refused(409, 'price-rule-policies-exceed-schedule', tooLong));
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Edit rule 1'));
+    await type(user, editor('Rule 1').getByLabelText('Hours'), '3');
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Save rule' }));
+
+    expect(await editor('Rule 1').findByText(tooLong)).toBeInTheDocument();
+    expect(editor('Rule 1').getByLabelText('Hours')).toHaveValue(3);
+  });
+
+  test('an edit that is cancelled sends nothing and shows the saved rule again', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Edit rule 1'));
+    await type(user, editor('Rule 1').getByLabelText('One step'), '5');
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Cancel' }));
+
+    expect(ruleChange).not.toHaveBeenCalled();
+    expect(await button('Edit rule 1')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Price rules' })).toHaveTextContent('1,000');
+  });
+
+  test('a rule is added before the last, with the place it takes', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Add a rule'));
+    const added = editor('New rule');
+    await user.click(added.getByRole('radio', { name: 'Fixed %' }));
+    await type(user, added.getByLabelText('Percentage'), '3');
+    await type(user, added.getByLabelText('Minutes'), '20');
+    expect(added.getByRole('combobox', { name: 'Where it runs' })).toHaveTextContent(
+      'Before rule 2, the last',
+    );
+    await user.click(added.getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(ruleAdd).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog', {
+        type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+        order: 2,
+        windowDuration: 'PT20M',
+        value: 3,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'New rule' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a new rule can go before an earlier one', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Add a rule'));
+    await user.click(editor('New rule').getByRole('combobox', { name: 'Where it runs' }));
+    await user.click(await screen.findByRole('option', { name: 'Before rule 1' }));
+    await user.click(editor('New rule').getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(ruleAdd).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'p-prog',
+        expect.objectContaining({ order: 1, windowDuration: 'PT30M' }),
+      ),
+    );
+  });
+
+  test('a rule is deleted after the question, named under its progression', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Delete rule 1'));
+    const question = within(await screen.findByRole('alertdialog'));
+    expect(question.getByText('Delete rule 1?')).toBeInTheDocument();
+    expect(ruleDelete).not.toHaveBeenCalled();
+    await user.click(question.getByRole('button', { name: 'Delete rule' }));
+
+    await waitFor(() =>
+      expect(ruleDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog', 'p-1'),
+    );
+  });
+
+  test('deleting the last rule says which one runs until the close afterwards', async () => {
+    const { user } = showScreen(WITH_RULES);
+
+    await user.click(await button('Delete rule 2'));
+
+    expect(
+      within(await screen.findByRole('alertdialog')).getByText(/Rule 1 then runs until the close/),
+    ).toBeInTheDocument();
+  });
+
+  test('the only rule cannot be deleted', async () => {
+    const [progression] = WITH_RULES.policies as unknown as { policies: unknown[] }[];
+    const oneRule = {
+      ...WITH_RULES,
+      policies: [{ ...progression, policies: progression!.policies.slice(1) }],
+    } as Auction;
+    showScreen(oneRule);
+
+    expect(await button('Delete rule 1')).toBeDisabled();
+  });
+
+  test('a published auction shows its rules and offers no change of them', async () => {
+    showScreen({ ...WITH_RULES, updateAllowed: false });
+
+    expect(await screen.findByRole('list', { name: 'Price rules' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit rule 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete rule 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
   });
 });

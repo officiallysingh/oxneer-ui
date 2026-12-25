@@ -4,7 +4,14 @@
  * read back; afterwards the protocol is changed as a block. Only full offers show the other
  * participants, so with any other choice the screen offers none (brief B2; setup.md, "Screen 2").
  */
-import { getAuction, nameOf, type Auction } from '@oxneer/api';
+import {
+  getAuction,
+  nameOf,
+  setOfferRules,
+  updateAuction,
+  type Auction,
+  type OfferRulesInput,
+} from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
 import type { Locator, Page } from '@playwright/test';
 
@@ -290,6 +297,171 @@ test('the three kinds of price rule, each with its window and its jump guard, ar
     /Rule 2\s*2% per offer, at most ₹2,000, for 1 hour/,
     /Rule 3\s*2% to 5% per offer, between ₹500 and ₹3,000, until the close/,
   ]);
+});
+
+/** The guide's example: steps for thirty minutes, 2% for an hour, 2 to 5% until the close. */
+const THREE_RULES: OfferRulesInput = {
+  protocol: { mechanism: 'OPEN', participantVisibility: 'ALIAS', offerVisibility: 'FULL' },
+  priceProgressionPolicy: {
+    type: 'PRICE_PROGRESSION_POLICY',
+    name: 'Price progression policy',
+    policies: [
+      {
+        type: 'STEP_BASED_OFFER_PRICE_POLICY',
+        order: 1,
+        windowDuration: 'PT30M',
+        steps: [1, 2, 5],
+        value: 1000,
+      },
+      {
+        type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+        order: 2,
+        windowDuration: 'PT1H',
+        value: 2,
+        jumpGuard: { max: 2000 },
+      },
+      {
+        type: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
+        order: 3,
+        windowDuration: 'PT0S',
+        min: 2,
+        max: 5,
+        jumpGuard: { min: 500, max: 3000 },
+      },
+    ],
+  },
+};
+
+/** The saved rules in short, in their order: "STEP 750 PT30M". */
+async function heldRules(viewer: ApiSession, auctionId: string): Promise<string[]> {
+  const rules = wholePriceRulesOf((await read(viewer, auctionId)).auction);
+  return rules.map(
+    (one) => `${one.type.split('_')[0]} ${one.amounts.join('-')} ${one.windowDuration}`,
+  );
+}
+
+test('on a saved auction a price rule is changed, one is added before the last and one is deleted, each read back', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setOfferRules(viewer.api, draft.id, THREE_RULES, (await read(viewer, draft.id)).etag);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  await expect(savedRules(page)).toHaveCount(3);
+  const editor = (name: string) => page.getByRole('group', { name, exact: true });
+
+  // Changed: under its own id, with its kind and its place kept.
+  await page.getByRole('button', { name: 'Edit rule 1' }).click();
+  await expect(editor('Rule 1').getByRole('radiogroup')).toHaveCount(0);
+  await editor('Rule 1').getByLabel('One step').fill('750');
+  await editor('Rule 1').getByRole('button', { name: 'Save rule' }).click();
+  // The editor closes once the rule is saved.
+  await expect(editor('Rule 1')).toHaveCount(0);
+  await expect(savedRules(page).first()).toContainText('Steps of ₹750 (1, 2 or 5 steps)');
+  expect(await heldRules(viewer, draft.id)).toEqual([
+    'STEP 750 PT30M',
+    'FIXED 2 PT1H',
+    'PERCENTAGE 2-5 PT0S',
+  ]);
+
+  // Refused by the backend: said in the editor, in its sentence, with what was typed kept.
+  await page.getByRole('button', { name: 'Edit rule 2' }).click();
+  await editor('Rule 2').getByLabel('Jump guard max').fill('2000.005');
+  await editor('Rule 2').getByRole('button', { name: 'Save rule' }).click();
+  await expect(editor('Rule 2').getByRole('alert')).toHaveText(
+    /^The amount .2000\.005 of .+ has more decimals than the currency allows \(2\)$/,
+  );
+  await expect(editor('Rule 2').getByLabel('Jump guard max')).toHaveValue('2000.005');
+  await editor('Rule 2').getByRole('button', { name: 'Cancel' }).click();
+
+  // Added: before the last, which stays the one that runs until the close.
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(editor('New rule').getByRole('combobox', { name: 'Where it runs' })).toContainText(
+    'Before rule 3, the last',
+  );
+  await editor('New rule').getByRole('radio', { name: 'Fixed %' }).click();
+  await editor('New rule').getByLabel('Percentage').fill('3');
+  await editor('New rule').getByLabel('Minutes').fill('20');
+  await editor('New rule').getByRole('button', { name: 'Add rule' }).click();
+  await expect(savedRules(page)).toHaveCount(4);
+  expect(await heldRules(viewer, draft.id)).toEqual([
+    'STEP 750 PT30M',
+    'FIXED 2 PT1H',
+    'FIXED 3 PT20M',
+    'PERCENTAGE 2-5 PT0S',
+  ]);
+
+  // Deleted: the last one goes, and the one before it runs until the close.
+  await page.getByRole('button', { name: 'Delete rule 4' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Delete rule 4?');
+  await expect(question).toContainText('Rule 3 then runs until the close.');
+  await question.getByRole('button', { name: 'Delete rule' }).click();
+  await expect(savedRules(page)).toHaveCount(3);
+  await expect(savedRules(page).nth(2)).toContainText('3% per offer, until the close');
+  expect(await heldRules(viewer, draft.id)).toEqual([
+    'STEP 750 PT30M',
+    'FIXED 2 PT1H',
+    'FIXED 3 PT0S',
+  ]);
+
+  // The wizard kept the auction's version through all of it: the protocol is saved without a question.
+  await choice(page, 'Offer visibility', 'Price').click();
+  await saveAndGoOn(page);
+  expect(protocolOf((await read(viewer, draft.id)).auction)?.offerVisibility).toBe('PRICE');
+});
+
+test('a rule changed from an older state is refused and asked about, and the only rule cannot be deleted', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  const oneRule: OfferRulesInput = {
+    ...THREE_RULES,
+    priceProgressionPolicy: {
+      ...THREE_RULES.priceProgressionPolicy!,
+      policies: [
+        {
+          type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+          order: 1,
+          windowDuration: 'PT0S',
+          value: 2,
+        },
+      ],
+    },
+  };
+  await setOfferRules(viewer.api, draft.id, oneRule, (await read(viewer, draft.id)).etag);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  await expect(savedRules(page)).toHaveCount(1);
+
+  // An open auction needs a rule.
+  await expect(page.getByRole('button', { name: 'Delete rule 1' })).toBeDisabled();
+  await expect(page.getByText('the only one can be changed, not deleted')).toBeVisible();
+
+  // A colleague saves something after this wizard read the auction.
+  const opened = await read(viewer, draft.id);
+  await updateAuction(
+    viewer.api,
+    draft.id,
+    { description: `${draft.title}, described meanwhile` },
+    opened.etag,
+  );
+
+  await page.getByRole('button', { name: 'Edit rule 1' }).click();
+  await page.getByRole('group', { name: 'Rule 1', exact: true }).getByLabel('Percentage').fill('4');
+  await page.getByRole('button', { name: 'Save rule' }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: 'Someone else changed this auction' }),
+  ).toBeVisible();
+  expect(await heldRules(viewer, draft.id)).toEqual(['FIXED 2 PT0S']);
 });
 
 test('a price rule that cannot be saved is said at the rules, and what was typed stays', async ({

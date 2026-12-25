@@ -48,7 +48,8 @@ export interface OfferRulesValues {
 /** The fields of the form a problem can be shown at. */
 export type OfferRulesField = keyof OfferRulesValues;
 
-const FIRST_RULE: PriceWindow = {
+/** What a new rule starts as: steps of 1,000, until the close. */
+export const FIRST_RULE: PriceWindow = {
   id: 'rule-1',
   type: 'STEP',
   duration: 'PT0S',
@@ -137,7 +138,7 @@ interface SavedPriceRule {
   jumpGuard?: { min?: number | null; max?: number | null } | null;
 }
 
-const PROGRESSION = 'PRICE_PROGRESSION_POLICY';
+export const PROGRESSION = 'PRICE_PROGRESSION_POLICY';
 
 const MOVE_OF_POLICY: Record<string, PriceMoveType> = {
   STEP_BASED_OFFER_PRICE_POLICY: 'STEP',
@@ -146,7 +147,7 @@ const MOVE_OF_POLICY: Record<string, PriceMoveType> = {
   CLOCK_BASED_PRICE_CHANGE_POLICY: 'CLOCK',
 };
 
-const typeNameOf = (policy: { type?: unknown }): string =>
+export const typeNameOf = (policy: { type?: unknown }): string =>
   policy.type ? nameOf(policy.type as Record<string, string>) : '';
 
 const textOf = (amount: number | null | undefined): string =>
@@ -246,7 +247,7 @@ function jumpGuardProblem(rule: PriceWindow): string | null {
 }
 
 /** What is wrong with one rule, without its place in the list. */
-function priceRuleProblem(rule: PriceWindow, isLast: boolean): string | null {
+export function priceRuleProblem(rule: PriceWindow, isLast: boolean): string | null {
   const value = parseFloat(rule.value);
   if (!(value > 0)) return 'give a step or a percentage above zero.';
   if (rule.type === 'STEP' && rule.steps.length === 0) {
@@ -375,7 +376,11 @@ function jumpGuardInputOf(rule: PriceWindow): { jumpGuard?: { min?: number; max:
   return { jumpGuard: { min: parseFloat(rule.guardMin), max } };
 }
 
-function priceRuleInputOf(rule: PriceWindow, index: number, isLast: boolean): PriceRulePolicyInput {
+export function priceRuleInputOf(
+  rule: PriceWindow,
+  index: number,
+  isLast: boolean,
+): PriceRulePolicyInput {
   const placed = {
     // Every rule carries its place, 1, 2, 3 without a gap.
     order: index + 1,
@@ -428,7 +433,7 @@ export function protocolChangeOf(
 // ---------- refusals
 
 /** The refusals of a save that are about the price rules as a whole, each in the backend's sentence. */
-const RULES_REFUSALS = [
+export const RULES_REFUSALS = [
   'price-progression-policy-malformed',
   'price-rule-policies-exceed-schedule',
   'policy-amount-too-precise',

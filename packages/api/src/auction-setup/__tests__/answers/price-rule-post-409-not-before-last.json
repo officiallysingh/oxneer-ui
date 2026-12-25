@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edea0/price-rule-policies",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#price-progression-policy-malformed",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edea0/price-rule-policies",
+    "method": "POST",
+    "code": "price-progression-policy-malformed",
+    "title": "Conflict",
+    "detail": "Add new price rule policies before the last one",
+    "timestamp": "2026-12-25T11:29:22.1399674+05:30"
+  }
+}

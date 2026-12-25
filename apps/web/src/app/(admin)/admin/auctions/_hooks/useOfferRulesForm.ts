@@ -20,10 +20,10 @@ import {
   offerRulesValuesOf,
   protocolChangeOf,
   protocolOnlyRules,
-  savedPriceRulesOf,
   type OfferRulesField,
   type OfferRulesValues,
 } from '../_lib/wizard/offer-rules';
+import { savedProgressionOf } from '../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
@@ -52,6 +52,11 @@ export interface OfferRulesForm {
   isSet: boolean;
   /** The saved price rules, in the order they run. */
   savedRules: PriceWindow[];
+  /**
+   * The saved price progression's id, under which its rules are added and deleted. Null while
+   * the auction has none, or while the rules just set are not read back yet.
+   */
+  progressionId: string | null;
   /** Checks and saves the form. Answers whether everything it holds is saved now. */
   save: () => Promise<boolean>;
 }
@@ -118,6 +123,7 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
     return isSaved;
   }
 
-  const savedRules = isRead ? savedPriceRulesOf(setup.auction) : (rulesSetHere ?? []);
-  return { form, isSet, savedRules, save };
+  const progression = isRead ? savedProgressionOf(setup.auction) : null;
+  const savedRules = progression?.rules ?? rulesSetHere ?? [];
+  return { form, isSet, savedRules, progressionId: progression?.id ?? null, save };
 }

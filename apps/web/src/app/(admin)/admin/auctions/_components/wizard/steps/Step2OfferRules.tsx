@@ -6,7 +6,7 @@ import { useOfferRulesScreen } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
 import { OpenPriceRules, type PriceRulesSurroundings } from '../offer-rules/open/OpenPriceRules';
 import { ProtocolRows } from '../offer-rules/ProtocolRows';
-import { SavedPriceRules } from '../offer-rules/SavedPriceRules';
+import { SavedPriceRules } from '../offer-rules/open/SavedPriceRules';
 import { InfoNote } from '../ui/wizard-ui';
 
 /**

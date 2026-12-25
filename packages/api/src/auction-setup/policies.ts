@@ -82,3 +82,52 @@ export async function deletePolicy(
   });
   return written(answer);
 }
+
+/** One rule of a price progression as it is sent: the place it takes is its `order`. */
+type PriceRuleInput =
+  operations['add-price-rule-policy']['requestBody']['content']['application/json'];
+
+/**
+ * Adds one price rule to a price progression. It goes where its `order` puts it, before the last
+ * rule (1 up to the number of rules held, with a window above zero): the rules from there on move
+ * one down and the last stays "until the close". Anything else answers 409
+ * `price-progression-policy-malformed`. Takes no `If-Match`; answers the rule's id and the
+ * auction's new version.
+ */
+export async function addPriceRule(
+  api: Api,
+  auctionId: string,
+  progressionId: string,
+  rule: PriceRuleInput,
+): Promise<Written> {
+  const answer = await api.POST(
+    '/api/v1/auctions/{id}/policies/{priceProgressionPolicyId}/price-rule-policies',
+    {
+      params: { path: { id: auctionId, priceProgressionPolicyId: progressionId } },
+      body: rule,
+    },
+  );
+  return written(answer);
+}
+
+/**
+ * Deletes one price rule. The rules after it move one up; when it was the last, the one before it
+ * runs until the close. The only rule answers 409 `price-progression-policy-malformed`. Takes no
+ * `If-Match`; answers the auction's new version.
+ */
+export async function deletePriceRule(
+  api: Api,
+  auctionId: string,
+  progressionId: string,
+  ruleId: string,
+): Promise<Written> {
+  const answer = await api.DELETE(
+    '/api/v1/auctions/{id}/policies/{priceProgressionPolicyId}/price-rule-policies/{policyId}',
+    {
+      params: {
+        path: { id: auctionId, priceProgressionPolicyId: progressionId, policyId: ruleId },
+      },
+    },
+  );
+  return written(answer);
+}

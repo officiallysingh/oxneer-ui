@@ -1,0 +1,74 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies?policyType=PRICE_PROGRESSION_POLICY",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": [
+    {
+      "id": "65f014c3e9dc326dd15edea0",
+      "name": "Price progression policy",
+      "description": "Price Progression Policy",
+      "order": 1,
+      "type": {
+        "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+      },
+      "phase": {
+        "AUCTION": "Applies while the auction is in running"
+      },
+      "policies": [
+        {
+          "id": "65f014c3e9dc326dd15edea1",
+          "name": "Step Based Offer Price Policy",
+          "description": "Step Based Offer Price Policy",
+          "order": 1,
+          "type": {
+            "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+          },
+          "phase": {
+            "AUCTION": "Applies while the auction is in running"
+          },
+          "windowDuration": "PT30M",
+          "steps": [1, 2, 5],
+          "value": 1000
+        },
+        {
+          "id": "65f014c3e9dc326dd15edea2",
+          "name": "Fixed Percentage Based Offer Price Policy",
+          "description": "Fixed Percentage Based Offer Price Policy",
+          "order": 2,
+          "type": {
+            "FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY": "Fixed Percentage Based Offer Price Policy"
+          },
+          "phase": {
+            "AUCTION": "Applies while the auction is in running"
+          },
+          "windowDuration": "PT1H",
+          "value": 2,
+          "jumpGuard": {
+            "min": null,
+            "max": 2000
+          }
+        },
+        {
+          "id": "65f014c3e9dc326dd15edea3",
+          "name": "Percentage Range Based Offer Price Policy",
+          "description": "Percentage Range Based Offer Price Policy",
+          "order": 3,
+          "type": {
+            "PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY": "Percentage Range Based Offer Price Policy"
+          },
+          "phase": {
+            "AUCTION": "Applies while the auction is in running"
+          },
+          "windowDuration": "PT0S",
+          "min": 2,
+          "max": 5,
+          "jumpGuard": {
+            "min": 500,
+            "max": 3000
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import { Button, cn } from '@oxneer/ui';
 import { statusLabelOf } from '@/lib/auction/status';
 import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
+import { isByInvitation } from '../../../_lib/wizard/review';
 import { missingCount, warningCount } from '../../../_lib/wizard/setupMarks';
 
 const count = (items: number, one: string, many: string) => `${items} ${items === 1 ? one : many}`;
@@ -37,8 +38,9 @@ function readinessOf(setup: AuctionSetup): Readiness {
 /** "Before you publish" in the sidebar: what still blocks publishing, or, once the setup is
  *  frozen, where invitations stand. */
 export function PublishStatusCard() {
-  const { isPrivate, inviteStats, goToStep } = useAuctionWizard();
+  const { inviteStats, goToStep } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
+  const isPrivate = setup ? isByInvitation(setup.auction) : false;
   const frozen = setup?.frozen ?? false;
   const goInvite = frozen && isPrivate;
 

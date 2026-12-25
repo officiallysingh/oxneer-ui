@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ConflictDialog } from '@/components/common/admin/ConflictDialog';
 import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
+import { leadContextOf } from '../../../_lib/wizard/frame';
 import { WIZARD_STEPS } from '../../../_lib/wizard/steps';
 import { PublishStatusCard } from './PublishStatusCard';
 import { WizardHeader } from './WizardHeader';
@@ -12,11 +13,11 @@ import { WizardSummary } from './WizardSummary';
 /** Page frame for the simple-auction wizard: header, step rail, publish status,
  *  summary and the current step body. */
 export function AuctionWizardShell({ children }: { children: ReactNode }) {
-  const { step, state, isPrivate } = useAuctionWizard();
+  const { step } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
   const rootRef = useRef<HTMLDivElement>(null);
   const meta = WIZARD_STEPS.find((item) => item.id === step) ?? WIZARD_STEPS[0]!;
-  const lead = meta.lead({ forward: state.basics.direction === 'FORWARD', isPrivate });
+  const lead = meta.lead(leadContextOf(setup?.auction));
 
   // The wizard lives inside the admin content scroller, so reset that (not the
   // window) whenever the visible step changes.

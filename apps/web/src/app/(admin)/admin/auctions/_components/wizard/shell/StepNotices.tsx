@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, Loader2, Lock, Users } from 'lucide-react';
+import { Loader2, Lock, Users } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 import { statusLabelOf } from '@/lib/auction/status';
 import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
+import { isByInvitation } from '../../../_lib/wizard/review';
 import { frozenNote } from '../../../_lib/wizard/setupMarks';
-import { REVIEW_REASON_TEXT, isSetupStep, type WizardStepId } from '../../../_lib/wizard/steps';
+import { isSetupStep } from '../../../_lib/wizard/steps';
 
 /** Every setup screen is read-only from the publishing on, and says so with the way out. */
 function FrozenNotice({ setup }: { setup: AuctionSetup }) {
-  const { isPrivate, goToStep } = useAuctionWizard();
+  const { goToStep } = useAuctionWizard();
   return (
     <div
       role="status"
@@ -21,7 +22,7 @@ function FrozenNotice({ setup }: { setup: AuctionSetup }) {
       <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
         {frozenNote(setup.status, statusLabelOf(setup.auction.status))}
       </p>
-      {isPrivate && (
+      {isByInvitation(setup.auction) && (
         <Button type="button" size="sm" onClick={() => goToStep(7)}>
           Invite participants
         </Button>
@@ -70,34 +71,18 @@ function ChangedElsewhereNotice({ setup }: { setup: AuctionSetup }) {
   );
 }
 
-/** Banners above a setup step: the setup is frozen, it changed elsewhere, the step needs
- *  another look after an upstream change, or the unit is a legacy type. */
+/** Banners above a setup step: the setup is frozen, it changed elsewhere, or the unit is a
+ *  legacy type. What a screen lacks is said by the platform's findings under it. */
 export function StepNotices() {
-  const { step, reviewFlags, unitNotice, markReviewed } = useAuctionWizard();
+  const { step, unitNotice } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
   if (!isSetupStep(step)) return null;
   const frozen = setup?.frozen ?? false;
-  const reason = reviewFlags[step as WizardStepId];
 
   return (
     <>
       {setup && frozen && <FrozenNotice setup={setup} />}
       {setup && !frozen && setup.changedElsewhere && <ChangedElsewhereNotice setup={setup} />}
-
-      {!frozen && reason && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-none border border-warning/40 bg-warning/10 px-3 py-2.5"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
-          <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
-            {REVIEW_REASON_TEXT[reason]}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => markReviewed(step)}>
-            Mark as reviewed
-          </Button>
-        </div>
-      )}
 
       {step === 1 && unitNotice && (
         <div className="rounded-none border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-foreground">

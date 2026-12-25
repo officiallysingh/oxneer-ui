@@ -1,6 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import type { Auction } from '@oxneer/api';
+import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 
 import {
   AwardFormProvider,
@@ -11,6 +13,9 @@ import {
   useAuctionSetupIfCreated,
   useAuctionWizard,
 } from '../../_context';
+import { mapAuctionToWizardState } from '../../_lib/wizard/editWizardMapping';
+import { isForward } from '../../_lib/wizard/frame';
+import { isByInvitation } from '../../_lib/wizard/review';
 import { isSetupStep } from '../../_lib/wizard/steps';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
 import { StepFooter } from './shell/StepFooter';
@@ -23,31 +28,50 @@ import { Step5Award } from './steps/Step5Award';
 import { Step6Review } from './steps/Step6Review';
 import { Step7Invite } from './steps/Step7Invite';
 
-/** Steps 1–5 are plain form editors: they get their slice of state and a patch
- *  function, so they stay reusable and easy to test. This adapter is the only
- *  place that maps wizard context onto their props. */
+/**
+ * The time track of the price rules and the invitation workspace still read the schedule and
+ * the minimum of participants in the old wizard's shapes. They are worked out here, from the
+ * auction as it is saved.
+ */
+function useOldShapesOf(auction: Auction | undefined) {
+  return useMemo(() => {
+    if (!auction) return null;
+    const policies = (auction.policies ?? []) as unknown as PolicyItemRQ[];
+    const mapped = mapAuctionToWizardState(auction as unknown as AuctionVM, policies);
+    const { schedule, participation } = mapped.state;
+    return { schedule, participation, startTime: schedule.startTime || mapped.startTime || '' };
+  }, [auction]);
+}
+
+/** The Basics screen is a plain form editor: it gets its slice of state and a patch function.
+ *  The other four keep their own forms, on an auction that is created. */
 function SetupStep() {
   const wizard = useAuctionWizard();
-  const { step, state, errors, auctionId } = wizard;
-  const { basics, schedule } = state;
+  const setup = useAuctionSetupIfCreated();
+  const saved = useOldShapesOf(setup?.auction);
+  const { step, state, errors } = wizard;
+  const { basics } = state;
 
   switch (step) {
     case 1:
       return <Step1BasicsUnit form={basics} onChange={wizard.patchBasics} errors={errors} />;
     case 2:
       // Its form lives on a created auction (`ScreensWithOwnForms`).
-      return !auctionId ? null : (
-        <Step2OfferRules schedule={schedule} currencyUnit={basics.currencyUnit} />
+      return !setup || !saved ? null : (
+        <Step2OfferRules
+          schedule={saved.schedule}
+          currencyUnit={setup.auction.settings?.currency ?? basics.currencyUnit}
+        />
       );
     case 3:
       // Its form lives on a created auction too.
-      return auctionId ? <Step3Schedule /> : null;
+      return setup ? <Step3Schedule /> : null;
     case 4:
       // Its form lives on a created auction too.
-      return auctionId ? <Step4Participation /> : null;
+      return setup ? <Step4Participation /> : null;
     case 5:
       // Its form lives on a created auction too.
-      return auctionId ? <Step5Award /> : null;
+      return setup ? <Step5Award /> : null;
     default:
       return null;
   }
@@ -55,17 +79,20 @@ function SetupStep() {
 
 function InviteStep() {
   const wizard = useAuctionWizard();
-  if (!wizard.auctionId) return null;
+  const setup = useAuctionSetupIfCreated();
+  const saved = useOldShapesOf(setup?.auction);
+  if (!setup || !saved) return null;
   return (
     <InviteAuctionProvider
       value={{
-        auctionId: wizard.auctionId,
-        isPublic: !wizard.isPrivate,
-        published: wizard.published,
-        readyToPublish: wizard.progress.ready,
-        startTime: wizard.startTime,
-        participation: wizard.state.participation,
-        direction: wizard.state.basics.direction,
+        auctionId: setup.auctionId,
+        isPublic: !isByInvitation(setup.auction),
+        published: setup.frozen,
+        // Unknown until the setup summary is read.
+        readyToPublish: setup.summary?.publishable ?? undefined,
+        startTime: saved.startTime,
+        participation: saved.participation,
+        direction: isForward(setup.auction) ? 'FORWARD' : 'REVERSE',
       }}
     >
       <Step7Invite

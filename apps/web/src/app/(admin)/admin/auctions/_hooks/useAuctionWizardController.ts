@@ -1,13 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isApiProblem, updateAuction } from '@oxneer/api';
-import {
-  type AuctionSetupSummary as LegacySetupSummary,
-  type AuctionVM,
-  type PolicyItemRQ,
-} from '@oxneer/api/legacy';
+import type { PolicyItemRQ } from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -15,20 +11,9 @@ import { tellProblem } from '@/lib/forms/show-problem';
 import { isRoutedProblem } from '@/lib/problem-routing';
 import { ROUTES } from '@/lib/routes';
 import { parseApiError } from '@/lib/api-errors';
-import {
-  SETUP_STEPS,
-  STEP_LABELS,
-  applyPreset,
-  blockerSummary,
-  flagDependents,
-  isSetupStep,
-  type ReviewFlags,
-  type WizardStepId,
-} from '../_lib/wizard/steps';
+import { SETUP_STEPS, STEP_LABELS, applyPreset, isSetupStep } from '../_lib/wizard/steps';
 import type { BasicsState, InviteStats, WizardState } from '../_lib/wizard/types';
-import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
-import { mapAuctionToWizardState } from '../_lib/wizard/editWizardMapping';
-import { savedStepsOf } from '../_lib/wizard/workflow-steps';
+import { validateStep } from '../_lib/wizard/validation';
 import {
   basicsChangeSince,
   basicsRefusalOnFields,
@@ -56,21 +41,6 @@ export interface AuctionWizardConfig {
   /** Raw ISO start time, used when the form's start is empty. */
   startTimeFallback?: string;
 }
-
-export interface WizardProgress {
-  mustFix: ReviewIssue[];
-  checks: ReviewIssue[];
-  /** Setup steps the admin hasn't opened yet. */
-  unopened: WizardStepId[];
-  /** Setup steps flagged for another look after an upstream change. */
-  toReview: WizardStepId[];
-  /** Nothing blocks publishing. */
-  ready: boolean;
-  /** "2 issues to fix and 1 step to review", or empty when ready. */
-  blockerText: string;
-}
-
-const ALL_STEPS = new Set([1, 2, 3, 4, 5, 6, 7]);
 
 /**
  * A screen that keeps its own form (the rebuilt ones, from Offer rules on) saves itself: it
@@ -106,39 +76,16 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const router = useRouter();
   const { mode } = config;
 
-  const [typed, setState] = useState(config.initialState);
+  // Of the whole state only the Basics screen's part is still typed here: the other screens
+  // keep their own forms, and the frame reads the auction as it is saved.
+  const [state, setState] = useState(config.initialState);
   const [auctionId, setAuctionId] = useState(config.auctionId);
   const [step, setStep] = useState(config.initialStep ?? 1);
-  // An existing auction has been through every step already.
-  const [visited, setVisited] = useState<ReadonlySet<number>>(() =>
-    mode === 'edit' ? ALL_STEPS : new Set([config.initialStep ?? 1]),
-  );
-  const [reviewFlags, setReviewFlags] = useState<ReviewFlags>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
-  // What the backend holds of the auction: its status, its version and its setup summary. The
-  // wizard's frame reads it directly; the old screens get what they read through this hook.
+  // What the backend holds of the auction: its status, its version and its setup summary.
   const setup = useAuctionSetupIfCreated();
   const published = setup?.frozen ?? false;
-  const publishedAt: string | null = null;
-  // The Offer rules, Schedule and Participation screens keep their own forms. What the old
-  // readers take for them (the summary at the side, the review, the list of issues) is what the
-  // auction has saved.
-  const savedAuction = setup?.auction;
-  const savedScreens = useMemo(() => {
-    if (!savedAuction) return null;
-    const policies = (savedAuction.policies ?? []) as unknown as PolicyItemRQ[];
-    const { offer, schedule, participation } = mapAuctionToWizardState(
-      savedAuction as unknown as AuctionVM,
-      policies,
-    ).state;
-    return { offer, schedule, participation };
-  }, [savedAuction]);
-  const state = useMemo(
-    () => (savedScreens ? { ...typed, ...savedScreens } : typed),
-    [typed, savedScreens],
-  );
-
   const selfSavingScreens = useRef(new Map<number, SelfSavingScreen>());
   const [unsavedScreens, setUnsavedScreens] = useState<ReadonlySet<number>>(new Set());
   /** A screen with its own form tells how it is saved; `null` when it is gone. */
@@ -157,18 +104,9 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     });
   }, []);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  // The review (T20-21) still reads the summary in the old client's type.
-  const setupSummary = {
-    summary: (setup?.summary ?? null) as unknown as LegacySetupSummary | null,
-    loading: Boolean(setup) && !setup?.summary && !setup?.summaryFailed,
-    error: setup?.summaryFailed ?? false,
-  };
   const [busy, setBusy] = useState<'step' | 'save' | null>(null);
   // What the backend holds of the Basics screen: a save sends what differs from it.
   const savedBasics = useRef(config.initialState.basics);
-  // The steps that are saved: the Participation and the Award screen change them themselves.
-  const workflowCount = savedAuction ? savedStepsOf(savedAuction, 'PRE_AUCTION').length : 0;
-  const postWorkflowCount = savedAuction ? savedStepsOf(savedAuction, 'POST_AUCTION').length : 0;
   const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
   const persistence = useWizardPersistence({
@@ -242,30 +180,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  const issues = useMemo(() => collectIssues(state, { published }), [state, published]);
-
-  const progress = useMemo<WizardProgress>(() => {
-    const mustFix = issues.filter((issue) => issue.severity === 'must-fix');
-    const checks = issues.filter((issue) => issue.severity === 'check');
-    const unopened = SETUP_STEPS.filter((id) => !visited.has(id));
-    const toReview = SETUP_STEPS.filter((id) => visited.has(id) && reviewFlags[id]);
-    return {
-      mustFix,
-      checks,
-      unopened,
-      toReview,
-      ready: !mustFix.length && !unopened.length && !toReview.length,
-      blockerText: blockerSummary({
-        mustFix: mustFix.length,
-        unopened: unopened.length,
-        toReview: toReview.length,
-      }),
-    };
-  }, [issues, visited, reviewFlags]);
-
-  /** Publishing locks the rules as version 1: setup steps become read-only. */
+  /** From the publishing on the setup is frozen: its screens are read-only. */
   const locked = published && isSetupStep(step);
-  const isPrivate = state.basics.accessibility === 'PRIVATE';
 
   // ---------- editing
 
@@ -281,23 +197,10 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       setState((prev) =>
         applyPreset({ ...prev, basics: { ...prev.basics, ...rest } }, preset ?? 'none'),
       );
-      if (preset !== 'none') {
-        setReviewFlags((flags) => flagDependents(flags, 'preset', visited, step));
-      }
       return;
-    }
-    if (value.direction && value.direction !== state.basics.direction) {
-      setReviewFlags((flags) => flagDependents(flags, 'direction', visited, step));
     }
     patch('basics', value);
   };
-
-  const markReviewed = (target: number) =>
-    setReviewFlags((flags) => {
-      const next = { ...flags };
-      delete next[target as WizardStepId];
-      return next;
-    });
 
   // ---------- navigation
 
@@ -322,7 +225,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     }
     setErrors({});
     setStep(target);
-    setVisited((prev) => (prev.has(target) ? prev : new Set(prev).add(target)));
   };
 
   const reportError = (err: unknown, fallback: string) => {
@@ -372,7 +274,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       const saved = await selfSaving.save().finally(() => setBusy(null));
       if (!saved) return;
       setSavedAt(new Date());
-      markReviewed(step);
       goToStep(next);
       return;
     }
@@ -391,7 +292,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     const writes = pendingWrites(step);
     if (!writes.length) {
       // Already saved as it is: move on without another round trip.
-      markReviewed(step);
       goToStep(next);
       return;
     }
@@ -410,7 +310,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       }
       recordSaved(state, writes);
       setSavedAt(new Date());
-      markReviewed(step);
       goToStep(next);
     } catch (err) {
       reportError(err, `Could not save ${STEP_LABELS[step]}.`);
@@ -475,29 +374,18 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     auctionId,
     state,
     step,
-    visited,
-    reviewFlags,
     errors,
-    issues,
-    progress,
     published,
-    publishedAt,
     locked,
-    isPrivate,
     savedAt,
     // The footer's buttons wait for a file as they wait for a save.
     busy: busy ?? (filesChanging ? ('files' as const) : null),
-    workflowCount,
-    postWorkflowCount,
     inviteStats,
-    setupSummary,
     unitNotice:
       config.unit && !config.unit.supported && config.unit.rawType
         ? config.unit.rawType.replace(/_/g, ' ').toLowerCase()
         : null,
-    startTime: state.schedule.startTime || config.startTimeFallback || '',
     patchBasics,
-    markReviewed,
     goToStep,
     goNext,
     hasUnsavedChanges,

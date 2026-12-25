@@ -4,7 +4,7 @@
  * never overwritten), and a published auction opens read-only with the reason (brief B;
  * setup.md, "The screens" and "Delete, and what is frozen after publishing").
  */
-import { getAuction, getSetupSummary, nameOf, updateAuction } from '@oxneer/api';
+import { getAuction, getSetupSummary, labelOf, nameOf, updateAuction } from '@oxneer/api';
 
 import { openSetup, railEntry } from './20-support';
 import { expect, test } from './support/fixtures';
@@ -191,4 +191,37 @@ test('a published auction opens read-only, with the reason and the way out', asy
   await railEntry(page, 'Schedule and closing').getByRole('button').first().click();
   await expect(page.getByRole('status').filter({ hasText: 'setup is frozen' })).toBeVisible();
   await expect(page.getByRole('button', { name: SAVE })).toHaveCount(0);
+});
+
+test('the summary beside the screens says what the platform says of the saved auction', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const { data: auction } = await getAuction(auctioneer.session.api, scheduled.id);
+  const summary = await getSetupSummary(auctioneer.session.api, scheduled.id);
+
+  await browseAs(auctioneer.session);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSetup(page, scheduled.id, 3);
+
+  // Each screen's sentences, word for word.
+  const panel = page.locator('[data-slot="wizard-summary"]');
+  for (const step of Object.values(summary.steps ?? {})) {
+    const group = panel.getByRole('group', { name: step.name ?? '', exact: true });
+    for (const point of step.points ?? []) {
+      await expect(group.getByText(point.text ?? '', { exact: true })).toBeVisible();
+    }
+  }
+  // The facts are the auction's own, in the platform's labels.
+  const facts = panel.getByRole('list', { name: 'Auction facts' });
+  await expect(
+    facts.getByRole('listitem', { name: `Direction: ${labelOf(auction.direction!)}` }),
+  ).toBeVisible();
+  await expect(
+    facts.getByRole('listitem', { name: `Mechanism: ${labelOf(auction.protocol!.mechanism)}` }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: scheduled.title, level: 1 })).toBeVisible();
 });

@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-21b.
+- **Next task:** T20-21c.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -481,13 +481,27 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
   - **Deviations:** (1) the publish button and its dialog under the review are still the old wizard's ("Publish and lock", "version 1"): T20-22. (2) `review/timeline.ts` and `review/FormFields.tsx` stay: track 30's view imports the first (Shared changes, 10). (3) A point about a rule leads to the rule's screen, not to the rule: the wizard has no address for one rule. (4) The links are in the text colour with an underline: gold on a light card is 2.4:1 (`design/contrast.md`).
   - **Checked:** `npm run typecheck`; `npm run lint` (43 and 1 warnings, no error); `check-ui-rules`, 0 in 145 files; web jest 2,418 passed (130 suites; 22 new, seen failing first: 9 in the lib, 13 on the screen, one of which found a crash on an auction without `accessibility`); API unit 590 passed (2 new contract tests); `api:check`. On the real backend the new `20-review.spec.ts` (3 journeys): a draft shows every point and warning of the summary word for word, what is missing on the schedule, the price rule's full description in place of its line and back, and both ways to a screen; a complete setup says "Ready to publish" with its warnings counted; a published auction says it is frozen, with "View" and no findings. The track's journeys: 74 passed. Looked at in dark and light at 1440 and 390 (a draft, with the full descriptions, a published auction): no sideways scroll, a clean console.
 
-### T20-21b The wizard's frame without the old controller
+### T20-21b The wizard's frame reads the saved auction
+
+- **Status:** done
+- **Sources:** as T20-21; brief B ("the frame").
+- **Split (2026-12-25):** the old controller holds two things, and taking both out is more than one commit: what the frame shows of the auction (this task), and the Basics screen's form with the wizard's navigation (T20-21c).
+- **Files:** `_components/wizard/AuctionWizard.tsx`, `_components/wizard/shell/**`, `_lib/wizard/frame.ts`, `_hooks/useAuctionWizardController.ts`.
+- **Depends on:** T20-22.
+- **Done when:** the frame's header, navigator, notices, summary panel and facts read the auction as the backend holds it and its setup summary; the controller no longer maps the saved auction into the old wizard's state, and its own readiness (issues, progress, "needs review") is gone: the setup summary is the only one.
+- **Record (2026-12-25):**
+  - **Built:** `_lib/wizard/frame.ts` (`frameFactsOf`: direction, who can join, mechanism and regional settings of an auction in the platform's labels; `leadContextOf`, `isForward`). `shell/WizardSummary.tsx`: of each screen the sentences of the setup summary, read again after every save, with a placeholder while it is read, a line with "Try again" when it can't be, and for a new auction "Appears once Basics and unit is saved."; `shell/AuctionFacts.tsx`: the facts as icons, each named by its label and value. The header names the auction by its saved title ("New auction" until it is created). The navigator, the frozen note and the "Before you publish" card tell an auction by invitation from the auction itself.
+  - **Removed:** the summary panel in the UI's own words (unit, price, windows, schedule, minimum, award worked out from the old state), the fact "Auction type: Simple", the old wizard's own readiness (`issues`, `progress`, `visited`, the "Needs review" mark and its "Mark as reviewed" notice with `flagDependents`, `REVIEW_REASON_TEXT`, `blockerSummary`), the controller's mapping of the saved auction into the old state, and `setupSummary`, `publishedAt`, `workflowCount`, `postWorkflowCount`, `startTime`, `isPrivate` of its answer.
+  - **Deviations:** (1) Two readers still take old shapes: the time track of the price rules (the schedule) and the invitation workspace (the minimum of participants, the start). `AuctionWizard.tsx` works them out from the saved auction with `mapAuctionToWizardState`; the invitation workspace is the old one (brief D) and no task of this track. (2) The header and the lead texts no longer follow what is typed on Basics before it is saved: a new auction is "New auction", worded as a forward one. (3) The facts no longer count the invited: the navigator and the card beside it do.
+  - **Checked:** `npm run typecheck`; `npm run lint` (43 warnings, no error); `check-ui-rules`, 0 in 146 files; web jest 2,444 passed (133 suites; 13 new, seen failing first: 5 on the lib, 8 on the panel and the header). On the real backend a new journey in `20-setup-frame.spec.ts`: the panel shows every sentence of the summary under its screen, and the facts and the title are the auction's; the reserve journey's check of "No reserve price" is said for the unit's own label, since the panel now says the same. The track's journeys: 78 passed. Looked at in dark and light at 1440 and at 390 (a saved, a published and a new auction): no sideways scroll, a clean console.
+
+### T20-21c Basics on its own form, and the old controller gone
 
 - **Status:** todo
-- **Sources:** as T20-21; brief B ("the frame").
-- **Files:** `_components/wizard/AuctionWizard.tsx`, `EditAuctionWizard.tsx`, `_components/wizard/shell/**`, `_context/AuctionWizardContext.tsx`, `_hooks/useAuctionWizardController.ts`, `_hooks/useWizardPersistence.ts`, `_lib/wizard/editWizardMapping.ts`, `validation.ts`, `types.ts`, `summary.ts`.
-- **Depends on:** T20-22 (the old controller's last call is its publish).
-- **Done when:** nothing of the wizard reads a state the UI keeps of the whole auction: the frame's header, navigator, footer, summary panel and facts read the auction and its setup summary; the old controller, its persistence and its mapping are deleted, or what another track's file still imports of them is listed under "Shared changes needed".
+- **Sources:** as T20-06 to T20-09 (the Basics screen); brief B ("the frame").
+- **Files:** `_components/wizard/AuctionWizard.tsx`, `EditAuctionWizard.tsx`, `new/page.tsx`, `steps/Step1BasicsUnit.tsx`, `shell/StepFooter.tsx`, `_context/AuctionWizardContext.tsx`, `_hooks/useAuctionWizardController.ts`, `useWizardPersistence.ts`, `useSelfSavingScreen.ts`, `_lib/wizard/editWizardMapping.ts`, `validation.ts`, `types.ts`, `summary.ts`.
+- **Depends on:** T20-21b.
+- **Done when:** the Basics screen keeps its own form and saves itself, as the other screens do, for a new auction and a saved one; the wizard's context holds only the frame (the open screen, the way to another, what is being saved, what is not saved); the old controller and its persistence are deleted, and of the old wizard's libs what another track's file still imports is listed under "Shared changes needed".
 
 ### T20-22 B6: publish
 

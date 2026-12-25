@@ -94,46 +94,10 @@ export const STEP_LABELS: Record<number, string> = Object.fromEntries(
   WIZARD_STEPS.map((step) => [step.id, step.label]),
 );
 
-/** The five steps that make up the rules. Publishing needs every one opened,
- *  reviewed and free of must-fix issues, and locks them afterwards. */
+/** The five screens that make up the setup. Publishing freezes them. */
 export const SETUP_STEPS: readonly WizardStepId[] = [1, 2, 3, 4, 5];
 
 export const isSetupStep = (step: number): boolean => step >= 1 && step <= 5;
-
-/** Why a step was flagged for another look after an upstream choice changed. */
-export type ReviewReason = 'direction' | 'mechanism' | 'preset';
-
-export type ReviewFlags = Partial<Record<WizardStepId, ReviewReason>>;
-
-export const REVIEW_REASON_TEXT: Record<ReviewReason, string> = {
-  direction:
-    'You changed the direction, so wording, limits and defaults here changed too. Check that these settings still fit.',
-  mechanism:
-    'You changed the mechanism, so the options here changed. Check that these settings still fit.',
-  preset: 'A preset changed several settings here. Check that they still fit.',
-};
-
-/** Steps that depend on each upstream choice. */
-const DEPENDENTS: Record<ReviewReason, WizardStepId[]> = {
-  direction: [2, 3, 4, 5],
-  mechanism: [3, 5],
-  preset: [2, 3, 4, 5],
-};
-
-/** Flags the already-visited dependents of a change, so the admin rechecks them
- *  before publishing. The step being edited is never flagged. */
-export function flagDependents(
-  flags: ReviewFlags,
-  reason: ReviewReason,
-  visited: ReadonlySet<number>,
-  current: number,
-): ReviewFlags {
-  const next = { ...flags };
-  for (const step of DEPENDENTS[reason]) {
-    if (visited.has(step) && step !== current) next[step] = reason;
-  }
-  return next;
-}
 
 export const PRESETS = [
   { value: 'none', label: 'None: I’ll set everything myself' },
@@ -162,29 +126,4 @@ export function applyPreset(state: WizardState, preset: string): WizardState {
     };
   }
   return { ...state, basics };
-}
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-/** "2 issues to fix, 1 step not opened yet and 1 step to review". */
-export function blockerSummary({
-  mustFix,
-  unopened,
-  toReview,
-}: {
-  mustFix: number;
-  unopened: number;
-  toReview: number;
-}): string {
-  const parts = [
-    mustFix ? `${plural(mustFix, 'issue', 'issues')} to fix` : '',
-    unopened ? `${plural(unopened, 'step', 'steps')} not opened yet` : '',
-    toReview ? `${plural(toReview, 'step', 'steps')} to review` : '',
-  ].filter(Boolean);
-  if (parts.length === 0) return '';
-  const text =
-    parts.length > 1
-      ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
-      : parts[0]!;
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -3,15 +3,15 @@
 import Link from 'next/link';
 import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { Pill } from '@/components/common/admin/Pill';
-import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
+import { useAuctionSetupIfCreated } from '../../../_context';
+import { auctionTitle } from '../../../_lib/auction-display';
 
-/** Breadcrumb, auction title and the auction's status as the backend holds it. Saving lives
- *  in the step footer's action bar. */
+/** Breadcrumb, the auction's title and its status, both as the backend holds them. A new
+ *  auction has neither until its Basics screen is saved. Saving lives in the step footer. */
 export function WizardHeader() {
-  const { mode, state } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
-  const crumb = mode === 'edit' ? 'Edit auction' : 'New auction';
-  const title = state.basics.title.trim() || crumb;
+  const crumb = setup ? 'Edit auction' : 'New auction';
+  const title = setup ? auctionTitle(setup.auction) : crumb;
 
   return (
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">

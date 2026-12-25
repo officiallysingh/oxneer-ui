@@ -107,7 +107,10 @@ test('a reserve price is given with the create, then changed, refused, removed a
   expect(await savedReserveOf(auctioneer.session, auctionId)).toBeNull();
   await openSetup(page, auctionId, 1);
   await expect(reserveSwitch(page)).not.toBeChecked();
-  await expect(page.getByText('No reserve price', { exact: true })).toBeVisible();
+  // The switch's own label: the summary beside the screens says the same in the platform's words.
+  await expect(
+    page.getByRole('region', { name: 'The unit' }).getByText('No reserve price', { exact: true }),
+  ).toBeVisible();
 
   // Switched on again on the saved auction: a policy of its own is added.
   await reserveSwitch(page).click();

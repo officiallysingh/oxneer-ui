@@ -4,14 +4,11 @@ import { useState } from 'react';
 import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import type { SetupStepSummary } from '@oxneer/api';
 import { cn } from '@oxneer/ui';
-import {
-  useAuctionSetupIfCreated,
-  useAuctionWizard,
-  type AuctionSetup,
-  type AuctionWizardContextValue,
-} from '../../../_context';
+import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
 import Tip from '@/components/common/admin/Tip';
+import { isByInvitation } from '../../../_lib/wizard/review';
 import { markText, reviewMarkOf, setupMarkOf } from '../../../_lib/wizard/setupMarks';
+import type { InviteStats } from '../../../_lib/wizard/types';
 import {
   WIZARD_STEPS,
   isSetupStep,
@@ -34,21 +31,17 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 /**
  * What the rail says of a step. Of the five setup screens and the review it says what the setup
- * summary says: nothing about them is worked out here. Only "needs review" is the wizard's own,
- * a reminder after a choice upstream changed.
+ * summary says: nothing about them is worked out here. Of the invitations it says how many
+ * people are invited, once the auction is published and is one by invitation.
  */
 function railState(
   id: number,
-  wizard: AuctionWizardContextValue,
+  inviteStats: InviteStats | null,
   setup: AuctionSetup | null,
 ): RailState {
-  const { reviewFlags, isPrivate, inviteStats } = wizard;
   const published = setup?.frozen ?? false;
 
   if (isSetupStep(id)) {
-    if (!published && reviewFlags[id as keyof typeof reviewFlags]) {
-      return { tone: 'review', text: 'Needs review' };
-    }
     const name = setupStepNameOf(id);
     const mark = setupMarkOf(name ? setup?.summary?.steps?.[name] : undefined);
     return { tone: mark.tone, text: markText(mark) };
@@ -59,7 +52,10 @@ function railState(
     return { tone: mark.tone, text: mark.text };
   }
 
-  if (!isPrivate) return { tone: 'muted', text: 'Not needed: public auction' };
+  // Who can join is known once the auction is saved.
+  if (setup && !isByInvitation(setup.auction)) {
+    return { tone: 'muted', text: 'Not needed: public auction' };
+  }
   if (!published) return { tone: 'muted', text: 'Opens after you publish' };
   if (inviteStats?.review) return { tone: 'review', text: `${inviteStats.review} to review` };
   if (!inviteStats?.invited) return { tone: 'todo', text: 'Nobody invited yet' };
@@ -144,7 +140,7 @@ function RailItem({
 }) {
   const wizard = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
-  const { tone, text } = railState(meta.id, wizard, setup);
+  const { tone, text } = railState(meta.id, wizard.inviteStats, setup);
   const current = meta.id === wizard.step;
   const alert = tone === 'fix' || tone === 'review';
   // Nothing past Basics and unit exists until that step creates the auction.

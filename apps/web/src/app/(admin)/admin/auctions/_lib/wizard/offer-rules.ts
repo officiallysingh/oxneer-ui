@@ -184,6 +184,17 @@ interface SavedPriceRule {
 
 export const PROGRESSION = 'PRICE_PROGRESSION_POLICY';
 
+/** The name a price progression is sent under: a clock's rules, or an open auction's. */
+export const progressionNameOf = (isClock: boolean): string =>
+  isClock ? 'Clock' : 'Price progression policy';
+
+/** A mechanism as it is said of an auction: "Does not apply to an open auction". */
+export const AUCTION_OF: Record<AuctionMechanismName, string> = {
+  OPEN: 'an open auction',
+  SEALED: 'a sealed auction',
+  CLOCKED: 'a clocked auction',
+};
+
 const MOVE_OF_POLICY: Record<string, PriceMoveType> = {
   STEP_BASED_OFFER_PRICE_POLICY: 'STEP',
   FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY: 'PERCENT',
@@ -528,7 +539,7 @@ export function offerRulesInputOf(values: OfferRulesValues): OfferRulesInput {
       protocol,
       priceProgressionPolicy: {
         type: PROGRESSION,
-        name: 'Clock',
+        name: progressionNameOf(true),
         policies: values.clockRules.map((rule, index) =>
           clockRuleInputOf(rule, index, index === lastClockRule),
         ),
@@ -543,7 +554,7 @@ export function offerRulesInputOf(values: OfferRulesValues): OfferRulesInput {
     protocol,
     priceProgressionPolicy: {
       type: PROGRESSION,
-      name: 'Price progression policy',
+      name: progressionNameOf(false),
       policies: values.rules.map((rule, index) =>
         priceRuleInputOf(rule, index, index === lastIndex),
       ),

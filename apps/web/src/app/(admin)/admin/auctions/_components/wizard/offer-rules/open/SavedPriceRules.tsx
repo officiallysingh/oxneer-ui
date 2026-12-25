@@ -9,69 +9,28 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { usePriceRuleChanges } from '../../../../_hooks/usePriceRuleChanges';
-import { clockMoveOfAuction, type ClockMove } from '../../../../_lib/wizard/clock';
+import { clockMoveOfAuction } from '../../../../_lib/wizard/clock';
 import {
   NEW_SAVED_CLOCK_RULE,
   NEW_SAVED_RULE,
   placesForNewRule,
-  savedMechanismOf,
   savedRuleSummary,
 } from '../../../../_lib/wizard/saved-price-rules';
 import { endTimeFor, latestCloseFor } from '../../../../_lib/wizard/summary';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
 import { WindowTrack } from '../../ui/WindowTrack';
 import { MutedNote, WizardRow, WizardSection } from '../../ui/wizard-ui';
+import { DoesNotApply, RowProblem } from '../DoesNotApply';
 import { RuleIconButton } from '../RuleCardFrame';
+import { FirstPriceRule } from './FirstPriceRule';
+import { LeftoverPriceRules } from './LeftoverPriceRules';
 import type { PriceRulesSurroundings } from './OpenPriceRules';
 import { SavedRuleEditor } from './SavedRuleEditor';
-
-/** What the saved rules are shown with: the currency, and how the auction they belong to runs. */
-interface RulesSurroundings {
-  symbol: string;
-  /** The auction runs on a clock: its rules are clock rules, and an open auction's do not apply. */
-  isClocked: boolean;
-  /** Which way a clock rule moves the price. */
-  move: ClockMove;
-}
+import { SavedRuleList, listLabelOf, type RulesSurroundings } from './SavedRuleList';
 
 /** A rule of the other mechanism stays after a change of the mechanism, and no longer applies. */
 const appliesTo = (rule: PriceWindow, isClocked: boolean): boolean =>
   (rule.type === 'CLOCK') === isClocked;
-
-function DoesNotApply({ isClocked }: { isClocked: boolean }) {
-  return (
-    <span className="basis-full text-[11px] text-warning">
-      Does not apply to {isClocked ? 'a clocked' : 'an open'} auction: delete it.
-    </span>
-  );
-}
-
-const listLabelOf = (isClocked: boolean): string => (isClocked ? 'Clock rules' : 'Price rules');
-
-/** The saved rules as a list alone: of a published auction, or while they are not read back yet. */
-function RuleList({
-  rules,
-  symbol,
-  isClocked,
-  move,
-}: RulesSurroundings & { rules: PriceWindow[] }) {
-  const lastIndex = rules.length - 1;
-  return (
-    <ol
-      aria-label={listLabelOf(isClocked)}
-      className="divide-y divide-border rounded-md border border-border"
-    >
-      {rules.map((rule, index) => (
-        <li key={rule.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
-          <span className="text-xs font-semibold text-muted-foreground">Rule {index + 1}</span>
-          <span className="text-foreground">
-            {savedRuleSummary(rule, symbol, index === lastIndex, move)}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /** What is open: one saved rule being changed, or a new one being added. One at a time. */
 type OpenEditor = { kind: 'change'; ruleId: string } | { kind: 'add' } | null;
@@ -87,6 +46,7 @@ function ChangeableRules({
   const changes = usePriceRuleChanges(setup, progressionId, rules);
   const [open, setOpen] = useState<OpenEditor>(null);
   const [deleting, setDeleting] = useState<PriceWindow | null>(null);
+  const [deleteProblem, setDeleteProblem] = useState<string | null>(null);
   const lastIndex = rules.length - 1;
   const numberOf = (rule: PriceWindow) => rules.findIndex((one) => one.id === rule.id) + 1;
   const isOnlyRule = rules.length === 1;
@@ -101,7 +61,9 @@ function ChangeableRules({
 
   async function deleteRule(rule: PriceWindow) {
     setDeleting(null);
-    await changes.remove(rule.id);
+    setDeleteProblem(null);
+    const outcome = await changes.remove(rule.id);
+    if (!outcome.saved) setDeleteProblem(outcome.problem);
   }
 
   return (
@@ -156,13 +118,15 @@ function ChangeableRules({
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </RuleIconButton>
                   </div>
-                  {!applies && <DoesNotApply isClocked={isClocked} />}
+                  {!applies && <DoesNotApply mechanism={isClocked ? 'CLOCKED' : 'OPEN'} />}
                 </div>
               )}
             </li>
           );
         })}
       </ol>
+
+      <RowProblem message={deleteProblem} />
 
       {isOnlyRule && (
         <p className="text-[11px] text-muted-foreground">
@@ -237,27 +201,48 @@ function whatDeletingDoes(
 }
 
 /**
- * The rules an open or a clocked auction has saved, in the order they run. Until it is published
- * each is changed on its own, a new one is added before the last, and one is deleted.
+ * The price rules an auction has saved, in the order they run. Until it is published each is
+ * changed on its own, a new one is added before the last, and one is deleted. After a change of
+ * the mechanism an open or a clocked auction may hold none yet, and a sealed one rules that no
+ * longer apply.
  */
 export function SavedPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
   const setup = useAuctionSetup();
-  const { form, savedRules, progressionId } = useOfferRulesScreen();
-  // The mechanism as it is saved; rules just set and not read back yet say it by their kind.
-  const savedMechanism = savedMechanismOf(setup.auction);
-  const isClocked = savedMechanism
-    ? savedMechanism === 'CLOCKED'
-    : savedRules.some((rule) => rule.type === 'CLOCK');
+  const { form, savedMechanism, savedRules, progressionId } = useOfferRulesScreen();
+  const isSealed = savedMechanism === 'SEALED';
+  const isClocked = savedMechanism === 'CLOCKED';
   const row = isClocked ? 'clockRules' : 'rules';
   const problem = form.formState.errors[row]?.message;
-  const canChange = progressionId !== null && !setup.frozen && savedMechanism !== 'SEALED';
+  const canChange = !setup.frozen;
   const surroundings = { symbol, isClocked, move: clockMoveOfAuction(setup.auction) };
+
+  function rulesAsTheyAreChanged() {
+    if (isSealed) {
+      return (
+        <LeftoverPriceRules
+          rules={savedRules}
+          progressionId={canChange ? progressionId : null}
+          {...surroundings}
+        />
+      );
+    }
+    if (canChange && progressionId !== null) {
+      return <ChangeableRules rules={savedRules} progressionId={progressionId} {...surroundings} />;
+    }
+    return <SavedRuleList rules={savedRules} {...surroundings} />;
+  }
+
+  function noRules() {
+    // An auction that was sealed before holds none: its first rule is added here.
+    if (canChange && !isSealed) return <FirstPriceRule {...surroundings} />;
+    return <MutedNote>No price rules are saved.</MutedNote>;
+  }
 
   return (
     <WizardSection title={listLabelOf(isClocked)} hint="As they are saved, in the order they run.">
       <WizardRow id={offerRulesRowId(row)} label="Rules">
         {savedRules.length === 0 ? (
-          <MutedNote>No price rules are saved.</MutedNote>
+          noRules()
         ) : (
           <div className="space-y-3">
             <WindowTrack
@@ -269,11 +254,7 @@ export function SavedPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
               latestClose={latestCloseFor(schedule)}
               softClose={!isClocked && schedule.softCloseEnabled}
             />
-            {canChange ? (
-              <ChangeableRules rules={savedRules} progressionId={progressionId} {...surroundings} />
-            ) : (
-              <RuleList rules={savedRules} {...surroundings} />
-            )}
+            {rulesAsTheyAreChanged()}
           </div>
         )}
         {problem && (

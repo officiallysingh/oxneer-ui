@@ -27,6 +27,7 @@ export function SavedRuleEditor({
   symbol,
   move,
   places,
+  kindCanChange = Boolean(places),
   saveLabel,
   busy,
   onSave,
@@ -39,8 +40,10 @@ export function SavedRuleEditor({
   symbol: string;
   /** Which way a clock rule moves the price. */
   move: ClockMove;
-  /** Where a new rule can go. Left out for a saved rule, which stays where it is. */
+  /** Where a new rule can go. Left out for a rule that has its place: a saved one, or the first. */
   places?: RulePlace[];
+  /** A new rule is of any kind the mechanism takes; a saved one keeps its kind. */
+  kindCanChange?: boolean;
   saveLabel: string;
   busy: boolean;
   onSave: (rule: PriceWindow, order: number | null) => Promise<RuleChangeOutcome>;
@@ -105,7 +108,7 @@ export function SavedRuleEditor({
           label={label}
           isLast={isLast}
           symbol={symbol}
-          kindIsFixed={!places}
+          kindIsFixed={!kindCanChange}
           onChange={changeDraft}
         />
       )}

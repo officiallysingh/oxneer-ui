@@ -8,6 +8,7 @@ import {
   nameOf,
   type Auction,
   type AuctionMechanismName,
+  type PriceProgressionInput,
   type PriceRulePolicyInput,
 } from '@oxneer/api';
 
@@ -27,6 +28,7 @@ import {
   priceRuleInputOf,
   priceRuleProblem,
   priceRuleSummary,
+  progressionNameOf,
   savedPriceRulesOf,
   typeNameOf,
 } from './offer-rules';
@@ -91,6 +93,19 @@ export const NEW_SAVED_CLOCK_RULE: PriceWindow = {
   duration: 'PT30M',
 };
 
+/**
+ * The first rule of an auction that holds no price rules, as it is sent: a price progression of
+ * its own, the rule running until the close. An auction made open or clocked after it was sealed
+ * has none.
+ */
+export function progressionInputOf(firstRule: PriceWindow): PriceProgressionInput {
+  return {
+    type: PROGRESSION,
+    name: progressionNameOf(firstRule.type === 'CLOCK'),
+    policies: [ruleInputAt(firstRule, 1, true)],
+  };
+}
+
 export interface RuleToRename {
   ruleId: string;
   /** The rule whole, as a change of it is sent, under the name of its new place. */
@@ -137,6 +152,8 @@ const RULE_REFUSALS = [
   ...RULES_REFUSALS,
   'policy-update-type-mismatch',
   'policy-not-for-mechanism',
+  // The price rules as a whole are deleted only where the mechanism takes none.
+  'required-policy-delete-not-allowed',
 ];
 
 /** "must not be null" says what is wrong but not with what: the property goes in front. */

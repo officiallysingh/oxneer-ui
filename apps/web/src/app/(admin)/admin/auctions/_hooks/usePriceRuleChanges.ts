@@ -4,12 +4,17 @@
  * The price rules of a saved open auction changed one at a time, each through the wizard's frame:
  * a change of a rule sends the auction's version, and every answer is the setup's next one.
  */
-import { addPriceRule, deletePriceRule, updatePolicy } from '@oxneer/api';
+import { addPolicy, addPriceRule, deletePolicy, deletePriceRule, updatePolicy } from '@oxneer/api';
 
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 
-import { clockRulesToRename, ruleInputAt, ruleRefusalOf } from '../_lib/wizard/saved-price-rules';
+import {
+  clockRulesToRename,
+  progressionInputOf,
+  ruleInputAt,
+  ruleRefusalOf,
+} from '../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 import { useSetupChange, type ChangeOutcome } from './useSetupChange';
@@ -73,5 +78,30 @@ export function usePriceRuleChanges(
         () => deletePriceRule(api, auctionId, progressionId, ruleId),
         () => rename(rules.filter((rule) => rule.id !== ruleId)),
       ),
+  };
+}
+
+export interface PriceProgressionChanges {
+  /** A change is on its way. */
+  busy: boolean;
+  /** Gives an auction that holds no price rules its first one, which runs until the close. */
+  start: (firstRule: PriceWindow) => Promise<RuleChangeOutcome>;
+  /** Deletes the price rules together: of an auction whose mechanism takes none. */
+  removeAll: (progressionId: string) => Promise<RuleChangeOutcome>;
+}
+
+/**
+ * The price rules as a whole, added and deleted after a change of the mechanism: an auction made
+ * open or clocked holds none, and one made sealed holds rules that no longer apply.
+ */
+export function usePriceProgressionChanges(setup: AuctionSetup): PriceProgressionChanges {
+  const { auctionId } = setup;
+  const { busy, attempt } = useSetupChange(setup, ruleRefusalOf);
+
+  // A policy is added and deleted without `If-Match`, as a price rule is (BF-20-13).
+  return {
+    busy,
+    start: (firstRule) => attempt(() => addPolicy(api, auctionId, progressionInputOf(firstRule))),
+    removeAll: (progressionId) => attempt(() => deletePolicy(api, auctionId, progressionId)),
   };
 }

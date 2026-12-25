@@ -1,9 +1,19 @@
 /**
  * A sealed auction set up on the real backend: its sealed offer policy is set with the protocol
  * by the first save, read back, changed on its own, and the auction is published from the list
- * (brief B2, "Sealed: sealed offer policy"; setup.md, "Sealed").
+ * (brief B2, "Sealed: sealed offer policy"; setup.md, "Sealed"). After a change of the mechanism
+ * the backend deletes nothing: what no longer applies is deleted on the screen and what is
+ * missing added (brief B2, "After the first save").
  */
-import { addPolicy, getSetupSummary, nameOf, type Auction } from '@oxneer/api';
+import {
+  addPolicy,
+  getAuction,
+  getSetupSummary,
+  nameOf,
+  setOfferRules,
+  type Auction,
+  type OfferRulesInput,
+} from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
 import {
@@ -17,6 +27,7 @@ import {
   statusOf,
 } from './20-support';
 import { expect, test } from './support/fixtures';
+import type { ApiSession } from './support/session';
 
 const editor = (page: Page): Locator =>
   page.getByRole('group', { name: 'Rules for sealed offers', exact: true });
@@ -155,4 +166,216 @@ test('a sealed offer policy changed elsewhere meanwhile is asked about by the wi
     page.getByRole('alertdialog', { name: 'Someone else changed this auction' }),
   ).toBeVisible();
   expect(sealedOffersOf(await held(viewer, draft.id))).toBe('1 true');
+});
+
+const SEEN = { participantVisibility: 'HIDDEN', offerVisibility: 'RANK' } as const;
+const SEALED_RULES: OfferRulesInput = {
+  protocol: { mechanism: 'SEALED', ...SEEN },
+  sealedOfferPolicy: { type: 'SEALED_OFFER_POLICY', revisions: 1, improvingOnly: true },
+};
+const OPEN_RULES: OfferRulesInput = {
+  protocol: { mechanism: 'OPEN', ...SEEN },
+  priceProgressionPolicy: {
+    type: 'PRICE_PROGRESSION_POLICY',
+    name: 'Price progression policy',
+    policies: [
+      {
+        type: 'STEP_BASED_OFFER_PRICE_POLICY',
+        order: 1,
+        windowDuration: 'PT30M',
+        steps: [1, 2],
+        value: 100,
+      },
+      {
+        type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+        order: 2,
+        windowDuration: 'PT0S',
+        value: 2,
+      },
+    ],
+  },
+};
+
+async function setRules(viewer: ApiSession, auctionId: string, rules: OfferRulesInput) {
+  const { etag } = await getAuction(viewer.api, auctionId, []);
+  await setOfferRules(viewer.api, auctionId, rules, etag);
+}
+
+/** What the setup summary still asks of the offer rules, by its codes. */
+async function missingOfferRules(viewer: ApiSession, auctionId: string): Promise<string[]> {
+  const summary = await getSetupSummary(viewer.api, auctionId);
+  return (summary.steps?.OFFER_RULES?.missing ?? []).map((finding) => finding.code ?? '');
+}
+
+/** The rules of the price progression the backend holds: "STEP_BASED_OFFER_PRICE_POLICY 750 PT0S". */
+function priceRulesOf(auction: Auction): string[] {
+  const progression = (auction.policies ?? []).find(
+    (policy) => nameOf(policy.type) === 'PRICE_PROGRESSION_POLICY',
+  ) as
+    | { policies?: { type: Record<string, string>; value?: number; windowDuration?: string }[] }
+    | undefined;
+  return (progression?.policies ?? []).map(
+    (one) => `${nameOf(one.type)} ${one.value} ${one.windowDuration}`,
+  );
+}
+
+const firstRule = (page: Page): Locator => page.getByRole('group', { name: 'Rule 1', exact: true });
+const deleteSealedRules = (page: Page): Locator =>
+  page.getByRole('button', { name: 'Delete the rules for sealed offers' });
+
+test('a sealed auction made open: its sealed offer policy no longer applies and is deleted, and its first price rule is added', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setRules(viewer, draft.id, SEALED_RULES);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  await expect(editRules(page)).toBeVisible();
+
+  // The mechanism changes inside the protocol; the backend deletes nothing.
+  await choice(page, 'Mechanism', 'Open').click();
+  await saveAndGoOn(page);
+  expect(await missingOfferRules(viewer, draft.id)).toEqual([
+    'setup.offer.rules.price.progression.policy.required',
+    'setup.policy.not.for.mechanism',
+  ]);
+
+  await openSetup(page, draft.id, 2);
+  await expect(page.getByText('Does not apply to an open auction: delete it.')).toBeVisible();
+  await expect(editRules(page)).toHaveCount(0);
+  await expect(page.getByText(/No price rules are saved/)).toBeVisible();
+
+  // The policy that no longer applies goes first here; the backend takes either order.
+  await deleteSealedRules(page).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Delete the rules for sealed offers?');
+  await expect(question).toContainText('They do not apply to an open auction.');
+  await question.getByRole('button', { name: 'Delete rules' }).click();
+  await expect(page.getByText(/Does not apply/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sealed offers' })).toHaveCount(0);
+  expect(sealedOffersOf(await held(viewer, draft.id))).toBeNull();
+
+  // The first price rule: of any open kind, until the close.
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(
+    firstRule(page).getByRole('radiogroup', { name: 'Rule 1 moves the price by' }),
+  ).toBeVisible();
+  await expect(firstRule(page).getByRole('combobox', { name: 'Where it runs' })).toHaveCount(0);
+  await firstRule(page).getByLabel('One step').fill('750');
+  await firstRule(page).getByRole('button', { name: 'Add rule' }).click();
+  await expect(firstRule(page)).toHaveCount(0);
+  const priceRules = page.getByRole('list', { name: 'Price rules' }).getByRole('listitem');
+  await expect(priceRules).toHaveText([/Steps of ₹750 .*until the close/]);
+
+  expect(priceRulesOf(await held(viewer, draft.id))).toEqual([
+    'STEP_BASED_OFFER_PRICE_POLICY 750 PT0S',
+  ]);
+  expect(await missingOfferRules(viewer, draft.id)).toEqual([]);
+
+  // The list it became is the one every open auction has: a second rule goes before the last.
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'New rule', exact: true })
+      .getByRole('combobox', { name: 'Where it runs' }),
+  ).toContainText('Before rule 1, the last');
+});
+
+test('an open auction made sealed: its price rules no longer apply and are deleted together, and the rules for sealed offers are added', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setRules(viewer, draft.id, OPEN_RULES);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+  const priceRules = page.getByRole('list', { name: 'Price rules' }).getByRole('listitem');
+  await expect(priceRules).toHaveCount(2);
+
+  await choice(page, 'Mechanism', 'Sealed').click();
+  await saveAndGoOn(page);
+  expect(await missingOfferRules(viewer, draft.id)).toEqual([
+    'setup.offer.rules.sealed.offer.policy.required',
+    'setup.policy.not.for.mechanism',
+  ]);
+
+  await openSetup(page, draft.id, 2);
+  await expect(priceRules).toHaveCount(2);
+  await expect(
+    page.getByText('Price rules do not apply to a sealed auction: delete them.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit rule 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a rule' })).toHaveCount(0);
+  await expect(page.getByText('No rules for sealed offers are saved.')).toBeVisible();
+
+  // What is missing is added: the rules for sealed offers.
+  await page.getByRole('button', { name: 'Add the rules for sealed offers' }).click();
+  await editor(page).getByLabel('Replacements allowed').fill('3');
+  await editor(page).getByRole('button', { name: 'Add rules' }).click();
+  await expect(editor(page)).toHaveCount(0);
+  await expect(
+    page.getByText(
+      'One sealed offer each; it may be replaced 3 times, each time by a higher offer',
+    ),
+  ).toBeVisible();
+  // Now that it is there, it is changed like any saved one.
+  await expect(editRules(page)).toBeVisible();
+  expect(sealedOffersOf(await held(viewer, draft.id))).toBe('3 true');
+
+  // What no longer applies is deleted: both price rules, together.
+  await page.getByRole('button', { name: 'Delete the price rules' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Delete the price rules?');
+  await expect(question).toContainText('All 2 rules are deleted together.');
+  await question.getByRole('button', { name: 'Delete rules' }).click();
+  await expect(page.getByRole('list', { name: 'Price rules' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Price rules' })).toHaveCount(0);
+
+  const sealed = await held(viewer, draft.id);
+  expect(typesHeldBy(sealed)).not.toContain('PRICE_PROGRESSION_POLICY');
+  expect(await missingOfferRules(viewer, draft.id)).toEqual([]);
+});
+
+test('a sealed auction made clocked is given its first clock rule', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const viewer = auctioneer.session;
+  const draft = await seed.auction('DRAFT');
+  await setRules(viewer, draft.id, SEALED_RULES);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, 2);
+
+  await choice(page, 'Mechanism', 'Clocked').click();
+  await saveAndGoOn(page);
+  await openSetup(page, draft.id, 2);
+  await expect(page.getByText('Does not apply to a clocked auction: delete it.')).toBeVisible();
+  await expect(page.getByText(/A clocked auction needs at least one/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add a rule' }).click();
+  await firstRule(page).getByLabel('Drops by').fill('500');
+  await firstRule(page).getByLabel('Floor price').fill('8000');
+  await firstRule(page).getByRole('button', { name: 'Add rule' }).click();
+  await expect(firstRule(page)).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Clock rules' }).getByRole('listitem')).toHaveText([
+    /Drops ₹500 every 10 minutes, down to a floor of ₹8,000, until the close/,
+  ]);
+
+  await deleteSealedRules(page).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete rules' }).click();
+  await expect(page.getByText(/Does not apply/)).toHaveCount(0);
+
+  const clocked = await held(viewer, draft.id);
+  expect(priceRulesOf(clocked)).toEqual(['CLOCK_BASED_PRICE_CHANGE_POLICY 500 PT0S']);
+  expect(sealedOffersOf(clocked)).toBeNull();
+  expect(await missingOfferRules(viewer, draft.id)).toEqual([]);
 });

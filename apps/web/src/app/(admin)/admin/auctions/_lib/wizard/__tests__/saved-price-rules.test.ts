@@ -6,6 +6,7 @@ import {
   NEW_SAVED_CLOCK_RULE,
   NEW_SAVED_RULE,
   clockRulesToRename,
+  progressionInputOf,
   placesForNewRule,
   savedRuleSummary,
   ruleInputAt,
@@ -278,5 +279,41 @@ describe('a saved clock rule, on its own', () => {
   test('a rule of another mechanism is refused in the backend’s sentence', () => {
     const detail = 'Step Based Offer Price Policy does not apply to Clocked auctions';
     expect(ruleRefusalOf(refused(409, 'policy-not-for-mechanism', detail))).toBe(detail);
+  });
+});
+
+describe('the first rule of an auction that holds no price rules', () => {
+  test('is sent as a price progression of its own, until the close', () => {
+    expect(progressionInputOf(rule({ duration: 'PT30M' }))).toEqual({
+      type: 'PRICE_PROGRESSION_POLICY',
+      name: 'Price progression policy',
+      policies: [
+        {
+          type: 'STEP_BASED_OFFER_PRICE_POLICY',
+          order: 1,
+          windowDuration: 'PT0S',
+          value: 1000,
+          steps: [1, 2, 5],
+        },
+      ],
+    });
+  });
+
+  test('a clock rule makes a clock’s progression, under the name of its place', () => {
+    const clockRule = { ...FIRST_CLOCK_RULE, value: '500', clockStopAt: '8000' };
+
+    expect(progressionInputOf(clockRule)).toEqual({
+      type: 'PRICE_PROGRESSION_POLICY',
+      name: 'Clock',
+      policies: [
+        expect.objectContaining({ name: 'Clock rule 1', order: 1, windowDuration: 'PT0S' }),
+      ],
+    });
+  });
+
+  test('a policy the auction needs is not deleted, in the backend’s sentence', () => {
+    const detail =
+      'Price Progression Policy is required in Offer rules: update it instead of deleting it';
+    expect(ruleRefusalOf(refused(409, 'required-policy-delete-not-allowed', detail))).toBe(detail);
   });
 });

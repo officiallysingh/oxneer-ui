@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-13b.
+- **Next task:** T20-14.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -301,11 +301,15 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-13b B2: sealed auction, after a change of the mechanism
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** T20-13, T20-12b.
 - **Sources:** as T20-13; brief B2, "After the first save".
 - **Files:** `_components/wizard/offer-rules/sealed/**`, `_components/wizard/offer-rules/open/**`.
 - **Done when:** a sealed auction made open or clocked shows its sealed offer policy as no longer applying, it is deleted, and the price rules are added; an open or clocked auction made sealed shows its price rules as no longer applying, they are deleted together, and the rules for sealed offers are added.
+- **Record (2026-12-25):**
+  - **The backend, asked in T20-13's probe:** a change of the mechanism deletes nothing. A sealed auction made open still holds its sealed offer policy (the summary: "Sealed Offer Policy does not apply to Open auctions, remove it" and "Add the price rule policies for offers"); the policy can then be deleted (200) and a price progression added whole with `POST /policies` (201), in either order. The reverse: an open auction made sealed holds its price progression ("Price Progression Policy does not apply to Sealed auctions, remove it", "Add the rules for sealed offers"), takes no further price rule (409 `policy-not-for-mechanism`), takes a sealed offer policy (201) and lets the progression be deleted as a whole (200). Adding and deleting a policy take no `If-Match`.
+  - **Built:** the saved sealed offer policy (`sealed/SavedSealedOffers.tsx`) is added where a sealed auction holds none, and where the auction is sealed no longer it says "Does not apply to an open auction: delete it.", has no Edit and is deleted after a question. The saved price rules (`open/SavedPriceRules.tsx`) split by what the auction holds: `FirstPriceRule.tsx` gives an open or a clocked auction without rules its first one, of the mechanism's kind and until the close, sent as a price progression (`progressionInputOf`); `LeftoverPriceRules.tsx` shows a sealed auction's price rules with "Price rules do not apply to a sealed auction: delete them." and deletes them together; `SavedRuleList.tsx` is the list alone. A delete the backend refuses is now said under the row in its sentence (`RowProblem`): before, a refused delete of a price rule that the frame did not answer was not said at all.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 126 files; web jest 2,049 passed (117 suites; 12 new); API unit 483 passed; `api:check`. On the real backend, `e2e/20-sealed.spec.ts`, three more tests (5 now): a sealed auction made open on the screen (the summary names both things), its policy deleted first, its first price rule added and read from the API, nothing missing afterwards, and the list it became takes a second rule before the last; an open auction made sealed, the rules for sealed offers added and read, both price rules deleted together, nothing missing; a sealed auction made clocked given its first clock rule. With the track's other journeys and `00-auctions 00-seed`: 66 passed. Looked at both leftover states, the first rule's editor and the new sealed rules' editor in dark and light at 1440 and 390: no sideways overflow, console clean.
 
 ### T20-14 B3: schedule and reschedule
 

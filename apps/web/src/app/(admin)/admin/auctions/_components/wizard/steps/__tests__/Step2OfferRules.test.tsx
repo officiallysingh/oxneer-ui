@@ -1,6 +1,8 @@
 import {
+  addPolicy,
   addPriceRule,
   changeProtocol,
+  deletePolicy,
   deletePriceRule,
   getAuction,
   getSetupSummary,
@@ -42,6 +44,8 @@ jest.mock('@oxneer/api', () => ({
   updatePolicy: jest.fn(),
   addPriceRule: jest.fn(),
   deletePriceRule: jest.fn(),
+  addPolicy: jest.fn(),
+  deletePolicy: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 
@@ -67,6 +71,8 @@ const protocolChange = jest.mocked(changeProtocol);
 const ruleChange = jest.mocked(updatePolicy);
 const ruleAdd = jest.mocked(addPriceRule);
 const ruleDelete = jest.mocked(deletePriceRule);
+const policyAdd = jest.mocked(addPolicy);
+const policyDelete = jest.mocked(deletePolicy);
 
 // As the backend's model lists answer them.
 const CHOICES: Partial<Record<ChoiceList, { name: string; label: string }[]>> = {
@@ -189,6 +195,8 @@ beforeEach(() => {
   ruleChange.mockResolvedValue({ etag: '"2"' });
   ruleAdd.mockResolvedValue({ id: 'p-new', etag: '"2"' });
   ruleDelete.mockResolvedValue({ etag: '"2"' });
+  policyAdd.mockResolvedValue({ id: 'p-added', etag: '"2"' });
+  policyDelete.mockResolvedValue({ etag: '"2"' });
 });
 
 describe('offer rules that are not set yet', () => {
@@ -1458,5 +1466,238 @@ describe('a sealed auction', () => {
     expect(
       screen.queryByRole('button', { name: 'Edit the rules for sealed offers' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('after a change of the mechanism to or from sealed', () => {
+  const SEEN = {
+    participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+    offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+  };
+  const OPEN_PROTOCOL = {
+    mechanism: { OPEN: 'Open offers, each beating the standing price' },
+    ...SEEN,
+  };
+  const CLOCK_PROTOCOL = {
+    mechanism: { CLOCKED: 'A clock moves the price; participants accept it or stay in' },
+    format: {
+      FIRST_ACCEPTANCE: "The price moves in the participants' favour; the first to accept it wins",
+    },
+    onThreshold: { HOLD: 'The price holds at the threshold until the scheduled end' },
+    ...SEEN,
+  };
+  const SEALED_PROTOCOL = {
+    mechanism: { SEALED: 'Hidden offers by a deadline, opened together at auction end' },
+    ...SEEN,
+  };
+  const SEALED_POLICY = {
+    id: 's-1',
+    type: { SEALED_OFFER_POLICY: 'Sealed Offer Policy' },
+    revisions: 1,
+    improvingOnly: true,
+  };
+  const holding = (protocol: object, policies: object[], patch: object = {}): Auction =>
+    ({
+      ...DRAFT,
+      direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+      protocol,
+      policies,
+      ...patch,
+    }) as unknown as Auction;
+  /** Sealed before, open now: the sealed offer policy stayed, and no price rules are there. */
+  const MADE_OPEN = holding(OPEN_PROTOCOL, [SEALED_POLICY]);
+  /** Open before, sealed now: the price rules stayed, and no sealed offer policy is there. */
+  const MADE_SEALED = holding(SEALED_PROTOCOL, WITH_RULES.policies as object[]);
+
+  const editor = (name: string) => within(screen.getByRole('group', { name }));
+  const button = (name: string) => screen.findByRole('button', { name });
+  const confirm = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
+
+  test('the sealed offer policy of an auction that is open now no longer applies: it is deleted, not changed', async () => {
+    const { user } = showScreen(MADE_OPEN);
+
+    expect(
+      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Does not apply to an open auction: delete it.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit the rules for sealed offers' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(await button('Delete the rules for sealed offers'));
+    expect(await screen.findByText('Delete the rules for sealed offers?')).toBeInTheDocument();
+    await confirm(user, 'Delete rules');
+
+    await waitFor(() => expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 's-1'));
+  });
+
+  test('an open auction without price rules is given its first rule, sent as a price progression', async () => {
+    const { user } = showScreen(MADE_OPEN);
+
+    expect(await screen.findByText(/No price rules are saved/)).toBeInTheDocument();
+    await user.click(await button('Add a rule'));
+    // The first rule runs until the close: it has no place to choose and no length.
+    expect(editor('Rule 1').queryByRole('combobox', { name: 'Where it runs' })).toBeNull();
+    expect(
+      editor('Rule 1').getByRole('radiogroup', { name: 'Rule 1 moves the price by' }),
+    ).toBeInTheDocument();
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'PRICE_PROGRESSION_POLICY',
+        name: 'Price progression policy',
+        policies: [
+          {
+            type: 'STEP_BASED_OFFER_PRICE_POLICY',
+            order: 1,
+            windowDuration: 'PT0S',
+            value: 1000,
+            steps: [1, 2, 3, 5, 10],
+          },
+        ],
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Rule 1' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a clocked auction without rules is given its first clock rule', async () => {
+    const { user } = showScreen(holding(CLOCK_PROTOCOL, [SEALED_POLICY]));
+
+    expect(
+      await screen.findByText('Does not apply to a clocked auction: delete it.'),
+    ).toBeInTheDocument();
+    await user.click(await button('Add a rule'));
+    await user.type(editor('Rule 1').getByLabelText('Drops by'), '500');
+    await user.type(editor('Rule 1').getByLabelText('Floor price'), '8000');
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Add rule' }));
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'PRICE_PROGRESSION_POLICY',
+        name: 'Clock',
+        policies: [
+          {
+            type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+            name: 'Clock rule 1',
+            order: 1,
+            windowDuration: 'PT0S',
+            basis: 'AMOUNT_BASED',
+            value: 500,
+            duration: 'PT10M',
+            thresholdPrice: 8000,
+          },
+        ],
+      }),
+    );
+  });
+
+  test('a first rule that does not hold is said in its editor, and nothing is sent', async () => {
+    const { user } = showScreen(holding(CLOCK_PROTOCOL, []));
+
+    await user.click(await button('Add a rule'));
+    await user.click(editor('Rule 1').getByRole('button', { name: 'Add rule' }));
+
+    expect(
+      editor('Rule 1').getByText('Rule 1: give an amount or a percentage above zero.'),
+    ).toBeInTheDocument();
+    expect(policyAdd).not.toHaveBeenCalled();
+  });
+
+  test('the price rules of an auction that is sealed now no longer apply: they are deleted together', async () => {
+    const { user } = showScreen(MADE_SEALED);
+
+    const rules = within(await screen.findByRole('list', { name: 'Price rules' }));
+    expect(rules.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      screen.getByText('Price rules do not apply to a sealed auction: delete them.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit rule 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a rule' })).not.toBeInTheDocument();
+
+    await user.click(await button('Delete the price rules'));
+    expect(await screen.findByText('Delete the price rules?')).toBeInTheDocument();
+    await confirm(user, 'Delete rules');
+
+    await waitFor(() =>
+      expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'p-prog'),
+    );
+    expect(ruleDelete).not.toHaveBeenCalled();
+  });
+
+  test('a sealed auction without its rules for sealed offers is given them', async () => {
+    const { user } = showScreen(MADE_SEALED);
+
+    expect(await screen.findByText('No rules for sealed offers are saved.')).toBeInTheDocument();
+    await user.click(await button('Add the rules for sealed offers'));
+    const replacements = editor('Rules for sealed offers').getByLabelText('Replacements allowed');
+    await user.clear(replacements);
+    await user.type(replacements, '2');
+    await user.click(editor('Rules for sealed offers').getByRole('button', { name: 'Add rules' }));
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'SEALED_OFFER_POLICY',
+        revisions: 2,
+        improvingOnly: true,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('group', { name: 'Rules for sealed offers' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  test('a delete the backend refuses is said beside what was to be deleted, in its sentence', async () => {
+    policyDelete.mockRejectedValue(
+      refused(
+        409,
+        'required-policy-delete-not-allowed',
+        'Sealed Offer Policy is required in Offer rules: update it instead of deleting it',
+      ),
+    );
+    const { user } = showScreen(MADE_OPEN);
+
+    await user.click(await button('Delete the rules for sealed offers'));
+    await confirm(user, 'Delete rules');
+
+    expect(
+      await screen.findByText(
+        'Sealed Offer Policy is required in Offer rules: update it instead of deleting it',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('a refused delete of the price rules is said under them', async () => {
+    policyDelete.mockRejectedValue(
+      refused(
+        409,
+        'required-policy-delete-not-allowed',
+        'Price Progression Policy is required in Offer rules: update it instead of deleting it',
+      ),
+    );
+    const { user } = showScreen(MADE_SEALED);
+
+    await user.click(await button('Delete the price rules'));
+    await confirm(user, 'Delete rules');
+
+    expect(
+      await screen.findByText(
+        'Price Progression Policy is required in Offer rules: update it instead of deleting it',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('published, what was left behind is shown and nothing is offered', async () => {
+    showScreen(holding(SEALED_PROTOCOL, WITH_RULES.policies as object[], { updateAllowed: false }));
+
+    expect(await screen.findByRole('list', { name: 'Price rules' })).toBeInTheDocument();
+    expect(screen.getByText('No rules for sealed offers are saved.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete the price rules' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add the rules for sealed offers' })).toBeNull();
   });
 });

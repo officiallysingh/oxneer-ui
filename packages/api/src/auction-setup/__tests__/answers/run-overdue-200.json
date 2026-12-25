@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/run-overdue",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"],
+    "outcome": "Started"
+  }
+}

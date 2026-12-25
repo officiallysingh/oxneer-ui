@@ -1,5 +1,6 @@
 /** Publish, cancel, delete and the setup summary, against the answers recorded from the backend. */
 import { listEntryCloseTypes } from '../model';
+import { runOverdueAuction } from '../attention';
 import { cancelAuction, deleteAuction, getSetupSummary, publishAuction } from '../status';
 import { setupClientAnswering } from './recorded';
 
@@ -181,5 +182,27 @@ describe('deleting', () => {
     const { api } = setupClientAnswering(file);
 
     await expect(deleteAuction(api, ID)).rejects.toMatchObject({ code });
+  });
+});
+
+describe('running an overdue auction', () => {
+  test('posts without a body; what it did is not read from the answer', async () => {
+    const { api, backend } = setupClientAnswering('run-overdue-200.json');
+
+    await runOverdueAuction(api, ID);
+
+    expect(backend.onlyCall.method).toBe('POST');
+    expect(backend.onlyCall.path).toBe(`${AUCTION}/run-overdue`);
+    expect(backend.onlyCall.body).toBe('');
+  });
+
+  test('nothing is due any more: refused with auction-not-overdue and the platform’s sentence', async () => {
+    const { api } = setupClientAnswering('run-overdue-409-not-overdue.json');
+
+    await expect(runOverdueAuction(api, ID)).rejects.toMatchObject({
+      status: 409,
+      code: 'auction-not-overdue',
+      detail: 'Nothing of this auction is overdue: it is Live. Reload the list',
+    });
   });
 });

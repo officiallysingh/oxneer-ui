@@ -566,6 +566,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 (none yet)
 
+### BF-20-02
+
+- **found:** 2026-12-25, T20-03. A published auction whose start trigger was paused (`POST /api/v1/scheduler/triggers/auction-start/{id}/pause`) is listed by `GET /api/v1/auctions/needs-attention` two minutes after its start with `"reason": {"START_OVERDUE": "Start overdue"}`, `"actions": ["RUN_NOW", "CANCEL"]` and `"message": "The auction was to start at 25 Dec, 2026 7:38AM IST but has not started."`. `auctioneer.md`, "Auctions that need attention", shows a message of two sentences ("The winner did not complete Winning amount by …. Running it ends the auction as unfulfilled.") and says of running "say so before the click, `message` does"; the brief (A) calls it "one sentence that says what happened and what running it does".
+- **kind:** the backend and the document disagree: this message says what happened and not what running does.
+- **change:** end the message of every reason that offers `RUN_NOW` with what running does, for an overdue start that the auction starts now and runs for its whole duration from now.
+- **why:** the screen asks "Run it now?" with this sentence and nothing else; who clicks does not learn that the auction then runs its full length from this moment, with a later close than scheduled.
+- **meanwhile:** the question shows the message as the backend sends it (`apps/web/src/app/(admin)/admin/auctions/page.tsx`); the UI adds no sentence of its own, since it cannot know what running does for each reason.
+- **status:** open
+
 ## Track 30
 
 (none yet)

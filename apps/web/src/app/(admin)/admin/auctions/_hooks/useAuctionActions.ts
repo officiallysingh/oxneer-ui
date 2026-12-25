@@ -1,21 +1,38 @@
 'use client';
 
-import { cancelAuction, deleteAuction, type Auction } from '@oxneer/api';
+import {
+  cancelAuction,
+  deleteAuction,
+  getAuction,
+  runOverdueAuction,
+  type Auction,
+} from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { api } from '@/lib/api';
+import { statusLabelOf } from '@/lib/auction/status';
 import { tellProblem } from '@/lib/forms/show-problem';
 
 import { auctionTitle } from '../_lib/auction-display';
 import { auctionQueries } from './auctionQueries';
 
 /** What an action needs of the auction it acts on: a row of the list has it. */
-type ActedOn = Pick<Auction, 'id' | 'title'>;
+export type ActedOn = Pick<Auction, 'id' | 'title'>;
+
+/** The status the auction has now, in the platform's word; null when it cannot be read. */
+async function statusNowOf(auctionId: string): Promise<string | null> {
+  try {
+    const { data } = await getAuction(api, auctionId, []);
+    return statusLabelOf(data.status);
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Cancelling and deleting an auction from the list, each with its message. Whatever shows
+ * Cancelling, deleting and moving on an auction from the list, each with its message. Whatever shows
  * auctions is read again afterwards, also after a refusal: a refused action means the auction
  * is no longer what the row showed (a job moved it, or someone else acted first). Publishing
  * has a dialog and a hook of its own (`usePublishAuction`): it has a question to ask.
@@ -28,6 +45,7 @@ export function useAuctionActions() {
     mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelAuction(api, id, reason),
   });
   const deletion = useMutation({ mutationFn: (id: string) => deleteAuction(api, id) });
+  const overdueRun = useMutation({ mutationFn: (id: string) => runOverdueAuction(api, id) });
 
   const track = (id: string, busy: boolean) =>
     setBusyIds((before) => {
@@ -67,7 +85,23 @@ export function useAuctionActions() {
     return done;
   };
 
-  return { busyIds, cancel, remove };
+  /**
+   * Does what the platform should have done to the auction by itself. What that was is read from
+   * the auction, not from the answer: the message names the status it has now.
+   */
+  const runOverdue = async (auction: ActedOn): Promise<boolean> => {
+    let statusNow: string | null = null;
+    const done = await actOn(auction, async () => {
+      await overdueRun.mutateAsync(auction.id);
+      statusNow = await statusNowOf(auction.id);
+    });
+    if (!done) return false;
+    const title = auctionTitle(auction);
+    toast.success(statusNow ? `“${title}” is now ${statusNow}` : `“${title}” was moved on`);
+    return true;
+  };
+
+  return { busyIds, cancel, remove, runOverdue };
 }
 
 export type AuctionActions = ReturnType<typeof useAuctionActions>;

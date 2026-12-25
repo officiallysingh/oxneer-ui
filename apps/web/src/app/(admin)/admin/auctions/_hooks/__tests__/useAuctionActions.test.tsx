@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cancelAuction, deleteAuction } from '@oxneer/api';
+import { cancelAuction, deleteAuction, getAuction, runOverdueAuction } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -12,15 +12,24 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   cancelAuction: jest.fn(),
   deleteAuction: jest.fn(),
+  getAuction: jest.fn(),
+  runOverdueAuction: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 
 const cancelled = jest.mocked(cancelAuction);
 const deleted = jest.mocked(deleteAuction);
+const ranOverdue = jest.mocked(runOverdueAuction);
+const readAuction = jest.mocked(getAuction);
 
 // As the backend answered them (recorded in packages/api/src/auction-setup/__tests__/answers).
 const ALREADY_CANCELLED = refused(409, 'auction-already-cancelled', 'Auction is already cancelled');
 const FROZEN = refused(409, 'auction-setup-frozen', 'Auction update not allowed at this stage');
+const NOT_OVERDUE = refused(
+  409,
+  'auction-not-overdue',
+  'Nothing of this auction is overdue: it is Live. Reload the list',
+);
 const ACCESS_DENIED = refused(403, 'authorization-denied-exception', 'Access Denied');
 
 const PUBLISHED = auctionIn('PUBLISHED');
@@ -145,5 +154,59 @@ describe('deleting', () => {
     expect(done).toBe(false);
     expect(routes.accessDenied).toHaveBeenCalledTimes(1);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('running an overdue auction', () => {
+  type ReadAuction = Awaited<ReturnType<typeof getAuction>>;
+  const nowLive = { data: { status: { type: { LIVE: 'Live' } } }, etag: '"7"' } as ReadAuction;
+
+  beforeEach(() => {
+    ranOverdue.mockResolvedValue({ etag: '"7"' });
+    readAuction.mockResolvedValue(nowLive);
+  });
+
+  test('runs it, then reads the auction and says the status it has now', async () => {
+    const actions = renderActions();
+
+    let done = false;
+    await act(async () => {
+      done = await actions.current.runOverdue(PUBLISHED);
+    });
+
+    expect(done).toBe(true);
+    expect(ranOverdue).toHaveBeenCalledWith(expect.anything(), PUBLISHED.id);
+    expect(readAuction).toHaveBeenCalledWith(expect.anything(), PUBLISHED.id, []);
+    expect(toast.success).toHaveBeenCalledWith('“Vintage watch” is now Live');
+    auctionsWereReadAgain();
+  });
+
+  test('says it was moved on when the auction cannot be read afterwards', async () => {
+    readAuction.mockRejectedValue(refused(404, 'auction-not-found', 'Auction not found'));
+    const actions = renderActions();
+
+    await act(async () => {
+      await actions.current.runOverdue(PUBLISHED);
+    });
+
+    expect(toast.success).toHaveBeenCalledWith('“Vintage watch” was moved on');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test('nothing is due any more: the platform’s sentence, and everything is read again', async () => {
+    ranOverdue.mockRejectedValue(NOT_OVERDUE);
+    const actions = renderActions();
+
+    let done = true;
+    await act(async () => {
+      done = await actions.current.runOverdue(PUBLISHED);
+    });
+
+    expect(done).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(
+      'Nothing of this auction is overdue: it is Live. Reload the list',
+    );
+    expect(readAuction).not.toHaveBeenCalled();
+    auctionsWereReadAgain();
   });
 });

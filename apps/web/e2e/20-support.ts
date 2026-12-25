@@ -113,3 +113,59 @@ export async function listingOf(
   if (!item?.id || !item.name) throw new Error(`The auction ${auction.id} names no listing.`);
   return { id: item.id, name: item.name };
 }
+
+/** The scheduler's group of the triggers that start auctions; a trigger is named by its auction's id. */
+const START_TRIGGERS = 'auction-start';
+/** The platform leaves out of "needs attention" what is late by less than two minutes. */
+const LISTED_AS_OVERDUE_AFTER_MS = 2 * 60_000;
+const STARTS_IN_MS = 20_000;
+
+export interface OverdueStarts {
+  auctions: SeededAuction[];
+  /** Lets the scheduler have again the triggers that are still paused, so that no test leaves one behind. */
+  release(): Promise<void>;
+}
+
+/**
+ * Published auctions whose start did not run: the administrator pauses the trigger that would
+ * start each (the scheduler's own API), and the start time passes. Stopping the backend over a
+ * start does not do it: the scheduler catches up when it is back. Takes two and a half minutes,
+ * the time after which the platform lists a start as overdue.
+ */
+export async function auctionsWithOverdueStart(
+  seed: Seed,
+  administrator: ApiSession,
+  count: number,
+): Promise<OverdueStarts> {
+  const auctions: SeededAuction[] = [];
+  for (let made = 0; made < count; made += 1) {
+    auctions.push(
+      await seed.auction('PUBLISHED', { startsFarAheadMs: STARTS_IN_MS, staysLiveFor: 'PT1H' }),
+    );
+  }
+  const lastStartsAt = Date.now() + STARTS_IN_MS;
+  const triggerOf = (auction: SeededAuction) => ({
+    params: { path: { group: START_TRIGGERS, name: auction.id } },
+  });
+  for (const auction of auctions) {
+    await administrator.api.POST(
+      '/api/v1/scheduler/triggers/{group}/{name}/pause',
+      triggerOf(auction),
+    );
+  }
+
+  const listedAt = lastStartsAt + LISTED_AS_OVERDUE_AFTER_MS + 5_000;
+  await new Promise((resolve) => setTimeout(resolve, Math.max(0, listedAt - Date.now())));
+
+  return {
+    auctions,
+    async release() {
+      for (const auction of auctions) {
+        // An auction that was run or cancelled meanwhile has no start trigger any more.
+        await administrator.api
+          .POST('/api/v1/scheduler/triggers/{group}/{name}/resume', triggerOf(auction))
+          .catch(() => undefined);
+      }
+    },
+  };
+}

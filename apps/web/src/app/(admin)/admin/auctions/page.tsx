@@ -6,6 +6,7 @@ import { Plus, RefreshCw } from 'lucide-react';
 import type { Auction } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
+import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { ListMobileFooter } from '@/components/common/admin/ListMobileFooter';
 import PageHeader from '@/components/common/admin/PageHeader';
@@ -19,10 +20,11 @@ import { AuctionsActiveFilterChips } from './_components/list/AuctionsActiveFilt
 import { AuctionsFilterBar } from './_components/list/AuctionsFilterBar';
 import { AuctionsEmptyState, AuctionsListSkeleton } from './_components/list/AuctionsListStates';
 import { AuctionsStatusTabs } from './_components/list/AuctionsStatusTabs';
+import { NeedsAttention, type AttentionEntry } from './_components/list/NeedsAttention';
 import { buildAuctionListColumns } from './_components/list/auctionListColumns';
 import { PublishDialog } from './_components/wizard/review/PublishDialog';
-import { useAuctionActions } from './_hooks/useAuctionActions';
-import { useAttentionByAuction } from './_hooks/useAuctionAttention';
+import { useAuctionActions, type ActedOn } from './_hooks/useAuctionActions';
+import { useAuctionAttention } from './_hooks/useAuctionAttention';
 import { useListingNames } from './_hooks/useListingNames';
 import { useCategories } from '@/hooks/useCategories';
 import { useAuctionsFilters } from './_hooks/useAuctionsFilters';
@@ -38,7 +40,17 @@ import {
   subCategoryOptions as toSubCategoryOptions,
 } from './_lib/auctions-filters';
 
-type PendingAction = { kind: 'publish' | 'cancel' | 'delete'; auction: Auction } | null;
+/** The action a dialog asks about. Running an overdue auction asks with the platform's sentence. */
+type PendingAction =
+  | { kind: 'publish'; auction: Auction }
+  | { kind: 'cancel' | 'delete'; auction: ActedOn }
+  | { kind: 'run'; auction: ActedOn; message: string }
+  | null;
+
+/** The auction of an entry of "Needs attention", as the actions take one. */
+function auctionOf(entry: AttentionEntry): ActedOn {
+  return { id: entry.auctionId, title: entry.title ?? '' };
+}
 
 export default function AuctionsPage() {
   const router = useRouter();
@@ -47,7 +59,7 @@ export default function AuctionsPage() {
   const counts = useAuctionStatusCounts();
   const categories = useCategories();
   const listingNames = useListingNames(filters.listings);
-  const attention = useAttentionByAuction();
+  const attention = useAuctionAttention();
   const [pending, setPending] = useState<PendingAction>(null);
 
   // A change is not applied to the rows by hand: the rows and the tabs' counts are read again.
@@ -102,6 +114,15 @@ export default function AuctionsPage() {
         }
       />
 
+      <NeedsAttention
+        attention={attention}
+        busyIds={actions.busyIds}
+        onRun={(entry) =>
+          setPending({ kind: 'run', auction: auctionOf(entry), message: entry.message ?? '' })
+        }
+        onCancel={(entry) => setPending({ kind: 'cancel', auction: auctionOf(entry) })}
+      />
+
       <AuctionsStatusTabs
         value={filters.status}
         counts={counts}
@@ -138,7 +159,7 @@ export default function AuctionsPage() {
       ) : (
         <DataTable
           data={list.auctions}
-          columns={buildAuctionListColumns(handlers, attention)}
+          columns={buildAuctionListColumns(handlers, attention.byAuction)}
           isLoading={list.isLoading}
           manualSorting
           sorting={tableSortOf(list.sort)}
@@ -181,7 +202,7 @@ export default function AuctionsPage() {
             />
           }
           renderMobileCard={(a) => (
-            <AuctionCard auction={a} handlers={handlers} attention={attention} />
+            <AuctionCard auction={a} handlers={handlers} attention={attention.byAuction} />
           )}
         />
       )}
@@ -189,6 +210,20 @@ export default function AuctionsPage() {
       {pending?.kind === 'publish' && (
         <PublishDialog auction={pending.auction} onClose={closeDialog} />
       )}
+
+      <ConfirmDialog
+        open={pending?.kind === 'run'}
+        tone="default"
+        title={`Run “${pendingName}” now?`}
+        // The platform's own sentence: what happened, and what running it does.
+        description={pending?.kind === 'run' ? pending.message : ''}
+        confirmLabel="Run it now"
+        onCancel={closeDialog}
+        onConfirm={() => {
+          if (pending?.kind === 'run') void actions.runOverdue(pending.auction);
+          closeDialog();
+        }}
+      />
 
       <CancelAuctionDialog
         open={pending?.kind === 'cancel'}

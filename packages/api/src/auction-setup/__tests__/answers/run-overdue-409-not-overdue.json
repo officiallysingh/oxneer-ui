@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/run-overdue",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-not-overdue",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/run-overdue",
+    "method": "POST",
+    "code": "auction-not-overdue",
+    "title": "Conflict",
+    "detail": "Nothing of this auction is overdue: it is Live. Reload the list",
+    "timestamp": "2026-12-25T07:41:02.1934792+05:30"
+  }
+}

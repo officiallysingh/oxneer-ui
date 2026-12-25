@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T08:35:01.2307061+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must be 2 to 10 letters or digits, words separated by single spaces",
+        "details": "Invalid value for property tags[]"
+      },
+      {
+        "code": "400",
+        "message": "must be 2 to 10 letters or digits, words separated by single spaces",
+        "details": "Invalid value for property tags[]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "An auction with this title already exists",
+    "timestamp": "2026-12-25T08:35:32.8378268+05:30"
+  }
+}

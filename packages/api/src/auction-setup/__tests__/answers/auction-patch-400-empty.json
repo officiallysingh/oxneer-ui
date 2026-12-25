@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#empty-update-request",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "empty-update-request",
+    "title": "Bad Request",
+    "detail": "Nothing to update, send at least one field to change",
+    "timestamp": "2026-12-25T08:35:01.8525681+05:30"
+  }
+}

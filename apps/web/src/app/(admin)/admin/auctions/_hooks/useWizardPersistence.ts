@@ -4,20 +4,19 @@ import { useRef } from 'react';
 import {
   auctionsApi,
   listingsApi,
-  type AuctionCreationRQ,
   type AuctionScheduleRQ,
-  type AuctionUnitType,
   type AddWorkflowStepRQ,
   type PolicyItemRQ,
   type WorkflowStepPhase,
 } from '@oxneer/api/legacy';
+import { createAuction } from '@oxneer/api';
+import { api } from '@/lib/api';
+import { auctionCreationOf } from '../_lib/wizard/basics';
 import {
-  AUCTION_TYPE,
   buildOfferRules,
   buildPostAuctionPolicies,
   buildPreAuctionPolicies,
   buildReservePricePolicy,
-  buildUnit,
   isClearingPolicy,
   isParticipationPolicy,
   isWizardPhasePolicy,
@@ -40,13 +39,13 @@ export const AWARD_NEEDS_PAYMENT =
 export interface PersistenceOptions {
   /** Null until the create flow saves Basics for the first time. */
   initialAuctionId: string | null;
-  /** Edit only: keeps legacy MULTI_UNIT / LOT units in their original shape. */
-  unit?: { id?: string; rawType: string; supported: boolean };
   /** Edit only: the auction already has a schedule, which the API sets once. */
   scheduled?: boolean;
   onCreated?: (id: string) => void;
   /** Changes the saved auction's texts, settings and unit with the wizard's version. */
   updateBasics?: (basics: WizardState['basics']) => Promise<void>;
+  /** The users a new auction names as its auctioneers, by username. */
+  auctioneersOfNew?: string[];
 }
 
 /** The auction is filed under the subcategories of the listings in its unit;
@@ -108,10 +107,10 @@ export function schedulePayload(state: WizardState): AuctionScheduleRQ | null {
  *  difference is whether the auction exists yet, and which policies it already has. */
 export function useWizardPersistence({
   initialAuctionId,
-  unit,
   scheduled = false,
   onCreated,
   updateBasics,
+  auctioneersOfNew = [],
 }: PersistenceOptions) {
   const auctionIdRef = useRef(initialAuctionId);
   const scheduledRef = useRef(scheduled);
@@ -148,42 +147,18 @@ export function useWizardPersistence({
       return auctionIdRef.current;
     }
 
-    const regionalSettings = {
-      currency: basics.currencyUnit,
-      timeZone: basics.timeZone,
-      roundingMode: basics.roundingMode,
-    };
-    const builtUnit = buildUnit(basics, unit?.id);
-    if (builtUnit && unit && !unit.supported && unit.rawType) {
-      builtUnit.type = unit.rawType as AuctionUnitType;
-    }
     const subCategories = await unitSubCategories(basics.items);
-    const common = {
-      title: basics.title.trim(),
-      description: basics.description.trim() || undefined,
-      referenceId: basics.referenceId.trim() || undefined,
-      direction: basics.direction,
-      accessibility: basics.accessibility,
-      regionalSettings,
-    };
-
     if (!subCategories.length) {
       throw new Error(
         'The selected listing has no subcategory, so the auction can’t be filed. Pick a listing with a subcategory.',
       );
     }
-    if (!builtUnit) throw new Error('Add a listing and an opening price first.');
+    // Step 1 creates the auction with its settings, tags, unit and optional reserve price in one call.
+    const creation = auctionCreationOf(basics, { subCategories, auctioneers: auctioneersOfNew });
+    if (!creation) throw new Error('Add a listing and an opening price first.');
 
-    // Step 1 creates the auction, its unit and the optional reserve price in one call.
-    const reservePricePolicy = buildReservePricePolicy(basics);
-    const payload: AuctionCreationRQ = {
-      ...common,
-      type: AUCTION_TYPE,
-      subCategories,
-      unit: builtUnit,
-      ...(reservePricePolicy ? { reservePricePolicy } : {}),
-    };
-    const id = await auctionsApi.createAuction(payload);
+    const { id } = await createAuction(api, creation);
+    if (!id) throw new Error('The auction was created, but the answer did not name it.');
     auctionIdRef.current = id;
     onCreated?.(id);
     return id;

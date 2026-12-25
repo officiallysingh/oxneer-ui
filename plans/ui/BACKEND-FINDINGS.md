@@ -593,6 +593,33 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the screen asks only for a currency the `currencies` list or the auction itself holds; when the read fails it says the list could not be read and offers "Try again" (`_components/wizard/ui/ListNotRead.tsx`).
 - **status:** open
 
+### BF-20-05
+
+- **found:** 2026-12-25, T20-06. On a draft with a description and a reference: `PATCH /api/v1/auctions/{id}` with `{"description": null}` answers 400 `empty-update-request` ("Nothing to update, send at least one field to change"), with `{"referenceId": null}` the same, and with `{"referenceId": ""}` 400 `method-argument-not-valid-exception`. Both read back unchanged. `setup.md`, "Create", lists both as optional, and "Edit" says of `startEmailLead` alone that `null` removes it.
+- **kind:** the screen needs something no call gives: a description or a reference, once saved, can be changed but not removed.
+- **change:** take `null` (or the empty text) for `description` and for `referenceId` in `PATCH /auctions/{id}` as "remove it", the way `settings.startEmailLead: null` turns the email off, and say so in `setup.md`, "Edit".
+- **why:** both fields are optional on the screen. An auctioneer who empties the description of a draft and saves gets no error from the backend when another field changes with it, and the old text stays on the auction page.
+- **meanwhile:** the Basics screen does not send an emptied text and says on the field, before it sends anything, "A description can be changed but not removed once it is saved. Put a text in again." (`apps/web/src/app/(admin)/admin/auctions/_lib/wizard/validation.ts`, `validateBasics`).
+- **status:** open
+
+### BF-20-06
+
+- **found:** 2026-12-25, T20-06. `PATCH /api/v1/auctions/{id}` with `{"settings": {"startEmailLead": null}}` answers 200 and the settings read back without `startEmailLead`, as `setup.md`, "Edit", says. The OpenAPI document types the field in `AuctionSettingsUpdationRQ` as `string` (`format: duration`), not nullable, although its description says "null for none".
+- **kind:** the backend and the document disagree: the OpenAPI document does not allow the value that turns the email off.
+- **change:** mark `startEmailLead` of `AuctionSettingsUpdationRQ` as nullable in the OpenAPI document.
+- **why:** the generated types refuse `null`, so the one call that turns the email off does not compile without a type of the UI's own.
+- **meanwhile:** `packages/api/src/auction-setup/basics.ts` widens the type itself (`AuctionSettingsChange`) and casts the body where it is sent; a contract test sends `null`.
+- **status:** open
+
+### BF-20-07
+
+- **found:** 2026-12-25, T20-06. `POST /api/v1/auctions` with the title `"… wow!"` answers 400 with the violation `{"message": "must match \"[^`~!?^]+\"", "details": "Invalid value for property title"}`; a title of three characters answers `"size must be between 5 and 100"`, sixteen tags `"size must be between 0 and 15"`on`tags`, and a bad tag names the property `tags[]` without saying which tag. The tag's own message is a sentence ("must be 2 to 10 letters or digits, words separated by single spaces"), and so is the start email's.
+- **kind:** the backend looks wrong: three violations of the auction's create and update answer the validator's default text, one of them a regular expression.
+- **change:** give `title` (length and characters), `tags` (count) and `description` (length) messages of their own, as the tag's name and `settings.startEmailLeadAllowed` have; name the index of a bad tag (`tags[1]`).
+- **why:** the guide says to show a violation's message beside its field. "must match "[^`~!?^]+"" beside the title tells an auctioneer nothing.
+- **meanwhile:** the Basics screen checks the same rules itself before it sends, in words of its own ("A title takes none of `~ ! ? ^",`validateBasics`; a tag is checked as it is added, `_lib/wizard/basics.ts`), so the backend's texts show only if the two ever differ.
+- **status:** open
+
 ## Track 30
 
 (none yet)

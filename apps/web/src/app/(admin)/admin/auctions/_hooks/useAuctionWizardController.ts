@@ -13,6 +13,9 @@ import { toast } from '@oxneer/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
+import { isRoutedProblem } from '@/lib/problem-routing';
+import { ROUTES } from '@/lib/routes';
+import { useSession } from '@/hooks/useSession';
 import { parseApiError } from '@/lib/api-errors';
 import { resolveStr } from '@/components/common/admin/format';
 import {
@@ -45,7 +48,7 @@ import {
 } from '../_lib/wizard/payload';
 import { EMPTY_PENDING_STEPS, type PendingSteps } from '../_lib/wizard/pendingSteps';
 import { isPostStep } from '../_lib/wizard/workflow';
-import { basicsChangeSince } from '../_lib/wizard/basics';
+import { basicsChangeSince, basicsRefusalOnFields } from '../_lib/wizard/basics';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { auctionQueries } from './auctionQueries';
@@ -146,25 +149,35 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     error: setup?.summaryFailed ?? false,
   };
   const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
+  const session = useSession();
+  // What the backend holds of the Basics screen: a save sends what differs from it.
+  const savedBasics = useRef(config.initialState.basics);
   const [workflowCount, setWorkflowCount] = useState(config.workflowCounts?.pre ?? 0);
   const [postWorkflowCount, setPostWorkflowCount] = useState(config.workflowCounts?.post ?? 0);
   const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
   const persistence = useWizardPersistence({
     initialAuctionId: config.auctionId,
-    unit: config.unit,
     // The edit route passes the saved start time only when a schedule exists.
     scheduled: mode === 'edit' && Boolean(config.startTimeFallback),
     onCreated: setAuctionId,
-    // The one save of the old screens that is on the current API: it sends the wizard's version.
+    // The saves of the old screens that are on the current API: the update sends the wizard's version.
     updateBasics: setup
       ? async (basics) => {
-          const change = basicsChangeSince(config.initialState.basics, basics, config.unit?.id);
+          const change = basicsChangeSince(savedBasics.current, basics, config.unit?.id);
           if (!change) return;
           await setup.save((ifMatch) => updateAuction(api, setup.auctionId, change, ifMatch));
+          savedBasics.current = basics;
         }
       : undefined,
+    // Until the picker (T20-07) the person who creates the auction is its auctioneer.
+    auctioneersOfNew: session.user?.username ? [session.user.username] : [],
   });
+
+  /** A new auction exists from its first save: its setup goes on where its version is read. */
+  const openCreated = (id: string, atStep: number) => {
+    router.replace(`${ROUTES.admin}/auctions/${id}/edit?step=${atStep}`);
+  };
 
   // Participation and Award are each saved whole by one setup call. Until a
   // phase's call is made, its workflow steps are drafts kept here.
@@ -367,6 +380,15 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       if (!changedElsewhere) tellProblem(err);
       return;
     }
+    if (isRoutedProblem(err)) return;
+    // A refusal of the Basics save belongs on the field it is about, in the backend's sentence.
+    if (isApiProblem(err)) {
+      const refusal = basicsRefusalOnFields(err);
+      setErrors({ ...refusal.errors, ...(refusal.allShown ? {} : { general: err.detail }) });
+      // Said on its fields, the screen brings the first into view. What has no field is said here.
+      if (!refusal.allShown) toast.error(err.detail);
+      return;
+    }
     const parsed = parseApiError(err);
     // The summary names every violation, e.g. "Sub categories must not be empty."
     const message = parsed.summary || fallback;
@@ -381,7 +403,10 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       goToStep(next);
       return;
     }
-    const stepErrors = validateStep(step, state, { published });
+    const stepErrors = validateStep(step, state, {
+      published,
+      savedBasics: setup ? savedBasics.current : undefined,
+    });
     if (Object.keys(stepErrors).length) {
       setErrors(stepErrors);
       toast.error(`${STEP_LABELS[step]} still needs attention.`);
@@ -398,7 +423,15 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
     setBusy('step');
     try {
-      if (writes.includes('basics')) await persistence.persistBasics(state);
+      if (writes.includes('basics')) {
+        const id = await persistence.persistBasics(state);
+        if (!setup) {
+          recordSaved(state, ['basics']);
+          toast.success('Draft created.');
+          openCreated(id, next);
+          return;
+        }
+      }
       if (writes.includes('offerRules')) await persistence.persistOfferRules(state);
       if (writes.includes('schedule')) await persistence.persistSchedule(state);
       const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
@@ -437,15 +470,30 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       toast.error('Add a title before saving.');
       return;
     }
-    const basicsErrors = validateStep(1, state);
+    const basicsErrors = validateStep(1, state, {
+      savedBasics: setup ? savedBasics.current : undefined,
+    });
     if (!auctionId && (basicsErrors.items || basicsErrors.openingPrice)) {
       toast.error('Add a listing and an opening price before saving a draft.');
+      return;
+    }
+    if (Object.keys(basicsErrors).length) {
+      setErrors(basicsErrors);
+      goToStep(1);
+      toast.error(`${STEP_LABELS[1]} still needs attention.`);
       return;
     }
     setBusy('save');
     try {
       const saved: WriteKind[] = ['basics'];
-      await persistence.persistBasics(state);
+      const id = await persistence.persistBasics(state);
+      if (!setup) {
+        // The other screens are saved on the auction's own page, with its version.
+        recordSaved(state, saved);
+        toast.success('Draft created.');
+        openCreated(id, step);
+        return;
+      }
       // Offer rules go in only when they're complete; sealed has no stored form yet.
       const offerRulesSaved =
         !validateStep(2, state).windows && Boolean(buildOfferRules(state.offer));

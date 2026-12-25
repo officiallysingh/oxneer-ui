@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T08:35:01.2786962+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The email about the start comes at the start or at least 5 minutes before it",
+        "details": "Invalid value for property settings.startEmailLeadAllowed"
+      }
+    ]
+  }
+}

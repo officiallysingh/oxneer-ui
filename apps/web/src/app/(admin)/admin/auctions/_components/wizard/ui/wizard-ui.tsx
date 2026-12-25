@@ -9,6 +9,10 @@ export const inputClass =
 
 export const selectClass = `${inputClass} appearance-none pr-8`;
 
+/** The small caps label above a control inside a row. */
+export const subLabelClass =
+  'text-[10px] font-semibold uppercase tracking-wider text-muted-foreground';
+
 export function WizardSection({
   title,
   hint,

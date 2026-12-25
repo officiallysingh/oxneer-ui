@@ -18,6 +18,9 @@ export interface SelectedListing {
   summary?: ListingSummaryVM;
 }
 
+/** When the email about the start goes out: never, at the start, or minutes before it. */
+export type StartEmail = 'OFF' | 'AT_START' | 'BEFORE';
+
 export interface BasicsState {
   format: 'SIMPLE';
   direction: 'FORWARD' | 'REVERSE';
@@ -30,6 +33,10 @@ export interface BasicsState {
   timeZone: string;
   precision: string;
   roundingMode: string;
+  startEmail: StartEmail;
+  /** Minutes before the start, read only while `startEmail` is `BEFORE`. */
+  startEmailMinutes: string;
+  tags: string[];
   unitType: 'SINGLE_UNIT' | 'BUNDLE';
   unitName: string;
   items: SelectedListing[];
@@ -219,7 +226,10 @@ export const initialWizardState: WizardState = {
     currencyUnit: 'INR',
     timeZone: 'Asia/Kolkata',
     precision: '2',
-    roundingMode: 'UP',
+    roundingMode: 'HALF_UP',
+    startEmail: 'OFF',
+    startEmailMinutes: '',
+    tags: [],
     unitType: 'SINGLE_UNIT',
     unitName: '',
     items: [],
@@ -277,7 +287,7 @@ export const initialWizardState: WizardState = {
 export function createInitialWizardState(): WizardState {
   const { start, end } = inTwoHours();
   return {
-    basics: { ...initialWizardState.basics, items: [] },
+    basics: { ...initialWizardState.basics, items: [], tags: [] },
     offer: {
       ...initialWizardState.offer,
       windows: initialWizardState.offer.windows.map((window) => ({

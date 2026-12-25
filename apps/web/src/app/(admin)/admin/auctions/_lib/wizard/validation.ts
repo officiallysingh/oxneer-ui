@@ -6,18 +6,50 @@ import type {
   ScheduleState,
   WizardState,
 } from './types';
+import { MAX_TAGS, startEmailProblem, tagProblem } from './basics';
 import { STEP_LABELS } from './steps';
 import { endTimeFor, parseDuration } from './summary';
 import { zonedInputToDate } from './zonedTime';
 
 export { STEP_LABELS };
 
-export function validateBasics(basics: BasicsState): Record<string, string> {
+/** The characters the backend takes in no title (setup.md, "Create"). */
+const NOT_IN_A_TITLE = /[`~!?^]/;
+const NOT_REMOVED = 'can be changed but not removed once it is saved. Put a text in again.';
+
+/**
+ * The Basics screen's own checks. `saved` is what the backend holds of an auction that exists:
+ * a saved description or reference can be changed, the backend has no way to remove it (BF-20-05).
+ */
+export function validateBasics(basics: BasicsState, saved?: BasicsState): Record<string, string> {
   const errors: Record<string, string> = {};
   const title = basics.title.trim();
   if (!title) errors.title = 'Title is required.';
   else if (title.length < 5) errors.title = 'Title must be at least 5 characters.';
   else if (title.length > 100) errors.title = 'Title must be at most 100 characters.';
+  else if (NOT_IN_A_TITLE.test(title)) errors.title = 'A title takes none of ` ~ ! ? ^';
+
+  const description = basics.description.trim();
+  if (description && description.length < 5) {
+    errors.description = 'A description has at least 5 characters.';
+  } else if (description.length > 256) {
+    errors.description = 'A description has at most 256 characters.';
+  } else if (!description && saved?.description.trim()) {
+    errors.description = `A description ${NOT_REMOVED}`;
+  }
+
+  const referenceId = basics.referenceId.trim();
+  if (referenceId.length > 100) errors.referenceId = 'A reference has at most 100 characters.';
+  else if (!referenceId && saved?.referenceId.trim()) {
+    errors.referenceId = `A reference ${NOT_REMOVED}`;
+  }
+
+  const firstBadTag = basics.tags.map(tagProblem).find(Boolean);
+  if (basics.tags.length > MAX_TAGS) errors.tags = `An auction has at most ${MAX_TAGS} tags.`;
+  else if (firstBadTag) errors.tags = firstBadTag;
+
+  const startEmail = startEmailProblem(basics.startEmail, basics.startEmailMinutes);
+  if (startEmail) errors.startEmail = startEmail;
 
   const unitName = basics.unitName.trim();
   if (!unitName) errors.unitName = 'Name the unit bidders will see.';
@@ -181,11 +213,11 @@ export function validateAward(award: AwardState, basics: BasicsState): Record<st
 export function validateStep(
   step: number,
   state: WizardState,
-  options: { published?: boolean } = {},
+  options: { published?: boolean; savedBasics?: BasicsState } = {},
 ): Record<string, string> {
   switch (step) {
     case 1:
-      return validateBasics(state.basics);
+      return validateBasics(state.basics, options.savedBasics);
     case 2:
       return validateOffer(state.offer);
     case 3: {

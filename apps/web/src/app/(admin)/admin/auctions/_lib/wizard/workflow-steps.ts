@@ -16,11 +16,22 @@ import { secondsOf, timeWords } from './rule-words';
 export type StepPhase = 'PRE_AUCTION' | 'POST_AUCTION';
 
 export const TERMS_STEP = 'TNC_FORM_STEP';
+export const PARTICIPATION_FORM_STEP = 'PARTICIPATION_FORM_STEP';
+export const CUSTOM_FORM_STEP = 'FORM_STEP';
 export const BANK_DETAILS_STEP = 'BANK_DETAIL_FORM_STEP';
 
 /** The kinds of step the screen can add, in the order the platform places them. */
-export const STEP_KINDS = [TERMS_STEP, BANK_DETAILS_STEP] as const;
+export const STEP_KINDS = [
+  TERMS_STEP,
+  PARTICIPATION_FORM_STEP,
+  CUSTOM_FORM_STEP,
+  BANK_DETAILS_STEP,
+] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
+
+/** The kinds that ask a participant to fill a form made under Metadata. */
+export const isFormKind = (kind: StepKind): boolean =>
+  kind === PARTICIPATION_FORM_STEP || kind === CUSTOM_FORM_STEP;
 
 /** Every kind the backend has, as the screen names it: a saved step may be of any. */
 const LABEL_OF_TYPE: Record<string, string> = {
@@ -37,8 +48,8 @@ const isStepKind = (type: string): type is StepKind =>
 
 export const stepKindLabel = (type: string): string => LABEL_OF_TYPE[type] ?? type;
 
-/** An auction takes one step of each of these kinds. */
-const TAKEN_ONCE: readonly StepKind[] = [TERMS_STEP, BANK_DETAILS_STEP];
+/** An auction takes one step of each of these kinds; a custom form any number. */
+const TAKEN_ONCE: readonly StepKind[] = [TERMS_STEP, PARTICIPATION_FORM_STEP, BANK_DETAILS_STEP];
 
 /**
  * What a participant reads on a new step. The backend's own default is the name of the step's
@@ -48,6 +59,14 @@ const PRESET: Record<StepKind, { name: string; description: string }> = {
   TNC_FORM_STEP: {
     name: 'Terms and conditions',
     description: 'Read and accept the terms and conditions of this auction.',
+  },
+  PARTICIPATION_FORM_STEP: {
+    name: 'Participation form',
+    description: 'Fill in the form to take part in this auction.',
+  },
+  FORM_STEP: {
+    name: 'Additional details',
+    description: 'Fill in the form.',
   },
   BANK_DETAIL_FORM_STEP: {
     name: 'Bank details',
@@ -71,6 +90,12 @@ export interface StepDraft {
   tncText: string;
   /** The uploaded document of the terms; empty for none. Sent when they are given as a document. */
   tncBlobId: string;
+  /** The form a form step asks for; empty until one is chosen. */
+  typeId: string;
+  /** The version of that form the step keeps; 0 until a form is chosen. */
+  revision: number;
+  /** The auctioneer approves each entry. Used by the participation form only. */
+  manualApproval: boolean;
 }
 
 export type TermsSource = 'TEXT' | 'DOCUMENT';
@@ -85,6 +110,9 @@ export function newStepDraft(kind: StepKind, key: string): StepDraft {
     termsAs: 'TEXT',
     tncText: '',
     tncBlobId: '',
+    typeId: '',
+    revision: 0,
+    manualApproval: false,
   };
 }
 
@@ -93,7 +121,7 @@ export function kindsStillToAdd(held: readonly string[]): StepKind[] {
   return STEP_KINDS.filter((kind) => !(TAKEN_ONCE.includes(kind) && held.includes(kind)));
 }
 
-export type StepDraftField = 'name' | 'description' | 'terms' | 'deadline';
+export type StepDraftField = 'name' | 'description' | 'terms' | 'form' | 'deadline';
 
 /** What is wrong with a step: at its fields, or (`step`) with the step as a whole. */
 export type StepProblems = Partial<Record<StepDraftField | 'step', string>>;
@@ -101,6 +129,7 @@ export type StepProblems = Partial<Record<StepDraftField | 'step', string>>;
 const NAME_NEEDED = 'Give the step a name.';
 const TERMS_NEEDED = 'Terms and conditions need a text or an uploaded file';
 const DESCRIPTION_KEPT = 'A saved description can be changed, but not removed.';
+const FORM_NEEDED = 'Choose the form participants fill.';
 
 /** A rich text editor left empty still holds its tags. */
 function hasText(html: string): boolean {
@@ -131,6 +160,9 @@ export function stepDraftProblemsOf(
     problems.description = DESCRIPTION_KEPT;
   }
   if (draft.kind === TERMS_STEP && !hasTerms(draft)) problems.terms = TERMS_NEEDED;
+  if (isFormKind(draft.kind) && (draft.typeId === '' || draft.revision < 1)) {
+    problems.form = FORM_NEEDED;
+  }
   return problems;
 }
 
@@ -153,6 +185,17 @@ export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepI
       ? { type: TERMS_STEP, ...common, tncBlobId: draft.tncBlobId }
       : { type: TERMS_STEP, ...common, tncText: draft.tncText };
   }
+  const form = { typeId: draft.typeId, revision: draft.revision };
+  if (draft.kind === PARTICIPATION_FORM_STEP) {
+    // The participation form is before the auction only, as the terms are.
+    return {
+      type: PARTICIPATION_FORM_STEP,
+      ...common,
+      ...form,
+      manualApproval: draft.manualApproval,
+    };
+  }
+  if (draft.kind === CUSTOM_FORM_STEP) return { type: CUSTOM_FORM_STEP, phase, ...common, ...form };
   return { type: BANK_DETAILS_STEP, phase, ...common };
 }
 
@@ -160,7 +203,13 @@ export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepI
 export function stepDraftOf(step: WorkflowStep): StepDraft | null {
   const type = step.type ? nameOf(step.type) : '';
   if (!step.id || !isStepKind(type)) return null;
+  // What only some kinds carry: the terms' text or document, a form step's form.
   const terms = step as { tncText?: string | null; tncBlobId?: string | null };
+  const form = step as {
+    typeId?: string | null;
+    revision?: number | null;
+    manualApproval?: boolean | null;
+  };
   return {
     key: step.id,
     kind: type,
@@ -171,6 +220,9 @@ export function stepDraftOf(step: WorkflowStep): StepDraft | null {
     termsAs: terms.tncBlobId ? 'DOCUMENT' : 'TEXT',
     tncText: terms.tncText ?? '',
     tncBlobId: terms.tncBlobId ?? '',
+    typeId: form.typeId ?? '',
+    revision: form.revision ?? 0,
+    manualApproval: form.manualApproval === true,
   };
 }
 
@@ -182,6 +234,14 @@ const STEP_REFUSALS = [
   'workflow-step-phase-not-updatable',
 ];
 
+/** The refusals about the form a step names, said at the form in the backend's sentence. */
+const FORM_REFUSALS = [
+  'managed-type-not-found',
+  'managed-type-revision-not-found',
+  'managed-type-kind-mismatch',
+  'managed-type-deleted',
+];
+
 const DOCUMENT_GONE = 'The uploaded document is no longer there: upload it again.';
 
 const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
@@ -191,6 +251,9 @@ const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
   textOrFileGiven: 'terms',
   tncText: 'terms',
   tncBlobId: 'terms',
+  typeId: 'form',
+  revision: 'form',
+  manualApproval: 'form',
 };
 
 /**
@@ -200,6 +263,7 @@ const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
 export function stepProblemsOf(error: unknown): StepProblems | null {
   if (!isApiProblem(error)) return null;
   if (STEP_REFUSALS.includes(error.code)) return { step: error.detail };
+  if (FORM_REFUSALS.includes(error.code)) return { form: error.detail };
   // An upload no step took is cleared away about an hour later.
   if (error.is('blob-not-found')) return { terms: DOCUMENT_GONE };
   const problems: StepProblems = {};

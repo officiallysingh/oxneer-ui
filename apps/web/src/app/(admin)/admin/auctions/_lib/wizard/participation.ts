@@ -242,7 +242,13 @@ const FIELD_OF_POLICY_PROPERTY: Record<string, ParticipationField> = {
 };
 
 /** Refusals about the steps as a whole, each in the backend's sentence. */
-const STEP_REFUSALS = ['workflow-step-already-exists'];
+const STEP_REFUSALS = [
+  'workflow-step-already-exists',
+  'managed-type-not-found',
+  'managed-type-revision-not-found',
+  'managed-type-kind-mismatch',
+  'managed-type-deleted',
+];
 
 const TERMS_DOCUMENT_GONE =
   'The uploaded document of the terms is no longer there: open the step and upload it again.';

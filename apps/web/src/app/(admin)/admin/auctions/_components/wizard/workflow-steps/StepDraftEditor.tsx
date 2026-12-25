@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
 import {
   TERMS_STEP,
+  isFormKind,
   stepDraftProblemsOf,
   type StepDraft,
   type StepPhase,
@@ -17,6 +18,7 @@ import {
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { LengthFields } from '../ui/LengthFields';
 import { Field } from '../ui/wizard-ui';
+import { FormStepFields } from './FormStepFields';
 import { TermsDocument } from './TermsDocument';
 
 const DEADLINE_HINT: Record<StepPhase, string> = {
@@ -153,6 +155,9 @@ export function StepDraftEditor({
           onChange={changeDraft}
           onUploadingChange={setIsUploading}
         />
+      )}
+      {isFormKind(draft.kind) && (
+        <FormStepFields draft={draft} problem={problems.form} onChange={changeDraft} />
       )}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <div className="flex items-center gap-2.5 pt-5">

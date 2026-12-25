@@ -1,0 +1,15 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/summaries",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "65f014c3e9dc326dd15edef7",
+      "name": "Bidder profile",
+      "description": "Who is bidding",
+      "type": "FORM",
+      "latestRevision": 2
+    }
+  ]
+}

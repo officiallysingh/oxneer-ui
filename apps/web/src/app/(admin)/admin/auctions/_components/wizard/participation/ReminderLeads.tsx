@@ -96,7 +96,7 @@ export function ReminderLeads() {
   return (
     <WizardSection
       title="Reminders"
-      hint={`Needed as soon as a step has a deadline. Up to ${MOST_REMINDER_LEADS}.`}
+      hint={`Needed as soon as there is a step: each is due by the start at the latest. Up to ${MOST_REMINDER_LEADS}.`}
     >
       <WizardRow
         id={participationRowId('reminders')}

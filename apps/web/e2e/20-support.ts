@@ -412,3 +412,62 @@ export async function openPublishDialog(page: Page, title: string): Promise<Loca
   await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
   return dialog;
 }
+
+const MANAGED_TYPES = '/api/v1/meta-data/managed-types';
+
+/** A field of a form, as an administrator writes it under Metadata. */
+export interface FormField {
+  name: string;
+  label: string;
+  dataType: 'STRING' | 'INTEGER';
+}
+
+/** A form a step can ask for, made for one journey. */
+export interface SeededFormType {
+  id: string;
+  name: string;
+  /** Changes the form's fields. While a step holds the form, a field added or removed makes a new version. */
+  change: (note: string, fields: FormField[]) => Promise<void>;
+  /** Deletes the form. A step that took it keeps it; nothing new can choose it. */
+  remove: () => Promise<void>;
+}
+
+/**
+ * A form made by an administrator, as forms are made under Metadata. The backend takes a
+ * description only once, a deleted form's included (BF-20-22), so it carries the run's name too.
+ */
+export async function seedFormType(
+  administrator: ApiSession,
+  fields: FormField[],
+): Promise<SeededFormType> {
+  const name = `Bidder profile ${uniqueName('form')}`;
+  const made = await administrator.api.POST(MANAGED_TYPES, {
+    body: { name, description: `Who is bidding: ${name}`, type: 'FORM', properties: fields },
+  });
+  const id = made.data?.id ?? '';
+
+  async function versionOf(): Promise<string> {
+    const read = await administrator.api.GET(`${MANAGED_TYPES}/{id}`, {
+      params: { path: { id } },
+    });
+    return read.response.headers.get('etag') ?? '';
+  }
+
+  return {
+    id,
+    name,
+    change: async (note, properties) => {
+      await administrator.api.PUT(`${MANAGED_TYPES}/{id}/properties`, {
+        params: { path: { id }, header: { 'If-Match': await versionOf() } },
+        body: { note, properties },
+      });
+    },
+    remove: async () => {
+      // The OpenAPI document names no `If-Match` for this call; the backend takes one.
+      await administrator.api.DELETE(`${MANAGED_TYPES}/{id}`, {
+        params: { path: { id } },
+        headers: { 'If-Match': await versionOf() },
+      });
+    },
+  };
+}

@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#managed-type-deleted",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+    "method": "POST",
+    "code": "managed-type-deleted",
+    "title": "Conflict",
+    "detail": "The managed type 'Bidder profile' is deleted: it can't be chosen for anything new",
+    "timestamp": "2026-12-25T15:17:27.7899251+05:30"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/65f014c3e9dc326dd15edef7/revisions",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "revision": 1,
+      "createdAt": "2026-12-25T15:20:11.943+05:30",
+      "note": "Says profession",
+      "changes": []
+    },
+    {
+      "revision": 2,
+      "createdAt": "2026-12-25T15:20:12.875+05:30",
+      "note": "Asks for the company, no longer for the experience",
+      "changes": [
+        {
+          "path": "experience",
+          "type": "REMOVED"
+        },
+        {
+          "path": "company",
+          "type": "ADDED"
+        }
+      ]
+    }
+  ]
+}

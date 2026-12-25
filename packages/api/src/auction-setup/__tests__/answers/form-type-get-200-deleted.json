@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"3\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "name": "Bidder profile",
+    "description": "Who is bidding",
+    "type": "FORM",
+    "tags": [],
+    "deleted": true,
+    "latestRevision": 2,
+    "properties": [
+      {
+        "name": "occupation",
+        "label": "Profession",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+            },
+            "message": "Enter your occupation"
+          }
+        ]
+      },
+      {
+        "name": "company",
+        "label": "Company",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": false
+      }
+    ]
+  }
+}

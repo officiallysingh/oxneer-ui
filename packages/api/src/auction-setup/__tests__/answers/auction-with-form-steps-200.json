@@ -1,0 +1,154 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"5\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.yenrmrfe",
+    "description": "Seeded DRAFT auction.yenrmrfe, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.fiuwhlnq",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.fiuwhlnq",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T15:19:30.534+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "PARTICIPATION_FORM_STEP": "Participation Form Step"
+        },
+        "name": "Bidder profile",
+        "description": "Tell us who is bidding.",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "deadline": "PT24H",
+        "manualApproval": false,
+        "typeId": "65f014c3e9dc326dd15edef7",
+        "revision": 1,
+        "participantOnly": false
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "FORM_STEP": "Custom Form Step"
+        },
+        "name": "Extra questions",
+        "description": "Custom Form Step",
+        "order": 2,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": false,
+        "deadline": "PT12H",
+        "typeId": "65f014c3e9dc326dd15edef7",
+        "revision": 1,
+        "participantOnly": false
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "FORM_STEP": "Custom Form Step"
+        },
+        "name": "More questions",
+        "description": "Custom Form Step",
+        "order": 3,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "typeId": "65f014c3e9dc326dd15edef7",
+        "revision": 1,
+        "participantOnly": false
+      }
+    ],
+    "updateAllowed": true
+  }
+}

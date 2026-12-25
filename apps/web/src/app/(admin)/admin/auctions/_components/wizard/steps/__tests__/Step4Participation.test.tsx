@@ -6,8 +6,12 @@ import {
   deletePolicy,
   deleteStep,
   getAuction,
+  getDefinitionRevision,
   getFile,
+  getFormType,
   getSetupSummary,
+  listFormTypeRevisions,
+  listFormTypes,
   setPreAuctionRules,
   updatePolicy,
   uploadFile,
@@ -18,6 +22,8 @@ import userEvent from '@testing-library/user-event';
 
 import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
 import { ParticipationFormProvider } from '../../../../_context/ParticipationFormContext';
+import type { FormTypeRevision } from '@oxneer/api';
+
 import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
 import {
   auctionIn,
@@ -42,6 +48,10 @@ jest.mock('@oxneer/api', () => ({
   deleteStep: jest.fn(),
   uploadFile: jest.fn(),
   getFile: jest.fn(),
+  listFormTypes: jest.fn(),
+  listFormTypeRevisions: jest.fn(),
+  getFormType: jest.fn(),
+  getDefinitionRevision: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 // The editor of the terms is the UI package's own rich text editor: here a plain field stands in
@@ -130,6 +140,53 @@ const TERMS_DOCUMENT = {
   size: '12KB',
   classifier: 'WORKFLOW_FILE',
 } as const;
+// As `GET …/managed-types/summaries?type=FORM` lists the forms (recorded: form-types-summaries-200.json).
+const BIDDER_PROFILE = {
+  id: 't1',
+  name: 'Bidder profile',
+  description: 'Who is bidding',
+  type: 'FORM',
+  latestRevision: 2,
+} as const;
+const SUPPLIER_DETAILS = {
+  id: 't2',
+  name: 'Supplier details',
+  description: 'About the supplier',
+  type: 'FORM',
+  latestRevision: 1,
+} as const;
+const PROFILE_REVISIONS: FormTypeRevision[] = [
+  { revision: 1, note: 'Says profession', changes: [] },
+  {
+    revision: 2,
+    note: 'Asks for the company, no longer for the experience',
+    changes: [
+      { path: 'experience', type: 'REMOVED' },
+      { path: 'company', type: 'ADDED' },
+    ],
+  },
+];
+const OCCUPATION = { name: 'occupation', label: 'Profession', dataType: { STRING: 'Text' } };
+const EXPERIENCE = {
+  name: 'experience',
+  label: 'Years of experience',
+  dataType: { INTEGER: 'Whole Number' },
+};
+const COMPANY = { name: 'company', label: 'Company', dataType: { STRING: 'Text' } };
+const PROFILE_STEP = {
+  id: 's4',
+  type: { PARTICIPATION_FORM_STEP: 'Participation Form Step' },
+  name: 'Bidder profile',
+  description: 'Tell us who is bidding.',
+  order: 1,
+  phase: { PRE_AUCTION: 'Pre Auction' },
+  mandatory: true,
+  manualApproval: true,
+  typeId: 't1',
+  revision: 1,
+  participantOnly: false,
+};
+
 const termsPdf = () => new File(['%PDF'], 'terms-of-sale.pdf', { type: 'application/pdf' });
 
 function Screen() {
@@ -195,6 +252,14 @@ beforeEach(() => {
   stepDelete.mockResolvedValue({ etag: '"2"' });
   upload.mockResolvedValue({ id: 'f1', etag: '"2"' });
   jest.mocked(getFile).mockResolvedValue(TERMS_DOCUMENT);
+  jest.mocked(listFormTypes).mockResolvedValue([BIDDER_PROFILE, SUPPLIER_DETAILS]);
+  jest.mocked(listFormTypeRevisions).mockResolvedValue(PROFILE_REVISIONS);
+  jest.mocked(getFormType).mockResolvedValue({ ...BIDDER_PROFILE, deleted: true });
+  jest.mocked(getDefinitionRevision).mockImplementation(async (_api, typeId, revision) => ({
+    typeId,
+    revision,
+    properties: revision === 2 ? [OCCUPATION, COMPANY] : [OCCUPATION, EXPERIENCE],
+  }));
 });
 
 describe('a phase that is not set yet', () => {
@@ -962,5 +1027,185 @@ describe('bank details, asked once across both phases', () => {
       await screen.findByRole('menuitem', { name: 'Terms and conditions' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Bank details' })).not.toBeInTheDocument();
+  });
+});
+
+describe('a step that asks for a form', () => {
+  const pick = async (user: ReturnType<typeof userEvent.setup>, field: string, option: RegExp) => {
+    await user.click(await screen.findByRole('combobox', { name: field }));
+    await user.click(await screen.findByRole('option', { name: option }));
+  };
+
+  test('lists the forms to choose from, takes the latest version, and shows what participants fill', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Participation form');
+    expect(within(step).queryByRole('combobox', { name: 'Version' })).not.toBeInTheDocument();
+    await pick(user, 'Form', /Bidder profile/);
+
+    expect(listFormTypes).toHaveBeenCalledWith(expect.anything());
+    expect(await within(step).findByRole('combobox', { name: 'Version' })).toHaveTextContent(
+      'Version 2 (latest)',
+    );
+    expect(
+      within(step).getByText(
+        'Asks for the company, no longer for the experience · Removed experience · Added company',
+      ),
+    ).toBeInTheDocument();
+    const fields = await within(step).findByRole('group', { name: 'What participants fill' });
+    expect(await within(fields).findByText('Company')).toBeInTheDocument();
+    expect(within(fields).queryByText('Years of experience')).not.toBeInTheDocument();
+    expect(getDefinitionRevision).toHaveBeenCalledWith(expect.anything(), 't1', 2);
+  });
+
+  test('goes with the first save: the form, its version and who approves', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Participation form');
+    await pick(user, 'Form', /Bidder profile/);
+    await within(step).findByRole('combobox', { name: 'Version' });
+    await user.click(within(step).getByRole('switch', { name: 'Manual approval' }));
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave).toHaveBeenCalledWith(expect.anything(), 'a1', {
+      steps: [
+        {
+          type: 'PARTICIPATION_FORM_STEP',
+          name: 'Participation form',
+          description: 'Fill in the form to take part in this auction.',
+          mandatory: true,
+          typeId: 't1',
+          revision: 2,
+          manualApproval: true,
+        },
+      ],
+    });
+  });
+
+  test('is not added without a form', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Custom form');
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(within(step).getByText('Choose the form participants fill.')).toBeInTheDocument();
+    expect(within(step).queryByRole('switch', { name: 'Manual approval' })).not.toBeInTheDocument();
+  });
+
+  test('an older version can be picked, and its fields are the ones shown', async () => {
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Custom form');
+    await pick(user, 'Form', /Bidder profile/);
+    await within(step).findByRole('combobox', { name: 'Version' });
+    await pick(user, 'Version', /^Version 1$/);
+
+    const fields = await within(step).findByRole('group', { name: 'What participants fill' });
+    expect(await within(fields).findByText('Years of experience')).toBeInTheDocument();
+    expect(within(step).getByText('Says profession')).toBeInTheDocument();
+    expect(within(step).getByText('A newer version of this form exists.')).toBeInTheDocument();
+  });
+
+  test('saved, says who approves in its line and keeps its version until a newer one is picked', async () => {
+    const { user } = showScreen({ ...SET, workflow: [PROFILE_STEP] } as unknown as Auction);
+
+    const line = await within(stepsSection()).findByRole('listitem');
+    expect(line).toHaveTextContent('Participation form · Mandatory · by the start');
+    expect(line).toHaveTextContent('approved by the auctioneer');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Bidder profile' }));
+    const step = screen.getByRole('group', { name: 'Step: Bidder profile' });
+    expect(await within(step).findByRole('combobox', { name: 'Form' })).toHaveTextContent(
+      'Bidder profile',
+    );
+    expect(await within(step).findByRole('combobox', { name: 'Version' })).toHaveTextContent(
+      /^Version 1$/,
+    );
+    expect(within(step).getByRole('switch', { name: 'Manual approval' })).toBeChecked();
+    await pick(user, 'Version', /Version 2 \(latest\)/);
+    await user.click(within(step).getByRole('button', { name: 'Save step' }));
+
+    await waitFor(() => expect(stepChange).toHaveBeenCalledTimes(1));
+    expect(stepChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      's4',
+      {
+        type: 'PARTICIPATION_FORM_STEP',
+        name: 'Bidder profile',
+        description: 'Tell us who is bidding.',
+        mandatory: true,
+        typeId: 't1',
+        revision: 2,
+        manualApproval: true,
+      },
+      '"1"',
+    );
+  });
+
+  test('a form the backend no longer takes is said at the form', async () => {
+    stepAdd.mockRejectedValue(
+      refused(409, 'managed-type-deleted', "The managed type 'Bidder profile' is deleted"),
+    );
+    const { user } = showScreen(SET);
+
+    await user.click(await within(stepsSection()).findByRole('button', { name: 'Add a step' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Custom form' }));
+    const step = screen.getByRole('group', { name: 'New step: Custom form' });
+    await pick(user, 'Form', /Bidder profile/);
+    await within(step).findByRole('combobox', { name: 'Version' });
+    await user.click(within(step).getByRole('button', { name: 'Add step' }));
+
+    expect(
+      await within(step).findByText("The managed type 'Bidder profile' is deleted"),
+    ).toBeInTheDocument();
+    expect(stepAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+      type: 'FORM_STEP',
+      phase: 'PRE_AUCTION',
+      name: 'Additional details',
+      description: 'Fill in the form.',
+      mandatory: true,
+      typeId: 't1',
+      revision: 2,
+    });
+  });
+
+  test('holding a form that was deleted since still names it, and says it was deleted', async () => {
+    jest.mocked(listFormTypes).mockResolvedValue([SUPPLIER_DETAILS]);
+    const { user } = showScreen({ ...SET, workflow: [PROFILE_STEP] } as unknown as Auction);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Bidder profile' }));
+    const step = screen.getByRole('group', { name: 'Step: Bidder profile' });
+
+    expect(await within(step).findByRole('combobox', { name: 'Form' })).toHaveTextContent(
+      'Bidder profile (deleted)',
+    );
+    expect(getFormType).toHaveBeenCalledWith(expect.anything(), 't1');
+    expect(
+      within(step).getByText('This form was deleted. The step keeps it; a new step can’t take it.'),
+    ).toBeInTheDocument();
+  });
+
+  test('says so when no form has been made yet', async () => {
+    jest.mocked(listFormTypes).mockResolvedValue([]);
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Custom form');
+
+    expect(
+      await within(step).findByText('No form has been made yet. Forms are made under Metadata.'),
+    ).toBeInTheDocument();
+  });
+
+  test('offers to read the forms again when they could not be read', async () => {
+    jest.mocked(listFormTypes).mockRejectedValueOnce(new Error('offline'));
+    const { user } = showScreen();
+
+    const step = await addStep(user, 'Custom form');
+    expect(await within(step).findByText('The forms could not be read.')).toBeInTheDocument();
+    await user.click(within(step).getByRole('button', { name: 'Try again' }));
+
+    expect(await within(step).findByRole('combobox', { name: 'Form' })).toBeInTheDocument();
   });
 });

@@ -7,7 +7,9 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 
 import { useAuctionSetup } from '../../../_context';
 import { useSavedStepChanges } from '../../../_hooks/useSavedStepChanges';
+import { approvalWords } from '../../../_lib/wizard/form-types';
 import {
+  PARTICIPATION_FORM_STEP,
   kindsStillToAdd,
   newStepDraft,
   stepKindLabel,
@@ -31,6 +33,15 @@ const PARTICIPANT_ONLY = 'Only the participant can complete it';
 interface Editing {
   draft: StepDraft;
   saved: SavedStep | null;
+}
+
+/** What else a line says of its step: who alone can do it, who approves it. */
+function noteOf(step: SavedStep): string | null {
+  const notes = [
+    step.participantOnly ? PARTICIPANT_ONLY : null,
+    step.draft?.kind === PARTICIPATION_FORM_STEP ? approvalWords(step.draft.manualApproval) : null,
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join(' · ') : null;
 }
 
 /** What deleting a step takes away, said before it is done. */
@@ -111,7 +122,7 @@ export function SavedSteps({
               name={step.name}
               kindLabel={step.kindLabel}
               line={stepLine(step, phase)}
-              note={step.participantOnly ? PARTICIPANT_ONLY : null}
+              note={noteOf(step)}
             >
               {canChange && step.draft && (
                 <RuleIconButton

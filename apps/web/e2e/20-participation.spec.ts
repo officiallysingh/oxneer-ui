@@ -7,7 +7,7 @@
 import { nameOf, setPreAuctionRules, type Auction } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, held, openSetup } from './20-support';
+import { SAVE_AND_CONTINUE, held, openSetup, seedFormType } from './20-support';
 import { expect, test } from './support/fixtures';
 
 const PARTICIPATION = 4;
@@ -299,8 +299,12 @@ test('the steps of a set phase are changed one at a time: the terms take an uplo
     'TNC_FORM_STEP mandatory PT48H',
     'BANK_DETAIL_FORM_STEP optional no deadline',
   ]);
-  // Both kinds are there once: nothing is left to add.
-  await expect(steps.getByRole('button', { name: 'Add a step' })).toHaveCount(0);
+  // Both kinds are there once: what is left to add are the forms.
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Custom form' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Terms and conditions' })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Bank details' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   // The terms deleted, after a question that says what goes with them.
   await steps.getByRole('button', { name: 'Delete Terms of sale' }).click();
@@ -346,4 +350,131 @@ test('terms given as a document go with the first save of the phase', async ({
   expect(saved.tncBlobId).toBeTruthy();
   expect(saved.tncText ?? null).toBeNull();
   expect(saved.participantOnly).toBe(true);
+});
+
+/** "PARTICIPATION_FORM_STEP revision 1 manual", for each step that asks for the form. */
+function formStepsOf(auction: Auction, typeId: string): string[] {
+  type FormStep = { typeId?: string; revision?: number; manualApproval?: boolean };
+  return (auction.workflow ?? [])
+    .filter((step) => (step as FormStep).typeId === typeId)
+    .sort((one, other) => (one.order ?? 0) - (other.order ?? 0))
+    .map((step) => {
+      const form = step as FormStep;
+      const approval =
+        form.manualApproval === undefined ? '' : form.manualApproval ? ' manual' : ' automatic';
+      return `${step.type ? nameOf(step.type) : ''} revision ${form.revision}${approval}`;
+    });
+}
+
+async function pick(page: Page, within: Locator, field: string, option: string | RegExp) {
+  await within.getByRole('combobox', { name: field }).click();
+  await page.getByRole('option', { name: option }).click();
+}
+
+test('a participation form takes a form made under Metadata with its latest version, keeps that version when the form changes, takes the newer one when it is picked, and still names a form deleted since', async ({
+  page,
+  browseAs,
+  seed,
+  seededAdministrator,
+}) => {
+  const occupation = { name: 'occupation', label: 'Occupation', dataType: 'STRING' } as const;
+  const form = await seedFormType(seededAdministrator, [
+    occupation,
+    { name: 'experience', label: 'Years of experience', dataType: 'INTEGER' },
+  ]);
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, PARTICIPATION);
+
+  // The form is picked from the list; its latest version is taken, and its fields are shown.
+  const steps = stepsSection(page);
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: 'Participation form' }).click();
+  const added = page.getByRole('group', { name: 'New step: Participation form' });
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(added.getByText('Choose the form participants fill.')).toBeVisible();
+  await pick(page, added, 'Form', form.name);
+  await expect(added.getByRole('combobox', { name: 'Version' })).toHaveText('Version 1 (latest)');
+  const fields = added.getByRole('group', { name: 'What participants fill' });
+  await expect(fields.getByText('Occupation')).toBeVisible();
+  await expect(fields.getByText('Years of experience')).toBeVisible();
+  await added.getByRole('switch', { name: 'Manual approval' }).click();
+  await added.getByRole('button', { name: 'Add step' }).click();
+  await expect(added).toHaveCount(0);
+  await saveAndGoOnToAward(page);
+  expect(formStepsOf(await held(viewer, draft.id), form.id)).toEqual([
+    'PARTICIPATION_FORM_STEP revision 1 manual',
+  ]);
+
+  // The form changes while the step holds it: a new version, and the step stays on its own.
+  await form.change('Asks for the company, no longer for the experience', [
+    occupation,
+    { name: 'company', label: 'Company', dataType: 'STRING' },
+  ]);
+  await openSetup(page, draft.id, PARTICIPATION);
+  await expect(steps.getByRole('listitem')).toHaveText(
+    /Participation form.*Mandatory · by the start · approved by the auctioneer/,
+  );
+  await steps.getByRole('button', { name: 'Edit Participation form' }).click();
+  const editor = page.getByRole('group', { name: 'Step: Participation form' });
+  await expect(editor.getByRole('combobox', { name: 'Form' })).toHaveText(form.name);
+  await expect(editor.getByRole('combobox', { name: 'Version' })).toHaveText('Version 1');
+  await expect(editor.getByText('A newer version of this form exists.')).toBeVisible();
+  const held1 = editor.getByRole('group', { name: 'What participants fill' });
+  await expect(held1.getByText('Years of experience')).toBeVisible();
+
+  // The newer version, picked by hand: it says what it changed, and its fields are the ones shown.
+  await pick(page, editor, 'Version', 'Version 2 (latest)');
+  await expect(
+    editor.getByText(
+      'Asks for the company, no longer for the experience · Removed experience · Added company',
+    ),
+  ).toBeVisible();
+  await expect(held1.getByText('Company')).toBeVisible();
+  await expect(held1.getByText('Years of experience')).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Save step' }).click();
+  await expect(editor).toHaveCount(0);
+  expect(formStepsOf(await held(viewer, draft.id), form.id)).toEqual([
+    'PARTICIPATION_FORM_STEP revision 2 manual',
+  ]);
+
+  // A custom form asks for the same form once more; the participation form is there once.
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Participation form' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Custom form' }).click();
+  const custom = page.getByRole('group', { name: 'New step: Custom form' });
+  await expect(custom.getByRole('switch', { name: 'Manual approval' })).toHaveCount(0);
+  await pick(page, custom, 'Form', form.name);
+  await expect(custom.getByRole('combobox', { name: 'Version' })).toHaveText('Version 2 (latest)');
+  await custom.getByRole('button', { name: 'Add step' }).click();
+  await expect(custom).toHaveCount(0);
+  await expect(steps.getByRole('listitem')).toHaveCount(2);
+  expect(formStepsOf(await held(viewer, draft.id), form.id)).toEqual([
+    'PARTICIPATION_FORM_STEP revision 2 manual',
+    'FORM_STEP revision 2',
+  ]);
+
+  // The form is deleted: the step keeps it and names it, and a new step can't take it.
+  await form.remove();
+  await openSetup(page, draft.id, PARTICIPATION);
+  await steps.getByRole('button', { name: 'Edit Participation form' }).click();
+  await expect(editor.getByRole('combobox', { name: 'Form' })).toHaveText(`${form.name} (deleted)`);
+  await expect(
+    editor.getByText('This form was deleted. The step keeps it; a new step can’t take it.'),
+  ).toBeVisible();
+  await expect(
+    editor.getByRole('group', { name: 'What participants fill' }).getByText('Company'),
+  ).toBeVisible();
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+  await steps.getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: 'Custom form' }).click();
+  const formField = custom.getByRole('combobox', { name: 'Form' });
+  await formField.or(custom.getByText(/No form has been made yet/)).waitFor();
+  // Other forms may be there on this database; this one is no longer among them.
+  if (await formField.isVisible()) {
+    await formField.click();
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await expect(page.getByRole('option', { name: form.name })).toHaveCount(0);
+  }
 });

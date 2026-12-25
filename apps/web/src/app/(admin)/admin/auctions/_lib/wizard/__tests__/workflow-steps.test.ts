@@ -40,14 +40,36 @@ describe('a new step', () => {
       termsAs: 'TEXT',
       tncText: '',
       tncBlobId: '',
+      typeId: '',
+      revision: 0,
+      manualApproval: false,
     });
     expect(BANK.name).toBe('Bank details');
+    expect(newStepDraft('PARTICIPATION_FORM_STEP', 'c').name).toBe('Participation form');
+    expect(newStepDraft('FORM_STEP', 'd').name).toBe('Additional details');
   });
 
   test('of a kind an auction takes once is offered until it is there', () => {
-    expect(kindsStillToAdd([])).toEqual(['TNC_FORM_STEP', 'BANK_DETAIL_FORM_STEP']);
-    expect(kindsStillToAdd(['TNC_FORM_STEP'])).toEqual(['BANK_DETAIL_FORM_STEP']);
-    expect(kindsStillToAdd(['BANK_DETAIL_FORM_STEP', 'TNC_FORM_STEP'])).toEqual([]);
+    expect(kindsStillToAdd([])).toEqual([
+      'TNC_FORM_STEP',
+      'PARTICIPATION_FORM_STEP',
+      'FORM_STEP',
+      'BANK_DETAIL_FORM_STEP',
+    ]);
+    expect(kindsStillToAdd(['TNC_FORM_STEP'])).toEqual([
+      'PARTICIPATION_FORM_STEP',
+      'FORM_STEP',
+      'BANK_DETAIL_FORM_STEP',
+    ]);
+    // A custom form can be asked for any number of times.
+    expect(
+      kindsStillToAdd([
+        'BANK_DETAIL_FORM_STEP',
+        'TNC_FORM_STEP',
+        'PARTICIPATION_FORM_STEP',
+        'FORM_STEP',
+      ]),
+    ).toEqual(['FORM_STEP']);
   });
 });
 
@@ -209,6 +231,9 @@ describe('the steps an auction has saved', () => {
           termsAs: 'DOCUMENT',
           tncText: '',
           tncBlobId: 'f1',
+          typeId: '',
+          revision: 0,
+          manualApproval: false,
         },
       },
       {
@@ -229,6 +254,9 @@ describe('the steps an auction has saved', () => {
           termsAs: 'TEXT',
           tncText: '',
           tncBlobId: '',
+          typeId: '',
+          revision: 0,
+          manualApproval: false,
         },
       },
     ]);
@@ -238,7 +266,7 @@ describe('the steps an auction has saved', () => {
   test('of a kind the screen has no editor for yet carry no draft', () => {
     expect(savedStepsOf(held, 'POST_AUCTION')[0]?.draft).toBeNull();
     expect(
-      stepDraftOf({ id: 's5', type: { FORM_STEP: 'Form Step' } } as unknown as WorkflowStep),
+      stepDraftOf({ id: 's5', type: { PRE_AUCTION_PAYMENT_STEP: 'x' } } as unknown as WorkflowStep),
     ).toBeNull();
   });
 
@@ -328,5 +356,97 @@ describe('a refused change of a saved step', () => {
       ),
     ).toBeNull();
     expect(stepProblemsOf(new Error('offline'))).toBeNull();
+  });
+});
+
+describe('a step that asks for a form', () => {
+  const PROFILE: StepDraft = {
+    ...newStepDraft('PARTICIPATION_FORM_STEP', 'p'),
+    typeId: 't1',
+    revision: 2,
+    manualApproval: true,
+  };
+  const EXTRA: StepDraft = { ...newStepDraft('FORM_STEP', 'e'), typeId: 't1', revision: 1 };
+
+  test('needs the form chosen, with one of its versions', () => {
+    const needed = { form: 'Choose the form participants fill.' };
+
+    expect(stepDraftProblemsOf(newStepDraft('PARTICIPATION_FORM_STEP', 'p'))).toEqual(needed);
+    expect(stepDraftProblemsOf(newStepDraft('FORM_STEP', 'e'))).toEqual(needed);
+    expect(stepDraftProblemsOf({ ...EXTRA, revision: 0 })).toEqual(needed);
+    expect(stepDraftProblemsOf(PROFILE)).toEqual({});
+    expect(stepDraftProblemsOf(EXTRA)).toEqual({});
+  });
+
+  test('the participation form is sent with its form, its version and who approves, and no phase', () => {
+    expect(stepInputOf({ ...PROFILE, deadline: 'PT24H' }, 'PRE_AUCTION')).toEqual({
+      type: 'PARTICIPATION_FORM_STEP',
+      name: 'Participation form',
+      description: 'Fill in the form to take part in this auction.',
+      mandatory: true,
+      deadline: 'PT24H',
+      typeId: 't1',
+      revision: 2,
+      manualApproval: true,
+    });
+  });
+
+  test('a custom form is sent with its phase, its form and its version', () => {
+    expect(stepInputOf({ ...EXTRA, mandatory: false }, 'PRE_AUCTION')).toEqual({
+      type: 'FORM_STEP',
+      phase: 'PRE_AUCTION',
+      name: 'Additional details',
+      description: 'Fill in the form.',
+      mandatory: false,
+      typeId: 't1',
+      revision: 1,
+    });
+  });
+
+  test('saved, starts its editor from the form, the version and the approval it holds', () => {
+    const draft = stepDraftOf({
+      id: 's4',
+      type: { PARTICIPATION_FORM_STEP: 'Participation Form Step' },
+      name: 'Bidder profile',
+      mandatory: true,
+      manualApproval: true,
+      typeId: 't1',
+      revision: 2,
+    } as unknown as WorkflowStep);
+
+    expect(draft).toEqual(
+      expect.objectContaining({
+        kind: 'PARTICIPATION_FORM_STEP',
+        typeId: 't1',
+        revision: 2,
+        manualApproval: true,
+      }),
+    );
+  });
+
+  test('a refused form is said at the form: its properties, and what the backend says of the form', () => {
+    expect(
+      stepProblemsOf(
+        refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+          violation('typeId', 'must not be empty'),
+        ]),
+      ),
+    ).toEqual({ form: 'must not be empty' });
+    expect(
+      stepProblemsOf(
+        refused(404, 'managed-type-revision-not-found', 'Revision 9 of the managed type not found'),
+      ),
+    ).toEqual({ form: 'Revision 9 of the managed type not found' });
+    expect(
+      stepProblemsOf(
+        refused(409, 'managed-type-deleted', "The managed type 'Bidder profile' is deleted"),
+      ),
+    ).toEqual({ form: "The managed type 'Bidder profile' is deleted" });
+    expect(
+      stepProblemsOf(refused(409, 'managed-type-kind-mismatch', 'A Form is needed here')),
+    ).toEqual({ form: 'A Form is needed here' });
+    expect(
+      stepProblemsOf(refused(404, 'managed-type-not-found', 'Managed Type not found')),
+    ).toEqual({ form: 'Managed Type not found' });
   });
 });

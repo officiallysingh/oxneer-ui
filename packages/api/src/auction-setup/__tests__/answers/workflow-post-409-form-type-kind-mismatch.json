@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#managed-type-kind-mismatch",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow",
+    "method": "POST",
+    "code": "managed-type-kind-mismatch",
+    "title": "Conflict",
+    "detail": "The managed type 'Probe catalogue' is a Catalogue, but a Form is needed here",
+    "timestamp": "2026-12-25T15:17:27.7899251+05:30"
+  }
+}

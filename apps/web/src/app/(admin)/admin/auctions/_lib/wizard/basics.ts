@@ -6,6 +6,7 @@ import type { ApiProblem, AuctionChange, AuctionCreation } from '@oxneer/api';
 
 import { durationToSeconds } from '@/lib/format/duration';
 
+import { usernamesOf } from './auctioneers';
 import { AUCTION_TYPE, buildReservePricePolicy, buildUnit } from './payload';
 import type { BasicsState, StartEmail } from './types';
 
@@ -99,6 +100,8 @@ function basicsOf(basics: BasicsState, unitId?: string): AuctionChange {
       roundingMode: basics.roundingMode as SettingsChange['roundingMode'],
       // null turns the email off; left out, the backend keeps it.
       startEmailLead: startEmailLeadOf(basics),
+      // Sent whole: whoever is not in the list is no auctioneer any more.
+      auctioneers: usernamesOf(basics.auctioneers),
     },
     // The tags are sent whole: an empty list removes them all.
     tags: basics.tags,
@@ -143,16 +146,11 @@ export function basicsChangeSince(
   return Object.keys(change).length > 0 ? change : null;
 }
 
-/** What a new auction is filed under and who is told of what waits in it. */
-export interface NamedForCreation {
-  subCategories: string[];
-  auctioneers: string[];
-}
-
 /** The new auction as `POST /auctions` takes it, or null while the unit is not complete. */
 export function auctionCreationOf(
   basics: BasicsState,
-  { subCategories, auctioneers }: NamedForCreation,
+  /** What the auction is filed under: the sub-categories of its listings. */
+  subCategories: string[],
 ): AuctionCreation | null {
   const unit = buildUnit(basics);
   if (!unit) return null;
@@ -171,7 +169,7 @@ export function auctionCreationOf(
       timeZone: basics.timeZone,
       roundingMode: basics.roundingMode,
       ...(startEmailLead ? { startEmailLead } : {}),
-      auctioneers,
+      auctioneers: usernamesOf(basics.auctioneers),
     },
     subCategories,
     tags: basics.tags,
@@ -194,6 +192,7 @@ const FIELD_OF_PROPERTY: Record<string, string> = {
   'settings.startEmailLeadAllowed': 'startEmail',
   'settings.currencySupported': 'currency',
   'settings.roundingModeSupported': 'roundingMode',
+  'settings.auctioneers': 'auctioneers',
   'unit.name': 'unitName',
   'unit.openingPrice': 'openingPrice',
 };
@@ -209,6 +208,18 @@ function fieldOfConflict(detail: string): string | null {
   return null;
 }
 
+/** The refusals of a named user who cannot be named: each says who and why in its sentence. */
+const AUCTIONEER_REFUSALS = [
+  'auctioneer-not-found',
+  'auctioneer-disabled',
+  'auctioneer-lacks-permission',
+];
+
+/** Whether a save was refused for one of the people named: the candidates are then read again. */
+export function isAuctioneerRefusal(problem: ApiProblem): boolean {
+  return AUCTIONEER_REFUSALS.includes(problem.code);
+}
+
 export interface RefusalOnFields {
   /** The backend's sentences by the form's field. */
   errors: Record<string, string>;
@@ -218,6 +229,9 @@ export interface RefusalOnFields {
 
 /** Where on the Basics form a refusal of its save belongs. */
 export function basicsRefusalOnFields(problem: ApiProblem): RefusalOnFields {
+  if (isAuctioneerRefusal(problem)) {
+    return { errors: { auctioneers: problem.detail }, allShown: true };
+  }
   if (problem.code === 'conflict') {
     const field = fieldOfConflict(problem.detail);
     return field

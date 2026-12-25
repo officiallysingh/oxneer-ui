@@ -5,6 +5,7 @@ import { statusNameOf } from '@/lib/auction/status';
 import type { BasicsState, OfferState, PriceWindow, SelectedListing, WizardState } from './types';
 import { initialWizardState } from './types';
 import { dateToZonedInput } from './zonedTime';
+import { auctioneersOf } from './auctioneers';
 import { startEmailOf } from './basics';
 import { reserveFromPolicy } from './payload';
 
@@ -268,6 +269,7 @@ export function mapAuctionToWizardState(
       roundingMode: settings?.roundingMode || initialWizardState.basics.roundingMode,
       ...startEmailOf(settings?.startEmailLead),
       tags: (saved.tags ?? []).flatMap((tag) => tag ?? []),
+      auctioneers: auctioneersOf(saved),
       reserveEnabled: Boolean(reserve),
       // Saved as a margin on the opening price; the form shows the price itself.
       ...(reserve ? reserveFromPolicy(reserve, unitBasics.openingPrice, direction) : {}),

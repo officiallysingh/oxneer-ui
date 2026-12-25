@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auctioneer-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "auctioneer-not-found",
+    "title": "Not Found",
+    "detail": "No user dev.menon to name as an auctioneer: give the username of an existing user",
+    "timestamp": "2026-12-25T09:02:17.5866793+05:30"
+  }
+}

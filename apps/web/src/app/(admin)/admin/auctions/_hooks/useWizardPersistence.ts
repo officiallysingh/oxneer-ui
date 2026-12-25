@@ -44,8 +44,6 @@ export interface PersistenceOptions {
   onCreated?: (id: string) => void;
   /** Changes the saved auction's texts, settings and unit with the wizard's version. */
   updateBasics?: (basics: WizardState['basics']) => Promise<void>;
-  /** The users a new auction names as its auctioneers, by username. */
-  auctioneersOfNew?: string[];
 }
 
 /** The auction is filed under the subcategories of the listings in its unit;
@@ -110,7 +108,6 @@ export function useWizardPersistence({
   scheduled = false,
   onCreated,
   updateBasics,
-  auctioneersOfNew = [],
 }: PersistenceOptions) {
   const auctionIdRef = useRef(initialAuctionId);
   const scheduledRef = useRef(scheduled);
@@ -153,8 +150,8 @@ export function useWizardPersistence({
         'The selected listing has no subcategory, so the auction can’t be filed. Pick a listing with a subcategory.',
       );
     }
-    // Step 1 creates the auction with its settings, tags, unit and optional reserve price in one call.
-    const creation = auctionCreationOf(basics, { subCategories, auctioneers: auctioneersOfNew });
+    // Step 1 creates the auction with its settings, auctioneers, tags, unit and optional reserve price in one call.
+    const creation = auctionCreationOf(basics, subCategories);
     if (!creation) throw new Error('Add a listing and an opening price first.');
 
     const { id } = await createAuction(api, creation);

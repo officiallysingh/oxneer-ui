@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auctioneer-lacks-permission",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+    "method": "PATCH",
+    "code": "auctioneer-lacks-permission",
+    "title": "Conflict",
+    "detail": "User pooja.iyer can't be named as an auctioneer: an auctioneer may answer participants' steps (permission auctions.participants.steps.review), refund participants (permission auctions.participants.refund) or decide an award (permission auctions.basic.update.status.award)",
+    "timestamp": "2026-12-25T09:02:17.6978284+05:30"
+  }
+}

@@ -1,3 +1,4 @@
+import type { Auctioneer } from '@oxneer/api';
 import type { ListingSummaryVM } from '@oxneer/api/legacy';
 
 export type AuctionMechanism = 'OPEN' | 'CLOCK' | 'SEALED';
@@ -37,6 +38,8 @@ export interface BasicsState {
   /** Minutes before the start, read only while `startEmail` is `BEFORE`. */
   startEmailMinutes: string;
   tags: string[];
+  /** The users told by email of what waits in this auction: 1 to 10 of them. */
+  auctioneers: Auctioneer[];
   unitType: 'SINGLE_UNIT' | 'BUNDLE';
   unitName: string;
   items: SelectedListing[];
@@ -230,6 +233,7 @@ export const initialWizardState: WizardState = {
     startEmail: 'OFF',
     startEmailMinutes: '',
     tags: [],
+    auctioneers: [],
     unitType: 'SINGLE_UNIT',
     unitName: '',
     items: [],
@@ -287,7 +291,7 @@ export const initialWizardState: WizardState = {
 export function createInitialWizardState(): WizardState {
   const { start, end } = inTwoHours();
   return {
-    basics: { ...initialWizardState.basics, items: [], tags: [] },
+    basics: { ...initialWizardState.basics, items: [], tags: [], auctioneers: [] },
     offer: {
       ...initialWizardState.offer,
       windows: initialWizardState.offer.windows.map((window) => ({

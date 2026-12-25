@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["asha.rao", "kiran.shah", "meera.nair"]
+    },
+    "auctioneers": [
+      {
+        "username": "asha.rao",
+        "emailId": "asha.rao@example.com",
+        "mobileNo": null,
+        "firstName": "Asha",
+        "lastName": "Rao",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": true
+      },
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      },
+      {
+        "username": "meera.nair",
+        "emailId": "meera.nair@example.com",
+        "mobileNo": null,
+        "firstName": "Meera",
+        "lastName": "Nair",
+        "profilePictureUrl": null,
+        "enabled": false,
+        "deleted": false
+      }
+    ]
+  }
+}

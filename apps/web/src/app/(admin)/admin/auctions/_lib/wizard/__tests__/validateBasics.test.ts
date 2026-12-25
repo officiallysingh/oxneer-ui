@@ -1,5 +1,16 @@
+import type { Auctioneer } from '@oxneer/api';
+
 import { initialWizardState, type BasicsState } from '../types';
 import { validateBasics } from '../validation';
+
+const KIRAN: Auctioneer = {
+  username: 'kiran.shah',
+  firstName: 'Kiran',
+  lastName: 'Shah',
+  emailId: 'kiran.shah@example.com',
+  enabled: true,
+  deleted: false,
+};
 
 const complete: BasicsState = {
   ...initialWizardState.basics,
@@ -9,6 +20,7 @@ const complete: BasicsState = {
   unitName: 'Watch',
   openingPrice: '10000',
   items: [{ id: 'listing-1', name: 'Watch', quantity: '1' }],
+  auctioneers: [KIRAN],
 };
 
 describe('the Basics screen’s own checks', () => {
@@ -46,6 +58,20 @@ describe('the Basics screen’s own checks', () => {
     const saved = { ...complete, description: '', referenceId: '' };
 
     expect(validateBasics(saved, saved)).toEqual({});
+  });
+
+  test('nobody named as auctioneer: said on the picker', () => {
+    expect(validateBasics({ ...complete, auctioneers: [] }).auctioneers).toMatch(
+      /Name at least one auctioneer/,
+    );
+  });
+
+  test('a named person deleted since: nothing to say while the list is left as it is', () => {
+    const gone = { ...KIRAN, username: 'asha.rao', deleted: true };
+    const saved = { ...complete, auctioneers: [KIRAN, gone] };
+
+    expect(validateBasics(saved, saved)).toEqual({});
+    expect(validateBasics({ ...saved, title: 'Another watch' }, saved)).toEqual({});
   });
 
   test('a tag that is none, and a start email less than five minutes ahead', () => {

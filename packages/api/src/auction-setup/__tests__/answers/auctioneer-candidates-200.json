@@ -1,0 +1,18 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/auctioneer-candidates?phrases=kiran",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "username": "kiran.shah",
+      "emailId": "kiran.shah@example.com",
+      "mobileNo": null,
+      "firstName": "Kiran",
+      "lastName": "Shah",
+      "profilePictureUrl": null,
+      "enabled": true,
+      "deleted": false
+    }
+  ]
+}

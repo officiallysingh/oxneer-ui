@@ -15,7 +15,6 @@ import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 import { isRoutedProblem } from '@/lib/problem-routing';
 import { ROUTES } from '@/lib/routes';
-import { useSession } from '@/hooks/useSession';
 import { parseApiError } from '@/lib/api-errors';
 import { resolveStr } from '@/components/common/admin/format';
 import {
@@ -48,7 +47,12 @@ import {
 } from '../_lib/wizard/payload';
 import { EMPTY_PENDING_STEPS, type PendingSteps } from '../_lib/wizard/pendingSteps';
 import { isPostStep } from '../_lib/wizard/workflow';
-import { basicsChangeSince, basicsRefusalOnFields } from '../_lib/wizard/basics';
+import {
+  basicsChangeSince,
+  basicsRefusalOnFields,
+  isAuctioneerRefusal,
+} from '../_lib/wizard/basics';
+import { AUCTIONEER_CANDIDATES_KEY } from './useAuctioneerCandidates';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { auctionQueries } from './auctionQueries';
@@ -149,7 +153,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     error: setup?.summaryFailed ?? false,
   };
   const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
-  const session = useSession();
   // What the backend holds of the Basics screen: a save sends what differs from it.
   const savedBasics = useRef(config.initialState.basics);
   const [workflowCount, setWorkflowCount] = useState(config.workflowCounts?.pre ?? 0);
@@ -170,8 +173,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
           savedBasics.current = basics;
         }
       : undefined,
-    // Until the picker (T20-07) the person who creates the auction is its auctioneer.
-    auctioneersOfNew: session.user?.username ? [session.user.username] : [],
   });
 
   /** A new auction exists from its first save: its setup goes on where its version is read. */
@@ -384,6 +385,10 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     // A refusal of the Basics save belongs on the field it is about, in the backend's sentence.
     if (isApiProblem(err)) {
       const refusal = basicsRefusalOnFields(err);
+      // Someone named can no longer be: who can is read again, so the search stops offering them.
+      if (isAuctioneerRefusal(err)) {
+        void queryClient.invalidateQueries({ queryKey: AUCTIONEER_CANDIDATES_KEY });
+      }
       setErrors({ ...refusal.errors, ...(refusal.allShown ? {} : { general: err.detail }) });
       // Said on its fields, the screen brings the first into view. What has no field is said here.
       if (!refusal.allShown) toast.error(err.detail);

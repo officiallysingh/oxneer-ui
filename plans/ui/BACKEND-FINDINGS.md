@@ -620,6 +620,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the Basics screen checks the same rules itself before it sends, in words of its own ("A title takes none of `~ ! ? ^",`validateBasics`; a tag is checked as it is added, `_lib/wizard/basics.ts`), so the backend's texts show only if the two ever differ.
 - **status:** open
 
+### BF-20-08
+
+- **found:** 2026-12-25, T20-07. `GET /api/v1/auctions/auctioneer-candidates` without `phrases` answered all 425 users of the dev database who can be named, in one array, in an order that is neither by username nor by name. `setup.md`, "The auctioneers", says to call it "when the screen opens", and names no order and no limit. Its example of an entry also leaves out `deleted`, which the backend sends (always `false` here).
+- **kind:** the backend looks wrong: a list a screen opens with has no limit and no stated order.
+- **change:** answer the candidates sorted (by first and last name, then username) and at most a page of them (or a `size`, with the total), and say both in `setup.md`; add `deleted` to the example.
+- **why:** a platform with many administrators sends every one of them, with email and mobile number, each time the Basics screen's search is opened; and without an order the first entries shown are arbitrary.
+- **meanwhile:** the search asks only when its field is first opened, sorts what it gets by name and shows the first 20 with "Showing 20 of 425. Type a name to narrow the list." (`_lib/wizard/auctioneers.ts`, `candidatesToShow`). The preselection of the signed-in user asks with the username as the phrase, never for the whole list.
+- **status:** open
+
 ## Track 30
 
 (none yet)

@@ -1,10 +1,14 @@
 /** What the specs of track 20 share: the list with one auction in it, and auctions the seed has no recipe for. */
-import { getAuction, nameOf, type AuctionStatusName } from '@oxneer/api';
+import { randomBytes } from 'node:crypto';
+
+import { createUser, getAuction, nameOf, type AuctionStatusName } from '@oxneer/api';
+import { uniqueName } from '@oxneer/api/testing';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
 import type { Seed, SeededAuction } from './support/seed';
+import { AUCTIONS_ADMIN_ROLE } from './support/seed/users';
 import type { ApiSession } from './support/session';
 
 export const AUCTIONS = `${ROUTES.admin}/auctions`;
@@ -184,4 +188,41 @@ export function setupRail(page: Page): Locator {
 /** The entry of one screen in the navigator, with its mark: "Offer rules Not set". */
 export function railEntry(page: Page, screen: string): Locator {
   return setupRail(page).getByRole('listitem').filter({ hasText: screen });
+}
+
+/** A user who can be named as an auctioneer, with a first name nobody else has to search for. */
+export interface Colleague {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** Letters only: a person's name takes no digit. */
+function lettersOnly(length: number): string {
+  return Array.from(randomBytes(length), (byte) => String.fromCharCode(97 + (byte % 26))).join('');
+}
+
+/**
+ * An administrator of auctions as the user administration leaves them: created with the role,
+ * never signed in. That is enough to be named: the candidates are the enabled users who hold
+ * one of the auctioneer's permissions.
+ */
+export async function seedColleague(administrator: ApiSession): Promise<Colleague> {
+  const { data: roles } = await administrator.api.GET('/api/v1/roles');
+  const roleId = roles?.find((role) => role.name === AUCTIONS_ADMIN_ROLE)?.id;
+  if (!roleId) throw new Error(`The backend has no role "${AUCTIONS_ADMIN_ROLE}".`);
+
+  const username = uniqueName('e2e_colleague');
+  const firstName = `Nm${lettersOnly(8)}`;
+  const lastName = 'Colleague';
+  const { id } = await createUser(administrator.api, {
+    username,
+    emailId: `${username}@oxneer.test`,
+    firstName,
+    lastName,
+    roles: [roleId],
+  });
+  if (!id) throw new Error('The backend answered no id for the new user.');
+  return { id, username, firstName, lastName };
 }

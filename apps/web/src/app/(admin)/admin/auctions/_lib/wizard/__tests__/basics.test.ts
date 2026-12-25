@@ -1,9 +1,10 @@
-import { problemOfAnswer } from '@oxneer/api';
+import { problemOfAnswer, type Auctioneer } from '@oxneer/api';
 
 import {
   auctionCreationOf,
   basicsChangeSince,
   basicsRefusalOnFields,
+  isAuctioneerRefusal,
   startEmailLeadOf,
   startEmailOf,
   startEmailProblem,
@@ -13,8 +14,18 @@ import {
 } from '../basics';
 import { initialWizardState, type BasicsState } from '../types';
 
+const person = (username: string, firstName = 'Kiran'): Auctioneer => ({
+  username,
+  firstName,
+  lastName: 'Shah',
+  emailId: `${username}@example.com`,
+  enabled: true,
+  deleted: false,
+});
+
 const filled: BasicsState = {
   ...initialWizardState.basics,
+  auctioneers: [person('kiran.shah')],
   title: 'Vintage watch',
   description: 'A watch from 1962',
   currencyUnit: 'INR',
@@ -108,8 +119,29 @@ describe('what the Basics screen sends of a saved auction', () => {
   });
 });
 
+describe('the auctioneers of a saved auction', () => {
+  test('left as they are, they are not sent', () => {
+    const sameInAnotherOrder = {
+      ...filled,
+      auctioneers: [person('meera.nair'), person('kiran.shah')],
+    };
+    const saved = { ...filled, auctioneers: [person('kiran.shah'), person('meera.nair')] };
+
+    expect(basicsChangeSince(saved, sameInAnotherOrder)).toBeNull();
+  });
+
+  test('someone added: the whole list of usernames is sent, sorted, and nothing else', () => {
+    const change = basicsChangeSince(filled, {
+      ...filled,
+      auctioneers: [person('meera.nair'), person('kiran.shah')],
+    });
+
+    expect(change).toEqual({ settings: { auctioneers: ['kiran.shah', 'meera.nair'] } });
+  });
+});
+
 describe('a new auction as the backend takes it', () => {
-  const named = { subCategories: ['sub-1'], auctioneers: ['kiran.shah'] };
+  const named = ['sub-1'];
 
   test('texts, settings with the auctioneers, sub-categories, tags and the unit', () => {
     const creation = auctionCreationOf(
@@ -291,11 +323,46 @@ describe('a refusal of the save, on the field it is about', () => {
       400,
       'method-argument-not-valid-exception',
       'Request validation failed',
-      [violation('settings.auctioneers', 'must not be empty')],
+      [violation('subCategories', 'must not be empty')],
     );
 
     expect(basicsRefusalOnFields(problem)).toEqual({ errors: {}, allShown: false });
   });
+
+  test('too many or no auctioneers: the violation is shown on the picker', () => {
+    const problem = refusal(
+      400,
+      'method-argument-not-valid-exception',
+      'Request validation failed',
+      [violation('settings.auctioneers', 'size must be between 1 and 10')],
+    );
+
+    expect(basicsRefusalOnFields(problem)).toEqual({
+      errors: { auctioneers: 'size must be between 1 and 10' },
+      allShown: true,
+    });
+  });
+
+  test.each([
+    [
+      404,
+      'auctioneer-not-found',
+      'No user dev.menon to name as an auctioneer: give the username of an existing user',
+    ],
+    [409, 'auctioneer-disabled', "User asha.rao is disabled and can't be named as an auctioneer"],
+    [409, 'auctioneer-lacks-permission', "User pooja.iyer can't be named as an auctioneer: …"],
+  ])(
+    '%i %s: the backend’s sentence, which names the user, on the picker',
+    (status, code, detail) => {
+      const problem = refusal(status, code, detail);
+
+      expect(isAuctioneerRefusal(problem)).toBe(true);
+      expect(basicsRefusalOnFields(problem)).toEqual({
+        errors: { auctioneers: detail },
+        allShown: true,
+      });
+    },
+  );
 
   test('a refusal without violations (not enough stock) is said beside the form', () => {
     const problem = refusal(

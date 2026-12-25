@@ -1,6 +1,8 @@
 'use client';
 
 import type { BasicsState } from '../../../_lib/wizard/types';
+import { useAuctionSetupIfCreated } from '../../../_context';
+import { AuctioneersRow } from '../basics/AuctioneersRow';
 import { AuctionRows } from '../basics/AuctionRows';
 import { RegionalSettingsRow } from '../basics/RegionalSettingsRow';
 import { UnitSection } from '../basics/UnitSection';
@@ -18,12 +20,19 @@ export function Step1BasicsUnit({
   errors: Record<string, string>;
 }) {
   useRevealFirstError(errors);
+  const isNew = useAuctionSetupIfCreated() === null;
 
   return (
     <div className="space-y-3">
       <WizardSection title="The auction" hint="How it runs, and who can join.">
         <AuctionRows form={form} onChange={onChange} errors={errors} />
         <RegionalSettingsRow form={form} onChange={onChange} errors={errors} />
+        <AuctioneersRow
+          auctioneers={form.auctioneers}
+          onChange={(auctioneers) => onChange({ auctioneers })}
+          error={errors.auctioneers}
+          isNew={isNew}
+        />
       </WizardSection>
       <UnitSection form={form} onChange={onChange} errors={errors} />
     </div>

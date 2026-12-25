@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/auctioneer-candidates",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#constraint-violation-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/auctioneer-candidates",
+    "method": "GET",
+    "code": "constraint-violation-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T09:02:17.0765109+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "size must be between 0 and 5",
+        "details": "Invalid value for property getAuctioneerCandidates.phrases"
+      }
+    ]
+  }
+}

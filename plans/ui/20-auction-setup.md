@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-07.
+- **Next task:** T20-08.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -129,10 +129,19 @@ Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey
 
 ### T20-07 B1: auctioneers picker
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B1.5; auctioneer.md, "The auctioneers and their emails"; brief B1.
 - **Files:** `_components/wizard/basics/AuctioneersPicker.tsx`.
 - **Done when:** the picker lists `GET /auctions/auctioneer-candidates`, sends usernames in `settings.auctioneers`, and shows the saved people with name and picture, a deleted user marked as such.
+- **Record (2026-12-25):**
+  - **The backend, asked first** (6 answers recorded, `auctioneer-candidates-*.json`, `auction-auctioneers-200.json`, `auctioneers-patch-*.json`; 7 contract tests in `__tests__/auctioneers.test.ts`): the candidates are `UserSummary` entries (with `deleted`, which the guide's example leaves out); the creator is among them, the superadmin and a participant never, a colleague created by an administrator and never signed in is. Every phrase must match, whatever its case; **one phrase of two words matches nobody**, so each typed word is sent as a phrase of its own. Six phrases: 400. A participant asking: 403. An auction reads its `auctioneers` back as the accounts are now (`enabled: false`, `deleted: true`) and keeps the usernames sorted. Naming someone deleted or unknown (also `superadmin`): 404 `auctioneer-not-found`; disabled: 409 `auctioneer-disabled`; a participant: 409 `auctioneer-lacks-permission`; none or eleven: a violation of `settings.auctioneers`. Each sentence names the user. The whole list comes at once and unordered: BF-20-08.
+  - **API:** `packages/api/src/auction-setup/auctioneers.ts` (`Auctioneer`, `listAuctioneerCandidates`).
+  - **The picker:** `basics/AuctioneersRow.tsx` ("Who is told"), `AuctioneersPicker.tsx` (the named people, each with picture, name, username and email, a mark "disabled, no longer emailed" or "deleted, no longer emailed", and a remove button), `AuctioneerSearch.tsx` (a combobox like the listing picker's: asked when first opened and as the person types, arrow keys and Enter, who is named already marked, the first 20 by name with the total), `PersonLine.tsx`. Rules in `_lib/wizard/auctioneers.ts`, the search in `_hooks/useAuctioneerCandidates.ts`.
+  - **A new auction** names the signed-in user to begin with when they are a candidate (`_hooks/usePreselectedSelf.ts`, asked with the username as phrase and matched exactly); the superadmin starts with nobody and is told on the picker to name someone. T20-06's "the creator is the auctioneer" is gone.
+  - **Saved** as usernames in `settings.auctioneers`, on create and, only when the list changed, on `PATCH`, whole. Someone deleted or disabled since may stay while the list is left alone (it is not sent); a changed list asks for them to be removed first, since the backend would refuse it whole. A refusal of a person is the backend's sentence on the picker, with the cursor brought there, and the candidates are read again.
+  - **Found on the way:** the setup summary lists `setup.basics.auctioneer.unreachable` once for each such person, and T20-04's three finding lists were keyed by the code alone (React's duplicate-key warning). Keyed by place now, with a test that failed first.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 99 files; web jest 1,679 passed (103 suites; 44 new here), API unit 426 passed; `api:check`. On the real backend, `e2e/20-auctioneers.spec.ts`, 4 tests: the creator preselected, a colleague searched by first name and named, both read from the API after the create, the colleague removed and read back, nobody named refused on the picker; a disabled and a deleted auctioneer marked, not offered by the search, kept through a save of another field, asked to be removed when the list changes, and a colleague disabled between picking and saving refused by the backend on the picker with nothing saved; the superadmin with nobody preselected; a real picture read from the backend for a named person and for a candidate. With the track's other specs and the seed's, 35 passed before the picture test was added, then the 4 of this spec. Looked at in dark and light at 1440 and 390 with the list open, with nobody found and with both marks: no sideways scroll, console clean after the key fix.
+  - **Not done here:** a published auction's picker is locked by the frame's disabled fieldset like every Basics field (not looked at on a published auction in this task; T20-22 walks the published setup). The auction view's own list of auctioneers is track 30's.
 
 ### T20-08 B1: unit, listings, prices, reserve price
 

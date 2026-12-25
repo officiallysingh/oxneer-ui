@@ -25,7 +25,8 @@ function FindingList({ title, findings, icon: Icon, className }: FindingListProp
       <ul className="mt-1.5 space-y-1 pl-5">
         {findings.map((finding, index) => (
           <li
-            key={finding.code ?? index}
+            // One code comes once for each thing it is about (an unreachable auctioneer each).
+            key={`${finding.code}-${index}`}
             className="list-disc text-xs leading-snug text-foreground marker:text-muted-foreground"
           >
             {finding.message}

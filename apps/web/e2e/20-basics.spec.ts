@@ -61,7 +61,7 @@ test('a new auction is created with its settings, tags and start email, and each
     timeZone: 'Asia/Kolkata',
     roundingMode: 'HALF_UP',
     startEmailLead: 'PT10M',
-    // Until the picker, whoever creates the auction is its auctioneer.
+    // Preselected by the picker: whoever creates the auction, when they can be named.
     auctioneers: [auctioneer.username],
   });
 

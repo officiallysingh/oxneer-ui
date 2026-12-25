@@ -28,9 +28,10 @@ function Findings({ findings, tone }: { findings: SetupFinding[]; tone: 'missing
   const Icon = tone === 'missing' ? AlertCircle : AlertTriangle;
   return (
     <>
-      {findings.map((finding) => (
+      {findings.map((finding, index) => (
         <p
-          key={finding.code}
+          // One code comes once for each thing it is about (an unreachable auctioneer each).
+          key={`${finding.code}-${index}`}
           className={
             tone === 'missing'
               ? 'flex items-start gap-1.5 text-[11px] leading-snug text-destructive'

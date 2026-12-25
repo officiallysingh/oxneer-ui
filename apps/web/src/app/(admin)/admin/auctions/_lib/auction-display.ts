@@ -35,7 +35,8 @@ type NamedAuctioneer = Partial<
   Pick<NonNullable<Auction['auctioneers']>[number], 'firstName' | 'lastName' | 'username'>
 >;
 
-function nameOfAuctioneer(auctioneer: NamedAuctioneer): string {
+/** "Kiran Shah", or the username of an account without a name. */
+export function nameOfAuctioneer(auctioneer: NamedAuctioneer): string {
   const fullName = [auctioneer.firstName, auctioneer.lastName].filter(Boolean).join(' ').trim();
   return fullName || (auctioneer.username ?? '');
 }

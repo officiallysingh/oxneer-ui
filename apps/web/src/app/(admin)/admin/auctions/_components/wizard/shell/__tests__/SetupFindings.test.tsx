@@ -95,6 +95,33 @@ describe('the findings of a setup screen', () => {
     expect(screen.queryByText('Choose how offers are made')).not.toBeInTheDocument();
   });
 
+  test('two findings of one code (an auctioneer each) are both listed', async () => {
+    const unreachable = (username: string) => ({
+      code: 'setup.basics.auctioneer.unreachable',
+      message: `${username} can't be told of what waits for a decision: deleted or disabled. Only the other auctioneers are emailed`,
+    });
+    readSummary.mockResolvedValue({
+      ...SUMMARY,
+      steps: {
+        ...SUMMARY.steps,
+        BASICS_AND_UNIT: {
+          complete: true,
+          missing: [],
+          warnings: [unreachable('asha.rao'), unreachable('meera.nair')],
+        },
+      },
+    });
+    const complaints = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    renderFindings(1);
+
+    expect(await screen.findByText(/^asha\.rao can't be told/)).toBeInTheDocument();
+    expect(screen.getByText(/^meera\.nair can't be told/)).toBeInTheDocument();
+    // React complains of two children with one key: the code alone does not tell them apart.
+    expect(complaints).not.toHaveBeenCalled();
+    complaints.mockRestore();
+  });
+
   test('a screen with nothing to say shows nothing', async () => {
     renderFindings(5);
 

@@ -104,9 +104,10 @@ function StepSummaryPanel({ id, summary }: { id: string; summary: SetupStepSumma
       ) : (
         <p className="text-[11px] text-muted-foreground">Nothing set up yet.</p>
       )}
-      {missing.map((finding) => (
+      {missing.map((finding, index) => (
         <p
-          key={finding.code}
+          // One code comes once for each thing it is about (an unreachable auctioneer each).
+          key={`${finding.code}-${index}`}
           className="flex items-start gap-1.5 text-[11px] leading-snug text-destructive"
         >
           <AlertCircle className="mt-px h-3 w-3 shrink-0" aria-hidden />
@@ -116,9 +117,9 @@ function StepSummaryPanel({ id, summary }: { id: string; summary: SetupStepSumma
           </span>
         </p>
       ))}
-      {warnings.map((finding) => (
+      {warnings.map((finding, index) => (
         <p
-          key={finding.code}
+          key={`${finding.code}-${index}`}
           className="flex items-start gap-1.5 text-[11px] leading-snug text-warning"
         >
           <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden />

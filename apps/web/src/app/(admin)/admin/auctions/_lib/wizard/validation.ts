@@ -6,6 +6,7 @@ import type {
   ScheduleState,
   WizardState,
 } from './types';
+import { auctioneersProblem } from './auctioneers';
 import { MAX_TAGS, startEmailProblem, tagProblem } from './basics';
 import { STEP_LABELS } from './steps';
 import { endTimeFor, parseDuration } from './summary';
@@ -50,6 +51,9 @@ export function validateBasics(basics: BasicsState, saved?: BasicsState): Record
 
   const startEmail = startEmailProblem(basics.startEmail, basics.startEmailMinutes);
   if (startEmail) errors.startEmail = startEmail;
+
+  const auctioneers = auctioneersProblem(basics.auctioneers, saved?.auctioneers);
+  if (auctioneers) errors.auctioneers = auctioneers;
 
   const unitName = basics.unitName.trim();
   if (!unitName) errors.unitName = 'Name the unit bidders will see.';

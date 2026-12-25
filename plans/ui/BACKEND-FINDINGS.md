@@ -773,6 +773,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** (1) the screen sends nothing when nothing is asked for (`postAuctionRulesInputOf` answers null, `_lib/wizard/award.ts`; `send` in `_hooks/useAwardForm.ts`); (2) the screen asks for a tie rule only where the saved offer rules let offers tie (`canOffersTie`, `_lib/wizard/award.ts`), so it never sends one before them; a tie rule left behind is T20-19b's; (3) the screen checks the time itself and says "Give how long you have to confirm the award, more than 0." (`confirmWithinProblemOf`); the backend's sentence is shown only if it still refuses; (4) the screen's own line says "You confirm the award within 24 hours of the close; …" (`confirmationSummary`).
 - **status:** open
 
+### BF-20-25
+
+- **found:** 2026-12-25, T20-19b, two probes on a sealed draft with a tie-breaking policy and an award confirmation. (1) A tie rule is not changed into the other one: `PUT /api/v1/auctions/{id}/policies/{policyId}` of the `EARLIEST_OFFER_TIE_BREAKING_POLICY` with `{"type": "RANDOM_TIE_BREAKING_POLICY", …}` answers 409 `policy-update-type-mismatch` "Policy Type mismatch", and `POST …/policies` with the other one answers 409 `tie-breaking-already-set` "… delete it before adding Random Tie Breaking Policy". So the change is two calls, `DELETE` then `POST`, and between them the auction has no tie rule. (2) `PUT` of the `WINNER_DETERMINATION_POLICY` with a `name` of 300 characters answers 200 and the name is read back whole; setup.md and the schema ("Display name. Left out, the default name of the policy's kind") name no limit.
+- **kind:** something a screen needs that no call gives (1); a document that is silent (2).
+- **change:** (1) let the `PUT` of a tie-breaking policy take the other tie-breaking type, or give one call that replaces it; and write "Policy Type mismatch" as a sentence a user can read. (2) Say the longest name a policy takes, and refuse a longer one.
+- **why:** (1) when the `POST` fails after the `DELETE` went through, a sealed or last remaining auction is left without the tie rule it needs to be published, and the auctioneer has to choose again; (2) a name of any length is shown wherever the policy is listed.
+- **meanwhile:** (1) `replace` in `_hooks/useAwardPolicyChanges.ts` deletes the saved tie rule and then adds the chosen one; when the second call is refused the editor stays open with the backend's sentence, and its next save adds. (2) The screen keeps the winner rule's name to 100 characters (`winnerRuleNameProblemOf`, `_lib/wizard/award.ts`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

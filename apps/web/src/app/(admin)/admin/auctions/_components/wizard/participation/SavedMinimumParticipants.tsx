@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
@@ -19,6 +19,7 @@ import {
 } from '../../../_lib/wizard/participation';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
+import { InlineEditor, SavedLine } from '../ui/InlineEditor';
 import { WizardRow, WizardSection } from '../ui/wizard-ui';
 import { MinimumParticipantsFields } from './MinimumParticipantsFields';
 import { MINIMUM_HINT } from './MinimumParticipantsToSet';
@@ -60,23 +61,16 @@ function MinimumEditor({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={EDITOR}
-      className="space-y-3 rounded-md border border-border bg-muted/30 px-3 py-3"
+    <InlineEditor
+      label={EDITOR}
+      saveLabel={saveLabel}
+      busy={busy}
+      problem={refusal}
+      onSave={() => void save()}
+      onCancel={onCancel}
     >
       <MinimumParticipantsFields values={draft} problems={fieldProblems} onChange={changeDraft} />
-      <RowProblem message={refusal} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>
-          {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
-          {saveLabel}
-        </Button>
-      </div>
-    </div>
+    </InlineEditor>
   );
 }
 
@@ -155,8 +149,7 @@ export function SavedMinimumParticipants() {
     }
     return (
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-1.5 text-sm">
-          <span className="min-w-0 flex-1 text-foreground">{minimumSummary(minimum)}</span>
+        <SavedLine text={minimumSummary(minimum)}>
           {canChangeIt && (
             <>
               <RuleIconButton
@@ -175,7 +168,7 @@ export function SavedMinimumParticipants() {
               </RuleIconButton>
             </>
           )}
-        </div>
+        </SavedLine>
         <RowProblem message={removeProblem} />
       </div>
     );

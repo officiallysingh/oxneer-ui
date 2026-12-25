@@ -3,12 +3,15 @@
  * shown; the first save posts how a tie is broken, the award confirmation, the winner's steps,
  * the reminder leads and what a missed deadline does together; afterwards the leads and that
  * answer are the screen's own settings. What the auction still needs is what the setup summary
- * finds.
+ * finds. On a set phase the tie rule, the confirmation and the winner rule's name are each
+ * changed on their own; a tie rule left behind by a change of the mechanism is deleted.
  */
 import {
+  changeProtocol,
   getAuction,
   nameOf,
   setOfferRules,
+  setPostAuctionRules,
   updateAuction,
   type Auction,
   type OfferRulesInput,
@@ -92,6 +95,11 @@ function winnerStepsOf(auction: Auction): string[] {
         `${step.type ? nameOf(step.type) : ''} ${step.mandatory ? 'mandatory' : 'optional'} ${step.deadline ?? 'no deadline'}`,
     );
 }
+
+const winnerRuleNameOf = (auction: Auction) =>
+  (auction.policies ?? []).find(
+    (policy) => policy.type && nameOf(policy.type) === 'WINNER_DETERMINATION_POLICY',
+  )?.name;
 
 const leadsOf = (auction: Auction) => auction.settings?.reminderLeads?.postAuction ?? [];
 const answerOf = (auction: Auction) =>
@@ -286,4 +294,135 @@ test('where the auction buys, the lowest ask wins and a payment of the winner st
     .click();
   await saveAndGoOnToReview(page);
   expect(answerOf(await held(viewer, draft.id))).toBe('AWAIT_DECISION');
+});
+
+const EARLIEST = {
+  type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
+  name: 'Earliest offer wins a tie',
+} as const;
+const RANDOM = { type: 'RANDOM_TIE_BREAKING_POLICY', name: 'A tie is broken at random' } as const;
+const CONFIRMATION = {
+  type: 'AWARD_CONFIRMATION_POLICY',
+  name: 'Award confirmation',
+  confirmWithin: 'PT24H',
+  onLapse: 'FAIL',
+} as const;
+const NO_CONFIRMATION = 'The winner is awarded at the close, without a confirmation';
+
+test('on a set phase the tie rule is changed to the other one, the confirmation is changed, removed and added again, the winner rule is renamed and the tie rule removed, each on its own', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await makeSealed(viewer, draft.id);
+  await setPostAuctionRules(viewer.api, draft.id, { policies: [EARLIEST, CONFIRMATION] });
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+  const winner = winnerSection(page);
+
+  // The tie rule: the saved one is deleted and the other one added.
+  await expect(winner.getByText('The earliest offer wins a tie')).toBeVisible();
+  await winner.getByRole('button', { name: 'Change the tie rule' }).click();
+  const tieEditor = winner.getByRole('group', { name: 'Tie rule' });
+  await expect(tieEditor.getByRole('radio', { name: /^Earliest offer wins a tie/ })).toBeChecked();
+  await tieEditor.getByRole('radio', { name: /^Random/ }).click();
+  await tieEditor.getByRole('button', { name: 'Save tie rule' }).click();
+  await expect(winner.getByText('A tie is broken at random')).toBeVisible();
+  await expect(tieEditor).toHaveCount(0);
+  expect(awardPoliciesOf(await held(viewer, draft.id)).sort()).toEqual([
+    'AWARD_CONFIRMATION_POLICY PT24H FAIL',
+    'RANDOM_TIE_BREAKING_POLICY',
+  ]);
+
+  // The confirmation: changed under its id.
+  await winner.getByRole('button', { name: 'Edit the award confirmation' }).click();
+  const confirmationEditor = winner.getByRole('group', { name: 'Award confirmation' });
+  await setLength(confirmationEditor, 'Confirm within', 48);
+  await confirmationEditor.getByRole('radio', { name: 'Award' }).click();
+  await confirmationEditor.getByRole('button', { name: 'Save confirmation' }).click();
+  await expect(
+    winner.getByText(
+      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
+    ),
+  ).toBeVisible();
+  expect(awardPoliciesOf(await held(viewer, draft.id))).toContain(
+    'AWARD_CONFIRMATION_POLICY PT48H AWARD',
+  );
+
+  // Removed after a question, and added again as it comes.
+  await winner.getByRole('button', { name: 'Remove the award confirmation' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Remove the award confirmation?' })
+    .getByRole('button', { name: 'Remove confirmation' })
+    .click();
+  await expect(winner.getByText(NO_CONFIRMATION)).toBeVisible();
+  expect(awardPoliciesOf(await held(viewer, draft.id))).toEqual(['RANDOM_TIE_BREAKING_POLICY']);
+
+  await winner.getByRole('button', { name: 'Add a confirmation' }).click();
+  await confirmationEditor.getByRole('button', { name: 'Add confirmation' }).click();
+  await expect(
+    winner.getByText(
+      'You confirm the award within 24 hours of the close; an undecided award ends the auction without a winner',
+    ),
+  ).toBeVisible();
+  expect(awardPoliciesOf(await held(viewer, draft.id))).toContain(
+    'AWARD_CONFIRMATION_POLICY PT24H FAIL',
+  );
+
+  // The winner rule keeps its rule; only its name is the auctioneer's.
+  await winner.getByRole('button', { name: 'Edit the winner rule’s name' }).click();
+  const nameEditor = winner.getByRole('group', { name: 'Winner rule’s name' });
+  await nameEditor.getByLabel('Name').fill('Highest bid wins');
+  await nameEditor.getByRole('button', { name: 'Save name' }).click();
+  await expect(winner.getByText('Highest bid wins', { exact: true })).toBeVisible();
+  expect(winnerRuleNameOf(await held(viewer, draft.id))).toBe('Highest bid wins');
+
+  // Without its tie rule a sealed auction is missing it again.
+  await winner.getByRole('button', { name: 'Remove the tie rule' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Remove the tie rule?' })
+    .getByRole('button', { name: 'Remove tie rule' })
+    .click();
+  await expect(winner.getByText('No tie rule is chosen.')).toBeVisible();
+  await expect(findings(page).getByText(TIE_MISSING)).toBeVisible();
+  expect(awardPoliciesOf(await held(viewer, draft.id))).toEqual([
+    'AWARD_CONFIRMATION_POLICY PT24H FAIL',
+  ]);
+});
+
+test('a tie rule left behind when a sealed auction is made open is said not to apply, and is deleted', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const LEFT_BEHIND = 'Random Tie Breaking Policy does not apply to Open auctions, remove it';
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await makeSealed(viewer, draft.id);
+  await setPostAuctionRules(viewer.api, draft.id, { policies: [RANDOM] });
+  const { etag } = await getAuction(viewer.api, draft.id, []);
+  await changeProtocol(viewer.api, draft.id, { ...SEALED.protocol, mechanism: 'OPEN' }, etag);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+  const winner = winnerSection(page);
+
+  await expect(winner.getByText('A tie is broken at random')).toBeVisible();
+  await expect(
+    winner.getByText('Offers can’t tie in this auction: delete the tie rule.'),
+  ).toBeVisible();
+  await expect(findings(page).getByText(LEFT_BEHIND)).toBeVisible();
+  // It is not changed into the other one: only deleted.
+  await expect(winner.getByRole('button', { name: 'Change the tie rule' })).toHaveCount(0);
+
+  await winner.getByRole('button', { name: 'Delete the tie rule' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Delete the tie rule?' })
+    .getByRole('button', { name: 'Delete tie rule' })
+    .click();
+
+  await expect(winner.getByText('A tie is broken at random')).toHaveCount(0);
+  await expect(page.getByText(LEFT_BEHIND)).toHaveCount(0);
+  expect(awardPoliciesOf(await held(viewer, draft.id))).toEqual([]);
 });

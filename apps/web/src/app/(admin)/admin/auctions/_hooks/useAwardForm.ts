@@ -7,11 +7,7 @@
  * their own, and a save of the form changes the leads and the answer to a missed deadline.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  changePostAuctionRules,
-  setPostAuctionRules,
-  type TieBreakingPolicyType,
-} from '@oxneer/api';
+import { changePostAuctionRules, setPostAuctionRules } from '@oxneer/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch, type Resolver, type UseFormReturn } from 'react-hook-form';
 
@@ -33,6 +29,7 @@ import {
   type AwardSettings,
   type AwardValues,
   type Confirmation,
+  type SavedTieBreaking,
 } from '../_lib/wizard/award';
 import { lineOfSentStep, savedStepsOf, type SavedStep } from '../_lib/wizard/workflow-steps';
 import { revealRow, showProblemsAtFields } from './formProblems';
@@ -74,6 +71,9 @@ const settingsOf = ({ reminderLeads, missedDeadlineAction }: AwardValues): Award
 const NEW_STEP_IS_OPEN = 'Add or cancel the step that is open first.';
 const SAVED_STEP_IS_OPEN = 'Save or cancel the step that is open first.';
 
+/** A saved policy of the award. Its id is null while the save that set it is not read back yet. */
+type Saved<Policy> = Omit<Policy, 'id'> & { id: string | null };
+
 export interface AwardForm {
   form: UseFormReturn<AwardValues>;
   /** The form as it stands. */
@@ -87,9 +87,9 @@ export interface AwardForm {
   /** A step of the winner is mandatory: what a missed deadline does is asked. */
   asksMissedDeadline: boolean;
   /** How the auction breaks a tie as it is saved, or null where it has no tie rule. */
-  savedTieBreaking: TieBreakingPolicyType | null;
+  savedTieBreaking: Saved<SavedTieBreaking> | null;
   /** The award confirmation as it is saved, or null where the winner is awarded at the close. */
-  savedConfirmation: Confirmation | null;
+  savedConfirmation: Saved<Confirmation & { id: string }> | null;
   /** The steps after the auction that are saved, in the platform's order. */
   savedSteps: SavedStep[];
   /** The saved steps are those the auction reads back, with their ids: they can be changed. */
@@ -103,7 +103,11 @@ export interface AwardForm {
 export function useAwardForm(setup: AuctionSetup): AwardForm {
   const { auctionId, auction } = setup;
   const canTie = canOffersTie(auction);
-  const isRead = isAwardSet(auction);
+  const isReadNow = isAwardSet(auction);
+  // What the phase is follows the auction once no save is on its way: a tie rule replaced by
+  // the other one leaves the phase empty for a moment, and that is not the phase unset.
+  const [isRead, setIsRead] = useState(isReadNow);
+  if (isRead !== isReadNow && !setup.saving) setIsRead(isReadNow);
   // The first save sets the phase; the read that shows it comes a moment later. Until then this
   // is what that save carried.
   const [sentHere, setSentHere] = useState<AwardValues | null>(null);
@@ -215,9 +219,11 @@ export function useAwardForm(setup: AuctionSetup): AwardForm {
 
   // Until the first save is read back, what it carried is what is saved.
   const tieJustSent =
-    canTie && sentHere && sentHere.tieBreaking !== '' ? sentHere.tieBreaking : null;
+    canTie && sentHere && sentHere.tieBreaking !== ''
+      ? { id: null, type: sentHere.tieBreaking }
+      : null;
   const confirmationJustSent = sentHere?.confirmation
-    ? { confirmWithin: sentHere.confirmWithin, onLapse: sentHere.onLapse }
+    ? { id: null, confirmWithin: sentHere.confirmWithin, onLapse: sentHere.onLapse }
     : null;
 
   return {
@@ -227,7 +233,7 @@ export function useAwardForm(setup: AuctionSetup): AwardForm {
     isSet,
     canTie,
     asksMissedDeadline,
-    savedTieBreaking: isRead ? (savedTieBreakingOf(auction)?.type ?? null) : tieJustSent,
+    savedTieBreaking: isRead ? savedTieBreakingOf(auction) : tieJustSent,
     savedConfirmation: isRead ? savedConfirmationOf(auction) : confirmationJustSent,
     savedSteps,
     stepsAreRead: isRead,

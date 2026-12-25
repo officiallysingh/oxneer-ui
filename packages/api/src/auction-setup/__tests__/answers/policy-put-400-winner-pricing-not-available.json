@@ -1,0 +1,16 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#winner-pricing-not-available",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+    "method": "PUT",
+    "code": "winner-pricing-not-available",
+    "title": "Bad Request",
+    "detail": "Second price is not available yet: the winner pays their own offer (First price)",
+    "timestamp": "2026-12-25T18:02:11.4172039+05:30"
+  }
+}

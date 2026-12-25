@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
@@ -22,6 +22,7 @@ import {
 } from '../../../_lib/wizard/schedule';
 import { DoesNotApply, RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
+import { InlineEditor, SavedLine } from '../ui/InlineEditor';
 import { MutedNote, WizardRow, WizardSection } from '../ui/wizard-ui';
 import { SoftCloseFields } from './SoftCloseFields';
 import { TimeOnBothClocks } from './TimeOnBothClocks';
@@ -64,10 +65,13 @@ function SoftCloseEditor({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={EDITOR}
-      className="space-y-3 rounded-md border border-border bg-muted/30 px-3 py-3"
+    <InlineEditor
+      label={EDITOR}
+      saveLabel={saveLabel}
+      busy={busy}
+      problem={refusal}
+      onSave={() => void save()}
+      onCancel={onCancel}
     >
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-xs font-semibold text-foreground">{EDITOR}</span>
@@ -76,17 +80,7 @@ function SoftCloseEditor({
         )}
       </div>
       <SoftCloseFields values={draft} problems={fieldProblems} onChange={changeDraft} />
-      <RowProblem message={refusal} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>
-          {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
-          {saveLabel}
-        </Button>
-      </div>
-    </div>
+    </InlineEditor>
   );
 }
 
@@ -182,8 +176,7 @@ export function SavedSoftClose() {
     }
     return (
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-1.5 text-sm">
-          <span className="min-w-0 flex-1 text-foreground">{softCloseSummary(softClose)}</span>
+        <SavedLine text={softCloseSummary(softClose)}>
           {canEdit && (
             <RuleIconButton
               label="Edit the soft close"
@@ -204,7 +197,7 @@ export function SavedSoftClose() {
           )}
           {/* A soft close that no longer applies is deleted, not changed. */}
           {leftBehind && <DoesNotApply mechanism={leftBehind} />}
-        </div>
+        </SavedLine>
         {latestClose && !leftBehind && (
           <TimeOnBothClocks
             lead="At the latest the auction closes"

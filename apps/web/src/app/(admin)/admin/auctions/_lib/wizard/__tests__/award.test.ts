@@ -4,6 +4,7 @@ import { auctionIn, refused } from '../../../testing/auction-testing';
 import {
   NEW_AWARD,
   awardFactsOf,
+  awardPolicyRefusalOf,
   awardProblemsOf,
   awardRules,
   awardSettingsChangeOf,
@@ -12,11 +13,15 @@ import {
   confirmationSummary,
   hasMandatoryStep,
   isAwardSet,
+  isTieRuleLeftBehind,
   postAuctionRulesInputOf,
   savedConfirmationOf,
   savedTieBreakingOf,
+  savedWinnerRuleOf,
   tieBreakingSummary,
   winnerInShort,
+  winnerRuleInputOf,
+  winnerRuleNameProblemOf,
   winnerRuleWords,
   type AwardSettings,
   type AwardValues,
@@ -224,6 +229,77 @@ describe('the award in short, for the summary at the side', () => {
       confirmation: 'Awarded at the close',
     });
     expect(awardFactsOf(withParts({ protocol: protocolOf('OPEN') })).tie).toBeNull();
+  });
+});
+
+describe('the saved policies of the award, changed on their own', () => {
+  test('the winner rule is read with its id, its name and its description', () => {
+    const described = { ...WINNER_RULE, description: 'Winner Determination Policy' };
+
+    expect(savedWinnerRuleOf(withParts({ policies: [described] }))).toEqual({
+      id: 'w1',
+      name: 'Winner Determination Policy',
+      description: 'Winner Determination Policy',
+    });
+    expect(savedWinnerRuleOf(withParts({ policies: [] }))).toBeNull();
+  });
+
+  test('a new name is sent with the rule whole: a name or a description left out would be reset', () => {
+    const saved = { id: 'w1', name: 'Winner Determination Policy', description: 'As it was' };
+
+    expect(winnerRuleInputOf(saved, '  Highest bid wins ')).toEqual({
+      type: 'WINNER_DETERMINATION_POLICY',
+      name: 'Highest bid wins',
+      description: 'As it was',
+      pricing: 'FIRST_PRICE',
+    });
+  });
+
+  test('a name is needed, and kept to 100 characters', () => {
+    expect(winnerRuleNameProblemOf('Highest bid wins')).toBeNull();
+    expect(winnerRuleNameProblemOf('   ')).toBe('Give the rule a name.');
+    expect(winnerRuleNameProblemOf('x'.repeat(100))).toBeNull();
+    expect(winnerRuleNameProblemOf('x'.repeat(101))).toBe('Keep the name to 100 characters.');
+  });
+
+  test('a tie rule is left behind where the saved offer rules no longer let offers tie', () => {
+    expect(
+      isTieRuleLeftBehind(withParts({ protocol: protocolOf('OPEN'), policies: [EARLIEST] })),
+    ).toBe(true);
+    expect(
+      isTieRuleLeftBehind(
+        withParts({ protocol: protocolOf('CLOCKED', 'FIRST_ACCEPTANCE'), policies: [EARLIEST] }),
+      ),
+    ).toBe(true);
+    expect(
+      isTieRuleLeftBehind(withParts({ protocol: protocolOf('SEALED'), policies: [EARLIEST] })),
+    ).toBe(false);
+    expect(isTieRuleLeftBehind(withParts({ protocol: protocolOf('OPEN') }))).toBe(false);
+  });
+
+  test('a refusal about one of them is said in the backend’s sentence', () => {
+    const TWICE =
+      'This auction already breaks a tie with Earliest Offer Tie Breaking Policy: delete it before adding Random Tie Breaking Policy';
+
+    expect(awardPolicyRefusalOf(refused(409, 'tie-breaking-already-set', TWICE))).toBe(TWICE);
+    expect(
+      awardPolicyRefusalOf(
+        refused(
+          409,
+          'policy-already-exists',
+          'Award Confirmation Policy already exists in the Auction',
+        ),
+      ),
+    ).toBe('Award Confirmation Policy already exists in the Auction');
+    // The policy calls name a property without the first save's `policies[0].` before it.
+    expect(
+      awardPolicyRefusalOf(
+        refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+          violation('confirmWithin', 'must be longer than or equal to 1 milli'),
+        ]),
+      ),
+    ).toBe('Confirm within: must be longer than or equal to 1 milli');
+    expect(awardPolicyRefusalOf(refused(403, 'access-denied', 'No'))).toBeNull();
   });
 });
 

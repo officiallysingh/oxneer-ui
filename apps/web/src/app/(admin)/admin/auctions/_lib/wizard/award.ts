@@ -17,6 +17,7 @@ import {
 } from '@oxneer/api';
 import { z } from 'zod';
 
+import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
 import { areSameLeads, reminderLeadsProblemOf } from './reminder-leads';
 import { secondsOf, timeWords } from './rule-words';
 import {
@@ -29,6 +30,7 @@ import {
 export const EARLIEST_TIE_POLICY = 'EARLIEST_OFFER_TIE_BREAKING_POLICY' as const;
 export const RANDOM_TIE_POLICY = 'RANDOM_TIE_BREAKING_POLICY' as const;
 export const AWARD_CONFIRMATION_POLICY = 'AWARD_CONFIRMATION_POLICY' as const;
+const WINNER_RULE_POLICY = 'WINNER_DETERMINATION_POLICY' as const;
 const CLEARING_PHASE = 'CLEARING';
 const POST_AUCTION = 'POST_AUCTION';
 
@@ -118,6 +120,32 @@ export function savedTieBreakingOf(auction: Auction): SavedTieBreaking | null {
   return { id: held.id, type: typeOf(held) as TieBreakingPolicyType };
 }
 
+/**
+ * A tie rule the auction still holds though its offers can't tie: the offer rules were changed
+ * after it was chosen. The backend deletes nothing, and the auction is not published with it.
+ */
+export function isTieRuleLeftBehind(auction: Auction): boolean {
+  if (!auction.protocol) return false;
+  return !canOffersTie(auction) && savedTieBreakingOf(auction) !== null;
+}
+
+export interface SavedWinnerRule {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+/** The winner rule every auction has from its creation. */
+export function savedWinnerRuleOf(auction: Auction): SavedWinnerRule | null {
+  const held = heldPolicies(auction).find((policy) => typeOf(policy) === WINNER_RULE_POLICY);
+  if (!held?.id) return null;
+  return {
+    id: held.id,
+    name: held.name ?? '',
+    ...(held.description ? { description: held.description } : {}),
+  };
+}
+
 export interface Confirmation {
   confirmWithin: string;
   onLapse: AwardLapseName;
@@ -196,6 +224,10 @@ export const LAPSE_CHOICES: { value: AwardLapseName; label: string; says: string
   { value: 'FAIL', label: 'Fail', says: 'The auction ends without a winner.' },
   { value: 'AWARD', label: 'Award', says: 'The winner is awarded automatically.' },
 ];
+
+export const TIE_RULE_NEEDED = 'Choose how a tie is broken.';
+export const NO_TIE_RULE = 'No tie rule is chosen.';
+export const TIE_RULE_LEFT_BEHIND = 'Offers can’t tie in this auction: delete the tie rule.';
 
 export const NO_CONFIRMATION = 'The winner is awarded at the close, without a confirmation';
 
@@ -322,6 +354,29 @@ export const confirmationInputOf = ({ confirmWithin, onLapse }: Confirmation) =>
   onLapse,
 });
 
+const WINNER_RULE_NAME_LIMIT = 100;
+
+/** The backend takes any name, and puts the name of the rule's kind back for an empty one. */
+export function winnerRuleNameProblemOf(name: string): string | null {
+  const given = name.trim();
+  if (given === '') return 'Give the rule a name.';
+  if (given.length > WINNER_RULE_NAME_LIMIT) {
+    return `Keep the name to ${WINNER_RULE_NAME_LIMIT} characters.`;
+  }
+  return null;
+}
+
+/**
+ * The winner rule under a new name. A policy is sent whole: a description left out would be
+ * put back to that of the rule's kind. First price is the one pricing there is.
+ */
+export const winnerRuleInputOf = (saved: SavedWinnerRule, name: string) => ({
+  type: WINNER_RULE_POLICY,
+  name: name.trim(),
+  ...(saved.description ? { description: saved.description } : {}),
+  pricing: 'FIRST_PRICE' as const,
+});
+
 type SentPolicies = NonNullable<PostAuctionRulesInput['policies']>;
 
 function policiesOf(values: AwardValues, canTie: boolean): SentPolicies {
@@ -394,6 +449,27 @@ const TIE_REFUSALS = [
   'tie-breaking-already-set',
   'tie-break-needs-another-round',
 ];
+
+const AWARD_POLICY_REFUSALS: PolicyRefusals = {
+  codes: [
+    ...TIE_REFUSALS,
+    'policy-already-exists',
+    'policy-update-type-mismatch',
+    'policy-not-found',
+    'winner-pricing-not-available',
+    'required-policy-delete-not-allowed',
+  ],
+  // The policy calls name the properties without the first save's `policies[0].` before them.
+  labelOfProperty: {
+    confirmWithin: 'Confirm within',
+    onLapse: 'If nobody decides in time',
+    name: 'Name',
+  },
+};
+
+/** What a refused change of one of the award's saved policies says, to be shown beside it. */
+export const awardPolicyRefusalOf = (error: unknown): string | null =>
+  policyRefusalOf(error, AWARD_POLICY_REFUSALS);
 
 const FIELD_OF_POLICY_PROPERTY: Record<string, AwardField> = {
   confirmWithin: 'confirmWithin',

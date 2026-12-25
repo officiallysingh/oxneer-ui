@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#tie-breaking-already-set",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+    "method": "POST",
+    "code": "tie-breaking-already-set",
+    "title": "Conflict",
+    "detail": "This auction already breaks a tie with Earliest Offer Tie Breaking Policy: delete it before adding Random Tie Breaking Policy",
+    "timestamp": "2026-12-25T18:02:11.4172039+05:30"
+  }
+}

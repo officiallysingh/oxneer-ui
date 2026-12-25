@@ -9,11 +9,13 @@ import {
   type PostAuctionRulesInput,
   type TieBreakingPolicyInput,
 } from '../award';
+import { addPolicy, deletePolicy, updatePolicy } from '../policies';
 import { getSetupSummary } from '../status';
 import { setupClientAnswering } from './recorded';
 
 const ID = '65f014c3e9dc326dd15edef7';
 const RULES = `/api/v1/auctions/${ID}/post-auction-rules`;
+const POLICIES = `/api/v1/auctions/${ID}/policies`;
 
 const EARLIEST: TieBreakingPolicyInput = {
   type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
@@ -296,5 +298,148 @@ describe('a change of the phase’s own settings', () => {
     );
 
     expect(refusal.code).toBe('missed-deadline-action-needs-mandatory-step');
+  });
+});
+
+describe('the policies of a set award, each changed on its own', () => {
+  const RANDOM: TieBreakingPolicyInput = {
+    type: 'RANDOM_TIE_BREAKING_POLICY',
+    name: 'A tie is broken at random',
+  };
+  const WINNER_RULE = {
+    type: 'WINNER_DETERMINATION_POLICY',
+    name: 'Highest bid wins',
+    pricing: 'FIRST_PRICE',
+  } as const;
+
+  test('the winner rule is renamed under its id, whole, with the auction’s version', async () => {
+    const { api, backend } = setupClientAnswering('policy-put-200-winner-rule.json');
+
+    const saved = await updatePolicy(api, ID, ID, WINNER_RULE, '"3"');
+
+    expect(backend.onlyCall.method).toBe('PUT');
+    expect(backend.onlyCall.path).toBe(`${POLICIES}/${ID}`);
+    expect(backend.onlyCall.headers.get('If-Match')).toBe('"3"');
+    expect(JSON.parse(String(backend.onlyCall.body))).toEqual(WINNER_RULE);
+    expect(saved.etag).toBe('"4"');
+  });
+
+  test('the winner rule reads back under its new name, still at first price', async () => {
+    const { api } = setupClientAnswering('auction-with-winner-rule-renamed-200.json');
+
+    const { data } = await getAuction(api, ID);
+    const rule = (data.policies ?? []).find(
+      (policy) => policy.type && nameOf(policy.type) === 'WINNER_DETERMINATION_POLICY',
+    ) as { name?: string; pricing?: Parameters<typeof nameOf>[0] } | undefined;
+
+    expect(rule?.name).toBe('Highest bid wins');
+    expect(rule?.pricing && nameOf(rule.pricing)).toBe('FIRST_PRICE');
+  });
+
+  test('the winner rule at second price is refused: it is not built yet', async () => {
+    const { api } = setupClientAnswering('policy-put-400-winner-pricing-not-available.json');
+
+    const refusal = await refusalOf(
+      updatePolicy(api, ID, ID, { ...WINNER_RULE, pricing: 'SECOND_PRICE' }, '"6"'),
+    );
+
+    expect(refusal.status).toBe(400);
+    expect(refusal.code).toBe('winner-pricing-not-available');
+    expect(refusal.detail).toContain('Second price is not available yet');
+  });
+
+  test('a tie rule is not changed into the other one', async () => {
+    const { api } = setupClientAnswering('policy-put-409-type-mismatch.json');
+
+    const refusal = await refusalOf(updatePolicy(api, ID, ID, RANDOM, '"7"'));
+
+    expect(refusal.status).toBe(409);
+    expect(refusal.code).toBe('policy-update-type-mismatch');
+  });
+
+  test('nor is the other one added beside it', async () => {
+    const { api } = setupClientAnswering('policy-post-409-tie-breaking-already-set.json');
+
+    const refusal = await refusalOf(addPolicy(api, ID, RANDOM));
+
+    expect(refusal.code).toBe('tie-breaking-already-set');
+    expect(refusal.detail).toContain('delete it before adding Random Tie Breaking Policy');
+  });
+
+  test('so the saved tie rule is deleted, then the other one added, each without the auction’s version', async () => {
+    const deleting = setupClientAnswering('policy-delete-200-tie-breaking.json');
+    const deleted = await deletePolicy(deleting.api, ID, ID);
+
+    expect(deleting.backend.onlyCall.method).toBe('DELETE');
+    expect(deleting.backend.onlyCall.headers.get('If-Match')).toBeNull();
+    expect(deleted.etag).toBe('"8"');
+
+    const adding = setupClientAnswering('policy-post-201-tie-breaking.json');
+    const added = await addPolicy(adding.api, ID, RANDOM);
+
+    expect(adding.backend.onlyCall.method).toBe('POST');
+    expect(adding.backend.onlyCall.path).toBe(POLICIES);
+    expect(JSON.parse(String(adding.backend.onlyCall.body))).toEqual(RANDOM);
+    expect(added.etag).toBe('"9"');
+  });
+
+  test('a tie rule is not added to an auction whose offers can’t tie', async () => {
+    const { api } = setupClientAnswering('policy-post-409-tie-not-for-mechanism.json');
+
+    const refusal = await refusalOf(addPolicy(api, ID, EARLIEST));
+
+    expect(refusal.code).toBe('policy-not-for-mechanism');
+    expect(refusal.detail).toBe(
+      'Earliest Offer Tie Breaking Policy does not apply to Open auctions',
+    );
+  });
+
+  test('a tie rule left behind by a change of the mechanism stays, and the summary asks to remove it', async () => {
+    const reading = setupClientAnswering('auction-with-tie-rule-left-behind-200.json');
+    const { data } = await getAuction(reading.api, ID);
+
+    expect(data.protocol?.mechanism && nameOf(data.protocol.mechanism)).toBe('OPEN');
+    expect(
+      (data.policies ?? []).some(
+        (policy) => policy.type && nameOf(policy.type) === 'RANDOM_TIE_BREAKING_POLICY',
+      ),
+    ).toBe(true);
+
+    const { api } = setupClientAnswering('setup-summary-award-tie-not-for-mechanism-200.json');
+    const summary = await getSetupSummary(api, ID);
+
+    expect(summary.steps?.AWARD?.missing).toEqual([
+      {
+        code: 'setup.policy.not.for.mechanism',
+        message: 'Random Tie Breaking Policy does not apply to Open auctions, remove it',
+      },
+    ]);
+  });
+
+  test('the award confirmation is changed under its id, whole, with the auction’s version', async () => {
+    const { api, backend } = setupClientAnswering('policy-put-200-award-confirmation.json');
+    const changed: AwardConfirmationPolicyInput = {
+      ...CONFIRMATION,
+      confirmWithin: 'PT48H',
+      onLapse: 'AWARD',
+    };
+
+    const saved = await updatePolicy(api, ID, ID, changed, '"9"');
+
+    expect(backend.onlyCall.method).toBe('PUT');
+    expect(backend.onlyCall.headers.get('If-Match')).toBe('"9"');
+    expect(JSON.parse(String(backend.onlyCall.body))).toEqual(changed);
+    expect(saved.etag).toBe('"10"');
+  });
+
+  test('an award confirmation of no time is refused at its time, named without the first save’s place', async () => {
+    const { api } = setupClientAnswering('policy-post-400-confirm-within.json');
+
+    const refusal = await refusalOf(addPolicy(api, ID, { ...CONFIRMATION, confirmWithin: 'PT0S' }));
+
+    expect(refusal.status).toBe(400);
+    expect(refusal.violations).toEqual([
+      { field: 'confirmWithin', message: 'must be longer than or equal to 1 milli' },
+    ]);
   });
 });

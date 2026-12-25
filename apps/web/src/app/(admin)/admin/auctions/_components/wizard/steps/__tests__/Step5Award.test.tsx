@@ -1,10 +1,13 @@
 import {
+  addPolicy,
   changePostAuctionRules,
+  deletePolicy,
   getAuction,
   getSetupSummary,
   listChoices,
   listPaymentModes,
   setPostAuctionRules,
+  updatePolicy,
   type Auction,
 } from '@oxneer/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -28,6 +31,9 @@ jest.mock('@oxneer/api', () => ({
   getSetupSummary: jest.fn(),
   setPostAuctionRules: jest.fn(),
   changePostAuctionRules: jest.fn(),
+  addPolicy: jest.fn(),
+  updatePolicy: jest.fn(),
+  deletePolicy: jest.fn(),
   listChoices: jest.fn(),
   listPaymentModes: jest.fn(),
 }));
@@ -52,6 +58,9 @@ prepareJsdomForMenus();
 
 const firstSave = jest.mocked(setPostAuctionRules);
 const settingsChange = jest.mocked(changePostAuctionRules);
+const policyAdd = jest.mocked(addPolicy);
+const policyChange = jest.mocked(updatePolicy);
+const policyDelete = jest.mocked(deletePolicy);
 
 const CLEARING = { CLEARING: 'Applies after the auction has completed' };
 const NO_LEADS = { preAuction: [], postAuction: [] };
@@ -230,6 +239,9 @@ beforeEach(() => {
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
   settingsChange.mockResolvedValue({ etag: '"2"' });
+  policyAdd.mockResolvedValue({ id: 'new-1', etag: '"2"' });
+  policyChange.mockResolvedValue({ etag: '"2"' });
+  policyDelete.mockResolvedValue({ etag: '"2"' });
   jest.mocked(listPaymentModes).mockResolvedValue(PAYMENT_MODES);
   jest
     .mocked(listChoices)
@@ -640,6 +652,271 @@ describe('a phase that is set', () => {
   });
 });
 
+describe('the tie rule of a set phase', () => {
+  const tieEditor = () => screen.getByRole('group', { name: 'Tie rule' });
+  const WITHOUT_TIE_RULE = {
+    ...SET,
+    policies: (SET.policies ?? []).filter((policy) => policy.id !== 't1'),
+  } as unknown as Auction;
+  const MADE_OPEN = { ...SET, protocol: { mechanism: { OPEN: 'Open' } } } as unknown as Auction;
+
+  test('is changed to the other one: the saved rule is deleted, then the chosen one added', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Change the tie rule' }));
+    expect(
+      within(tieEditor()).getByRole('radio', { name: /^Earliest offer wins a tie/ }),
+    ).toBeChecked();
+    await user.click(within(tieEditor()).getByRole('radio', { name: /^Random/ }));
+    await user.click(within(tieEditor()).getByRole('button', { name: 'Save tie rule' }));
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'RANDOM_TIE_BREAKING_POLICY',
+        name: 'A tie is broken at random',
+      }),
+    );
+    expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 't1');
+    // The backend takes one tie rule only, and no change of its kind.
+    expect(policyDelete.mock.invocationCallOrder[0]).toBeLessThan(
+      policyAdd.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(policyChange).not.toHaveBeenCalled();
+  });
+
+  test('saved as it is sends nothing', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Change the tie rule' }));
+    await user.click(within(tieEditor()).getByRole('button', { name: 'Save tie rule' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Tie rule' })).not.toBeInTheDocument(),
+    );
+    expect(policyDelete).not.toHaveBeenCalled();
+    expect(policyAdd).not.toHaveBeenCalled();
+  });
+
+  test('is removed after a question', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove the tie rule' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Remove the tie rule?' });
+    expect(policyDelete).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole('button', { name: 'Remove tie rule' }));
+
+    await waitFor(() => expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 't1'));
+  });
+
+  test('is chosen where the set phase has none', async () => {
+    const { user } = showScreen(WITHOUT_TIE_RULE);
+
+    expect(await within(winnerSection()).findByText('No tie rule is chosen.')).toBeInTheDocument();
+    await user.click(within(winnerSection()).getByRole('button', { name: 'Choose a tie rule' }));
+    // Neither is preset.
+    expect(within(tieEditor()).queryByRole('radio', { checked: true })).not.toBeInTheDocument();
+    await user.click(within(tieEditor()).getByRole('button', { name: 'Add tie rule' }));
+    expect(within(tieEditor()).getByRole('alert')).toHaveTextContent('Choose how a tie is broken.');
+    expect(policyAdd).not.toHaveBeenCalled();
+
+    await user.click(
+      within(tieEditor()).getByRole('radio', { name: /^Earliest offer wins a tie/ }),
+    );
+    await user.click(within(tieEditor()).getByRole('button', { name: 'Add tie rule' }));
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
+        name: 'Earliest offer wins a tie',
+      }),
+    );
+  });
+
+  test('a refusal is said beside it, in the backend’s sentence', async () => {
+    const NOT_FOR_OPEN = 'Random Tie Breaking Policy does not apply to Open auctions';
+    policyAdd.mockRejectedValue(refused(409, 'policy-not-for-mechanism', NOT_FOR_OPEN));
+    const { user } = showScreen(WITHOUT_TIE_RULE);
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a tie rule' }));
+    await user.click(within(tieEditor()).getByRole('radio', { name: /^Random/ }));
+    await user.click(within(tieEditor()).getByRole('button', { name: 'Add tie rule' }));
+
+    expect(await within(tieEditor()).findByText(NOT_FOR_OPEN)).toBeInTheDocument();
+  });
+
+  test('left behind on an auction whose offers can’t tie is said not to apply, and is only deleted', async () => {
+    const { user } = showScreen(MADE_OPEN);
+
+    expect(
+      await within(winnerSection()).findByText('The earliest offer wins a tie'),
+    ).toBeInTheDocument();
+    expect(
+      within(winnerSection()).getByText('Offers can’t tie in this auction: delete the tie rule.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change the tie rule' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete the tie rule' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Delete the tie rule?' });
+    await user.click(within(question).getByRole('button', { name: 'Delete tie rule' }));
+
+    await waitFor(() => expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 't1'));
+  });
+});
+
+describe('the award confirmation of a set phase', () => {
+  const confirmationEditor = () => screen.getByRole('group', { name: 'Award confirmation' });
+  const WITHOUT_CONFIRMATION = {
+    ...SET,
+    policies: (SET.policies ?? []).filter((policy) => policy.id !== 'c1'),
+  } as unknown as Auction;
+
+  test('is changed on its own, under its id and with the auction’s version', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the award confirmation' }));
+    setLength('Confirm within', '48');
+    await user.click(within(confirmationEditor()).getByRole('radio', { name: 'Award' }));
+    await user.click(
+      within(confirmationEditor()).getByRole('button', { name: 'Save confirmation' }),
+    );
+
+    await waitFor(() =>
+      expect(policyChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'c1',
+        {
+          type: 'AWARD_CONFIRMATION_POLICY',
+          name: 'Award confirmation',
+          confirmWithin: 'PT48H',
+          onLapse: 'AWARD',
+        },
+        '"1"',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Award confirmation' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('of no time says so at the field and sends nothing', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the award confirmation' }));
+    setLength('Confirm within', '0');
+    await user.click(
+      within(confirmationEditor()).getByRole('button', { name: 'Save confirmation' }),
+    );
+
+    expect(
+      within(confirmationEditor()).getByText(
+        'Give how long you have to confirm the award, more than 0.',
+      ),
+    ).toBeInTheDocument();
+    expect(policyChange).not.toHaveBeenCalled();
+  });
+
+  test('a refused change is said beside it, in the backend’s sentence', async () => {
+    policyChange.mockRejectedValue(
+      refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+        {
+          code: '400',
+          message: 'must be longer than or equal to 1 milli',
+          details: 'Invalid value for property confirmWithin',
+        },
+      ]),
+    );
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the award confirmation' }));
+    setLength('Confirm within', '48');
+    await user.click(
+      within(confirmationEditor()).getByRole('button', { name: 'Save confirmation' }),
+    );
+
+    expect(
+      await within(confirmationEditor()).findByText(
+        'Confirm within: must be longer than or equal to 1 milli',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('is removed after a question', async () => {
+    const { user } = showScreen(SET);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove the award confirmation' }));
+    const question = await screen.findByRole('alertdialog', {
+      name: 'Remove the award confirmation?',
+    });
+    expect(policyDelete).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole('button', { name: 'Remove confirmation' }));
+
+    await waitFor(() => expect(policyDelete).toHaveBeenCalledWith(expect.anything(), 'a1', 'c1'));
+  });
+
+  test('is added where the set phase has none', async () => {
+    const { user } = showScreen(WITHOUT_CONFIRMATION);
+
+    expect(
+      await within(winnerSection()).findByText(
+        'The winner is awarded at the close, without a confirmation',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(winnerSection()).getByRole('button', { name: 'Add a confirmation' }));
+    await user.click(
+      within(confirmationEditor()).getByRole('button', { name: 'Add confirmation' }),
+    );
+
+    await waitFor(() =>
+      expect(policyAdd).toHaveBeenCalledWith(expect.anything(), 'a1', {
+        type: 'AWARD_CONFIRMATION_POLICY',
+        name: 'Award confirmation',
+        confirmWithin: 'PT24H',
+        onLapse: 'FAIL',
+      }),
+    );
+  });
+});
+
+describe('the winner rule’s name', () => {
+  const nameEditor = () => screen.getByRole('group', { name: 'Winner rule’s name' });
+
+  test('is shown, and edited on its own: the rule is sent whole with its first price', async () => {
+    const { user } = showScreen(DRAFT);
+
+    expect(
+      await within(winnerSection()).findByText('Winner Determination Policy'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit the winner rule’s name' }));
+    type(within(nameEditor()).getByLabelText('Name'), 'Highest bid wins');
+    await user.click(within(nameEditor()).getByRole('button', { name: 'Save name' }));
+
+    await waitFor(() =>
+      expect(policyChange).toHaveBeenCalledWith(
+        expect.anything(),
+        'a1',
+        'w1',
+        { type: 'WINNER_DETERMINATION_POLICY', name: 'Highest bid wins', pricing: 'FIRST_PRICE' },
+        '"1"',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Winner rule’s name' })).not.toBeInTheDocument(),
+    );
+  });
+
+  test('is needed: an empty one is stopped at the field', async () => {
+    const { user } = showScreen(DRAFT);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit the winner rule’s name' }));
+    type(within(nameEditor()).getByLabelText('Name'), '  ');
+    await user.click(within(nameEditor()).getByRole('button', { name: 'Save name' }));
+
+    expect(within(nameEditor()).getByText('Give the rule a name.')).toBeInTheDocument();
+    expect(policyChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('a published auction', () => {
   test('is shown as it is, with nothing to change', async () => {
     showScreen({
@@ -651,6 +928,8 @@ describe('a published auction', () => {
     expect(
       await within(winnerSection()).findByText('The earliest offer wins a tie'),
     ).toBeInTheDocument();
+    // Nothing of the winner's part is changed any more: not the rule's name, the tie rule or the confirmation.
+    expect(within(winnerSection()).queryByRole('button')).not.toBeInTheDocument();
     expect(within(stepsSection()).queryByRole('button')).not.toBeInTheDocument();
     expect(
       within(remindersSection()).getByText('24 hours before each deadline'),

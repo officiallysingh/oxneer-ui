@@ -1,0 +1,139 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"4\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.jjupzqcz",
+    "description": "Seeded DRAFT auction.jjupzqcz, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "SEALED": "Hidden offers by a deadline, opened together at auction end"
+      },
+      "participantVisibility": {
+        "HIDDEN": "Nothing of who the others are"
+      },
+      "offerVisibility": {
+        "RANK": "Only the participant's own rank; never the winning price"
+      }
+    },
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.znpkgttn",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.znpkgttn",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T16:53:21.71+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Sealed Offer Policy",
+        "description": "Sealed Offer Policy",
+        "order": 1,
+        "type": {
+          "SEALED_OFFER_POLICY": "Sealed Offer Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "revisions": 1,
+        "improvingOnly": true
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Earliest offer wins a tie",
+        "description": "Earliest Offer Tie Breaking Policy",
+        "order": 1,
+        "type": {
+          "EARLIEST_OFFER_TIE_BREAKING_POLICY": "Earliest Offer Tie Breaking Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        }
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Highest bid wins",
+        "description": "Winner Determination Policy",
+        "order": 2,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [],
+    "updateAllowed": true
+  }
+}

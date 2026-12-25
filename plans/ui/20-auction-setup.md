@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-09.
+- **Next task:** T20-10.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -198,10 +198,17 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-09 B1: the auction's files
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** B1.7; setup.md, "Files of the auction and of its workflow".
 - **Files:** `_components/wizard/basics/AuctionFiles.tsx` (uses track 00's file components).
 - **Done when:** a picture and a document are uploaded to a draft, listed, downloaded and deleted; they are read-only once published.
+- **Record (2026-12-25):**
+  - **The calls are track 00's** (`packages/api/src/files.ts`, proved by its recorded answers), and so are the pieces: `FileUpload`, `FileList`, `useFileUploads`, `useFileList`. Nothing was added to `packages/api`.
+  - **The screen:** `basics/AuctionFiles.tsx`, the row "Images and documents" on Basics, after "Listed under". A new auction says files come once it is saved. A draft picks or drops files, which go up one after another and are the auction's at once; a picture can be kept as a document; the auction's own files are shown as pictures, videos and documents (`_lib/wizard/auctionFiles.ts`; its listings' files and a terms document are in the same list of the backend and are left out); each is downloaded and, after a question, deleted; "n of 50 files", and at fifty the upload is off with "Delete one to add another". A refused file stays in the line with the backend's sentence. Once published the upload and the delete are not there.
+  - **The wizard's version:** an upload and a delete each raise the setup's version without being a save. The frame (`_hooks/useAuctionSetup.ts`) got `takeVersion`, `saving`, `filesChanging`. While a file is on its way the footer's buttons wait, and no save, publish or change of screen is started (`useAuctionWizardController.ts`); while a save is on its way the upload is off. The frame now also writes its own new version into the cached read, so two changes in a row are not told as "changed elsewhere" before the auction is read again.
+  - **BF-20-13:** an upload and a delete take no `If-Match` and answer a version that also stands for whatever somebody else saved before them; taken as the integration guide says, the wizard's next save would overwrite that change unseen. Asked on the real backend first. Meanwhile the wizard takes such a version only when it is one more than its own (`_lib/wizard/setupVersion.ts`); otherwise it tells "changed elsewhere" and its next save asks.
+  - **Not done here:** a delete is not held back while a save is on its way (its question takes longer than a save; a refusal for bad timing is said and nothing is lost). The fifty-first file and an upload to a published auction were not walked on the real backend: the first needs fifty uploads, the second has no button. The backend's list answers no size for these files, so a row shows kind and media type only (track 00's list shows a size when there is one).
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules`, 0 in 104 files; web jest 1,835 passed (112 suites; 32 new here), API unit 448 passed; `api:check`. On the real backend, `e2e/20-files.spec.ts`, 5 tests: a new auction offers no upload; on a draft a picture and a PDF picked together are uploaded, grouped and read from the API by kind, a picture kept as a document is listed among the documents, the PDF is downloaded with the content sent, a save after the uploads and another after a delete go through, the deleted file is gone from the API; a program named `.png` is refused in the backend's sentence and nothing is stored; a file added after a colleague's save leaves the save refused with the conflict question and their change standing; a published auction shows its file with a download and nothing else. With the track's other specs and the seed's, 49 passed. Looked at in dark and light at 1440 and 390 with files and a refused one: no sideways scroll, console only the browser's 415 line.
 
 ### T20-10 B2: protocol and first save
 

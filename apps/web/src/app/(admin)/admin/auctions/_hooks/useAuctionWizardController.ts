@@ -374,7 +374,20 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
   // ---------- navigation
 
+  /**
+   * An upload or a delete of one of the auction's files counts as a change of the setup, and of
+   * two changes sent at the same moment the backend can refuse one. So nothing is saved or
+   * published, and the screen with the files is not left, until the file is through.
+   */
+  const filesChanging = setup?.filesChanging ?? false;
+  const waitsForFiles = () => {
+    if (!filesChanging) return false;
+    toast.info('Wait until the files are uploaded or deleted.');
+    return true;
+  };
+
   const goToStep = (target: number) => {
+    if (waitsForFiles()) return;
     if (target >= 4 && target <= 6 && !auctionId) {
       toast.error('Finish Basics and unit before opening this step.');
       return;
@@ -418,6 +431,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
   /** Validates and saves the current setup step, then opens the next one. */
   const goNext = async () => {
+    if (waitsForFiles()) return;
     const next = step + 1;
     if (!isSetupStep(step) || locked) {
       goToStep(next);
@@ -486,6 +500,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   // ---------- saving and publishing
 
   const saveDraft = async () => {
+    if (waitsForFiles()) return;
     if (!state.basics.title.trim()) {
       setErrors({ title: 'Title is required.' });
       goToStep(1);
@@ -574,7 +589,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   };
 
   const publish = async () => {
-    if (published) return;
+    if (published || waitsForFiles()) return;
     const { mustFix, unopened, toReview } = progress;
     if (mustFix.length) {
       const first = mustFix[0]!;
@@ -630,7 +645,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     locked,
     isPrivate,
     savedAt,
-    busy,
+    // The footer's buttons wait for a file as they wait for a save.
+    busy: busy ?? (filesChanging ? ('files' as const) : null),
     workflowCount,
     postWorkflowCount,
     inviteStats,

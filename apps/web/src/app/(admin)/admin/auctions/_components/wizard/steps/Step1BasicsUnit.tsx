@@ -3,6 +3,7 @@
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { AuctioneersRow } from '../basics/AuctioneersRow';
+import { AuctionFilesRow } from '../basics/AuctionFiles';
 import { AuctionRows } from '../basics/AuctionRows';
 import { RegionalSettingsRow } from '../basics/RegionalSettingsRow';
 import { SubCategoriesRow } from '../basics/SubCategoriesRow';
@@ -39,6 +40,7 @@ export function Step1BasicsUnit({
           onChange={(subCategories) => onChange({ subCategories })}
           error={errors.subCategories}
         />
+        <AuctionFilesRow />
       </WizardSection>
       <UnitSection form={form} onChange={onChange} errors={errors} />
     </div>

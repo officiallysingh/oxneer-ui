@@ -665,6 +665,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** none needed: the Basics screen always sends who sees the reserve.
 - **status:** open
 
+### BF-20-13
+
+- **found:** 2026-12-25, T20-09. A draft is read at `ETag "1"`. Somebody else saves it (`PATCH /api/v1/auctions/{id}` with `If-Match: "1"`, answered `"2"`). `POST /api/v1/auctions/{id}/blobs` then answers 201 with `ETag "3"`, with no `If-Match` and also with `If-Match: "1"`: the header is not looked at. `DELETE /api/v1/auctions/{id}/blobs/{blobId}` with `If-Match: "1"` answers 200 likewise. `UI-BACKEND-INTEGRATION.md` (line 182) tells the UI to replace the version it holds "with the one each write answers (adds, deletes, uploads and the publish answer one too, but need no `If-Match`)".
+- **kind:** the backend looks wrong (or its guide does): the two rules together let a change be overwritten unseen.
+- **change:** let the writes that need no `If-Match` check one that is sent (409 `resource-changed` when it is not the current version), for an auction's files and for `POST` and `DELETE` of a policy. Or say in the guide that the version such a write answers may be taken only when it is the one right after the version held.
+- **why:** a screen that follows the guide holds `"3"` after the upload while it still shows the auction as of `"1"`. Its next save is sent with `If-Match: "3"` and accepted, and where it sends a whole part of the setup (offer rules, a workflow step, the sub-categories) it replaces what the other person saved, with nobody told. That is the case the version check is there to stop.
+- **meanwhile:** the wizard takes the version an upload or a delete of a file answered only when it is one more than the version it holds (`_lib/wizard/setupVersion.ts`); otherwise it keeps its own, tells "changed elsewhere", and its next save is refused and asks. This reads the `ETag` as a count, which no document promises: a tag that is no count is taken as the guide says. The policy calls sent through the wizard's `save` (`POST`, `DELETE`) still take the answered version as it comes.
+- **status:** open
+
 ## Track 30
 
 (none yet)

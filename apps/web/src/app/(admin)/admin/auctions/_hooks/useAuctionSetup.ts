@@ -24,6 +24,7 @@ import { useCallback, useRef, useState } from 'react';
 import { statusNameOf } from '@/lib/auction/status';
 import { tellProblem } from '@/lib/forms/show-problem';
 
+import { followsDirectly } from '../_lib/wizard/setupVersion';
 import { auctionQueries } from './auctionQueries';
 import { auctionSetupQueries } from './auctionSetupQueries';
 
@@ -52,6 +53,16 @@ export interface AuctionSetup {
    * caller, who shows it; `isAnsweredBySetup` says which ones the wizard answers itself.
    */
   save: <Answer extends Written>(write: (ifMatch: string) => Promise<Answer>) => Promise<Answer>;
+  /** A save is on its way. The auction's files are not changed meanwhile. */
+  saving: boolean;
+  /**
+   * Takes the version a change answered that is not sent through `save`: an upload or a delete
+   * of one of the auction's files. It takes no `If-Match`, and counts as a change of the setup.
+   */
+  takeVersion: (etag: string) => void;
+  /** A file of the auction is on its way to or from the backend. No save is sent meanwhile. */
+  filesChanging: boolean;
+  setFilesChanging: (changing: boolean) => void;
   /** A save was refused because the setup changed elsewhere. Ends with `reload`. */
   conflict: boolean;
   /** The setup has a newer version than the wizard holds, and the wizard did not save it. */
@@ -97,6 +108,8 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
   const version = useRef(opened.etag);
   const lastSave = useRef<Promise<unknown>>(Promise.resolve());
   const [conflict, setConflict] = useState(false);
+  const [savesOnTheWay, setSavesOnTheWay] = useState(0);
+  const [filesChanging, setFilesChanging] = useState(false);
 
   // The page has just read it: this read only follows what happens to the auction from now on.
   const latest = useQuery({ ...auctionOptions, initialData: opened, refetchOnMount: false });
@@ -110,30 +123,56 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryClient, auctionId]);
 
+  /** The wizard's own change answered this version: it is the one the next change sends. */
+  const advanceTo = useCallback(
+    (next: string) => {
+      const replaced = version.current;
+      version.current = next;
+      setHeld((before) => ({ ...before, etag: next, replaced }));
+      // Until the auction is read again the last read says the version this change replaced, or an
+      // older one after two changes in a row: that is no change made elsewhere.
+      queryClient.setQueryData(auctionOptions.queryKey, (read) => read && { ...read, etag: next });
+    },
+    // The options are the same for the same auction.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, auctionId],
+  );
+
   const save = useCallback<AuctionSetup['save']>(
     (write) => {
       const send = async () => {
-        const sent = version.current;
         try {
-          const answer = await write(sent);
+          const answer = await write(version.current);
           // A call that answers no version still raised it: the next read tells which.
-          const next = answer.etag ?? (await readAuctionAgain()).etag;
-          version.current = next;
-          setHeld((before) => ({ ...before, etag: next, replaced: sent }));
+          advanceTo(answer.etag ?? (await readAuctionAgain()).etag);
           return answer;
         } catch (error) {
           if (isApiProblem(error) && error.is('resource-changed')) setConflict(true);
           throw error;
         } finally {
+          setSavesOnTheWay((count) => count - 1);
           // After a save and after a refusal: the list, the summary and this auction are read again.
           void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
         }
       };
+      setSavesOnTheWay((count) => count + 1);
       const sending = lastSave.current.then(send, send);
       lastSave.current = sending.catch(() => undefined);
       return sending;
     },
-    [queryClient, readAuctionAgain],
+    [queryClient, readAuctionAgain, advanceTo],
+  );
+
+  const takeVersion = useCallback(
+    (etag: string) => {
+      // After a change made elsewhere the wizard keeps its version: the read below then tells
+      // "changed elsewhere", and the next save is refused and asks, as after any such change.
+      if (followsDirectly(version.current, etag)) advanceTo(etag);
+      void queryClient.invalidateQueries({ queryKey: auctionOptions.queryKey, exact: true });
+    },
+    // The options are the same for the same auction.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, advanceTo, auctionId],
   );
 
   const reload = useCallback(
@@ -168,6 +207,10 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
     summaryFailed: summary.isError,
     readSummaryAgain: () => void summary.refetch(),
     save,
+    saving: savesOnTheWay > 0,
+    takeVersion,
+    filesChanging,
+    setFilesChanging,
     conflict,
     changedElsewhere: !conflict && latestEtag !== held.etag && latestEtag !== held.replaced,
     reload,

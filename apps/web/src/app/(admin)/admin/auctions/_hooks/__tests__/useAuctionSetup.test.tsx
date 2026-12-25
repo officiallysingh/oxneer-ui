@@ -153,6 +153,102 @@ describe('the version the wizard sends', () => {
   });
 });
 
+describe('saves one after another', () => {
+  test('are not "changed elsewhere", even before the auction is read again', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    // The read after a save has not answered yet.
+    readAuction.mockReturnValue(new Promise(() => undefined));
+
+    await act(() => setup.current.save(answering('"2"')));
+    await act(() => setup.current.save(answering('"3"')));
+
+    expect(setup.current.changedElsewhere).toBe(false);
+  });
+
+  test('the setup says while one is on its way', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    let answer: (written: Written) => void = () => undefined;
+    const slow = () => new Promise<Written>((resolve) => (answer = resolve));
+    expect(setup.current.saving).toBe(false);
+
+    let sending: Promise<Written> = Promise.resolve({ etag: null });
+    act(() => {
+      sending = setup.current.save(slow);
+    });
+    await waitFor(() => expect(setup.current.saving).toBe(true));
+
+    await act(async () => {
+      answer({ etag: '"2"' });
+      await sending;
+    });
+    expect(setup.current.saving).toBe(false);
+  });
+
+  test('a refused one is over too', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    const invalid = jest.fn(async () => {
+      throw refused(400, 'method-argument-not-valid-exception', 'Invalid');
+    });
+
+    await act(() => setup.current.save(invalid).catch(() => undefined));
+
+    expect(setup.current.saving).toBe(false);
+  });
+});
+
+describe('a change of the auction’s files, which is not sent as a save', () => {
+  test('answers the setup’s next version, and the next save sends it', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    const next = answering('"3"');
+
+    act(() => setup.current.takeVersion('"2"'));
+    await act(() => setup.current.save(next));
+
+    expect(next).toHaveBeenCalledWith('"2"');
+  });
+
+  test('several in a row are not "changed elsewhere", even before the auction is read again', () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    readAuction.mockReturnValue(new Promise(() => undefined));
+
+    act(() => setup.current.takeVersion('"2"'));
+    act(() => setup.current.takeVersion('"3"'));
+
+    expect(setup.current.changedElsewhere).toBe(false);
+  });
+
+  test('a colleague’s change read after it is still told', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    readAuction.mockResolvedValue(auctionAt('"3"', 'Renamed by a colleague'));
+
+    act(() => setup.current.takeVersion('"2"'));
+
+    await waitFor(() => expect(setup.current.changedElsewhere).toBe(true));
+  });
+
+  test('made after a change elsewhere: its version is not taken, so the next save is refused and overwrites nothing', async () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    // A colleague's save made version 2; the upload, which is checked against no version, made 3.
+    readAuction.mockResolvedValue(auctionAt('"3"', 'Renamed by a colleague'));
+    const next = answering('"4"');
+
+    act(() => setup.current.takeVersion('"3"'));
+
+    await waitFor(() => expect(setup.current.changedElsewhere).toBe(true));
+    await act(() => setup.current.save(next));
+    expect(next).toHaveBeenCalledWith('"1"');
+  });
+
+  test('the setup holds whether one is on its way', () => {
+    const setup = renderSetup(auctionAt('"1"'));
+    expect(setup.current.filesChanging).toBe(false);
+
+    act(() => setup.current.setFilesChanging(true));
+
+    expect(setup.current.filesChanging).toBe(true);
+  });
+});
+
 describe('a save refused because the setup changed elsewhere', () => {
   async function refusedSetup() {
     const setup = renderSetup(auctionAt('"1"'));

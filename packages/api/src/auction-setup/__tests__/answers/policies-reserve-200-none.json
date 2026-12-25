@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies?policyType=RESERVE_PRICE_POLICY",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": []
+}

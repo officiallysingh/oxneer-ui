@@ -1,0 +1,16 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#policy-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+    "method": "DELETE",
+    "code": "policy-not-found",
+    "title": "Not Found",
+    "detail": "Requested Policy not found",
+    "timestamp": "2026-12-25T09:50:27.6231799+05:30"
+  }
+}

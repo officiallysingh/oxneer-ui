@@ -340,6 +340,17 @@ describe('a refusal of the save, on the field it is about', () => {
       "The auction's unit is of type Single Item (Atomic): an update never makes it one of type Bundle of identical or different items (Atomic)",
       'unitType',
     ],
+    [
+      // On this screen the only policy with an amount is the reserve price.
+      'policy-amount-too-precise',
+      'The amount ₹5000.005 of Reserve Price Policy has more decimals than the currency allows (2)',
+      'reserveAmount',
+    ],
+    [
+      'reserve-price-not-with-first-acceptance',
+      'A first acceptance clock takes no reserve price',
+      'reserveAmount',
+    ],
   ])('409 %s: the backend’s sentence on the field that answers it', (code, detail, field) => {
     expect(basicsRefusalOnFields(refusal(409, code, detail))).toEqual({
       errors: { [field]: detail },

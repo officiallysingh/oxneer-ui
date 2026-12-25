@@ -1,4 +1,4 @@
-import { nameOf, type Auction, type AuctionUnit } from '@oxneer/api';
+import { nameOf, type Auction, type AuctionPolicy, type AuctionUnit } from '@oxneer/api';
 import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { statusNameOf } from '@/lib/auction/status';
@@ -8,7 +8,7 @@ import { dateToZonedInput } from './zonedTime';
 import { auctioneersOf } from './auctioneers';
 import { unitBasicsOf } from './unit';
 import { startEmailOf } from './basics';
-import { reserveFromPolicy } from './payload';
+import { reserveBasicsOf, reservePolicyAmong } from './reserve';
 
 export interface EditWizardSnapshot {
   state: WizardState;
@@ -171,7 +171,8 @@ export function mapAuctionToWizardState(
     (policy) => policyType(policy) === 'MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY',
   );
   const minimumParts = durationParts(minimum?.preStartValidationDuration);
-  const reserve = policies.find((policy) => policyType(policy).includes('RESERVE'));
+  // The old client's type for what is the current API's policy.
+  const reserve = reservePolicyAmong(policies as unknown as AuctionPolicy[]);
 
   const winner = policies.find(
     (policy) =>
@@ -210,9 +211,8 @@ export function mapAuctionToWizardState(
       ...startEmailOf(settings?.startEmailLead),
       tags: (saved.tags ?? []).flatMap((tag) => tag ?? []),
       auctioneers: auctioneersOf(saved),
-      reserveEnabled: Boolean(reserve),
       // Saved as a margin on the opening price; the form shows the price itself.
-      ...(reserve ? reserveFromPolicy(reserve, unitBasics.openingPrice, direction) : {}),
+      ...reserveBasicsOf(reserve, unitBasics.openingPrice, direction),
       ...unitBasics,
     },
     offer: {

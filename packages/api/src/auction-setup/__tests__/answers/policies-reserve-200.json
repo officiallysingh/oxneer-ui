@@ -1,0 +1,27 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies?policyType=RESERVE_PRICE_POLICY",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": [
+    {
+      "id": "65f014c3e9dc326dd15edef7",
+      "name": "Reserve Price Policy",
+      "description": "Reserve Price Policy",
+      "order": 1,
+      "type": {
+        "RESERVE_PRICE_POLICY": "Reserve Price Policy"
+      },
+      "phase": {
+        "CLEARING": "Applies after the auction has completed"
+      },
+      "basis": {
+        "AMOUNT_BASED": "Amount Based"
+      },
+      "value": 5000,
+      "visibility": {
+        "VISIBLE": "Visible"
+      }
+    }
+  ]
+}

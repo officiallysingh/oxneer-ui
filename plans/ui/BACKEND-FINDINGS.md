@@ -656,6 +656,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the picker reads `GET /api/v1/listings?available=true&phrases=&page=0&size=16` instead (paged, by name, with `quantity.available` and the sub-category), `packages/api/src/auction-setup/listings.ts`, `searchAuctionListings` with `withFreeStock`.
 - **status:** open
 
+### BF-20-12
+
+- **found:** 2026-12-25, T20-08b. The OpenAPI document marks `visibility` of `ReservePricePolicyInput` as required. `POST /api/v1/auctions/{id}/policies` with `{"type":"RESERVE_PRICE_POLICY","basis":"AMOUNT_BASED","value":5000}` answers 201, and the policy reads back `{"HIDDEN":"Hidden"}`, as `setup.md`, "The reserve price", says ("Left out, it is `HIDDEN`").
+- **kind:** the OpenAPI document and the backend disagree (as BF-20-06).
+- **change:** mark `visibility` as optional in the schema of the reserve price policy's input.
+- **why:** the generated types make every caller send a field the backend does not need.
+- **meanwhile:** none needed: the Basics screen always sends who sees the reserve.
+- **status:** open
+
 ## Track 30
 
 (none yet)

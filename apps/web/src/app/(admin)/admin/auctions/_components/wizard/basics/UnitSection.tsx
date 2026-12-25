@@ -1,21 +1,12 @@
 'use client';
 
-import { Switch } from '@oxneer/ui';
-
 import { useAuctionSetupIfCreated } from '../../../_context';
 import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
 import { formatMoney } from '../../../_lib/wizard/summary';
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
-import {
-  ChoiceCardGroup,
-  Field,
-  MoneyField,
-  WizardRow,
-  WizardSection,
-  inputClass,
-  subLabelClass,
-} from '../ui/wizard-ui';
+import { Field, MoneyField, WizardRow, WizardSection, inputClass } from '../ui/wizard-ui';
+import { ReservePriceRow } from './ReservePriceRow';
 import { UnitItems } from './UnitItems';
 
 /** What is sold or bought: the unit, its listings, the opening price and the reserve. */
@@ -37,9 +28,6 @@ export function UnitSection({
   const symbol =
     currencies.find((option) => option.value === form.currencyUnit)?.symbol || form.currencyUnit;
   const openingLabel = isForward ? 'Opening price' : 'Starting price';
-  const reserveLabel = isForward ? 'Reserve price' : 'Maximum price';
-  const who = isForward ? 'bidders' : 'suppliers';
-  const Who = isForward ? 'Bidders' : 'Suppliers';
 
   return (
     <>
@@ -135,6 +123,7 @@ export function UnitSection({
             <div className="w-[200px]">
               <MoneyField
                 id="openingPrice"
+                label={openingLabel}
                 value={form.openingPrice}
                 currency={symbol}
                 onChange={(value) => onChange({ openingPrice: value })}
@@ -149,79 +138,12 @@ export function UnitSection({
           </div>
         </WizardRow>
 
-        <WizardRow
-          label={reserveLabel}
-          description={
-            isForward
-              ? 'The lowest price you will accept. Below it, nothing is sold.'
-              : 'The highest price you will pay. Above it, nothing is awarded.'
-          }
-        >
-          <div className="space-y-2.5">
-            {/* The switch and the amount share one line. */}
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-              <label className="flex h-9 cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-                <Switch
-                  checked={form.reserveEnabled}
-                  onCheckedChange={(reserveEnabled) => onChange({ reserveEnabled })}
-                />
-                {form.reserveEnabled
-                  ? isForward
-                    ? 'Reserve price on'
-                    : 'Maximum price on'
-                  : isForward
-                    ? 'No reserve price'
-                    : 'No maximum price'}
-              </label>
-              {form.reserveEnabled && (
-                <div className="w-[200px]">
-                  <MoneyField
-                    id="reserveAmount"
-                    value={form.reserveAmount}
-                    currency={symbol}
-                    onChange={(value) => onChange({ reserveAmount: value })}
-                    error={errors.reserveAmount}
-                  />
-                </div>
-              )}
-              {form.reserveEnabled && (
-                <p className="flex min-h-9 items-center text-[11px] text-muted-foreground">
-                  {form.reserveAmount
-                    ? `${formatMoney(form.reserveAmount, form.currencyUnit)}, ${
-                        form.reserveVisibility === 'HIDDEN'
-                          ? `${who} do not see it`
-                          : form.reserveVisibility === 'SHOWN'
-                            ? `${who} see the amount`
-                            : `${who} see it once it is met`
-                      }`
-                    : 'Add the amount you want to protect.'}
-                </p>
-              )}
-            </div>
-            {form.reserveEnabled && (
-              <>
-                <div className="space-y-1.5">
-                  <p className={subLabelClass}>Who sees the reserve</p>
-                  <ChoiceCardGroup<BasicsState['reserveVisibility']>
-                    label="Who sees the reserve"
-                    columns={3}
-                    value={form.reserveVisibility}
-                    onChange={(reserveVisibility) => onChange({ reserveVisibility })}
-                    options={[
-                      { value: 'HIDDEN', title: 'Hidden', description: `${Who} do not see it.` },
-                      { value: 'SHOWN', title: 'Shown', description: `${Who} see the amount.` },
-                      {
-                        value: 'MET_ONLY',
-                        title: 'Shown once met',
-                        description: `${Who} see it only after ${isForward ? 'a bid' : 'an ask'} reaches it.`,
-                      },
-                    ]}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        </WizardRow>
+        <ReservePriceRow
+          form={form}
+          onChange={onChange}
+          error={errors.reserveAmount}
+          currencySymbol={symbol}
+        />
       </WizardSection>
     </>
   );

@@ -5,21 +5,17 @@ import type {
   OfferVisibility,
   ParticipantVisibility,
   PolicyItemRQ,
-  ReservePricePolicyRQ,
-  ReservePriceVisibility,
   WorkflowStepPhase,
 } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { POLICY_DEFAULTS, paymentStepData } from '../../_components/PolicyShared';
 import type {
   AuctionMechanism,
-  BasicsState,
   OfferState,
   OfferVisibilityChoice,
   ParticipantVisibilityChoice,
   ParticipationState,
   PriceWindow,
-  ReserveVisibility,
   WizardState,
 } from './types';
 
@@ -80,52 +76,6 @@ export function offerVisibilityValue(choice: OfferVisibilityChoice): OfferVisibi
 
 export function offerMechanismValue(mechanism: AuctionMechanism): OfferMechanism {
   return OFFER_MECHANISM[mechanism];
-}
-
-const RESERVE_VISIBILITY: Record<ReserveVisibility, ReservePriceVisibility> = {
-  HIDDEN: 'HIDDEN',
-  SHOWN: 'VISIBLE',
-  MET_ONLY: 'VISIBLE_ONCE_MET',
-};
-
-/** The admin enters the reserve as a price; the API stores it as a margin on
- *  the opening price (added when forward, subtracted when reverse), so the
- *  amount sent is the distance between the two. Validation keeps it on the
- *  right side of the opening price. */
-export function buildReservePricePolicy(basics: BasicsState): ReservePricePolicyRQ | undefined {
-  if (!basics.reserveEnabled) return undefined;
-  const opening = parseFloat(basics.openingPrice);
-  const reserve = parseFloat(basics.reserveAmount);
-  if (Number.isNaN(opening) || Number.isNaN(reserve)) return undefined;
-  const margin = basics.direction === 'FORWARD' ? reserve - opening : opening - reserve;
-  return {
-    type: 'RESERVE_PRICE_POLICY',
-    name: basics.direction === 'FORWARD' ? 'Reserve price' : 'Maximum price',
-    basis: 'AMOUNT_BASED',
-    value: Math.max(0, margin),
-    visibility: RESERVE_VISIBILITY[basics.reserveVisibility],
-  };
-}
-
-/** Reverse of {@link buildReservePricePolicy}: turns a saved reserve policy
- *  (a margin on the opening price) back into the price and visibility the
- *  form shows. */
-export function reserveFromPolicy(
-  policy: PolicyItemRQ,
-  openingPrice: string,
-  direction: BasicsState['direction'],
-): Pick<BasicsState, 'reserveAmount' | 'reserveVisibility'> {
-  const visibility = resolveStr(policy.visibility);
-  const reserveVisibility =
-    (Object.keys(RESERVE_VISIBILITY) as ReserveVisibility[]).find(
-      (key) => RESERVE_VISIBILITY[key] === visibility,
-    ) ?? 'HIDDEN';
-  const opening = parseFloat(openingPrice);
-  const value = policy.value ?? 0;
-  if (Number.isNaN(opening)) return { reserveAmount: '', reserveVisibility };
-  const margin = resolveStr(policy.basis) === 'PERCENTAGE_BASED' ? (opening * value) / 100 : value;
-  const reserve = direction === 'FORWARD' ? opening + margin : opening - margin;
-  return { reserveAmount: String(Number(reserve.toFixed(6))), reserveVisibility };
 }
 
 const WINDOW_POLICY_TYPE: Record<string, string> = {

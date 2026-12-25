@@ -7,6 +7,7 @@ import type {
   WizardState,
 } from './types';
 import { auctioneersProblem } from './auctioneers';
+import { reserveProblem } from './reserve';
 import { unitProblems } from './unit';
 import { MAX_TAGS, startEmailProblem, tagProblem } from './basics';
 import { STEP_LABELS } from './steps';
@@ -57,20 +58,8 @@ export function validateBasics(basics: BasicsState, saved?: BasicsState): Record
   if (auctioneers) errors.auctioneers = auctioneers;
 
   Object.assign(errors, unitProblems(basics, basics.direction === 'FORWARD'));
-  const openingPrice = parseFloat(basics.openingPrice);
-
-  if (basics.reserveEnabled) {
-    const reserve = parseFloat(basics.reserveAmount);
-    const forward = basics.direction === 'FORWARD';
-    if (!basics.reserveAmount || Number.isNaN(reserve) || reserve <= 0) {
-      errors.reserveAmount = 'Enter a reserve above zero, or switch the reserve off.';
-    } else if (openingPrice > 0 && forward && reserve < openingPrice) {
-      // The API stores the reserve as a margin added to the opening price.
-      errors.reserveAmount = 'The reserve can’t be below the opening price.';
-    } else if (openingPrice > 0 && !forward && reserve > openingPrice) {
-      errors.reserveAmount = 'The maximum price can’t be above the starting price.';
-    }
-  }
+  const reserve = reserveProblem(basics);
+  if (reserve) errors.reserveAmount = reserve;
 
   return errors;
 }

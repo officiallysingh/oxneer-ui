@@ -8,27 +8,27 @@ import { getAuction, nameOf } from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
 import type { Page } from '@playwright/test';
 
-import { AUCTIONS, freeStockOf, openSetup, seedListingWithStock } from './20-support';
+import {
+  AUCTIONS,
+  SAVE_AND_CONTINUE as SAVE,
+  freeStockOf,
+  openSetup,
+  pickListing as pick,
+  quantityOf,
+  saveBasicsChange as saveChange,
+  saveNewAuction as saveNew,
+  seedListingWithStock,
+  startNewAuction,
+} from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
-const SAVE = 'Save & continue';
-const EDIT_PAGE = /\/admin\/auctions\/([0-9a-f]{24})\/edit\?step=2$/;
 const BUNDLE = /^Bundle of identical or different items/;
 const SINGLE = /^Single Item/;
 
 const search = (page: Page) => page.getByRole('combobox', { name: 'Search listings' });
 const rows = (page: Page) =>
   page.getByRole('list', { name: 'Listings of the unit' }).getByRole('listitem');
-const quantityOf = (page: Page, listingName: string) =>
-  page.getByRole('spinbutton', { name: `Quantity of ${listingName}` });
-
-async function pick(page: Page, listingName: string): Promise<void> {
-  await search(page).fill(listingName);
-  await page.getByRole('option', { name: new RegExp(listingName) }).click();
-  await expect(quantityOf(page, listingName)).toBeVisible();
-}
-
 async function unitOf(viewer: ApiSession, auctionId: string) {
   const { data: auction } = await getAuction(viewer.api, auctionId, ['unit']);
   return auction.unit;
@@ -37,26 +37,6 @@ async function unitOf(viewer: ApiSession, auctionId: string) {
 /** SINGLE_UNIT or BUNDLE. */
 function kindOf(unit: Awaited<ReturnType<typeof unitOf>>): string | undefined {
   return unit ? nameOf(unit.type) : undefined;
-}
-
-/** Fills what a new auction needs besides its unit, and waits for the creator to be named. */
-async function startNewAuction(page: Page, title: string): Promise<void> {
-  await page.goto(`${AUCTIONS}/new`);
-  await expect(
-    page.getByRole('list', { name: 'Auctioneers of this auction' }).getByRole('listitem'),
-  ).toHaveCount(1);
-  await page.getByLabel('Title', { exact: true }).fill(title);
-}
-
-async function saveNew(page: Page): Promise<string> {
-  await page.getByRole('button', { name: SAVE }).click();
-  await expect(page).toHaveURL(EDIT_PAGE, { timeout: 30_000 });
-  return EDIT_PAGE.exec(page.url())?.[1] ?? '';
-}
-
-async function saveChange(page: Page): Promise<void> {
-  await page.getByRole('button', { name: SAVE }).click();
-  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
 }
 
 test('a single unit of several pieces is saved, read back and changed; its kind is fixed, and the backend’s refusals show on their fields', async ({

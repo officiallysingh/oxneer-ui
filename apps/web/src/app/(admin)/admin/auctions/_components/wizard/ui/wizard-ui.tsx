@@ -288,6 +288,7 @@ export function Field({
 
 export function MoneyField({
   id,
+  label,
   value,
   onChange,
   currency = '₹',
@@ -296,6 +297,8 @@ export function MoneyField({
   error,
 }: {
   id?: string;
+  /** What the amount is, for a field whose row carries the visible label. */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   currency?: string;
@@ -320,6 +323,9 @@ export function MoneyField({
           min={0}
           step="0.01"
           inputMode="decimal"
+          aria-label={label}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error && id ? `${id}-error` : undefined}
           value={value}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
@@ -327,7 +333,11 @@ export function MoneyField({
           className="h-9 w-full bg-transparent px-2.5 text-sm tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground/60 disabled:opacity-60"
         />
       </div>
-      {error && <p className="mt-1 text-[11px] text-destructive">{error}</p>}
+      {error && (
+        <p id={id ? `${id}-error` : undefined} className="mt-1 text-[11px] text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

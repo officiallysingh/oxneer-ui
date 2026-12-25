@@ -1,0 +1,16 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#policy-amount-too-precise",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies/65f014c3e9dc326dd15edef7",
+    "method": "PUT",
+    "code": "policy-amount-too-precise",
+    "title": "Conflict",
+    "detail": "The amount ₹7000.005 of Reserve Price Policy has more decimals than the currency allows (2)",
+    "timestamp": "2026-12-25T09:49:09.1841106+05:30"
+  }
+}

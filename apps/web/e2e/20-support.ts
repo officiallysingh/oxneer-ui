@@ -262,3 +262,40 @@ export async function freeStockOf(viewer: ApiSession, listingId: string): Promis
   });
   return data?.quantity?.available ?? 0;
 }
+
+// ---------- the Basics screen
+
+export const SAVE_AND_CONTINUE = 'Save & continue';
+const SETUP_AFTER_BASICS = /\/admin\/auctions\/([0-9a-f]{24})\/edit\?step=2$/;
+
+export const quantityOf = (page: Page, listingName: string) =>
+  page.getByRole('spinbutton', { name: `Quantity of ${listingName}` });
+
+/** Searches a listing by its name and takes it into the unit. */
+export async function pickListing(page: Page, listingName: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'Search listings' }).fill(listingName);
+  await page.getByRole('option', { name: new RegExp(listingName) }).click();
+  await expect(quantityOf(page, listingName)).toBeVisible();
+}
+
+/** Opens a new auction, waits for its creator to be named and gives it a title. */
+export async function startNewAuction(page: Page, title: string): Promise<void> {
+  await page.goto(`${AUCTIONS}/new`);
+  await expect(
+    page.getByRole('list', { name: 'Auctioneers of this auction' }).getByRole('listitem'),
+  ).toHaveCount(1);
+  await page.getByLabel('Title', { exact: true }).fill(title);
+}
+
+/** Saves a new auction's Basics screen and answers the id the backend gave it. */
+export async function saveNewAuction(page: Page): Promise<string> {
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(page).toHaveURL(SETUP_AFTER_BASICS, { timeout: 30_000 });
+  return SETUP_AFTER_BASICS.exec(page.url())?.[1] ?? '';
+}
+
+/** Saves a change of a saved auction's Basics screen: the wizard goes on to the offer rules. */
+export async function saveBasicsChange(page: Page): Promise<void> {
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
+}

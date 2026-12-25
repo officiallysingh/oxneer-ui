@@ -7,7 +7,8 @@ import type { ApiProblem, AuctionChange, AuctionCreation } from '@oxneer/api';
 import { durationToSeconds } from '@/lib/format/duration';
 
 import { usernamesOf } from './auctioneers';
-import { AUCTION_TYPE, buildReservePricePolicy } from './payload';
+import { AUCTION_TYPE } from './payload';
+import { reservePolicyOf } from './reserve';
 import { unitOf } from './unit';
 import type { BasicsState, StartEmail } from './types';
 
@@ -152,7 +153,7 @@ export function auctionCreationOf(
   const unit = unitOf(basics);
   if (!unit) return null;
   const startEmailLead = startEmailLeadOf(basics);
-  const reservePricePolicy = buildReservePricePolicy(basics);
+  const reservePricePolicy = reservePolicyOf(basics);
 
   return {
     type: AUCTION_TYPE,
@@ -231,6 +232,12 @@ const FIELD_OF_UNIT_REFUSAL: Record<string, string> = {
   'unit-update-type-mismatch': 'unitType',
 };
 
+/**
+ * The refusals of the reserve price. On this screen it is the only policy with an amount, so a
+ * too precise one is the reserve's.
+ */
+const RESERVE_REFUSALS = ['policy-amount-too-precise', 'reserve-price-not-with-first-acceptance'];
+
 export interface RefusalOnFields {
   /** The backend's sentences by the form's field. */
   errors: Record<string, string>;
@@ -245,6 +252,9 @@ export function basicsRefusalOnFields(problem: ApiProblem): RefusalOnFields {
   }
   const unitField = FIELD_OF_UNIT_REFUSAL[problem.code];
   if (unitField) return { errors: { [unitField]: problem.detail }, allShown: true };
+  if (RESERVE_REFUSALS.includes(problem.code)) {
+    return { errors: { reserveAmount: problem.detail }, allShown: true };
+  }
   if (problem.code === 'conflict') {
     const field = fieldOfConflict(problem.detail);
     return field

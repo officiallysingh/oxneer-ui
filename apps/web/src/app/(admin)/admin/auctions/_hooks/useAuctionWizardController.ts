@@ -56,6 +56,7 @@ import { AUCTIONEER_CANDIDATES_KEY } from './useAuctioneerCandidates';
 // Not from the folder's index: it also exports the wizard's own context, which imports this hook.
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { auctionQueries } from './auctionQueries';
+import { saveReservePrice } from './reserveSave';
 import { isAnsweredBySetup } from './useAuctionSetup';
 import type { WorkflowDrafts } from './useWorkflow';
 import { schedulePayload, useWizardPersistence } from './useWizardPersistence';
@@ -167,9 +168,17 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     // The saves of the old screens that are on the current API: the update sends the wizard's version.
     updateBasics: setup
       ? async (basics) => {
+          const hadReserve = savedBasics.current.reserveEnabled;
           const change = basicsChangeSince(savedBasics.current, basics);
-          if (!change) return;
-          await setup.save((ifMatch) => updateAuction(api, setup.auctionId, change, ifMatch));
+          if (change) {
+            await setup.save((ifMatch) => updateAuction(api, setup.auctionId, change, ifMatch));
+            // The reserve is a write of its own: until it is through, the saved one stands.
+            savedBasics.current = { ...basics, reserveEnabled: hadReserve };
+          }
+          // After the auction's own change: the reserve is a margin on the opening price just saved.
+          if (hadReserve || basics.reserveEnabled) {
+            await saveReservePrice(setup.save, setup.auctionId, basics);
+          }
           savedBasics.current = basics;
         }
       : undefined,
@@ -414,7 +423,9 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     });
     if (Object.keys(stepErrors).length) {
       setErrors(stepErrors);
-      toast.error(`${STEP_LABELS[step]} still needs attention.`);
+      // The Basics screen says each of these at its field and puts the cursor in the first. A
+      // toast would say nothing more, and it lands on the save button (shared change 6).
+      if (step !== 1) toast.error(`${STEP_LABELS[step]} still needs attention.`);
       return;
     }
 

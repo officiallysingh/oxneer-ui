@@ -20,7 +20,7 @@ import {
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, held, openSetup, platformDescription } from './20-support';
+import { SAVE_AND_CONTINUE, held, openSetup, platformDescription, setLength } from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
@@ -36,13 +36,6 @@ const stepsSection = (page: Page) => page.getByRole('region', { name: 'Steps aft
 const remindersSection = (page: Page) => page.getByRole('region', { name: 'Reminders' });
 const missedDeadline = (page: Page) => page.getByRole('region', { name: MISSED_DEADLINE });
 const findings = (page: Page) => page.getByRole('region', { name: 'Findings on this screen' });
-
-/** Fills a length given in hours and minutes, in the group of that name. */
-async function setLength(within: Page | Locator, name: string, hours: number, minutes = 0) {
-  const group = within.getByRole('group', { name });
-  await group.getByLabel('Hours').fill(String(hours));
-  await group.getByLabel('Minutes').fill(String(minutes));
-}
 
 async function saveAndGoOnToReview(page: Page) {
   await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();

@@ -478,3 +478,108 @@ export async function seedFormType(
     },
   };
 }
+
+// ---------- an auction set up screen by screen
+
+export const startField = (page: Page) => page.getByLabel('Start', { exact: true });
+
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+/** Picks a day of next month and a time in the picker a field opens. */
+export async function pickNextMonth(
+  page: Page,
+  field: Locator,
+  day: number,
+  hour: number,
+  minute: number,
+) {
+  await field.click();
+  const picker = page.getByRole('dialog');
+  await picker.getByRole('button', { name: 'Go to the Next Month' }).click();
+  await picker.getByRole('button', { name: new RegExp(` ${day}(st|nd|rd|th), `) }).click();
+  await pickTime(picker, hour, minute);
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+}
+
+/** The hours are the picker's first list, the minutes its last. */
+export async function pickTime(picker: Locator, hour: number, minute: number) {
+  await picker
+    .locator(`[data-val="${twoDigits(hour)}"]`)
+    .first()
+    .click();
+  await picker
+    .locator(`[data-val="${twoDigits(minute)}"]`)
+    .last()
+    .click();
+}
+
+/** Fills a length given in hours and minutes, in the group of that name. */
+export async function setLength(within: Page | Locator, name: string, hours: number, minutes = 0) {
+  const group = within.getByRole('group', { name });
+  await group.getByLabel('Hours').fill(String(hours));
+  await group.getByLabel('Minutes').fill(String(minutes));
+}
+
+/** Saves the open screen with the footer's button and waits for the screen that follows. */
+export async function saveAndOpen(page: Page, nextScreen: string | RegExp): Promise<void> {
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(
+    page.getByRole('heading', { name: nextScreen, level: 2, exact: true }),
+  ).toBeVisible();
+}
+
+/** A new auction of one listing at an opening price, created by the Basics screen's first save. */
+export async function createAuctionOnScreen(
+  page: Page,
+  auction: { title: string; listingName: string; openingPrice: number },
+): Promise<string> {
+  await startNewAuction(page, auction.title);
+  await pickListing(page, auction.listingName);
+  await page.locator('#openingPrice').fill(String(auction.openingPrice));
+  const auctionId = await saveNewAuction(page);
+  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
+  return auctionId;
+}
+
+/** The instant the auction starts, as the backend holds it. */
+/** How long offers are taken, in minutes, as the backend holds the schedule. */
+export function offerMinutesOf(auction: Auction): number | null {
+  const { startTime, endTime } = auction.schedule ?? {};
+  if (!startTime || !endTime) return null;
+  return (new Date(endTime).getTime() - new Date(startTime).getTime()) / 60_000;
+}
+
+/**
+ * Publishes from the review. Where the platform asks until when people can enter, the answer
+ * is the radio of that name; where it asks nothing, the dialog must offer no answer.
+ */
+export async function publishFromReview(
+  page: Page,
+  title: string,
+  entryAnswer?: string,
+): Promise<void> {
+  await expect(
+    page.getByRole('status', { name: 'Whether the auction can be published' }),
+  ).toContainText('Ready to publish');
+  await page.getByRole('button', { name: 'Publish auction…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
+
+  const publish = dialog.getByRole('button', { name: 'Publish auction' });
+  if (entryAnswer) {
+    await expect(dialog.getByRole('radio')).toHaveCount(3);
+    await expect(publish).toBeDisabled();
+    await dialog.getByRole('radio', { name: entryAnswer }).check();
+  } else {
+    await expect(dialog.getByRole('radio')).toHaveCount(0);
+  }
+  await publish.click();
+
+  await expect(page.getByText(`Published “${title}”`)).toBeVisible();
+  // The wizard follows: frozen, with nothing left to publish.
+  await expect(
+    page.getByRole('status', { name: 'Whether the auction can be published' }),
+  ).toContainText(/setup is frozen/);
+  await expect(page.getByRole('button', { name: 'Publish auction…' })).toHaveCount(0);
+}

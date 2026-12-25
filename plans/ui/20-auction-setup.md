@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-23.
+- **Next task:** none. Every task of the track is done; the end-of-track review follows.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -525,7 +525,11 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-23 Journeys
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** T20-01 to T20-22.
 - **Files:** `apps/web/e2e/20-setup-open.spec.ts`, `20-setup-clock.spec.ts`, `20-setup-sealed.spec.ts`.
 - **Done when:** three specs pass against the real backend, each setting up and publishing an auction through the screens: open, clock (both formats), sealed.
+- **Record (2026-12-25):**
+  - **Built:** four journeys in the three specs, each from "New auction" to a published auction with nothing set through the API: an open auction (one price step, a soft close, terms due a day before the start with a reminder, the winner's payment with the answer to a missed deadline; publishing asks nothing), a first acceptance clock (publishing asks until when people can enter, answered "until the scheduled close"), a last remaining clock (the Award screen finds the missing tie rule; publishing asks nothing) and a sealed auction (no soft close offered, a minimum of participants, a tie broken at random, the award confirmed; publishing asks, answered "nobody once it has started"). Each reads the published auction back from the backend and compares what the screens saved.
+  - **Shared:** the time picker of the schedule journey and the length helper the participation and award journeys each had moved into `20-support.ts`, with `createAuctionOnScreen`, `saveAndOpen`, `publishFromReview` and `offerMinutesOf`.
+  - **Checked:** `npm run typecheck`; `npm run lint` (no error); the track's journeys on the real backend, 83 passed in 20 spec files.

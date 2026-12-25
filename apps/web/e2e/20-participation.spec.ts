@@ -13,6 +13,7 @@ import {
   openSetup,
   platformDescription,
   seedFormType,
+  setLength,
 } from './20-support';
 import { expect, test } from './support/fixtures';
 
@@ -23,13 +24,6 @@ const minimumSection = (page: Page) => page.getByRole('region', { name: 'Minimum
 const stepsSection = (page: Page) => page.getByRole('region', { name: 'Steps before the auction' });
 const remindersSection = (page: Page) => page.getByRole('region', { name: 'Reminders' });
 const findings = (page: Page) => page.getByRole('region', { name: 'Findings on this screen' });
-
-/** Fills a length given in hours and minutes, in the group of that name. */
-async function setLength(within: Page | Locator, name: string, hours: number, minutes = 0) {
-  const group = within.getByRole('group', { name });
-  await group.getByLabel('Hours').fill(String(hours));
-  await group.getByLabel('Minutes').fill(String(minutes));
-}
 
 async function saveAndGoOnToAward(page: Page) {
   await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();

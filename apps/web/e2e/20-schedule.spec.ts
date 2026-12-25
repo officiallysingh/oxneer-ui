@@ -22,7 +22,10 @@ import {
   choice,
   held,
   openSetup,
+  pickNextMonth,
+  pickTime,
   platformDescription,
+  startField,
   statusOf,
 } from './20-support';
 import { expect, test } from './support/fixtures';
@@ -84,38 +87,6 @@ function nextMonthAt(day: number, hour: number, minute: number): Date {
   return new Date(onKolkataClock - KOLKATA_AHEAD_OF_UTC);
 }
 
-const twoDigits = (value: number) => String(value).padStart(2, '0');
-
-/** Picks a day of next month and a time in the picker a field opens. */
-async function pickNextMonth(
-  page: Page,
-  field: Locator,
-  day: number,
-  hour: number,
-  minute: number,
-) {
-  await field.click();
-  const picker = page.getByRole('dialog');
-  await picker.getByRole('button', { name: 'Go to the Next Month' }).click();
-  await picker.getByRole('button', { name: new RegExp(` ${day}(st|nd|rd|th), `) }).click();
-  await pickTime(picker, hour, minute);
-  await page.keyboard.press('Escape');
-  await expect(picker).toBeHidden();
-}
-
-/** The hours are the picker's first list, the minutes its last. */
-async function pickTime(picker: Locator, hour: number, minute: number) {
-  await picker
-    .locator(`[data-val="${twoDigits(hour)}"]`)
-    .first()
-    .click();
-  await picker
-    .locator(`[data-val="${twoDigits(minute)}"]`)
-    .last()
-    .click();
-}
-
-const startField = (page: Page) => page.getByLabel('Start', { exact: true });
 const softCloseSection = (page: Page) => page.getByRole('region', { name: 'Soft close' });
 const instantOf = (time: string | null | undefined) => (time ? new Date(time).toISOString() : null);
 

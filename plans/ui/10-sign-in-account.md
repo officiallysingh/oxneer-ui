@@ -10,8 +10,8 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Resume here
 
-- **Next task:** T10-12.
-- **State:** started 2026-12-25. Done: T10-01, T10-02, T10-03, T10-04, T10-05 (but for the sign-in by hand: Question 1), T10-06, T10-07, T10-08, T10-09, T10-10, T10-11.
+- **Next task:** none: the tasks are done. What remains is Question 1 (one sign-in with Google, by hand).
+- **State:** started 2026-12-25. Done: T10-01, T10-02, T10-03, T10-04, T10-05 (but for the sign-in by hand: Question 1), T10-06, T10-07, T10-08, T10-09, T10-10, T10-11, T10-12.
 - **Shared by the screens of this track,** in `components/auth/`: `CodeEntry` (six digits, "Send again" with its minute, a refused code cleared), `useResendWait`, `code-problems.ts` (the sentence for a refused code of either family), `AuthNotice`, `sign-in-refusal.ts`, `login-name.ts`, `auth-routes.ts`; since T10-03 `AuthPage` (the frame of every screen around signing in, with `AuthPageLink`), `ProveEmail` (name an email, type its code: the sign-up starts with it and gets the `registrationTicket` through `onProven`), `useCodeRequest` (asking for a code of any kind, with the minute) and `sentenceOfFailedCode`; since T10-04 `SignUpDetailsForm` with `useRegistration` (the details of a proven email: T10-05 gives it Google's ticket and names), `PasswordField` (a password with "show"), `useSignedInUser` (moved here from the sign-in page: reads who signed in), `OrDivider`.
 - **A spec that asks for a code uses a name of its own run** (`uniqueName`): the backend counts five codes an hour for a name, and a fixed name fails on the sixth run of the hour. A test that renders `CodeEntry` calls `prepareJsdomForCodeEntry` first.
 - **Answers recorded from the backend** for the calls of this track are in `packages/api/src/account/__tests__/answers/`, read with `accountClientAnswering` of `__tests__/recorded.ts`.
@@ -206,7 +206,11 @@ Sources name ui-status items (`S1.2`), the guide (`../oxneer/docs/UI-BACKEND-INT
 
 ### T10-12 Journeys
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** T10-01 to T10-11.
 - **Files:** `apps/web/e2e/10-register.spec.ts`, `10-mailed-password.spec.ts`, `10-session.spec.ts`.
 - **Done when:** three specs pass against the real backend: register and sign in; an administrator's new user goes from the welcome mail to a changed password; a second sign-in ends the first, and the first browser says why.
+- **Record (2026-12-25):**
+  - **The first two specs were written with their screens:** `e2e/10-register.spec.ts` in T10-04 (6 tests: the email proven by its code, the details registered with the ticket, the person signed in; the sign-in with what they chose; what is taken, told to the next person; a ticket the backend no longer takes; an email that has an account; a signed-in visitor sent on) and `e2e/10-mailed-password.spec.ts` in T10-07 (3 tests: the welcome mail's password, the unverified email proven on the way, the held screen, the person's own password, the sign-in with it).
+  - **Written now:** `e2e/10-session.spec.ts` (2 tests), both with two real browsers of one person. A second sign-in ends the first: the first browser's next request lands on `/sign-in?callbackUrl=/profile` with the backend's sentence ("Session expired: you signed in from another device or browser, or your account was changed"), the second browser is the one signed in, and signing in again in the first leads back to the profile and ends the second in turn. And a save in the browser that lost its session: without a reload, "Save changes" meets the 401, nothing is saved (the other browser reads the old name), and the person is told the same way.
+  - **Checked:** the three specs together, 11 passed, against the real backend; `npm run typecheck`; `npm run lint` (48 and 1 warnings). No screen changed.

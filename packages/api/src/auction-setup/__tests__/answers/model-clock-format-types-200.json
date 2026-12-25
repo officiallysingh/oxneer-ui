@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/clock-format-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "FIRST_ACCEPTANCE": "The price moves in the participants' favour; the first to accept it wins"
+    },
+    {
+      "LAST_REMAINING": "The price moves against the participants; the last one still in wins"
+    }
+  ]
+}

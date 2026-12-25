@@ -575,6 +575,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the question shows the message as the backend sends it (`apps/web/src/app/(admin)/admin/auctions/page.tsx`); the UI adds no sentence of its own, since it cannot know what running does for each reason.
 - **status:** open
 
+### BF-20-03
+
+- **found:** 2026-12-25, T20-05. `GET /api/v1/auctions/model/direction-types` answers `[{"FORWARD":"Forward/Ascending Price - Sell side"},{"REVERSE":"Reverse/Descending Price - Buy side"}]`, `accessibility-types` `"Public - Any registered user can view and participate"` and `"Private - Only registered users the auctioneer invites can view and participate"`, `unit-types` `"Single Item (Atomic)"` and `"Bundle of identical or different items (Atomic)"`. `UI-DESIGN-BRIEF.md`, B1, shows these fields as "Forward (selling) / Reverse (buying)", "Public (anyone may join) / Private (by invitation only)" and "Single unit / Bundle", and the guide says "Never hard-code an enum".
+- **kind:** the backend and the document disagree: the labels of three model lists are not the words the brief puts on the screen.
+- **change:** either word the three lists' labels as the brief has them (a short name; a second sentence, where one is wanted, as its own field the way `monetary-rounding-modes` has `label` and `summary`), or change the brief to the labels the lists answer.
+- **why:** the screen may not write an option's words itself, so an auctioneer reads "Single Item (Atomic)" and "Forward/Ascending Price - Sell side" on the first screen of the setup, where the brief promises plain words.
+- **meanwhile:** the Basics screen shows each label as the backend answers it (`apps/web/src/app/(admin)/admin/auctions/_components/wizard/ui/ModelChoiceGroup.tsx`); nothing is reworded in the UI.
+- **status:** open
+
+### BF-20-04
+
+- **found:** 2026-12-25, T20-05. `GET /api/v1/auctions/model/monetary-rounding-modes?currency=XXX` (a currency `GET …/model/currencies` does not list) answers 500 with `"code": "illegal-argument-exception"`. With `INR`, `USD` or no `currency` it answers 200 with the four modes.
+- **kind:** the backend looks wrong: a value the caller got wrong is answered as a server error.
+- **change:** answer 400 with a `code` of its own and a `detail` that names the currency and says which are supported (or a violation on `currency`).
+- **why:** a 500 reads as "the platform is broken" in the UI and in the logs; a draft whose currency a later deployment no longer supports would show its rounding modes as unreadable, with nothing to tell the auctioneer to pick another currency.
+- **meanwhile:** the screen asks only for a currency the `currencies` list or the auction itself holds; when the read fails it says the list could not be read and offers "Try again" (`_components/wizard/ui/ListNotRead.tsx`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

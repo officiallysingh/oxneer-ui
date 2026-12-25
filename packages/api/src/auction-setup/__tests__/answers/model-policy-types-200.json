@@ -1,0 +1,50 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/policy-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY": "Minimum Participants Requirement Policy"
+    },
+    {
+      "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+    },
+    {
+      "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+    },
+    {
+      "FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY": "Fixed Percentage Based Offer Price Policy"
+    },
+    {
+      "PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY": "Percentage Range Based Offer Price Policy"
+    },
+    {
+      "CLOCK_BASED_PRICE_CHANGE_POLICY": "Clock Based Price Change Policy"
+    },
+    {
+      "SEALED_OFFER_POLICY": "Sealed Offer Policy"
+    },
+    {
+      "SOFT_CLOSE_POLICY": "Soft Close Policy"
+    },
+    {
+      "RESERVE_PRICE_POLICY": "Reserve Price Policy"
+    },
+    {
+      "RANDOM_TIE_BREAKING_POLICY": "Random Tie Breaking Policy"
+    },
+    {
+      "EARLIEST_OFFER_TIE_BREAKING_POLICY": "Earliest Offer Tie Breaking Policy"
+    },
+    {
+      "COMPETE_IN_ANOTHER_ROUND_TIE_BREAKING_POLICY": "Compete In Another Round Tie Breaking Policy"
+    },
+    {
+      "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+    },
+    {
+      "AWARD_CONFIRMATION_POLICY": "Award Confirmation Policy"
+    }
+  ]
+}

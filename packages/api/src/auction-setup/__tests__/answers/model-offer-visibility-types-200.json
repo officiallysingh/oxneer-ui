@@ -1,0 +1,20 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/offer-visibility-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+    },
+    {
+      "PRICE": "Nothing of other offers; afterwards the winning price"
+    },
+    {
+      "RANK": "Only the participant's own rank; never the winning price"
+    },
+    {
+      "HIDDEN": "Nothing of other offers; afterwards only whether they won"
+    }
+  ]
+}

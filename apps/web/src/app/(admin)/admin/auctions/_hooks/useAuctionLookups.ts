@@ -1,72 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { auctionsApi, type RoundingModeOption } from '@oxneer/api/legacy';
-import type { SelectOption } from '../_components/AuctionShared';
+/**
+ * The lists the Basics screen offers that the backend answers as objects: currencies, time
+ * zones, and the rounding modes of a currency. Each is read once for the session.
+ */
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-/** Rounding modes from /model/monetary-rounding-modes for `currency`, whose
- *  worked examples follow that currency's decimal places. Reloads when the
- *  currency changes; empty while loading or if the call fails. */
-export function useRoundingModes(currency: string): RoundingModeOption[] {
-  const [modes, setModes] = useState<RoundingModeOption[]>([]);
-  useEffect(() => {
-    let active = true;
-    auctionsApi
-      .getRoundingModes(currency || undefined)
-      .then((options) => active && setModes(options))
-      .catch(() => active && setModes([]));
-    return () => {
-      active = false;
-    };
-  }, [currency]);
-  return modes;
+import {
+  currencyChoicesOf,
+  roundingChoicesOf,
+  timeZoneChoicesOf,
+  type CurrencyChoice,
+  type RoundingChoice,
+  type TimeZoneChoice,
+} from '../_lib/wizard/lookups';
+import { modelQueries } from './modelQueries';
+
+const NONE: never[] = [];
+
+export interface AuctionLookups {
+  currencies: CurrencyChoice[];
+  timeZones: TimeZoneChoice[];
+  /** The rounding modes of the given currency. */
+  roundingModes: RoundingChoice[];
+  /** A list is still being read for the first time. */
+  isPending: boolean;
+  /** A list could not be read: the screen says so and offers `readAgain`. */
+  failed: boolean;
+  readAgain: () => void;
 }
 
-/** A currency the auction can be priced in. */
-export interface CurrencySelectOption extends SelectOption {
-  symbol: string;
-  /** Decimal places amounts are kept to, set by the currency. */
-  decimals: number;
-}
+export function useAuctionLookups(currency: string): AuctionLookups {
+  const currencies = useQuery(modelQueries.currencies());
+  const timeZones = useQuery(modelQueries.timeZones());
+  // No currency chosen yet: nothing to ask the rounding modes for.
+  const roundingModes = useQuery({
+    ...modelQueries.roundingModes(currency),
+    enabled: currency !== '',
+  });
+  const reads = [currencies, timeZones, roundingModes];
 
-/** The reference data that is configured on the server and may change:
- *  currencies and time zones (rounding modes depend on the chosen currency, so
- *  they load through `useRoundingModes`). Everything else the wizard offers
- *  (auction type, direction, who can join, unit type) is a fixed enum kept in
- *  the UI. Each list falls back to empty, and the screens fall back to their
- *  built-in options. */
-export function useAuctionLookups() {
-  const [currencies, setCurrencies] = useState<CurrencySelectOption[]>([]);
-  const [timeZones, setTimeZones] = useState<SelectOption[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    const load = <T>(request: () => Promise<T[]>, set: (options: T[]) => void) =>
-      request()
-        .then((options) => active && set(options))
-        .catch(() => active && set([]));
-    void load(
-      async () =>
-        (await auctionsApi.getCurrencies()).map((currency) => ({
-          value: currency.value,
-          label: currency.label,
-          symbol: currency.symbol,
-          decimals: currency.decimals,
-        })),
-      setCurrencies,
-    );
-    void load(
-      async () =>
-        (await auctionsApi.getTimeZones()).map((zone) => ({
-          value: zone.value,
-          label: zone.label,
-        })),
-      setTimeZones,
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return { currencies, timeZones };
+  return {
+    currencies: useMemo(() => currencyChoicesOf(currencies.data ?? NONE), [currencies.data]),
+    timeZones: useMemo(() => timeZoneChoicesOf(timeZones.data ?? NONE), [timeZones.data]),
+    roundingModes: useMemo(
+      () => roundingChoicesOf(roundingModes.data ?? NONE),
+      [roundingModes.data],
+    ),
+    isPending: reads.some((read) => read.isLoading),
+    failed: reads.some((read) => read.isError),
+    readAgain: () => {
+      for (const read of reads) if (read.isError) void read.refetch();
+    },
+  };
 }

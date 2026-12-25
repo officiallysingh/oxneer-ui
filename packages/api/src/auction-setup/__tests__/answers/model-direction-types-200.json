@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/direction-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    {
+      "REVERSE": "Reverse/Descending Price - Buy side"
+    }
+  ]
+}

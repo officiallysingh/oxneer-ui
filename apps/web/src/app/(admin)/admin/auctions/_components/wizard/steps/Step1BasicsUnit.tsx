@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
-import { Switch, Tooltip, TooltipContent, TooltipTrigger, cn } from '@oxneer/ui';
+import { Skeleton, Switch, Tooltip, TooltipContent, TooltipTrigger, cn } from '@oxneer/ui';
 import type { ListingSummaryVM } from '@oxneer/api/legacy';
 import { ListingPicker } from '../basics/ListingPicker';
 import { ListingViewDialog } from '../../../../listings/_components/ListingViewDialog';
-import type { SelectOption } from '../../../_components/AuctionShared';
-import { useRoundingModes, type CurrencySelectOption } from '../../../_hooks/useAuctionLookups';
+import { useAuctionLookups } from '../../../_hooks/useAuctionLookups';
+import { withSaved } from '../../../_lib/wizard/lookups';
+import { ListNotRead } from '../ui/ListNotRead';
+import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
 import type { BasicsState, SelectedListing } from '../../../_lib/wizard/types';
 import {
   ChoiceCardGroup,
@@ -21,179 +23,10 @@ import {
 import { formatMoney } from '../../../_lib/wizard/summary';
 import { PRESETS } from '../../../_lib/wizard/steps';
 
-// Currencies and time zones are configured on the server and come from
-// /model/currencies and /model/time-zones. These short lists are used only if
-// those calls fail.
-const FALLBACK_CURRENCIES: CurrencySelectOption[] = [
-  { value: 'INR', label: 'Indian rupee', symbol: '₹', decimals: 2 },
-  { value: 'USD', label: 'US dollar', symbol: '$', decimals: 2 },
-  { value: 'EUR', label: 'Euro', symbol: '€', decimals: 2 },
-  { value: 'AED', label: 'UAE dirham', symbol: 'AED', decimals: 2 },
-];
-
-const FALLBACK_TIME_ZONES: SelectOption[] = [
-  { value: 'Asia/Kolkata', label: 'IST: Asia/Kolkata' },
-  { value: 'UTC', label: 'UTC' },
-  { value: 'Asia/Dubai', label: 'GST: Asia/Dubai' },
-  { value: 'Asia/Singapore', label: 'SGT: Asia/Singapore' },
-];
-
-/** A rounding mode: `value` is the java.math.RoundingMode name the API takes. */
-interface RoundingChoice {
-  value: string;
-  label: string;
-  summary: string;
-  description: string;
-  useWhen: string;
-  recommended: boolean;
-  /** A calculated amount and what it rounds to, at two decimal places. */
-  examples: { calculated: string; rounded: string }[];
-}
-
-// Rounding modes come from /model/monetary-rounding-modes for the chosen
-// currency; this copy (INR examples) is used only if that call fails.
-const FALLBACK_ROUNDING: RoundingChoice[] = [
-  {
-    value: 'HALF_UP',
-    label: 'Nearest, halves up',
-    summary: 'Standard rounding. A half goes up.',
-    description: 'Rounds to the nearest unit. When the dropped part is exactly half, it rounds up.',
-    useWhen: 'Most auctions: fees, deposits and percentage prices.',
-    recommended: true,
-    examples: [
-      { calculated: '24.671', rounded: '24.67' },
-      { calculated: '24.675', rounded: '24.68' },
-      { calculated: '24.685', rounded: '24.69' },
-    ],
-  },
-  {
-    value: 'HALF_EVEN',
-    label: 'Nearest, halves to even',
-    summary: 'Banker’s rounding. Fairest over many amounts.',
-    description:
-      'Rounds to the nearest unit. An exact half goes to the even digit, so totals don’t drift.',
-    useWhen: 'Many small amounts added up, like charges across many participants.',
-    recommended: false,
-    examples: [
-      { calculated: '24.671', rounded: '24.67' },
-      { calculated: '24.675', rounded: '24.68' },
-      { calculated: '24.685', rounded: '24.68' },
-    ],
-  },
-  {
-    value: 'UP',
-    label: 'Always up',
-    summary: 'Any leftover fraction rounds up.',
-    description: 'Never rounds down: any amount beyond the last unit goes up to the next one.',
-    useWhen: 'An amount must never fall short, like a minimum deposit you collect.',
-    recommended: false,
-    examples: [
-      { calculated: '24.671', rounded: '24.68' },
-      { calculated: '24.675', rounded: '24.68' },
-      { calculated: '24.685', rounded: '24.69' },
-    ],
-  },
-  {
-    value: 'DOWN',
-    label: 'Always down',
-    summary: 'Drops the leftover fraction.',
-    description: 'Never rounds up: anything beyond the last unit is dropped.',
-    useWhen: 'An amount must never be overcharged, like a refund or a cap.',
-    recommended: false,
-    examples: [
-      { calculated: '24.671', rounded: '24.67' },
-      { calculated: '24.675', rounded: '24.67' },
-      { calculated: '24.685', rounded: '24.68' },
-    ],
-  },
-];
-
-// Fixed enums: `value` is what the API takes; the copy is the design's.
-interface Choice<V extends string> {
-  value: V;
-  title: string;
-  description: string;
-  code?: string;
-  /** Not built yet: shown, but can't be picked. */
-  later?: boolean;
-}
-
-const AUCTION_TYPES: Choice<string>[] = [
-  {
-    value: 'SIMPLE',
-    title: 'Simple',
-    code: 'SIMPLE',
-    description: 'One unit, one round. For example, selling a used car.',
-  },
-  {
-    value: 'MULTI_ROUND',
-    title: 'Multi-round',
-    code: 'MULTI_ROUND',
-    description: 'One round per unit: parallel, sequential or staggered.',
-    later: true,
-  },
-  {
-    value: 'MULTI_STAGE',
-    title: 'Multi-stage',
-    code: 'MULTI_STAGE',
-    description: 'Stages with their own rules, such as a sealed qualifier and then a live auction.',
-    later: true,
-  },
-];
-
-const DIRECTIONS: Choice<BasicsState['direction']>[] = [
-  {
-    value: 'FORWARD',
-    title: 'Forward (selling)',
-    description: 'Buyers bid the price up. The highest bid wins.',
-  },
-  {
-    value: 'REVERSE',
-    title: 'Reverse (buying)',
-    description: 'Suppliers bid the price down. The lowest ask wins.',
-  },
-];
-
-const ACCESSIBILITY: Choice<BasicsState['accessibility']>[] = [
-  { value: 'PUBLIC', title: 'Public', description: 'Any registered user can join.' },
-  {
-    value: 'PRIVATE',
-    title: 'Private',
-    description: 'Only people you invite, once it’s published.',
-  },
-];
-
-function unitTypes(forward: boolean): Choice<string>[] {
-  const soldOrBought = forward ? 'sold' : 'bought';
-  return [
-    {
-      value: 'SINGLE_UNIT',
-      title: 'Single Unit',
-      description: `One item and its quantity, ${soldOrBought} as a whole.`,
-    },
-    {
-      value: 'BUNDLE',
-      title: 'Bundle',
-      description: `One or more items, each with its quantity, ${soldOrBought} as a whole.`,
-    },
-    {
-      value: 'MULTI_UNIT',
-      title: 'Multi Unit',
-      description: `${forward ? 'Bidders' : 'Suppliers'} choose a quantity and a price per piece.`,
-      later: true,
-    },
-  ];
-}
-
-/** "INR: Indian rupee (₹)", unless the API's label already reads that way. */
-function currencyLabel(currency: CurrencySelectOption): string {
-  if (currency.label.startsWith(currency.value)) return currency.label;
-  const symbol =
-    currency.symbol && currency.symbol !== currency.value ? ` (${currency.symbol})` : '';
-  return `${currency.value}: ${currency.label}${symbol}`;
-}
-
 const subLabelClass = 'text-[10px] font-semibold uppercase tracking-wider text-muted-foreground';
+
+/** Stand in for the rounding modes while they are read for the first time. */
+const ROUNDING_PLACEHOLDERS = ['first', 'second', 'third', 'fourth'];
 
 const decimalsText = (decimals: number) =>
   decimals === 0 ? 'no decimal places' : `${decimals} decimal places`;
@@ -201,54 +34,37 @@ const decimalsText = (decimals: number) =>
 export function Step1BasicsUnit({
   form,
   onChange,
-  currencies,
-  timeZones,
   errors,
 }: {
   form: BasicsState;
   onChange: (patch: Partial<BasicsState>) => void;
-  /** Currencies from /model/currencies. */
-  currencies: CurrencySelectOption[];
-  /** Time zones from /model/time-zones. */
-  timeZones: SelectOption[];
   errors: Record<string, string>;
 }) {
   const [viewListingId, setViewListingId] = useState<string | null>(null);
   const isForward = form.direction === 'FORWARD';
   const isSingle = form.unitType === 'SINGLE_UNIT';
-  const currencyOptions = currencies.length ? currencies : FALLBACK_CURRENCIES;
-  const timeZoneOptions = timeZones.length ? timeZones : FALLBACK_TIME_ZONES;
+  const lookups = useAuctionLookups(form.currencyUnit);
+  // Until a list is read, a field shows what the auction has by its name.
+  const currencyOptions = withSaved(lookups.currencies, form.currencyUnit, (value) => ({
+    value,
+    label: value,
+    symbol: value,
+    decimals: 2,
+  }));
+  const timeZoneOptions = withSaved(lookups.timeZones, form.timeZone, (value) => ({
+    value,
+    label: value,
+    offset: '',
+    isDefault: false,
+  }));
   const currency = currencyOptions.find((option) => option.value === form.currencyUnit);
   const symbol = currency?.symbol || form.currencyUnit;
   const decimals = currency?.decimals ?? 2;
-  // Fetched for the chosen currency, so the examples use its decimal places.
-  const apiRounding = useRoundingModes(form.currencyUnit);
-  const roundingOptions: RoundingChoice[] = apiRounding.length
-    ? apiRounding.map((mode) => ({
-        value: mode.value,
-        label: mode.label,
-        summary: mode.summary ?? '',
-        description: mode.description ?? '',
-        useWhen: mode.useWhen ?? '',
-        recommended: Boolean(mode.recommended),
-        examples: mode.examples ?? [],
-      }))
-    : FALLBACK_ROUNDING;
+  const roundingOptions = lookups.roundingModes;
   const openingLabel = isForward ? 'Opening price' : 'Starting price';
   const reserveLabel = isForward ? 'Reserve price' : 'Maximum price';
   const who = isForward ? 'bidders' : 'suppliers';
   const Who = isForward ? 'Bidders' : 'Suppliers';
-  const comingLater = <span className="text-[10px] font-medium text-warning">Coming later</span>;
-  const choiceOptions = <V extends string>(choices: Choice<V>[]) =>
-    choices.map((choice) => ({
-      value: choice.value,
-      title: choice.title,
-      code: choice.code,
-      description: choice.description,
-      disabled: Boolean(choice.later),
-      badge: choice.later ? comingLater : undefined,
-    }));
-
   const totalQuantity = useMemo(
     () => form.items.reduce((sum, item) => sum + (parseInt(item.quantity, 10) || 1), 0),
     [form.items],
@@ -299,12 +115,13 @@ export function Step1BasicsUnit({
         hint={isForward ? 'How it runs, and who can join.' : 'How it runs, and who can join.'}
       >
         <WizardRow label="Auction type" description="Decides how rounds and stages run.">
-          <ChoiceCardGroup<string>
+          <ModelChoiceGroup
+            list="auctionTypes"
             label="Auction type"
+            columns={3}
             value={form.format}
-            // Only SIMPLE is supported, and it's already selected.
-            onChange={() => {}}
-            options={choiceOptions(AUCTION_TYPES)}
+            // The backend lists the types that are built: today the one a new auction has.
+            onChange={(format) => onChange({ format: format as BasicsState['format'] })}
           />
         </WizardRow>
 
@@ -337,26 +154,24 @@ export function Step1BasicsUnit({
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="space-y-1.5">
               <p className={subLabelClass}>Direction</p>
-              <ChoiceCardGroup<string>
+              <ModelChoiceGroup
+                list="directions"
                 label="Direction"
-                columns={2}
                 value={form.direction}
                 onChange={(direction) =>
                   onChange({ direction: direction as BasicsState['direction'] })
                 }
-                options={choiceOptions(DIRECTIONS)}
               />
             </div>
             <div className="space-y-1.5">
               <p className={subLabelClass}>Who can join</p>
-              <ChoiceCardGroup<string>
+              <ModelChoiceGroup
+                list="accessibilities"
                 label="Who can join"
-                columns={2}
                 value={form.accessibility}
                 onChange={(accessibility) =>
                   onChange({ accessibility: accessibility as BasicsState['accessibility'] })
                 }
-                options={choiceOptions(ACCESSIBILITY)}
               />
             </div>
           </div>
@@ -418,7 +233,7 @@ export function Step1BasicsUnit({
               >
                 {currencyOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {currencyLabel(option)}
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -436,12 +251,20 @@ export function Step1BasicsUnit({
               >
                 {timeZoneOptions.map((zone) => (
                   <option key={zone.value} value={zone.value}>
-                    {zone.label}
+                    {zone.offset ? `${zone.label} (${zone.offset})` : zone.label}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
+          {lookups.failed && (
+            <div className="mt-3">
+              <ListNotRead
+                what="The currencies, time zones or rounding modes"
+                onReadAgain={lookups.readAgain}
+              />
+            </div>
+          )}
           <div className="mt-3 space-y-1.5">
             <p id="rounding-label" className={subLabelClass}>
               Rounding mode
@@ -452,6 +275,11 @@ export function Step1BasicsUnit({
               aria-describedby="rounding-hint"
               className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
             >
+              {lookups.isPending &&
+                roundingOptions.length === 0 &&
+                ROUNDING_PLACEHOLDERS.map((placeholder) => (
+                  <Skeleton key={placeholder} className="h-14 rounded-md" />
+                ))}
               {roundingOptions.map((mode) => {
                 const selected = form.roundingMode === mode.value;
                 const card = (
@@ -536,9 +364,9 @@ export function Step1BasicsUnit({
               : 'Single Units and Bundles are atomic: one price, one winner, no partial awards.'
           }
         >
-          <ChoiceCardGroup<string>
+          <ModelChoiceGroup
+            list="unitTypes"
             label="Unit type"
-            columns={4}
             value={form.unitType}
             onChange={(next) => {
               const unitType = next as BasicsState['unitType'];
@@ -549,7 +377,6 @@ export function Step1BasicsUnit({
                   : { unitType },
               );
             }}
-            options={choiceOptions(unitTypes(isForward))}
           />
         </WizardRow>
 

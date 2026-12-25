@@ -24,15 +24,7 @@ function SetupStep() {
 
   switch (step) {
     case 1:
-      return (
-        <Step1BasicsUnit
-          form={basics}
-          onChange={wizard.patchBasics}
-          currencies={wizard.currencies}
-          timeZones={wizard.timeZones}
-          errors={errors}
-        />
-      );
+      return <Step1BasicsUnit form={basics} onChange={wizard.patchBasics} errors={errors} />;
     case 2:
       return (
         <Step2OfferRules

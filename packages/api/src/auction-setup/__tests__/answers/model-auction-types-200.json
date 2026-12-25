@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/auction-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "SIMPLE": "Simple"
+    }
+  ]
+}

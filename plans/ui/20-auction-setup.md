@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-05.
+- **Next task:** T20-06.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -96,10 +96,18 @@ Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey
 
 ### T20-05 Lists for dropdowns as queries
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** setup.md, "Lists for dropdowns"; guide, "Model lists (dropdowns)".
 - **Files:** `_hooks/modelQueries.ts`, `packages/api/src/auction-setup/model.ts`.
 - **Done when:** every dropdown of the wizard reads its options and labels from the backend's model lists, cached for the session; no option list is written in the UI.
+- **Record (2026-12-25):**
+  - **The backend, asked first** (as a participant, since any signed-in user may read them; 13 answers recorded, `model-*-200.json`; 15 contract tests): every list of setup.md answers as the document says. `monetary-rounding-modes` answers the same four modes for INR, USD and no currency, and 500 for a currency that is not supported (BF-20-04). No list exists for the mechanism (`mechanism-types` is a 404), as the document says.
+  - **The calls and queries:** `packages/api/src/auction-setup/model.ts`: `listChoices(api, list)` for the ten lists of name and label (`ChoiceList`: directions, accessibilities, auctionTypes, unitTypes, offerVisibilities, participantVisibilities, clockFormats, clockThresholdActions, missedDeadlineActions, policyTypes), `listCurrencies`, `listTimeZones`, `listRoundingModes(api, currency)`, beside T20-01's `listEntryCloseTypes`. `_hooks/modelQueries.ts` holds one query for each, never stale and never dropped while the app is open. A screen reads a list with `useChoices(list)` (choices, `labelOf(name)`, pending, failed, read again) or, for the three lists of objects, `useAuctionLookups(currency)`.
+  - **The Basics screen** (the old screen, until T20-06 rebuilds its form): auction type, direction, who can join and unit type are `_components/wizard/ui/ModelChoiceGroup.tsx`, cards of what the list answers in its order and words (6 tests); currency, time zone (with its offset) and rounding modes come from their lists (`_lib/wizard/lookups.ts`, 9 tests). The four lists of choices and the three fallback lists written in `Step1BasicsUnit.tsx` are gone, with the "Coming later" cards of types the backend does not list (the file went from 773 lines to about 590). While a list is read the cards are placeholders and a select shows the saved value by its name; a list that could not be read says so with "Try again" (`ListNotRead.tsx`).
+  - **Not on a model list yet, each with the task that puts it there:** the two visibilities of the offer rules. The old form holds them under names of its own (`NOTHING`, `REAL`) and offers three of the backend's four; T20-10 saves them inside `protocol`, offers `PRICE` and reads `offerVisibilities` and `participantVisibilities`. The clock's format and threshold action (T20-12) and `missedDeadlineAction` (T20-19) are on no screen today; their lists are ready. The lists setup.md says to write in the UI (step types, payment heads and bases, refundability, `onLapse`, the soft close reference, the end mode) stay written, each in its screen's task.
+  - **Findings:** BF-20-03 (the labels of three lists are not the brief's words: the screen shows "Forward/Ascending Price - Sell side", "Single Item (Atomic)"), BF-20-04 (the 500).
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules` on the feature, 0; web jest 1,582 passed (15 new); API unit 412 passed (15 new); `npm run api:check`. On the real backend, `e2e/20-model-lists.spec.ts`: the Basics screen's four groups, both selects and the rounding modes are equal to what the lists answer, each list is asked for once, and another screen and the way back ask for none again; with the list's, the frame's and track 00's auction specs, 23 passed. Looked at the screen in dark and light at 1440 and 390: no sideways scroll, console clean.
+  - **Not seen in a browser:** a list that fails to read (the component test covers the notice and "Try again").
 
 ### T20-06 B1: basics and settings
 

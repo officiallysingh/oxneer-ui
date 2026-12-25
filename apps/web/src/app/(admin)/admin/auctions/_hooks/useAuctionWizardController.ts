@@ -50,7 +50,6 @@ import { basicsChangeSince } from '../_lib/wizard/basics';
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { auctionQueries } from './auctionQueries';
 import { isAnsweredBySetup } from './useAuctionSetup';
-import { useAuctionLookups } from './useAuctionLookups';
 import type { WorkflowDrafts } from './useWorkflow';
 import { schedulePayload, useWizardPersistence } from './useWizardPersistence';
 
@@ -151,7 +150,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const [postWorkflowCount, setPostWorkflowCount] = useState(config.workflowCounts?.post ?? 0);
   const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
-  const { currencies, timeZones } = useAuctionLookups();
   const persistence = useWizardPersistence({
     initialAuctionId: config.auctionId,
     unit: config.unit,
@@ -563,8 +561,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     isPrivate,
     savedAt,
     busy,
-    currencies,
-    timeZones,
     workflowCount,
     postWorkflowCount,
     inviteStats,

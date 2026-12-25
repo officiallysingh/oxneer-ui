@@ -1,0 +1,20 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/currencies",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "value": "INR",
+      "label": "INR – Indian Rupee (₹)",
+      "symbol": "₹",
+      "decimals": 2
+    },
+    {
+      "value": "USD",
+      "label": "USD – US Dollar ($)",
+      "symbol": "$",
+      "decimals": 2
+    }
+  ]
+}

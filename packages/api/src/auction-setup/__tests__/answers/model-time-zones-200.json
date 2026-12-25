@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/time-zones",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "value": "UTC",
+      "label": "Coordinated Universal Time",
+      "offset": "+00:00",
+      "defaultZone": false
+    },
+    {
+      "value": "Asia/Dubai",
+      "label": "Gulf Standard Time – Dubai",
+      "offset": "+04:00",
+      "defaultZone": false
+    },
+    {
+      "value": "Asia/Kolkata",
+      "label": "India Standard Time – Kolkata",
+      "offset": "+05:30",
+      "defaultZone": true
+    },
+    {
+      "value": "Asia/Singapore",
+      "label": "Singapore Standard Time – Singapore",
+      "offset": "+08:00",
+      "defaultZone": false
+    }
+  ]
+}

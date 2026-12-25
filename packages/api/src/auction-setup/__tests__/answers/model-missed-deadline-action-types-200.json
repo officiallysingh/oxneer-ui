@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/missed-deadline-action-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "END_AUCTION": "The auction ends unfulfilled at once"
+    },
+    {
+      "AWAIT_DECISION": "The auction waits for the auctioneer, who completes the step for the winner or ends the auction unfulfilled"
+    }
+  ]
+}

@@ -52,6 +52,16 @@ describe('the Basics screen’s own checks', () => {
     );
   });
 
+  test('a description and a reference take none of the characters a title takes none of', () => {
+    expect(validateBasics({ ...complete, description: 'What a watch!' }).description).toBe(
+      'A description takes none of ` ~ ! ? ^',
+    );
+    expect(validateBasics({ ...complete, referenceId: 'REF~1' }).referenceId).toBe(
+      'A reference takes none of ` ~ ! ? ^',
+    );
+    expect(validateBasics({ ...complete, description: 'A watch, boxed (1962).' })).toEqual({});
+  });
+
   test('a saved description or reference cannot be emptied: the backend keeps it (BF-20-05)', () => {
     const errors = validateBasics({ ...complete, description: ' ', referenceId: '' }, complete);
 

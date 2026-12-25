@@ -241,10 +241,33 @@ export function headProblemsOf(
   if (valueProblem) problems.value = valueProblem;
 
   const namesAnother = others.some((other) => other.name.trim() === head.baseHead.trim());
-  if (head.basis === 'PERCENTAGE_OF_HEAD' && (head.baseHead.trim() === '' || !namesAnother)) {
-    problems.baseHead = 'Choose the head this is a percentage of.';
+  if (head.basis === 'PERCENTAGE_OF_HEAD') {
+    if (head.baseHead.trim() === '' || !namesAnother) {
+      problems.baseHead = 'Choose the head this is a percentage of.';
+    } else if (isTakenInCircle(head, heads)) {
+      problems.baseHead = `${head.baseHead.trim()} is itself taken of ${head.name.trim()}. Choose a head with an amount of its own.`;
+    }
   }
   return problems;
+}
+
+/**
+ * Whether the chain of "a percentage of" that starts at this head comes back to it: such heads
+ * have no amount, and the backend refuses the step.
+ */
+function isTakenInCircle(head: HeadDraft, heads: readonly HeadDraft[]): boolean {
+  const baseOf = (one: HeadDraft): HeadDraft | undefined =>
+    one.basis === 'PERCENTAGE_OF_HEAD'
+      ? heads.find((other) => other.key !== one.key && other.name.trim() === one.baseHead.trim())
+      : undefined;
+  const seen = new Set<string>([head.key]);
+  for (let base = baseOf(head); base; base = baseOf(base)) {
+    if (base.key === head.key) return true;
+    // A circle further along that this head is not part of is said at the heads in it.
+    if (seen.has(base.key)) return false;
+    seen.add(base.key);
+  }
+  return false;
 }
 
 /** What is wrong with the heads as a whole, or null. Each head says its own at its fields. */
@@ -334,10 +357,14 @@ export function headsWithChange(
   change: Partial<HeadDraft>,
 ): HeadDraft[] {
   const before = heads.find((head) => head.key === key);
-  const isRenamed = change.name !== undefined && before !== undefined && before.name.trim() !== '';
+  const oldName = before?.name.trim() ?? '';
+  // While two heads have one name (a name being typed passes through another's), the taxes
+  // named by it are the other head's: they stay where they are.
+  const isNamedAlone = !heads.some((head) => head.key !== key && head.name.trim() === oldName);
+  const isRenamed = change.name !== undefined && oldName !== '' && isNamedAlone;
   return heads.map((head) => {
     if (head.key === key) return { ...head, ...change };
-    const followsIt = isRenamed && head.baseHead.trim() === before.name.trim();
+    const followsIt = isRenamed && head.baseHead.trim() === oldName;
     return followsIt ? { ...head, baseHead: change.name ?? '' } : head;
   });
 }

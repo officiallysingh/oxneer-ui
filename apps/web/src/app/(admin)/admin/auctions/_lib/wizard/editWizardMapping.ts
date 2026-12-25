@@ -2,7 +2,8 @@ import { nameOf, type Auction, type AuctionPolicy, type AuctionUnit } from '@oxn
 import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { statusNameOf } from '@/lib/auction/status';
-import type { OfferState, PriceWindow, WizardState } from './types';
+import { durationToSeconds } from '@/lib/format/duration';
+import type { OfferState, PriceWindow, ScheduleState, WizardState } from './types';
 import { initialWizardState } from './types';
 import { dateToZonedInput } from './zonedTime';
 import { auctioneersOf } from './auctioneers';
@@ -139,7 +140,10 @@ function mapSchedule(
     const type = policyType(policy);
     return type.includes('SOFT_CLOSE') || type.includes('EXTENSION');
   });
-  const extensionMinutes = extension?.duration?.match(/(\d+)M/)?.[1];
+  // A length can be written with hours (`PT1H30M`): all of it counts, not its minutes alone.
+  const extensionSeconds = extension?.duration ? durationToSeconds(extension.duration) : 0;
+  const extensionMinutes =
+    extensionSeconds > 0 ? String(Math.round(extensionSeconds / 60)) : undefined;
   const endMode = resolveStr(auction.schedule?.endMode);
 
   return {
@@ -158,6 +162,21 @@ function mapSchedule(
     limitEnabled: Boolean(extension && (extension.limit ?? 0) > 0),
     extensionLimit: String(extension?.limit ?? fallback.extensionLimit),
   };
+}
+
+/**
+ * The schedule and the minimum of participants in the old wizard's shapes, for the two places
+ * of the setup that still read them: the time track of the price rules and the invitations.
+ * An auction that is not scheduled has no start and no close here: the old mapping fills in
+ * the times a new auction is offered, and shown beside saved rules they would look saved too.
+ */
+export function savedShapesOf(auction: Auction) {
+  const policies = (auction.policies ?? []) as unknown as PolicyItemRQ[];
+  const { state } = mapAuctionToWizardState(auction as unknown as AuctionVM, policies);
+  const schedule: ScheduleState = auction.schedule
+    ? state.schedule
+    : { ...state.schedule, startTime: '', endTime: '' };
+  return { schedule, participation: state.participation, startTime: schedule.startTime };
 }
 
 /** Maps a saved auction and its policies back into the shared seven-step

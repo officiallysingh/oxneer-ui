@@ -55,13 +55,19 @@ export function tagCannotBeAdded(tag: string, tags: string[]): string | null {
 
 // ---------- the email about the start
 
+/** Minutes typed in digits alone, or null: the check and the request read the same number. */
+function wholeMinutesOf(typed: string): number | null {
+  const digits = typed.trim();
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+}
+
 /** The lead a request sends: none for no email, `PT0S` at the start, minutes before it. */
 export function startEmailLeadOf(
   basics: Pick<BasicsState, 'startEmail' | 'startEmailMinutes'>,
 ): string | null {
   if (basics.startEmail === 'OFF') return null;
   if (basics.startEmail === 'AT_START') return AT_THE_START;
-  return `PT${parseInt(basics.startEmailMinutes, 10) || 0}M`;
+  return `PT${wholeMinutesOf(basics.startEmailMinutes) ?? 0}M`;
 }
 
 /** The saved lead as the form holds it. The backend may write minutes as hours (`PT1H`). */
@@ -80,8 +86,8 @@ export function startEmailProblem(
   startEmailMinutes: string,
 ): string | null {
   if (startEmail !== 'BEFORE') return null;
-  const minutes = Number(startEmailMinutes);
-  if (Number.isInteger(minutes) && minutes >= START_EMAIL_MIN_MINUTES) return null;
+  const minutes = wholeMinutesOf(startEmailMinutes);
+  if (minutes !== null && minutes >= START_EMAIL_MIN_MINUTES) return null;
   return `Enter whole minutes, at least ${START_EMAIL_MIN_MINUTES}: the email goes out at the start or at least ${START_EMAIL_MIN_MINUTES} minutes before it.`;
 }
 

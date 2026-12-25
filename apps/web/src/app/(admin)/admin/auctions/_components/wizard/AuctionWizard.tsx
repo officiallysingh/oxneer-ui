@@ -2,7 +2,6 @@
 
 import { useMemo, type ReactNode } from 'react';
 import type { Auction } from '@oxneer/api';
-import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 
 import {
   AwardFormProvider,
@@ -15,7 +14,7 @@ import {
   useAuctionWizard,
   useBasicsScreen,
 } from '../../_context';
-import { mapAuctionToWizardState } from '../../_lib/wizard/editWizardMapping';
+import { savedShapesOf } from '../../_lib/wizard/editWizardMapping';
 import { isForward } from '../../_lib/wizard/frame';
 import { isByInvitation } from '../../_lib/wizard/review';
 import { isSetupStep } from '../../_lib/wizard/steps';
@@ -37,13 +36,7 @@ import { Step7Invite } from './steps/Step7Invite';
  * auction as it is saved.
  */
 function useOldShapesOf(auction: Auction | undefined) {
-  return useMemo(() => {
-    if (!auction) return null;
-    const policies = (auction.policies ?? []) as unknown as PolicyItemRQ[];
-    const mapped = mapAuctionToWizardState(auction as unknown as AuctionVM, policies);
-    const { schedule, participation } = mapped.state;
-    return { schedule, participation, startTime: schedule.startTime || mapped.startTime || '' };
-  }, [auction]);
+  return useMemo(() => (auction ? savedShapesOf(auction) : null), [auction]);
 }
 
 /** The open setup screen. Basics is a plain form editor that gets its values and a patch

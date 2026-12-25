@@ -3,7 +3,6 @@ import type { Auction } from '@oxneer/api';
 import { auctionIn, refused } from '../../../testing/auction-testing';
 import {
   NEW_AWARD,
-  awardFactsOf,
   awardPolicyRefusalOf,
   awardProblemsOf,
   awardRules,
@@ -19,7 +18,6 @@ import {
   savedTieBreakingOf,
   savedWinnerRuleOf,
   tieBreakingSummary,
-  winnerInShort,
   winnerRuleInputOf,
   winnerRuleNameProblemOf,
   winnerRuleWords,
@@ -202,33 +200,6 @@ describe('the words of the screen', () => {
     expect(confirmationSummary({ confirmWithin: 'PT90M', onLapse: 'AWARD' })).toBe(
       'You confirm the award within 1 hour 30 minutes of the close; an undecided award goes to the winner',
     );
-  });
-});
-
-describe('the award in short, for the summary at the side', () => {
-  test('says who wins by the way the auction runs', () => {
-    expect(winnerInShort('FORWARD')).toBe('The highest bid · own price');
-    expect(winnerInShort('REVERSE')).toBe('The lowest ask · own price');
-  });
-
-  test('says the tie rule and the confirmation the auction has saved', () => {
-    const saved = withParts({
-      protocol: protocolOf('SEALED'),
-      policies: [EARLIEST, WINNER_RULE, CONFIRMATION],
-    });
-
-    expect(awardFactsOf(saved)).toEqual({
-      tie: 'The earliest offer wins a tie',
-      confirmation: 'You confirm within 24 hours',
-    });
-  });
-
-  test('says that a tie rule is still to choose where offers can tie, and nothing of ties where they can’t', () => {
-    expect(awardFactsOf(withParts({ protocol: protocolOf('SEALED') }))).toEqual({
-      tie: 'No tie rule yet',
-      confirmation: 'Awarded at the close',
-    });
-    expect(awardFactsOf(withParts({ protocol: protocolOf('OPEN') })).tie).toBeNull();
   });
 });
 

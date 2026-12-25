@@ -242,30 +242,6 @@ export function confirmationSummary({ confirmWithin, onLapse }: Confirmation): s
   return `You confirm the award within ${within} of the close; ${AFTER_A_LAPSE[onLapse]}`;
 }
 
-/** "The highest bid · own price": the winner rule in the few words the summary at the side has room for. */
-export function winnerInShort(direction: 'FORWARD' | 'REVERSE'): string {
-  return direction === 'REVERSE' ? 'The lowest ask · own price' : 'The highest bid · own price';
-}
-
-export interface AwardFacts {
-  /** How a tie is broken; null where offers can't tie and the auction holds no tie rule. */
-  tie: string | null;
-  confirmation: string;
-}
-
-/** The award as the auction has it saved, in the few words the summary at the side has room for. */
-export function awardFactsOf(auction: Auction): AwardFacts {
-  const tie = savedTieBreakingOf(auction);
-  const confirmation = savedConfirmationOf(auction);
-  const noTieRule = canOffersTie(auction) ? 'No tie rule yet' : null;
-  return {
-    tie: tie ? tieBreakingSummary(tie.type) : noTieRule,
-    confirmation: confirmation
-      ? `You confirm within ${timeWords(secondsOf(confirmation.confirmWithin))}`
-      : 'Awarded at the close',
-  };
-}
-
 /**
  * What each answer to a missed deadline means, said to the auctioneer. Which answers there are,
  * and in which order, is the backend's list; one it adds later is shown in the list's own words.

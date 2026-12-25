@@ -276,6 +276,10 @@ describe('the email about the start', () => {
     expect(startEmailProblem('BEFORE', '4')).toContain('at least 5');
     expect(startEmailProblem('BEFORE', '')).toContain('at least 5');
     expect(startEmailProblem('BEFORE', '7.5')).toContain('whole minutes');
+    // What is sent is read digit by digit: "1e1" would go out as one minute, not ten.
+    expect(startEmailProblem('BEFORE', '1e1')).toContain('whole minutes');
+    expect(startEmailProblem('BEFORE', ' 10 ')).toBeNull();
+    expect(startEmailLeadOf({ startEmail: 'BEFORE', startEmailMinutes: ' 10 ' })).toBe('PT10M');
     expect(startEmailProblem('OFF', '')).toBeNull();
     expect(startEmailProblem('AT_START', '1')).toBeNull();
   });

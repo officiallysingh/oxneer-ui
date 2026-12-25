@@ -148,6 +148,19 @@ describe('what is wrong with a head', () => {
     expect(problems(GST, [EMD, FEE, GST])).toEqual({});
   });
 
+  test('taxes taken of each other in a circle have no amount: each says so', () => {
+    const cess: HeadDraft = { ...GST, key: 'e', name: 'Cess', baseHead: 'GST' };
+    const gstOfCess: HeadDraft = { ...GST, baseHead: 'Cess' };
+    const circle = [FEE, gstOfCess, cess];
+
+    expect(problems(gstOfCess, circle).baseHead).toBe(
+      'Cess is itself taken of GST. Choose a head with an amount of its own.',
+    );
+    expect(problems(cess, circle).baseHead).toContain('is itself taken of Cess');
+    // A tax of a tax is fine as long as the chain ends at a head with an amount.
+    expect(problems(cess, [FEE, GST, cess])).toEqual({});
+  });
+
   test('it needs a name of its own and what it is for', () => {
     expect(problems({ ...EMD, name: ' ', description: '' })).toEqual({
       name: 'Give the head a name.',
@@ -337,6 +350,16 @@ describe('the heads of a payment while they are edited', () => {
     const unnamed = { ...newHeadDraft('FEE', 'n') };
     const loose = { ...GST, baseHead: '' };
     expect(headsWithChange([unnamed, loose], 'n', { name: 'Fee' })[1]?.baseHead).toBe('');
+  });
+
+  test('two heads of one name for a moment: renaming the second leaves the tax with the first', () => {
+    // Typing "Participation fee 2" passes through the first head's name, letter by letter.
+    const second = { ...FEE, key: 'd' };
+    const renamed = headsWithChange([FEE, second, GST], second.key, {
+      name: 'Participation fee 2',
+    });
+
+    expect(renamed[2]?.baseHead).toBe('Participation fee');
   });
 
   test('a head removed lets go of the taxes taken of it', () => {

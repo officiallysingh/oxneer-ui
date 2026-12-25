@@ -105,18 +105,6 @@ export function minimumCheckAt(
   return formatDateTime(date.toISOString());
 }
 
-export function softCloseLabel(schedule: ScheduleState): string {
-  if (!schedule.softCloseEnabled) return 'Off';
-  return `+${schedule.extendMinutes || 0} min, ${
-    schedule.limitEnabled ? `up to ${schedule.extensionLimit || 0} times` : 'no limit'
-  }`;
-}
-
-export function winWord(state: WizardState): string {
-  if (state.offer.mechanism === 'CLOCK') return 'last bidder left';
-  return state.basics.direction === 'FORWARD' ? 'bid' : 'ask';
-}
-
 export function priceLabel(kth: string): string {
   const rank = parseInt(kth, 10) || 1;
   if (rank === 1) return 'own price';
@@ -141,42 +129,6 @@ export function winnerBase(state: WizardState): string {
   const reverse =
     kth === 1 ? 'lowest' : kth === 2 ? '2nd-lowest' : kth === 3 ? '3rd-lowest' : `${kth}th-lowest`;
   return `The ${reverse} ask`;
-}
-
-export function winnerLabel(state: WizardState): string {
-  if (state.offer.mechanism === 'CLOCK') return 'Last one left · clock price';
-  return `${winnerBase(state)} · ${priceLabel(state.award.winnerPriceKth)}`;
-}
-
-export function tiesLabel(state: WizardState): string {
-  const forward = state.basics.direction === 'FORWARD';
-  if (state.award.ties === 'RANDOM') return 'Picked at random';
-  if (state.award.ties === 'REBID') return 'Tied participants compete in another round';
-  return forward ? 'Earliest bid wins' : 'Earliest ask wins';
-}
-
-export function noSaleLabel(state: WizardState): string {
-  const forward = state.basics.direction === 'FORWARD';
-  if (state.award.noSale === 'REAUCTION') return 'Re-auction it';
-  if (state.award.noSale === 'ACCEPT_BEST' && state.basics.reserveEnabled) {
-    return forward
-      ? 'Accept the best bid below the reserve'
-      : 'Accept the best ask above the reserve';
-  }
-  return forward ? 'Mark the unit unsold' : 'Award nothing';
-}
-
-export function minimumLabel(state: WizardState): string {
-  if (!state.participation.minimumEnabled) return 'Off';
-  const { checkDays, checkHours, checkMinutes } = state.participation;
-  const parts = [
-    Number(checkDays) ? `${checkDays}d` : '',
-    Number(checkHours) ? `${checkHours}h` : '',
-    Number(checkMinutes) ? `${checkMinutes} min` : '',
-  ].filter(Boolean);
-  return `${state.participation.minimumCount || 0}, checked ${
-    parts.length ? parts.join(' ') : 'at start'
-  } before start`;
 }
 
 export function offsetDuration(state: ParticipationStateLike): string {

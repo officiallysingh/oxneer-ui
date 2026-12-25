@@ -227,14 +227,6 @@ export function localInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function addMinutes(value: string, minutes: number): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  date.setMinutes(date.getMinutes() + minutes);
-  return localInput(date);
-}
-
 const times = inTwoHours();
 
 export const initialWizardState: WizardState = {

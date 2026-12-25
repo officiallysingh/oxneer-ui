@@ -809,6 +809,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** nothing depends on it: `getSetupSummary` sends `true` or no header.
 - **status:** open
 
+### BF-20-29
+
+- **found:** 2026-12-25, the code review at the end of track 20, then a probe: `PATCH /api/v1/auctions/{id}` on a draft with `{"description": "What a watch!"}` answers 400 `method-argument-not-valid-exception` with the violation `{"field": "description", "message": "must match \"[^\`~!?^]+\""}`, and `{"referenceId": "REF~1"}`the same on`referenceId`. setup.md ("Screen 1", the table of fields) names the characters only for `title`: `description`is "5 to 256 characters",`referenceId`"up to 100 characters". The rule is`@Pattern(NON_SPECIAL_CHARS)`on all three in`AuctionCreationRQ`and`AuctionUpdationRQ`.
+- **kind:** the document and the backend disagree; and the message is the validator's default text (as BF-20-07 says of the title).
+- **change:** say in setup.md that `description` and `referenceId` take none of `` ` ~ ! ? ^ `` either, or lift the rule from the two (a description without "!" or "?" is a hard rule for free text); give both violations a message of their own.
+- **why:** a screen built from the guide lets "Mint condition!" through and shows a regular expression beside the description.
+- **meanwhile:** the Basics screen checks all three itself before it sends ("A description takes none of \` ~ ! ? ^", `validateBasics`), so the backend's text shows only if the two ever differ.
+- **status:** open
+
+### BF-20-30
+
+- **found:** 2026-12-25, the code review at the end of track 20. Read in the code, not run: `PaymentStep.isBaseHeadsOfStep` refuses not only a `baseHead` that names no head of the step, but also heads taken of each other in a circle (a tax of a tax of the first). setup.md's table of violations says of `steps[n].baseHeadsOfStep` only "a `baseHead` must name a head of the step".
+- **kind:** the document leaves a rule out.
+- **change:** add the circle to the sentence in setup.md, and let the violation's message say which of the two it is.
+- **why:** a screen built from the guide checks the name alone, and shows "must name a head of the step" for heads that all do.
+- **meanwhile:** the step editor checks the chain itself and says at the head "Cess is itself taken of GST. Choose a head with an amount of its own." (`headProblemsOf`), so such a step is not sent.
+- **status:** open
+
 ## Track 30
 
 (none yet)

@@ -12,7 +12,6 @@ import { createAuction } from '@oxneer/api';
 import { api } from '@/lib/api';
 import { auctionCreationOf } from '../_lib/wizard/basics';
 import {
-  buildOfferRules,
   buildPostAuctionPolicies,
   buildPreAuctionPolicies,
   isClearingPolicy,
@@ -114,60 +113,6 @@ export function useWizardPersistence({
     auctionIdRef.current = id;
     onCreated?.(id);
     return id;
-  };
-
-  /** Setup step 2. The first save goes to `POST /{id}/offer-rules`, which the
-   *  API accepts once. After that the mechanism and visibilities are updated on
-   *  the auction, and the saved price progression is changed in place when its
-   *  windows keep their types, or replaced when windows are added, removed or
-   *  change type (the update API can only change existing children). */
-  const persistOfferRules = async (state: WizardState) => {
-    const id = requireId();
-    const rules = buildOfferRules(state.offer);
-    if (!rules) {
-      throw new Error('Sealed bidding can’t be saved yet. Choose open bidding or a clock.');
-    }
-
-    const saved = (await auctionsApi.getAuctionPolicies(id)).find(
-      (policy) => resolveStr(policy.type) === 'PRICE_PROGRESSION_POLICY',
-    );
-    if (!saved?.id) {
-      await auctionsApi.setOfferRules(id, rules);
-      return;
-    }
-
-    const next = rules.priceProgressionPolicy;
-    const savedChildren = [...(saved.policies ?? [])].sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0),
-    );
-    const nextChildren = next.policies ?? [];
-    const sameShape =
-      savedChildren.length === nextChildren.length &&
-      savedChildren.every((child, index) => resolveStr(child.type) === nextChildren[index]?.type);
-
-    if (sameShape) {
-      await auctionsApi.updateAuction(id, {
-        offerMechanism: rules.offerMechanism,
-        participantVisibility: rules.participantVisibility,
-        offerVisibility: rules.offerVisibility,
-      });
-      await auctionsApi.updateAuctionPolicy(id, saved.id, {
-        ...next,
-        order: saved.order,
-        policies: nextChildren.map((child, index) => ({ ...child, id: savedChildren[index]!.id })),
-      });
-      return;
-    }
-
-    // Remove the old progression first, so a mechanism change never leaves
-    // rules on the auction that don't fit the new one.
-    await auctionsApi.deleteAuctionPolicy(id, saved.id);
-    await auctionsApi.updateAuction(id, {
-      offerMechanism: rules.offerMechanism,
-      participantVisibility: rules.participantVisibility,
-      offerVisibility: rules.offerVisibility,
-    });
-    await auctionsApi.addAuctionPolicy(id, next);
   };
 
   /** Saves one phase (Participation or Award): its wizard-owned policies and
@@ -280,7 +225,6 @@ export function useWizardPersistence({
     drafts: PendingSteps = EMPTY_PENDING_STEPS,
   ): Promise<{ pre: boolean; post: boolean }> => {
     await persistBasics(state);
-    await persistOfferRules(state);
     // Right after offer rules, which the schedule needs. A saved schedule is kept.
     if (!scheduledRef.current) await persistSchedule(state);
     const pre = await persistPreAuctionRules(state, drafts.PRE_AUCTION);
@@ -298,7 +242,6 @@ export function useWizardPersistence({
     /** True once the auction has a schedule, which can't be changed afterwards. */
     isScheduled: () => scheduledRef.current,
     persistBasics,
-    persistOfferRules,
     persistPreAuctionRules,
     persistPostAuctionRules,
     persistSchedule,

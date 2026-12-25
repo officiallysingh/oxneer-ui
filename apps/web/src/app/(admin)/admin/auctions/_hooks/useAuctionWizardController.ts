@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isApiProblem, updateAuction } from '@oxneer/api';
 import {
   auctionsApi,
   type AuctionSetupSummary as LegacySetupSummary,
+  type AuctionVM,
   type PolicyItemRQ,
   type WorkflowStepPhase,
 } from '@oxneer/api/legacy';
@@ -31,15 +32,14 @@ import type {
   AwardState,
   BasicsState,
   InviteStats,
-  OfferState,
   ParticipationState,
   ScheduleState,
   WizardState,
 } from '../_lib/wizard/types';
 import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
 import { collectWorkflowIssues } from '../_lib/wizard/stepDraft';
+import { mapAuctionToWizardState } from '../_lib/wizard/editWizardMapping';
 import {
-  buildOfferRules,
   buildPostAuctionPolicies,
   buildPreAuctionPolicies,
   isClearingPolicy,
@@ -92,15 +92,22 @@ export interface WizardProgress {
 
 const ALL_STEPS = new Set([1, 2, 3, 4, 5, 6, 7]);
 
-/** The API writes a setup step makes, keyed by what each one sends. */
-type WriteKind = 'basics' | 'offerRules' | 'schedule' | 'preRules' | 'postRules';
+/**
+ * A screen that keeps its own form (the rebuilt ones, from Offer rules on) saves itself: it
+ * tells the wizard how, and the footer's "Save & continue" asks it.
+ */
+export interface SelfSavingScreen {
+  /** Checks and saves what the screen holds. Answers whether the wizard may go on. */
+  save: () => Promise<boolean>;
+}
 
-const ALL_WRITES: WriteKind[] = ['basics', 'offerRules', 'schedule', 'preRules', 'postRules'];
+/** The API writes a setup step of the old wizard makes, keyed by what each one sends. */
+type WriteKind = 'basics' | 'schedule' | 'preRules' | 'postRules';
+
+const ALL_WRITES: WriteKind[] = ['basics', 'schedule', 'preRules', 'postRules'];
 
 const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) => string> = {
   basics: (state) => JSON.stringify(state.basics),
-  // Mechanism, both visibilities and the price progression.
-  offerRules: (state) => JSON.stringify(buildOfferRules(state.offer)),
   schedule: (state) => JSON.stringify(schedulePayload(state)),
   // Policies plus the phase's draft steps; saved steps change through the step editor.
   preRules: (state, drafts) =>
@@ -117,7 +124,8 @@ const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) 
 
 const STEP_WRITES: Record<number, WriteKind[]> = {
   1: ['basics'],
-  2: ['offerRules'],
+  // Offer rules saves itself (`SelfSavingScreen`).
+  2: [],
   3: ['schedule'],
   4: ['preRules'],
   5: ['postRules'],
@@ -133,7 +141,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const router = useRouter();
   const { mode } = config;
 
-  const [state, setState] = useState(config.initialState);
+  const [typed, setState] = useState(config.initialState);
   const [auctionId, setAuctionId] = useState(config.auctionId);
   const [step, setStep] = useState(config.initialStep ?? 1);
   // An existing auction has been through every step already.
@@ -148,6 +156,36 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const setup = useAuctionSetupIfCreated();
   const published = setup?.frozen ?? false;
   const publishedAt: string | null = null;
+  // The Offer rules screen keeps its own form. What the old readers take for the offer rules
+  // (the summary at the side, the review, the list of issues) is what the auction has saved.
+  const savedAuction = setup?.auction;
+  const savedOffer = useMemo(() => {
+    if (!savedAuction) return null;
+    const policies = (savedAuction.policies ?? []) as unknown as PolicyItemRQ[];
+    return mapAuctionToWizardState(savedAuction as unknown as AuctionVM, policies).state.offer;
+  }, [savedAuction]);
+  const state = useMemo(
+    () => (savedOffer ? { ...typed, offer: savedOffer } : typed),
+    [typed, savedOffer],
+  );
+
+  const selfSavingScreens = useRef(new Map<number, SelfSavingScreen>());
+  const [unsavedScreens, setUnsavedScreens] = useState<ReadonlySet<number>>(new Set());
+  /** A screen with its own form tells how it is saved; `null` when it is gone. */
+  const registerScreen = useCallback((target: number, screen: SelfSavingScreen | null) => {
+    if (screen) selfSavingScreens.current.set(target, screen);
+    else selfSavingScreens.current.delete(target);
+  }, []);
+  /** A screen with its own form tells whether it holds something that is not saved. */
+  const setScreenUnsaved = useCallback((target: number, unsaved: boolean) => {
+    setUnsavedScreens((before) => {
+      if (before.has(target) === unsaved) return before;
+      const after = new Set(before);
+      if (unsaved) after.add(target);
+      else after.delete(target);
+      return after;
+    });
+  }, []);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   // The review (T20-21) still reads the summary in the old client's type.
   const setupSummary = {
@@ -245,16 +283,17 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   /** Edits (including drafted workflow steps) not yet sent to the server. */
   const hasUnsavedChanges =
     !published &&
-    ALL_WRITES.some((kind) => {
-      const baseline = savedWrites.current[kind] ?? initialWrites.current[kind];
-      return baseline !== WRITE_INPUT[kind](state, pendingSteps);
-    });
+    (unsavedScreens.size > 0 ||
+      ALL_WRITES.some((kind) => {
+        const baseline = savedWrites.current[kind] ?? initialWrites.current[kind];
+        return baseline !== WRITE_INPUT[kind](state, pendingSteps);
+      }));
 
   /** Setup steps whose current settings differ from what the server has, so
    *  the step rail says "Not saved" instead of "Done". */
   const unsavedSteps: ReadonlySet<number> = published
     ? new Set()
-    : new Set(SETUP_STEPS.filter((id) => pendingWrites(id).length > 0));
+    : new Set(SETUP_STEPS.filter((id) => unsavedScreens.has(id) || pendingWrites(id).length > 0));
 
   // Warn before the tab closes or reloads with edits that would be lost.
   useEffect(() => {
@@ -354,13 +393,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     patch('basics', value);
   };
 
-  const patchOffer = (value: Partial<OfferState>) => {
-    if (value.mechanism && value.mechanism !== state.offer.mechanism) {
-      setReviewFlags((flags) => flagDependents(flags, 'mechanism', visited, step));
-    }
-    patch('offer', value);
-  };
-
   const patchSchedule = (value: Partial<ScheduleState>) => patch('schedule', value);
   const patchParticipation = (value: Partial<ParticipationState>) => patch('participation', value);
   const patchAward = (value: Partial<AwardState>) => patch('award', value);
@@ -388,7 +420,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
 
   const goToStep = (target: number) => {
     if (waitsForFiles()) return;
-    if (target >= 4 && target <= 6 && !auctionId) {
+    // Everything after Basics is saved on the auction, which its first save creates.
+    if (target >= 2 && target <= 6 && !auctionId) {
       toast.error('Finish Basics and unit before opening this step.');
       return;
     }
@@ -437,6 +470,17 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       goToStep(next);
       return;
     }
+    const selfSaving = selfSavingScreens.current.get(step);
+    if (selfSaving) {
+      setBusy('step');
+      // The screen shows what is wrong itself, at its fields.
+      const saved = await selfSaving.save().finally(() => setBusy(null));
+      if (!saved) return;
+      setSavedAt(new Date());
+      markReviewed(step);
+      goToStep(next);
+      return;
+    }
     const stepErrors = validateStep(step, state, {
       published,
       savedBasics: setup ? savedBasics.current : undefined,
@@ -463,12 +507,12 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         const id = await persistence.persistBasics(state);
         if (!setup) {
           recordSaved(state, ['basics']);
-          toast.success('Draft created.');
+          // No toast: the wizard goes on to the next screen, and a toast lies over its
+          // "Save & continue" for as long as the pointer rests there.
           openCreated(id, next);
           return;
         }
       }
-      if (writes.includes('offerRules')) await persistence.persistOfferRules(state);
       if (writes.includes('schedule')) await persistence.persistSchedule(state);
       const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
       if (writes.includes('preRules')) {
@@ -531,13 +575,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         openCreated(id, step);
         return;
       }
-      // Offer rules go in only when they're complete; sealed has no stored form yet.
-      const offerRulesSaved =
-        !validateStep(2, state).windows && Boolean(buildOfferRules(state.offer));
-      if (offerRulesSaved) {
-        await persistence.persistOfferRules(state);
-        saved.push('offerRules');
-      }
+      // The Offer rules screen saves itself; the schedule needs its rules to be there.
+      const offerRulesSaved = Boolean(setup.auction.protocol);
       // The schedule needs saved offer rules and open bidding, and is set once.
       if (
         offerRulesSaved &&
@@ -658,7 +697,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         : null,
     startTime: state.schedule.startTime || config.startTimeFallback || '',
     patchBasics,
-    patchOffer,
     patchSchedule,
     patchParticipation,
     patchAward,
@@ -667,6 +705,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     goNext,
     hasUnsavedChanges,
     unsavedSteps,
+    registerScreen,
+    setScreenUnsaved,
     goBack,
     saveDraft,
     publish,

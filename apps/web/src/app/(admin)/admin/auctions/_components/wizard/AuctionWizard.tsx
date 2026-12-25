@@ -1,6 +1,13 @@
 'use client';
 
-import { InviteAuctionProvider, useAuctionWizard } from '../../_context';
+import type { ReactNode } from 'react';
+
+import {
+  InviteAuctionProvider,
+  OfferRulesFormProvider,
+  useAuctionSetupIfCreated,
+  useAuctionWizard,
+} from '../../_context';
 import { isSetupStep } from '../../_lib/wizard/steps';
 import { endTimeFor, latestCloseFor, windowSummary } from '../../_lib/wizard/summary';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
@@ -26,15 +33,13 @@ function SetupStep() {
     case 1:
       return <Step1BasicsUnit form={basics} onChange={wizard.patchBasics} errors={errors} />;
     case 2:
-      return (
+      // Its form lives on a created auction (`ScreensWithOwnForms`).
+      return !auctionId ? null : (
         <Step2OfferRules
-          form={offer}
-          onChange={wizard.patchOffer}
           schedule={schedule}
           direction={basics.direction}
           openingPrice={basics.openingPrice}
           currencyUnit={basics.currencyUnit}
-          errors={errors}
         />
       );
     case 3:
@@ -124,25 +129,38 @@ function InviteStep() {
   );
 }
 
+/**
+ * The rebuilt screens keep their own forms. They are held here, above the screens, so that what
+ * is typed on one stays while another is looked at. A new auction has none: it is created by
+ * the first save of Basics, and its setup goes on at the edit route.
+ */
+function ScreensWithOwnForms({ children }: { children: ReactNode }) {
+  const setup = useAuctionSetupIfCreated();
+  if (!setup) return children;
+  return <OfferRulesFormProvider setup={setup}>{children}</OfferRulesFormProvider>;
+}
+
 /** The seven-step simple-auction wizard. Used as is by both the create and the
  *  edit route; they differ only in the provider's config. */
 export function AuctionWizard() {
   const { step, locked } = useAuctionWizard();
 
   return (
-    <AuctionWizardShell>
-      <StepNotices />
-      {isSetupStep(step) ? (
-        // A disabled fieldset turns every control inside read-only once published.
-        <fieldset disabled={locked} className="m-0 min-w-0 space-y-4 border-0 p-0">
-          <SetupStep />
-        </fieldset>
-      ) : step === 6 ? (
-        <Step6Review />
-      ) : (
-        <InviteStep />
-      )}
-      <StepFooter />
-    </AuctionWizardShell>
+    <ScreensWithOwnForms>
+      <AuctionWizardShell>
+        <StepNotices />
+        {isSetupStep(step) ? (
+          // A disabled fieldset turns every control inside read-only once published.
+          <fieldset disabled={locked} className="m-0 min-w-0 space-y-4 border-0 p-0">
+            <SetupStep />
+          </fieldset>
+        ) : step === 6 ? (
+          <Step6Review />
+        ) : (
+          <InviteStep />
+        )}
+        <StepFooter />
+      </AuctionWizardShell>
+    </ScreensWithOwnForms>
   );
 }

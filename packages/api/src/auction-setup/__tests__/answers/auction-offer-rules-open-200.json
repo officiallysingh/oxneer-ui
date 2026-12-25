@@ -1,0 +1,157 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.jzfdzneh",
+    "description": "Seeded DRAFT auction.jzfdzneh, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "HIDDEN": "Nothing of who the others are"
+      },
+      "offerVisibility": {
+        "PRICE": "Nothing of other offers; afterwards the winning price"
+      }
+    },
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.yzkydwat",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.yzkydwat",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T10:57:05.89+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Price progression policy",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "65f014c3e9dc326dd15edef7",
+            "name": "Steps for the first 30 minutes",
+            "description": "Step Based Offer Price Policy",
+            "order": 1,
+            "type": {
+              "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT30M",
+            "steps": [1, 2, 5],
+            "value": 1000
+          },
+          {
+            "id": "65f014c3e9dc326dd15edef7",
+            "name": "2% until the close",
+            "description": "Fixed Percentage Based Offer Price Policy",
+            "order": 2,
+            "type": {
+              "FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY": "Fixed Percentage Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "value": 2,
+            "jumpGuard": null
+          }
+        ]
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [],
+    "updateAllowed": true
+  }
+}

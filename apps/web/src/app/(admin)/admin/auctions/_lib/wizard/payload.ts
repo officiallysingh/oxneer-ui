@@ -1,23 +1,7 @@
-import type {
-  AuctionWorkflowStep,
-  OfferMechanism,
-  OfferRulesCreationRQ,
-  OfferVisibility,
-  ParticipantVisibility,
-  PolicyItemRQ,
-  WorkflowStepPhase,
-} from '@oxneer/api/legacy';
+import type { AuctionWorkflowStep, PolicyItemRQ, WorkflowStepPhase } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { POLICY_DEFAULTS, paymentStepData } from '../../_components/PolicyShared';
-import type {
-  AuctionMechanism,
-  OfferState,
-  OfferVisibilityChoice,
-  ParticipantVisibilityChoice,
-  ParticipationState,
-  PriceWindow,
-  WizardState,
-} from './types';
+import type { ParticipationState, WizardState } from './types';
 
 /** The wizard builds simple (one unit, one round) auctions only. */
 export const AUCTION_TYPE = 'SIMPLE';
@@ -46,44 +30,6 @@ export function buildMinimumParticipantsPolicy(form: ParticipationState): Policy
   };
 }
 
-const PARTICIPANT_VISIBILITY: Record<ParticipantVisibilityChoice, ParticipantVisibility> = {
-  REAL: 'PUBLIC',
-  ALIAS: 'ALIAS',
-  HIDDEN: 'HIDDEN',
-};
-
-const OFFER_VISIBILITY: Record<OfferVisibilityChoice, OfferVisibility> = {
-  FULL: 'FULL',
-  RANK: 'RANK',
-  NOTHING: 'HIDDEN',
-};
-
-const OFFER_MECHANISM: Record<AuctionMechanism, OfferMechanism> = {
-  OPEN: 'OPEN',
-  CLOCK: 'CLOCKED',
-  SEALED: 'SEALED',
-};
-
-export function participantVisibilityValue(
-  choice: ParticipantVisibilityChoice,
-): ParticipantVisibility {
-  return PARTICIPANT_VISIBILITY[choice] ?? 'ALIAS';
-}
-
-export function offerVisibilityValue(choice: OfferVisibilityChoice): OfferVisibility {
-  return OFFER_VISIBILITY[choice] ?? 'FULL';
-}
-
-export function offerMechanismValue(mechanism: AuctionMechanism): OfferMechanism {
-  return OFFER_MECHANISM[mechanism];
-}
-
-const WINDOW_POLICY_TYPE: Record<string, string> = {
-  STEP: 'STEP_BASED_OFFER_PRICE_POLICY',
-  PERCENT: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
-  RANGE: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
-};
-
 const TIE_POLICY_TYPE: Record<string, string> = {
   EARLIEST: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
   RANDOM: 'RANDOM_TIE_BREAKING_POLICY',
@@ -104,78 +50,6 @@ const TIE_POLICY_TEXT: Record<string, { name: string; description: string }> = {
     description: 'If the winning offers tie, the tied participants bid again',
   },
 };
-
-function priceWindowPolicy(window: PriceWindow, index: number, last: boolean): PolicyItemRQ {
-  const windowDuration = last ? 'PT0S' : window.duration || 'PT0S';
-  if (window.type === 'CLOCK') {
-    const defaults = POLICY_DEFAULTS.CLOCK_BASED_PRICE_CHANGE_POLICY;
-    return {
-      type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
-      name: defaults?.name,
-      description: defaults?.description,
-      order: index + 1,
-      windowDuration,
-      basis: 'AMOUNT_BASED',
-      value: parseFloat(window.value) || 0,
-      duration: `PT${parseInt(window.clockEveryMinutes, 10) || 1}M`,
-      thresholdPrice: parseFloat(window.clockStopAt) || 0,
-    };
-  }
-  const type = WINDOW_POLICY_TYPE[window.type] ?? WINDOW_POLICY_TYPE.STEP!;
-  const defaults = POLICY_DEFAULTS[type];
-  const base: PolicyItemRQ = {
-    type,
-    name: defaults?.name,
-    description: defaults?.description,
-    order: index + 1,
-    windowDuration,
-  };
-  // A range is a band of percentages: the API reads `min` and `max`, not `value`.
-  if (window.type === 'RANGE') {
-    return {
-      ...base,
-      min: parseFloat(window.value) || 0,
-      max: parseFloat(window.maxValue) || 0,
-    };
-  }
-  const item: PolicyItemRQ = { ...base, value: parseFloat(window.value) || 0 };
-  if (window.type === 'STEP' && window.steps.length) item.steps = window.steps;
-  return item;
-}
-
-/** The price progression for the chosen mechanism: step/percentage windows for
- *  open bidding, clock windows for a clock auction. Sealed has none. */
-export function buildPriceProgressionPolicy(offer: OfferState): PolicyItemRQ | null {
-  const windows =
-    offer.mechanism === 'OPEN'
-      ? offer.windows
-      : offer.mechanism === 'CLOCK'
-        ? offer.clockWindows
-        : [];
-  if (!windows.length) return null;
-  const progression = POLICY_DEFAULTS.PRICE_PROGRESSION_POLICY;
-  return {
-    type: 'PRICE_PROGRESSION_POLICY',
-    name: progression?.name,
-    description: progression?.description,
-    policies: windows.map((window, index) =>
-      priceWindowPolicy(window, index, index === windows.length - 1),
-    ),
-  };
-}
-
-/** Body for `POST /{id}/offer-rules`, or null when the rules can't be stored:
- *  the API requires a price progression, which a sealed auction doesn't have. */
-export function buildOfferRules(offer: OfferState): OfferRulesCreationRQ | null {
-  const priceProgressionPolicy = buildPriceProgressionPolicy(offer);
-  if (!priceProgressionPolicy) return null;
-  return {
-    offerMechanism: offerMechanismValue(offer.mechanism),
-    participantVisibility: participantVisibilityValue(offer.participantVisibility),
-    offerVisibility: offerVisibilityValue(offer.offerVisibility),
-    priceProgressionPolicy,
-  };
-}
 
 const withOrders = (policies: PolicyItemRQ[]) =>
   policies.map((policy, index) => ({ ...policy, order: index + 1 }));

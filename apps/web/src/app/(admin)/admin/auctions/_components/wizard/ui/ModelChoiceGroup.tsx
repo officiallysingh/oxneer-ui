@@ -7,6 +7,12 @@ import { useChoices } from '../../../_hooks/useChoices';
 import { ListNotRead } from './ListNotRead';
 import { ChoiceCardGroup } from './wizard-ui';
 
+/** A name as words: "First acceptance" of `FIRST_ACCEPTANCE`. */
+function wordsOfName(name: string): string {
+  const words = name.toLowerCase().replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /**
  * One choice among those a model list of the backend offers, as cards: the names, their order
  * and their words are the platform's, so a value the backend adds or drops needs no change here.
@@ -18,6 +24,7 @@ export function ModelChoiceGroup({
   onChange,
   columns = 2,
   disabled = false,
+  sentences = false,
   className,
 }: {
   list: ChoiceList;
@@ -29,6 +36,11 @@ export function ModelChoiceGroup({
   columns?: 2 | 3 | 4;
   /** The choice is made and can no longer change: the others are shown, not offered. */
   disabled?: boolean;
+  /**
+   * The list's words are whole sentences ("Nothing of other offers; afterwards the winning
+   * price"): each goes under a title made of the choice's name ("Price").
+   */
+  sentences?: boolean;
   className?: string;
 }) {
   const { choices, isPending, failed, readAgain } = useChoices(list);
@@ -58,7 +70,8 @@ export function ModelChoiceGroup({
       onChange={onChange}
       options={choices.map((choice) => ({
         value: choice.name,
-        title: choice.label,
+        title: sentences ? wordsOfName(choice.name) : choice.label,
+        description: sentences ? choice.label : undefined,
         disabled: disabled && choice.name !== value,
       }))}
     />

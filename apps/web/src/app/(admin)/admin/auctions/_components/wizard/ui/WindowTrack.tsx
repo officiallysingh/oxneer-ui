@@ -68,7 +68,7 @@ export function WindowTrack({
         : 'Start';
   const tones = ['bg-primary/45', 'bg-primary/70', 'bg-primary'];
   const label =
-    segments.map((segment) => `Window ${segment.label}`).join(', ') +
+    segments.map((segment) => `Rule ${segment.label}`).join(', ') +
     (extension ? ', continuing through any extension' : '');
 
   return (

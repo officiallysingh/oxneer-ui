@@ -61,12 +61,20 @@ test('the Basics screen offers what the model lists answer, read once', async ({
     await expect(rounding.getByRole('radio', { name: mode.label ?? '' })).toBeVisible();
   }
 
-  // Each list was asked for once, and another screen and the way back ask for none again.
-  expect([...modelReads].sort()).toEqual([...new Set(modelReads)].sort());
-  const readsOnOpening = modelReads.length;
+  // Another screen reads the lists of its own; the way back and a second visit ask for none again.
   await railEntry(page, 'Offer rules').click();
-  await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
+  await expect(
+    page.getByRole('radiogroup', { name: 'Offer visibility' }).getByRole('radio'),
+  ).toHaveCount((await listChoices(api, 'offerVisibilities')).length);
+  await expect(
+    page.getByRole('radiogroup', { name: 'How the others are shown' }).getByRole('radio'),
+  ).toHaveCount((await listChoices(api, 'participantVisibilities')).length);
+  const readsOnBothScreens = modelReads.length;
   await railEntry(page, 'Basics and unit').click();
   await expect(page.getByRole('radiogroup', { name: 'Direction' })).toBeVisible();
-  expect(modelReads).toHaveLength(readsOnOpening);
+  await railEntry(page, 'Offer rules').click();
+  await expect(page.getByRole('radiogroup', { name: 'Offer visibility' })).toBeVisible();
+  expect(modelReads).toHaveLength(readsOnBothScreens);
+  // Each list was asked for once.
+  expect([...modelReads].sort()).toEqual([...new Set(modelReads)].sort());
 });

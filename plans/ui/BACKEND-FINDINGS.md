@@ -674,6 +674,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the wizard takes the version an upload or a delete of a file answered only when it is one more than the version it holds (`_lib/wizard/setupVersion.ts`); otherwise it keeps its own, tells "changed elsewhere", and its next save is refused and asks. This reads the `ETag` as a count, which no document promises: a tag that is no count is taken as the guide says. The policy calls sent through the wizard's `save` (`POST`, `DELETE`) still take the answered version as it comes.
 - **status:** open
 
+### BF-20-14
+
+- **found:** 2026-12-25, T20-10. `GET /api/v1/auctions/model/<list>` has lists for the offer visibilities, the participant visibilities, the clock formats and the clock's threshold actions, but none for the mechanism: no path under `/auctions/model` answers `OPEN`, `SEALED`, `CLOCKED`. `UI-BACKEND-INTEGRATION.md` says "Never hard-code an enum", and the list of what has no model list in `ui-integration/setup.md` ("No list exists for the step types, payment head types and bases, …; hard-code them") does not name the mechanism. The backend has the sentences: a saved protocol reads back `{"OPEN": "Open offers, each beating the standing price"}`, and `Mechanism.java` holds one for each.
+- **kind:** a screen needs something no call gives (or the guide leaves it out of its hard-code list).
+- **change:** add `GET /api/v1/auctions/model/mechanism-types`, answering the three as name and label like the other lists. Or name the mechanism in setup.md's list of values to hard-code.
+- **why:** the Offer rules screen offers the mechanism before anything is saved, so it cannot take the words from a read. A fourth mechanism, or a changed sentence, would then not reach the screen.
+- **meanwhile:** the three are written into `_components/wizard/offer-rules/ProtocolRows.tsx` with the sentences `Mechanism.java` holds today, and into the form's rules (`_lib/wizard/offer-rules.ts`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

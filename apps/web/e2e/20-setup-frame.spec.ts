@@ -4,7 +4,7 @@
  * never overwritten), and a published auction opens read-only with the reason (brief B;
  * setup.md, "The screens" and "Delete, and what is frozen after publishing").
  */
-import { getAuction, getSetupSummary, updateAuction } from '@oxneer/api';
+import { getAuction, getSetupSummary, nameOf, updateAuction } from '@oxneer/api';
 
 import { openSetup, railEntry } from './20-support';
 import { expect, test } from './support/fixtures';
@@ -83,9 +83,22 @@ test('a scheduled auction opens with its saved values, ready to publish', async 
 
   // Offer rules: how offers are made is the auction's protocol, not a guess.
   await railEntry(page, 'Offer rules').getByRole('button').first().click();
-  await expect(page.getByRole('radio', { name: /^Open/ })).toBeChecked();
-  await expect(page.getByRole('radio', { name: /^Aliases/ })).toBeChecked();
-  await expect(page.getByRole('radio', { name: /^Best price and own rank/ })).toBeChecked();
+  const protocol = saved.protocol && {
+    offers: nameOf(saved.protocol.offerVisibility),
+    others: nameOf(saved.protocol.participantVisibility),
+  };
+  expect(protocol).toEqual({ offers: 'FULL', others: 'ALIAS' });
+  const chosen = (group: string, name: string) =>
+    page
+      .getByRole('radiogroup', { name: group })
+      .getByRole('radio', { name: new RegExp(`^${name}`) });
+  await expect(chosen('Mechanism', 'Open')).toBeChecked();
+  await expect(chosen('Offer visibility', 'Full')).toBeChecked();
+  await expect(chosen('How the others are shown', 'Alias')).toBeChecked();
+  // Its price rules are shown as they are saved.
+  await expect(
+    page.getByRole('list', { name: 'Price rules' }).getByRole('listitem'),
+  ).not.toHaveCount(0);
 });
 
 test('two people on one draft: the second save is refused, nothing is overwritten, and it goes through after the reload', async ({

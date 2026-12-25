@@ -1,0 +1,350 @@
+import {
+  changeProtocol,
+  getAuction,
+  getSetupSummary,
+  listChoices,
+  listCurrencies,
+  listRoundingModes,
+  listTimeZones,
+  setOfferRules,
+  type Auction,
+  type ChoiceList,
+} from '@oxneer/api';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { AuctionSetupProvider, useAuctionSetup } from '../../../../_context';
+import { OfferRulesFormProvider } from '../../../../_context/OfferRulesFormContext';
+import type { SelfSavingScreen } from '../../../../_hooks/useAuctionWizardController';
+import { initialWizardState } from '../../../../_lib/wizard/types';
+import {
+  auctionIn,
+  newQueryClient,
+  prepareJsdomForMenus,
+  refused,
+  renderOnPage,
+} from '../../../../testing/auction-testing';
+import { Step2OfferRules } from '../Step2OfferRules';
+
+jest.mock('@oxneer/api', () => ({
+  ...jest.requireActual('@oxneer/api'),
+  getAuction: jest.fn(),
+  getSetupSummary: jest.fn(),
+  listChoices: jest.fn(),
+  listCurrencies: jest.fn(),
+  listRoundingModes: jest.fn(),
+  listTimeZones: jest.fn(),
+  setOfferRules: jest.fn(),
+  changeProtocol: jest.fn(),
+}));
+jest.mock('@/lib/api', () => ({ api: {} }));
+
+// The wizard around the screen: what it is told, and the footer's "Save & continue".
+const wizard = {
+  screens: new Map<number, SelfSavingScreen>(),
+  unsaved: new Map<number, boolean>(),
+};
+jest.mock('../../../../_context/AuctionWizardContext', () => ({
+  useAuctionWizard: () => ({
+    registerScreen: (step: number, screen: SelfSavingScreen | null) => {
+      if (screen) wizard.screens.set(step, screen);
+      else wizard.screens.delete(step);
+    },
+    setScreenUnsaved: (step: number, unsaved: boolean) => wizard.unsaved.set(step, unsaved),
+  }),
+}));
+
+prepareJsdomForMenus();
+
+const firstSave = jest.mocked(setOfferRules);
+const protocolChange = jest.mocked(changeProtocol);
+
+// As the backend's model lists answer them.
+const CHOICES: Partial<Record<ChoiceList, { name: string; label: string }[]>> = {
+  offerVisibilities: [
+    {
+      name: 'FULL',
+      label:
+        "Every participant's best offer with its rank; afterwards also the winning price and the winner",
+    },
+    { name: 'PRICE', label: 'Nothing of other offers; afterwards the winning price' },
+    { name: 'RANK', label: "Only the participant's own rank; never the winning price" },
+    { name: 'HIDDEN', label: 'Nothing of other offers; afterwards only whether they won' },
+  ],
+  participantVisibilities: [
+    { name: 'PUBLIC', label: 'Real name and picture' },
+    { name: 'ALIAS', label: 'Alias and avatar only' },
+    { name: 'HIDDEN', label: 'Nothing of who the others are' },
+  ],
+};
+
+const IDENTITY_ONLY_WITH_FULL =
+  'participantVisibility can be PUBLIC or ALIAS only with offerVisibility FULL, the only one that shows other participants: with any other offerVisibility send HIDDEN';
+
+const DRAFT: Auction = { ...auctionIn('DRAFT'), id: 'a1', updateAllowed: true };
+const WITH_RULES: Auction = {
+  ...DRAFT,
+  protocol: {
+    mechanism: { OPEN: 'Open offers, each beating the standing price' },
+    participantVisibility: { ALIAS: 'Alias and avatar only' },
+    offerVisibility: {
+      FULL: "Every participant's best offer with its rank; afterwards also the winning price and the winner",
+    },
+  },
+  policies: [
+    {
+      id: 'p-prog',
+      type: { PRICE_PROGRESSION_POLICY: 'Price Progression Policy' },
+      policies: [
+        {
+          id: 'p-1',
+          order: 1,
+          type: { STEP_BASED_OFFER_PRICE_POLICY: 'Step Based Offer Price Policy' },
+          windowDuration: 'PT30M',
+          steps: [1, 2, 5],
+          value: 1000,
+        },
+        {
+          id: 'p-2',
+          order: 2,
+          type: {
+            FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY: 'Fixed Percentage Based Offer Price Policy',
+          },
+          windowDuration: 'PT0S',
+          value: 2,
+        },
+      ],
+    },
+  ] as Auction['policies'],
+};
+
+function Screen() {
+  const setup = useAuctionSetup();
+  return (
+    <OfferRulesFormProvider setup={setup}>
+      <Step2OfferRules
+        schedule={initialWizardState.schedule}
+        direction="FORWARD"
+        openingPrice="45000"
+        currencyUnit="INR"
+      />
+    </OfferRulesFormProvider>
+  );
+}
+
+function showScreen(auction: Auction = DRAFT) {
+  const opened = { data: auction, etag: '"1"' };
+  jest.mocked(getAuction).mockResolvedValue(opened);
+  jest.mocked(getSetupSummary).mockResolvedValue({} as never);
+  renderOnPage(
+    newQueryClient(),
+    <AuctionSetupProvider opened={opened}>
+      <Screen />
+    </AuctionSetupProvider>,
+  );
+  return { user: userEvent.setup() };
+}
+
+/** What the footer's "Save & continue" does: asks the screen to save itself. */
+async function saveAndContinue(): Promise<boolean> {
+  let saved = false;
+  await act(async () => {
+    saved = (await wizard.screens.get(2)?.save()) ?? false;
+  });
+  return saved;
+}
+
+const group = (name: string) => screen.findByRole('radiogroup', { name });
+const chosenIn = async (name: string) =>
+  within(await group(name)).getByRole('radio', { checked: true });
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  wizard.screens.clear();
+  wizard.unsaved.clear();
+  jest.mocked(listChoices).mockImplementation(async (_api, list) => CHOICES[list] ?? []);
+  jest.mocked(listCurrencies).mockResolvedValue([]);
+  jest.mocked(listTimeZones).mockResolvedValue([]);
+  jest.mocked(listRoundingModes).mockResolvedValue([]);
+  firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
+  protocolChange.mockResolvedValue({ etag: '"2"' });
+});
+
+describe('offer rules that are not set yet', () => {
+  test('start as an open auction with full offers and aliases, each choice in the platform’s words', async () => {
+    showScreen();
+
+    expect(await chosenIn('Mechanism')).toHaveAccessibleName(/^Open/);
+    expect(await chosenIn('Offer visibility')).toHaveAccessibleName(/^Full/);
+    expect(await chosenIn('How the others are shown')).toHaveAccessibleName(/^Alias/);
+    const offers = within(await group('Offer visibility'));
+    expect(offers.getAllByRole('radio')).toHaveLength(4);
+    expect(
+      offers.getByRole('radio', {
+        name: /^Price.*Nothing of other offers; afterwards the winning price/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  test('without full offers nobody is shown: the choice is not offered, with the reason, and Hidden is sent', async () => {
+    const { user } = showScreen();
+
+    await user.click(within(await group('Offer visibility')).getByRole('radio', { name: /^Rank/ }));
+
+    expect(
+      screen.queryByRole('radiogroup', { name: 'How the others are shown' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Only full offers ever show the other participants/),
+    ).toBeInTheDocument();
+
+    expect(await saveAndContinue()).toBe(true);
+    expect(firstSave).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      expect.objectContaining({
+        protocol: { mechanism: 'OPEN', offerVisibility: 'RANK', participantVisibility: 'HIDDEN' },
+      }),
+      '"1"',
+    );
+  });
+
+  test('back on full offers, the way the others are shown is the one chosen before', async () => {
+    const { user } = showScreen();
+    await user.click(
+      within(await group('How the others are shown')).getByRole('radio', { name: /^Public/ }),
+    );
+
+    await user.click(
+      within(await group('Offer visibility')).getByRole('radio', { name: /^Price/ }),
+    );
+    await user.click(within(await group('Offer visibility')).getByRole('radio', { name: /^Full/ }));
+
+    expect(await chosenIn('How the others are shown')).toHaveAccessibleName(/^Public/);
+  });
+
+  test('are set by one save: the protocol with the price rules, sent with the wizard’s version', async () => {
+    showScreen();
+    await group('Offer visibility');
+
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(firstSave).toHaveBeenCalledTimes(1);
+    const [, auctionId, rules, ifMatch] = firstSave.mock.calls[0]!;
+    expect(auctionId).toBe('a1');
+    expect(ifMatch).toBe('"1"');
+    expect(rules.protocol).toEqual({
+      mechanism: 'OPEN',
+      offerVisibility: 'FULL',
+      participantVisibility: 'ALIAS',
+    });
+    expect(rules.priceProgressionPolicy?.policies).toEqual([
+      expect.objectContaining({
+        type: 'STEP_BASED_OFFER_PRICE_POLICY',
+        order: 1,
+        windowDuration: 'PT0S',
+        value: 1000,
+      }),
+    ]);
+    expect(protocolChange).not.toHaveBeenCalled();
+  });
+
+  test('a price rule that does not hold is said at the rules, and nothing is sent', async () => {
+    const { user } = showScreen();
+    const step = await screen.findByLabelText('One step');
+    await user.clear(step);
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(
+      await screen.findByText('Rule 1: give a step or a percentage above zero.'),
+    ).toBeInTheDocument();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('a pair the backend refuses is said where the others are shown, in its sentence', async () => {
+    firstSave.mockRejectedValue(
+      refused(400, 'method-argument-not-valid-exception', 'Request validation failed', [
+        {
+          code: '400',
+          message: IDENTITY_ONLY_WITH_FULL,
+          details: 'Invalid value for property protocol.identityShownOnlyWithFullOffers',
+        },
+      ]),
+    );
+    showScreen();
+    await group('Offer visibility');
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(await screen.findByText(IDENTITY_ONLY_WITH_FULL)).toBeInTheDocument();
+  });
+
+  test('rules that run longer than the auction are said at the rules, in the backend’s sentence', async () => {
+    const tooLong =
+      'The price rule policies before the last one run 1 Hour 30 Minutes, but the auction runs 1 Hour';
+    firstSave.mockRejectedValue(refused(409, 'price-rule-policies-exceed-schedule', tooLong));
+    showScreen();
+    await group('Offer visibility');
+
+    expect(await saveAndContinue()).toBe(false);
+
+    expect(await screen.findByText(tooLong)).toBeInTheDocument();
+  });
+
+  test('the wizard is told while something is not saved, and no longer after the save', async () => {
+    const { user } = showScreen();
+    await waitFor(() => expect(wizard.unsaved.get(2)).toBe(false));
+
+    await user.click(
+      within(await group('Offer visibility')).getByRole('radio', { name: /^Price/ }),
+    );
+    await waitFor(() => expect(wizard.unsaved.get(2)).toBe(true));
+
+    await saveAndContinue();
+    await waitFor(() => expect(wizard.unsaved.get(2)).toBe(false));
+  });
+});
+
+describe('offer rules that are set', () => {
+  test('show what is saved: the protocol chosen, the price rules listed in their order', async () => {
+    showScreen(WITH_RULES);
+
+    expect(await chosenIn('Offer visibility')).toHaveAccessibleName(/^Full/);
+    expect(await chosenIn('How the others are shown')).toHaveAccessibleName(/^Alias/);
+    const rules = within(screen.getByRole('list', { name: 'Price rules' })).getAllByRole(
+      'listitem',
+    );
+    expect(rules.map((rule) => rule.textContent)).toEqual([
+      expect.stringMatching(/Rule 1.*1,000.*30 min/),
+      expect.stringMatching(/Rule 2.*2%.*until the close/),
+    ]);
+  });
+
+  test('a changed protocol is sent whole, alone, and never as a first save', async () => {
+    const { user } = showScreen(WITH_RULES);
+    await user.click(
+      within(await group('Offer visibility')).getByRole('radio', { name: /^Hidden/ }),
+    );
+
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(protocolChange).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      { mechanism: 'OPEN', offerVisibility: 'HIDDEN', participantVisibility: 'HIDDEN' },
+      '"1"',
+    );
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+
+  test('nothing changed: the wizard goes on, and nothing is sent', async () => {
+    showScreen(WITH_RULES);
+    await group('Offer visibility');
+
+    expect(await saveAndContinue()).toBe(true);
+
+    expect(protocolChange).not.toHaveBeenCalled();
+    expect(firstSave).not.toHaveBeenCalled();
+  });
+});

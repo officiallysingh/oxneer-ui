@@ -28,22 +28,12 @@ import {
   type ReviewFlags,
   type WizardStepId,
 } from '../_lib/wizard/steps';
-import type {
-  AwardState,
-  BasicsState,
-  InviteStats,
-  ParticipationState,
-  WizardState,
-} from '../_lib/wizard/types';
+import type { AwardState, BasicsState, InviteStats, WizardState } from '../_lib/wizard/types';
 import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
 import { collectWorkflowIssues } from '../_lib/wizard/stepDraft';
 import { mapAuctionToWizardState } from '../_lib/wizard/editWizardMapping';
-import {
-  buildPostAuctionPolicies,
-  buildPreAuctionPolicies,
-  isClearingPolicy,
-  isParticipationPolicy,
-} from '../_lib/wizard/payload';
+import { buildPostAuctionPolicies, isClearingPolicy } from '../_lib/wizard/payload';
+import { savedStepsOf } from '../_lib/wizard/workflow-steps';
 import { EMPTY_PENDING_STEPS, type PendingSteps } from '../_lib/wizard/pendingSteps';
 import { isPostStep } from '../_lib/wizard/workflow';
 import {
@@ -101,18 +91,13 @@ export interface SelfSavingScreen {
 }
 
 /** The API writes a setup step of the old wizard makes, keyed by what each one sends. */
-type WriteKind = 'basics' | 'preRules' | 'postRules';
+type WriteKind = 'basics' | 'postRules';
 
-const ALL_WRITES: WriteKind[] = ['basics', 'preRules', 'postRules'];
+const ALL_WRITES: WriteKind[] = ['basics', 'postRules'];
 
 const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) => string> = {
   basics: (state) => JSON.stringify(state.basics),
   // Policies plus the phase's draft steps; saved steps change through the step editor.
-  preRules: (state, drafts) =>
-    JSON.stringify([
-      buildPreAuctionPolicies(state),
-      drafts.PRE_AUCTION.map((step) => step.request),
-    ]),
   postRules: (state, drafts) =>
     JSON.stringify([
       buildPostAuctionPolicies(state),
@@ -122,10 +107,10 @@ const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) 
 
 const STEP_WRITES: Record<number, WriteKind[]> = {
   1: ['basics'],
-  // Offer rules and Schedule save themselves (`SelfSavingScreen`).
+  // Offer rules, Schedule and Participation save themselves (`SelfSavingScreen`).
   2: [],
   3: [],
-  4: ['preRules'],
+  4: [],
   5: ['postRules'],
 };
 
@@ -154,17 +139,18 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const setup = useAuctionSetupIfCreated();
   const published = setup?.frozen ?? false;
   const publishedAt: string | null = null;
-  // The Offer rules and Schedule screens keep their own forms. What the old readers take for
-  // them (the summary at the side, the review, the list of issues) is what the auction has saved.
+  // The Offer rules, Schedule and Participation screens keep their own forms. What the old
+  // readers take for them (the summary at the side, the review, the list of issues) is what the
+  // auction has saved.
   const savedAuction = setup?.auction;
   const savedScreens = useMemo(() => {
     if (!savedAuction) return null;
     const policies = (savedAuction.policies ?? []) as unknown as PolicyItemRQ[];
-    const { offer, schedule } = mapAuctionToWizardState(
+    const { offer, schedule, participation } = mapAuctionToWizardState(
       savedAuction as unknown as AuctionVM,
       policies,
     ).state;
-    return { offer, schedule };
+    return { offer, schedule, participation };
   }, [savedAuction]);
   const state = useMemo(
     () => (savedScreens ? { ...typed, ...savedScreens } : typed),
@@ -198,7 +184,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
   // What the backend holds of the Basics screen: a save sends what differs from it.
   const savedBasics = useRef(config.initialState.basics);
-  const [workflowCount, setWorkflowCount] = useState(config.workflowCounts?.pre ?? 0);
+  // The steps before the auction that are saved: the Participation screen changes them itself.
+  const workflowCount = savedAuction ? savedStepsOf(savedAuction, 'PRE_AUCTION').length : 0;
   const [postWorkflowCount, setPostWorkflowCount] = useState(config.workflowCounts?.post ?? 0);
   const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
@@ -229,13 +216,13 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     router.replace(`${ROUTES.admin}/auctions/${id}/edit?step=${atStep}`);
   };
 
-  // Participation and Award are each saved whole by one setup call. Until a
-  // phase's call is made, its workflow steps are drafts kept here.
+  // Award is saved whole by one setup call. Until that call is made, its workflow steps are
+  // drafts kept here. Participation keeps the drafts of its phase in its own form.
   const [pendingSteps, setPendingSteps] = useState<PendingSteps>(EMPTY_PENDING_STEPS);
   const [phaseSaved, setPhaseSaved] = useState<Record<WorkflowStepPhase, boolean>>(() => {
     const policies = config.savedPolicies ?? [];
     return {
-      PRE_AUCTION: (config.workflowCounts?.pre ?? 0) > 0 || policies.some(isParticipationPolicy),
+      PRE_AUCTION: true,
       POST_AUCTION: (config.workflowCounts?.post ?? 0) > 0 || policies.some(isClearingPolicy),
     };
   });
@@ -391,7 +378,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     patch('basics', value);
   };
 
-  const patchParticipation = (value: Partial<ParticipationState>) => patch('participation', value);
   const patchAward = (value: Partial<AwardState>) => patch('award', value);
 
   const markReviewed = (target: number) =>
@@ -511,12 +497,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         }
       }
       const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
-      if (writes.includes('preRules')) {
-        savedPhases.PRE_AUCTION = await persistence.persistPreAuctionRules(
-          state,
-          pendingSteps.PRE_AUCTION,
-        );
-      }
       if (writes.includes('postRules')) {
         savedPhases.POST_AUCTION = await persistence.persistPostAuctionRules(
           state,
@@ -571,21 +551,11 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         openCreated(id, step);
         return;
       }
-      // Offer rules and Schedule save themselves, each with its own "Save & continue".
-      // Participation and Award go in when they're valid and changed since the
-      // last save. Award's first save needs the winner's payment step (the API
-      // takes it whole), so until there is one it stays a draft.
+      // Offer rules, Schedule and Participation save themselves, each with its own
+      // "Save & continue". Award goes in when it's valid and changed since the last save. Its
+      // first save needs the winner's payment step (the API takes it whole), so until there is
+      // one it stays a draft.
       const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
-      if (
-        !Object.keys(validateStep(4, state)).length &&
-        savedWrites.current.preRules !== WRITE_INPUT.preRules(state, pendingSteps)
-      ) {
-        savedPhases.PRE_AUCTION = await persistence.persistPreAuctionRules(
-          state,
-          pendingSteps.PRE_AUCTION,
-        );
-        saved.push('preRules');
-      }
       const awardReady =
         phaseSaved.POST_AUCTION ||
         pendingSteps.POST_AUCTION.some((item) => resolveStr(item.type) === 'PAYMENT_STEP');
@@ -635,7 +605,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     setErrors({});
     try {
       const savedPhases = await persistence.publish(state, pendingSteps);
-      const phases = { PRE_AUCTION: savedPhases.pre, POST_AUCTION: savedPhases.post };
+      const phases = { POST_AUCTION: savedPhases.post };
       recordSaved(state, ALL_WRITES, draftsAfter(phases));
       markPhasesSaved(phases);
       void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
@@ -681,7 +651,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         : null,
     startTime: state.schedule.startTime || config.startTimeFallback || '',
     patchBasics,
-    patchParticipation,
     patchAward,
     markReviewed,
     goToStep,
@@ -696,7 +665,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     exit,
     finish,
     // React state setters are stable, so children can list them as effect deps.
-    setWorkflowCount,
     setPostWorkflowCount,
     setInviteStats,
     setWorkflowIssues,

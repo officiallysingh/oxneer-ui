@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/policies",
+  "status": 201,
+  "etag": "\"9\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "65f014c3e9dc326dd15edef7"
+  }
+}

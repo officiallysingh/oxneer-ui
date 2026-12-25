@@ -1,0 +1,172 @@
+import type { Auction } from '@oxneer/api';
+
+import { auctionIn } from '../../../testing/auction-testing';
+import {
+  kindsStillToAdd,
+  newStepDraft,
+  savedStepsOf,
+  stepDraftProblemsOf,
+  stepInputOf,
+  stepLine,
+  type StepDraft,
+} from '../workflow-steps';
+
+const TERMS: StepDraft = {
+  ...newStepDraft('TNC_FORM_STEP', 'a'),
+  tncText: '<p>Be fair.</p>',
+  deadline: 'PT24H',
+};
+const BANK = newStepDraft('BANK_DETAIL_FORM_STEP', 'b');
+
+describe('a new step', () => {
+  test('starts mandatory, without a deadline of its own, with a name a participant can read', () => {
+    expect(newStepDraft('TNC_FORM_STEP', 'a')).toEqual({
+      key: 'a',
+      kind: 'TNC_FORM_STEP',
+      name: 'Terms and conditions',
+      description: 'Read and accept the terms and conditions of this auction.',
+      mandatory: true,
+      deadline: '',
+      tncText: '',
+    });
+    expect(BANK.name).toBe('Bank details');
+  });
+
+  test('of a kind an auction takes once is offered until it is there', () => {
+    expect(kindsStillToAdd([])).toEqual(['TNC_FORM_STEP', 'BANK_DETAIL_FORM_STEP']);
+    expect(kindsStillToAdd(['TNC_FORM_STEP'])).toEqual(['BANK_DETAIL_FORM_STEP']);
+    expect(kindsStillToAdd(['BANK_DETAIL_FORM_STEP', 'TNC_FORM_STEP'])).toEqual([]);
+  });
+});
+
+describe('a step as it is checked', () => {
+  test('needs a name', () => {
+    expect(stepDraftProblemsOf({ ...BANK, name: '  ' })).toEqual({ name: 'Give the step a name.' });
+    expect(stepDraftProblemsOf(BANK)).toEqual({});
+  });
+
+  test('terms need a text: an editor left empty holds none', () => {
+    const empty = 'Terms and conditions need a text or an uploaded file';
+    expect(stepDraftProblemsOf({ ...TERMS, tncText: '' })).toEqual({ tncText: empty });
+    expect(stepDraftProblemsOf({ ...TERMS, tncText: '<p></p>' })).toEqual({ tncText: empty });
+    expect(stepDraftProblemsOf({ ...TERMS, tncText: '<p>&nbsp; </p>' })).toEqual({
+      tncText: empty,
+    });
+    expect(stepDraftProblemsOf(TERMS)).toEqual({});
+  });
+});
+
+describe('a step as it is sent', () => {
+  test('terms carry their text and their deadline, and no phase: they are before the auction only', () => {
+    expect(stepInputOf(TERMS, 'PRE_AUCTION')).toEqual({
+      type: 'TNC_FORM_STEP',
+      name: 'Terms and conditions',
+      description: 'Read and accept the terms and conditions of this auction.',
+      mandatory: true,
+      deadline: 'PT24H',
+      tncText: '<p>Be fair.</p>',
+    });
+  });
+
+  test('bank details carry their phase; no deadline of their own is none sent, never zero', () => {
+    expect(stepInputOf({ ...BANK, mandatory: false }, 'PRE_AUCTION')).toEqual({
+      type: 'BANK_DETAIL_FORM_STEP',
+      phase: 'PRE_AUCTION',
+      name: 'Bank details',
+      description: 'Choose the bank account refunds are paid to.',
+      mandatory: false,
+    });
+    expect(stepInputOf({ ...BANK, deadline: 'PT0S' }, 'PRE_AUCTION')).not.toHaveProperty(
+      'deadline',
+    );
+  });
+
+  test('an emptied description is left to the platform, the name is trimmed', () => {
+    const sent = stepInputOf(
+      { ...BANK, name: ' Refund account ', description: ' ' },
+      'PRE_AUCTION',
+    );
+
+    expect(sent.name).toBe('Refund account');
+    expect(sent).not.toHaveProperty('description');
+  });
+});
+
+describe('a step said in a line', () => {
+  test('says whether it must be done and by when', () => {
+    expect(stepLine({ mandatory: true, deadline: 'PT24H' }, 'PRE_AUCTION')).toBe(
+      'Mandatory · due 24 hours before the start',
+    );
+    expect(stepLine({ mandatory: false, deadline: '' }, 'PRE_AUCTION')).toBe(
+      'Optional · by the start',
+    );
+    expect(stepLine({ mandatory: true, deadline: 'PT1H30M' }, 'PRE_AUCTION')).toBe(
+      'Mandatory · due 1 hour 30 minutes before the start',
+    );
+  });
+});
+
+describe('the steps an auction has saved', () => {
+  const held = {
+    ...auctionIn('DRAFT'),
+    workflow: [
+      {
+        id: 's2',
+        type: { BANK_DETAIL_FORM_STEP: 'Bank Detail Form Step' },
+        name: 'Bank details',
+        order: 2,
+        phase: { PRE_AUCTION: 'Pre Auction' },
+        mandatory: true,
+        participantOnly: false,
+      },
+      {
+        id: 's9',
+        type: { POST_AUCTION_PAYMENT_STEP: 'Post Auction Payment Step' },
+        name: 'Balance',
+        order: 1,
+        phase: { POST_AUCTION: 'Post Auction' },
+        mandatory: true,
+        deadline: 'PT48H',
+        participantOnly: false,
+      },
+      {
+        id: 's1',
+        type: { TNC_FORM_STEP: 'TnC Form Step' },
+        name: 'Terms and conditions',
+        order: 1,
+        phase: { PRE_AUCTION: 'Pre Auction' },
+        mandatory: true,
+        deadline: 'PT24H',
+        participantOnly: true,
+      },
+    ],
+  } as unknown as Auction;
+
+  test('are those of the phase, in the platform’s order', () => {
+    expect(savedStepsOf(held, 'PRE_AUCTION')).toEqual([
+      {
+        id: 's1',
+        type: 'TNC_FORM_STEP',
+        kindLabel: 'Terms and conditions',
+        name: 'Terms and conditions',
+        mandatory: true,
+        deadline: 'PT24H',
+        participantOnly: true,
+      },
+      {
+        id: 's2',
+        type: 'BANK_DETAIL_FORM_STEP',
+        kindLabel: 'Bank details',
+        name: 'Bank details',
+        mandatory: true,
+        deadline: '',
+        participantOnly: false,
+      },
+    ]);
+    expect(savedStepsOf(held, 'POST_AUCTION').map((step) => step.id)).toEqual(['s9']);
+  });
+
+  test('are none where the auction has no workflow yet', () => {
+    expect(savedStepsOf(auctionIn('DRAFT'), 'PRE_AUCTION')).toEqual([]);
+  });
+});

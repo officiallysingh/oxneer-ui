@@ -28,6 +28,13 @@ export function shortTimeOf(minutes: string, seconds: string): string {
   return `PT${wholeMinutes ? `${wholeMinutes}M` : ''}${wholeSeconds ? `${wholeSeconds}S` : ''}`;
 }
 
+// Nine digits at most: a longer number is no count or time the backend takes.
+const WHOLE_NUMBER = /^\d{1,9}$/;
+
+/** A typed whole number, or null for anything else: "2.5", "-1", nothing. */
+export const wholeNumberOf = (text: string): number | null =>
+  WHOLE_NUMBER.test(text.trim()) ? Number(text.trim()) : null;
+
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 /** A time in words: "1 hour 30 minutes", "1 minute 30 seconds", "15 seconds". */

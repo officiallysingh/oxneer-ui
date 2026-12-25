@@ -12,9 +12,7 @@ import { api } from '@/lib/api';
 import { auctionCreationOf } from '../_lib/wizard/basics';
 import {
   buildPostAuctionPolicies,
-  buildPreAuctionPolicies,
   isClearingPolicy,
-  isParticipationPolicy,
   isWizardPhasePolicy,
   workflowStepPhase,
 } from '../_lib/wizard/payload';
@@ -74,7 +72,7 @@ export function useWizardPersistence({
     return id;
   };
 
-  /** Saves one phase (Participation or Award): its wizard-owned policies and
+  /** Saves one phase (today Award only): its wizard-owned policies and
    *  its draft workflow steps. While nothing is saved in the phase yet, both go
    *  in one setup call, as the API intends (it accepts that call once). After
    *  that, policies are updated, added or removed one by one, and new steps are
@@ -134,19 +132,6 @@ export function useWizardPersistence({
     return true;
   };
 
-  /** Setup step 4, `POST /{id}/pre-auction-rules`: minimum participants and the
-   *  steps participants complete to join. */
-  const persistPreAuctionRules = (state: WizardState, drafts: PendingStep[] = []) =>
-    persistPhase(buildPreAuctionPolicies(state), drafts, {
-      isPhasePolicy: isParticipationPolicy,
-      stepPhase: 'PRE_AUCTION',
-      setup: (policies, steps) =>
-        auctionsApi.setPreAuctionRules(requireId(), {
-          ...(policies.length ? { policies } : {}),
-          ...(steps.length ? { steps } : {}),
-        }),
-    });
-
   /** Setup step 5, `POST /{id}/post-auction-rules`: who wins, what they pay and
    *  the winner's steps. The API takes the award whole, so the first save needs
    *  a payment step for the winner. */
@@ -162,17 +147,16 @@ export function useWizardPersistence({
       },
     });
 
-  /** Saves the setup steps the old wizard still writes (Offer rules and Schedule save
-   *  themselves). Returns which of Participation and Award are now
-   *  saved, so the caller can drop their draft steps. */
+  /** Saves the setup steps the old wizard still writes (Offer rules, Schedule and
+   *  Participation save themselves). Returns whether Award is now saved, so the caller can
+   *  drop its draft steps. */
   const persistAll = async (
     state: WizardState,
     drafts: PendingSteps = EMPTY_PENDING_STEPS,
-  ): Promise<{ pre: boolean; post: boolean }> => {
+  ): Promise<{ post: boolean }> => {
     await persistBasics(state);
-    const pre = await persistPreAuctionRules(state, drafts.PRE_AUCTION);
     const post = await persistPostAuctionRules(state, drafts.POST_AUCTION);
-    return { pre, post };
+    return { post };
   };
 
   const publish = async (state: WizardState, drafts?: PendingSteps) => {
@@ -183,7 +167,6 @@ export function useWizardPersistence({
 
   return {
     persistBasics,
-    persistPreAuctionRules,
     persistPostAuctionRules,
     persistAll,
     publish,

@@ -1,11 +1,4 @@
-import type {
-  AwardState,
-  BasicsState,
-  OfferState,
-  ParticipationState,
-  ScheduleState,
-  WizardState,
-} from './types';
+import type { AwardState, BasicsState, OfferState, ScheduleState, WizardState } from './types';
 import { auctioneersProblem } from './auctioneers';
 import { reserveProblem } from './reserve';
 import { subCategoriesProblem } from './subCategories';
@@ -171,14 +164,6 @@ export function validateSchedule(
   return errors;
 }
 
-export function validateParticipation(participation: ParticipationState): Record<string, string> {
-  const errors: Record<string, string> = {};
-  if (participation.minimumEnabled && !(parseInt(participation.minimumCount, 10) >= 2)) {
-    errors.general = 'Minimum participants: an auction needs at least 2.';
-  }
-  return errors;
-}
-
 /** The winning-price rule can only work when there is a reserve to fall back on. */
 export function awardNeedsReserve(award: AwardState): boolean {
   const kth = parseInt(award.winnerPriceKth, 10) || 1;
@@ -219,8 +204,6 @@ export function validateStep(
       }
       return errors;
     }
-    case 4:
-      return validateParticipation(state.participation);
     case 5: {
       // The reserve issue is fixed in Basics, so it doesn't block leaving Award.
       const errors = validateAward(state.award, state.basics);
@@ -343,9 +326,6 @@ export function collectIssues(
   if (schedule.startTime) add(3, 'must-fix', 'Set a start time in the future.');
   if (schedule.endTime) add(3, 'must-fix', schedule.endTime);
   if (schedule.general) add(3, 'must-fix', schedule.general);
-
-  const participation = validateParticipation(state.participation);
-  if (participation.general) add(4, 'must-fix', participation.general);
 
   const award = validateAward(state.award, state.basics);
   if (award.general) add(5, 'must-fix', award.general, 1);

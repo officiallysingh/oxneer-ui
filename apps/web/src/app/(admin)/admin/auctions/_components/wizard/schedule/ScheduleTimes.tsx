@@ -7,19 +7,16 @@ import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
 import { useScheduleScreen } from '../../../_context';
 import { scheduleRowId } from '../../../_hooks/useScheduleForm';
-import { durationOf, secondsOf } from '../../../_lib/wizard/rule-words';
 import { closeOf, withEndMode } from '../../../_lib/wizard/schedule';
 import { dateToZonedInput, zonedInputToDate } from '../../../_lib/wizard/zonedTime';
-import { DurationFields, Field, WizardRow, WizardSection } from '../ui/wizard-ui';
+import { LengthFields } from '../ui/LengthFields';
+import { Field, WizardRow, WizardSection } from '../ui/wizard-ui';
 import { TimeOnBothClocks } from './TimeOnBothClocks';
 
 const END_MODE_OPTIONS = [
   { value: 'DURATION', label: 'Runs for' },
   { value: 'TIME_RANGE', label: 'Ends at' },
 ] as const;
-
-// Long enough for an auction of several weeks.
-const MOST_HOURS = 999;
 
 /** How long offers are taken, in hours and minutes. */
 function DurationField({
@@ -31,18 +28,9 @@ function DurationField({
   problem?: string;
   onChange: (duration: string) => void;
 }) {
-  const minutes = Math.floor(secondsOf(duration) / 60);
-  const hours = String(Math.floor(minutes / 60));
-  const rest = String(minutes % 60);
   return (
     <Field label="Duration" error={problem}>
-      <DurationFields
-        hours={hours}
-        minutes={rest}
-        maxHours={MOST_HOURS}
-        onHours={(value) => onChange(durationOf(value, rest))}
-        onMinutes={(value) => onChange(durationOf(hours, value))}
-      />
+      <LengthFields name="Duration" length={duration} onChange={onChange} />
     </Field>
   );
 }

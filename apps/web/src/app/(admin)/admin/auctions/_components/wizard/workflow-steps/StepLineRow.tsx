@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react';
+
+/** One step of a phase in a line: its name, its kind, whether and by when it is done. */
+export function StepLineRow({
+  name,
+  kindLabel,
+  line,
+  children,
+}: {
+  name: string;
+  kindLabel: string;
+  /** "Mandatory · due 24 hours before the start". */
+  line: string;
+  /** What can be done with the step, at the end of its line. */
+  children?: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-1.5">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-foreground" title={name}>
+          {name}
+        </p>
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          {/* A step still named after its kind says the kind once. */}
+          {kindLabel !== name && <span>{kindLabel} · </span>}
+          <span>{line}</span>
+        </p>
+      </div>
+      {children}
+    </li>
+  );
+}

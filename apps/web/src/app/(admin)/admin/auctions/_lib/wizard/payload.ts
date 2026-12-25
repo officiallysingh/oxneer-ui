@@ -1,34 +1,10 @@
 import type { AuctionWorkflowStep, PolicyItemRQ, WorkflowStepPhase } from '@oxneer/api/legacy';
 import { resolveStr } from '@/components/common/admin/format';
 import { POLICY_DEFAULTS, paymentStepData } from '../../_components/PolicyShared';
-import type { ParticipationState, WizardState } from './types';
+import type { WizardState } from './types';
 
 /** The wizard builds simple (one unit, one round) auctions only. */
 export const AUCTION_TYPE = 'SIMPLE';
-
-export function buildMinimumParticipantsPolicy(form: ParticipationState): PolicyItemRQ | null {
-  if (!form.minimumEnabled) return null;
-  const days = parseInt(form.checkDays, 10) || 0;
-  const hours = parseInt(form.checkHours, 10) || 0;
-  const minutes = parseInt(form.checkMinutes, 10) || 0;
-  const totalHours = days * 24 + hours;
-  const duration =
-    totalHours && minutes
-      ? `PT${totalHours}H${minutes}M`
-      : totalHours
-        ? `PT${totalHours}H`
-        : minutes
-          ? `PT${minutes}M`
-          : 'PT0S';
-  return {
-    type: 'MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY',
-    name: 'Minimum required participants',
-    description: 'Minimum required participants, if not met then the Auction will be cancelled',
-    order: 1,
-    count: parseInt(form.minimumCount, 10) || 0,
-    preStartValidationDuration: duration,
-  };
-}
 
 const TIE_POLICY_TYPE: Record<string, string> = {
   EARLIEST: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
@@ -53,12 +29,6 @@ const TIE_POLICY_TEXT: Record<string, { name: string; description: string }> = {
 
 const withOrders = (policies: PolicyItemRQ[]) =>
   policies.map((policy, index) => ({ ...policy, order: index + 1 }));
-
-/** Setup step 4: the PARTICIPATION policies the wizard owns (minimum participants). */
-export function buildPreAuctionPolicies(state: WizardState): PolicyItemRQ[] {
-  const minimum = buildMinimumParticipantsPolicy(state.participation);
-  return withOrders(minimum ? [minimum] : []);
-}
 
 /** Setup step 5: the CLEARING policies the wizard owns, in screen order: who
  *  wins, what they pay, and (sealed only) how ties are broken. No-sale handling
@@ -99,14 +69,6 @@ export function buildPostAuctionPolicies(state: WizardState): PolicyItemRQ[] {
 
 const policyTypeOf = (policy: PolicyItemRQ) => resolveStr(policy.type);
 const policyPhaseOf = (policy: PolicyItemRQ) => resolveStr(policy.phase);
-
-/** Saved policies in the PARTICIPATION phase. */
-export function isParticipationPolicy(policy: PolicyItemRQ): boolean {
-  return (
-    policyPhaseOf(policy) === 'PARTICIPATION' ||
-    policyTypeOf(policy) === 'MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY'
-  );
-}
 
 /** Saved policies in the CLEARING phase, apart from the reserve price (set at creation). */
 export function isClearingPolicy(policy: PolicyItemRQ): boolean {

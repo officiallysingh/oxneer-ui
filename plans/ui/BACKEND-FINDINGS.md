@@ -728,6 +728,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the screen checks the limit itself before either call (1 or more, or empty for none) and never sends 0; `softCloseRefusalOf` and `scheduleProblemsOf` each map their call's names (`_lib/wizard/schedule.ts`); the fields take whole minutes.
 - **status:** open
 
+### BF-20-20
+
+- **found:** 2026-12-25, T20-15. (1) A step or a policy sent without `name` and `description` (`POST /api/v1/auctions/{id}/pre-auction-rules` with `{"steps": [{"type": "TNC_FORM_STEP", "mandatory": true, "tncText": "…"}]}`) reads back named after its type: `"name": "TnC Form Step", "description": "TnC Form Step"`, `"Bank Detail Form Step"`, `"Minimum Participants Requirement Policy"`. setup.md calls this "a default per type". (2) The OpenAPI document marks `preStartValidationDuration` of `MinimumParticipantsRequirementPolicyInput` as required, while setup.md says "Leave it out (or send `PT0S`) to count at the start only" and the backend takes it left out (201). (3) The brief's example of a step's sentence, "Accept the terms and conditions, 24 Hours before the start", reads "Accept the terms and conditions, due 1 Day before the start" in the summary.
+- **kind:** the backend looks wrong (small); the docs and the backend disagree.
+- **change:** give each kind of step a default name and description a participant can read ("Terms and conditions", "Bank details"); mark `preStartValidationDuration` as optional in the OpenAPI document; write the summary's sentence into the brief.
+- **why:** a participant reads a step's name on their own screens, and "TnC Form Step" is the name of a class; the generated type refuses what the guide tells the UI to send.
+- **meanwhile:** the screen always sends a step with its own name and description (`_lib/wizard/workflow-steps.ts`, `PRESET`), and the minimum always with `preStartValidationDuration`, `PT0S` for the start only (`minimumPolicyInputOf`).
+- **status:** open
+
 ## Track 30
 
 (none yet)

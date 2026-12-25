@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import {
   InviteAuctionProvider,
   OfferRulesFormProvider,
+  ParticipationFormProvider,
   ScheduleFormProvider,
   useAuctionSetupIfCreated,
   useAuctionWizard,
@@ -42,21 +43,8 @@ function SetupStep() {
       // Its form lives on a created auction too.
       return auctionId ? <Step3Schedule /> : null;
     case 4:
-      return auctionId ? (
-        <Step4Participation
-          auctionId={auctionId}
-          workflowDrafts={wizard.workflowDrafts}
-          form={state.participation}
-          onChange={wizard.patchParticipation}
-          isPrivate={wizard.isPrivate}
-          startTime={schedule.startTime}
-          direction={basics.direction}
-          currencyUnit={basics.currencyUnit}
-          openingPrice={basics.openingPrice}
-          onWorkflowCountChange={wizard.setWorkflowCount}
-          onWorkflowIssuesChange={wizard.setWorkflowIssues}
-        />
-      ) : null;
+      // Its form lives on a created auction too.
+      return auctionId ? <Step4Participation /> : null;
     case 5:
       return auctionId ? (
         <Step5Award
@@ -119,7 +107,9 @@ function ScreensWithOwnForms({ children }: { children: ReactNode }) {
   if (!setup) return children;
   return (
     <OfferRulesFormProvider setup={setup}>
-      <ScheduleFormProvider setup={setup}>{children}</ScheduleFormProvider>
+      <ScheduleFormProvider setup={setup}>
+        <ParticipationFormProvider setup={setup}>{children}</ParticipationFormProvider>
+      </ScheduleFormProvider>
     </OfferRulesFormProvider>
   );
 }

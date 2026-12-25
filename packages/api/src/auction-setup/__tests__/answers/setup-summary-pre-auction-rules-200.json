@@ -1,0 +1,143 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/setup-summary",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "publishable": false,
+    "entryCloseRequired": false,
+    "steps": {
+      "BASICS_AND_UNIT": {
+        "step": "BASICS_AND_UNIT",
+        "name": "Basics and unit",
+        "complete": true,
+        "missing": [],
+        "warnings": [
+          {
+            "code": "setup.basics.reserve.price.not.set",
+            "message": "No reserve price, so any final price is accepted"
+          }
+        ],
+        "points": [
+          {
+            "kind": "SETTING",
+            "type": "DIRECTION",
+            "text": "Forward auction, selling"
+          },
+          {
+            "kind": "SETTING",
+            "type": "ACCESSIBILITY",
+            "text": "Open to everyone"
+          },
+          {
+            "kind": "SETTING",
+            "type": "UNIT",
+            "text": "Single unit: Phone for DRAFT lot.vzugljjy, opening price ₹10,000"
+          },
+          {
+            "kind": "SETTING",
+            "type": "AUCTIONEERS",
+            "text": "Told by email of what waits for a decision: kiran.shah"
+          },
+          {
+            "kind": "POLICY",
+            "type": "RESERVE_PRICE_POLICY",
+            "text": "No reserve price"
+          }
+        ]
+      },
+      "OFFER_RULES": {
+        "step": "OFFER_RULES",
+        "name": "Offer rules",
+        "complete": false,
+        "missing": [
+          {
+            "code": "setup.offer.rules.mechanism.required",
+            "message": "Choose how offers are made"
+          },
+          {
+            "code": "setup.offer.rules.visibility.required",
+            "message": "Choose what participants see of each other and of the offers"
+          }
+        ],
+        "warnings": [],
+        "points": []
+      },
+      "SCHEDULE_AND_CLOSING": {
+        "step": "SCHEDULE_AND_CLOSING",
+        "name": "Schedule and closing",
+        "complete": false,
+        "missing": [
+          {
+            "code": "setup.schedule.required",
+            "message": "Set when the auction starts and ends"
+          }
+        ],
+        "warnings": [],
+        "points": []
+      },
+      "PARTICIPATION": {
+        "step": "PARTICIPATION",
+        "name": "Participation",
+        "complete": false,
+        "missing": [
+          {
+            "code": "setup.participation.reminder.leads.required",
+            "message": "Steps have deadlines: say how long before them participants are reminded"
+          }
+        ],
+        "warnings": [],
+        "points": [
+          {
+            "kind": "POLICY",
+            "type": "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY",
+            "id": "65f014c3e9dc326dd15edef7",
+            "text": "At least 4 participants, checked 1 Hour before the start and again at the start"
+          },
+          {
+            "kind": "STEP",
+            "type": "TNC_FORM_STEP",
+            "id": "65f014c3e9dc326dd15edef7",
+            "text": "Accept the terms and conditions, due 1 Day before the start"
+          },
+          {
+            "kind": "STEP",
+            "type": "BANK_DETAIL_FORM_STEP",
+            "id": "65f014c3e9dc326dd15edef7",
+            "text": "Give bank details"
+          }
+        ]
+      },
+      "AWARD": {
+        "step": "AWARD",
+        "name": "Award",
+        "complete": true,
+        "missing": [],
+        "warnings": [
+          {
+            "code": "setup.award.price.heads.not.set",
+            "message": "The price is not collected through the platform"
+          }
+        ],
+        "points": [
+          {
+            "kind": "POLICY",
+            "type": "WINNER_DETERMINATION_POLICY",
+            "id": "65f014c3e9dc326dd15edef7",
+            "text": "The highest bid wins and pays its own price"
+          },
+          {
+            "kind": "POLICY",
+            "type": "AWARD_CONFIRMATION_POLICY",
+            "text": "The winner is awarded at the close, without a confirmation"
+          },
+          {
+            "kind": "STEP",
+            "type": "POST_AUCTION_PAYMENT_STEP",
+            "text": "The price is collected outside the platform"
+          }
+        ]
+      }
+    }
+  }
+}

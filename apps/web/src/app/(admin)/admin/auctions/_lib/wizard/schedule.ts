@@ -20,7 +20,7 @@ import {
 import { z } from 'zod';
 
 import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
-import { durationOf, secondsOf } from './rule-words';
+import { durationOf, secondsOf, wholeNumberOf } from './rule-words';
 import { savedMechanismOf } from './saved-price-rules';
 import { dateToZonedInput, zonedInputToDate, zonedInputToOffsetIso } from './zonedTime';
 
@@ -175,10 +175,6 @@ const END_NEEDED = 'Set the end date and time';
 const END_NOT_AFTER_START = 'Auction end time must be after start time';
 const SOFT_CLOSE_TOO_SHORT = 'A soft close must add at least 1 minute';
 const LIMIT_NEEDED = 'Give how many times at most, 1 or more, or leave it empty for no limit.';
-
-const WHOLE_NUMBER = /^\d{1,9}$/;
-const wholeNumberOf = (text: string): number | null =>
-  WHOLE_NUMBER.test(text.trim()) ? Number(text.trim()) : null;
 
 /** An empty limit means none. */
 const isLimited = (values: SoftCloseFieldValues): boolean => values.softCloseLimit.trim() !== '';

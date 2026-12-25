@@ -1,0 +1,148 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.hjuksqsf",
+    "description": "Seeded DRAFT auction.hjuksqsf, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.vzugljjy",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.vzugljjy",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T14:11:11.098+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Minimum Participants Requirement Policy",
+        "description": "Minimum Participants Requirement Policy",
+        "order": 1,
+        "type": {
+          "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY": "Minimum Participants Requirement Policy"
+        },
+        "phase": {
+          "PARTICIPATION": "Applies before the Auction starts"
+        },
+        "count": 4,
+        "preStartValidationDuration": "PT1H"
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "name": "TnC Form Step",
+        "description": "TnC Form Step",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "deadline": "PT24H",
+        "tncText": "Be fair.",
+        "tncBlobId": null,
+        "participantOnly": true
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+        },
+        "name": "Bank Detail Form Step",
+        "description": "Bank Detail Form Step",
+        "order": 2,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "participantOnly": false
+      }
+    ],
+    "updateAllowed": true
+  }
+}

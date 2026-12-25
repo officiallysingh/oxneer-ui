@@ -4,6 +4,7 @@ export * from './basics';
 export * from './listings';
 export * from './model';
 export * from './offer-rules';
+export * from './participation';
 export * from './policies';
 export * from './schedule';
 export * from './status';

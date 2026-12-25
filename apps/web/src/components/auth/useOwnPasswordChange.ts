@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { api } from '@/lib/api';
 import { showProblemOnForm } from '@/lib/forms/show-problem';
 import { endSessionHere } from '@/lib/query-client';
-import { ROUTES } from '@/lib/routes';
+import { signInUrl } from '@/lib/routes';
 import { PASSWORD_ERROR, PASSWORD_PATTERN } from '@/lib/validation';
 
 const OLD_PASSWORD_WRONG = 'password-change-old-password-wrong';
@@ -38,9 +38,10 @@ export type OwnPasswordValues = z.infer<ReturnType<typeof rulesOf>>;
 
 /**
  * A signed-in person's change of their own password. The change ends every session of theirs,
- * this one too: the sign-in page comes next and says why.
+ * this one too: the sign-in page comes next and says why. `returnTo` is the page the person
+ * comes back to once they have signed in again.
  */
-export function useOwnPasswordChange(currentPasswordLabel: string) {
+export function useOwnPasswordChange(currentPasswordLabel: string, returnTo?: string) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const form = useForm<OwnPasswordValues>({
@@ -52,7 +53,7 @@ export function useOwnPasswordChange(currentPasswordLabel: string) {
     mutationFn: (values: OwnPasswordValues) => changeOwnPassword(api, values),
     onSuccess: () => {
       endSessionHere(queryClient, CHANGED);
-      router.replace(ROUTES.signIn);
+      router.replace(signInUrl(returnTo));
     },
     onError: (error) => {
       if (isApiProblem(error) && error.code === OLD_PASSWORD_WRONG) {

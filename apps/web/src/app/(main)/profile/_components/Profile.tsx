@@ -7,12 +7,13 @@ import { BankAccountsCard } from '@/components/common/bank';
 import { useOwnProfile } from '../_hooks/useOwnProfile';
 import { displayNameOf } from '../_lib/profile-form';
 import { EmailSection } from './EmailSection';
+import { PasswordSection } from './PasswordSection';
 import { ProfileDetailsForm } from './ProfileDetailsForm';
 import { ProfileSkeleton } from './ProfileSkeleton';
 
-const WHAT_IS_HERE = 'Your details, your email and your bank accounts.';
+const WHAT_IS_HERE = 'Your details, your sign-in and your bank accounts.';
 
-/** A person's own account, under their name: their details, their email and their bank accounts. */
+/** A person's own account, under their name: their details, their sign-in and their bank accounts. */
 export function Profile() {
   const profile = useOwnProfile();
 
@@ -32,6 +33,7 @@ export function Profile() {
       <div className="space-y-4">
         <ProfileDetailsForm user={profile.user} />
         <EmailSection user={profile.user} />
+        <PasswordSection />
         <BankAccountsCard />
       </div>
     </>

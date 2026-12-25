@@ -10,8 +10,8 @@ ui-status part 2, group 2: S1 to S9. Starts after track 00. The rules and permis
 
 ## Resume here
 
-- **Next task:** T10-10.
-- **State:** started 2026-12-25. Done: T10-01, T10-02, T10-03, T10-04, T10-05 (but for the sign-in by hand: Question 1), T10-06, T10-07, T10-08, T10-09.
+- **Next task:** T10-11.
+- **State:** started 2026-12-25. Done: T10-01, T10-02, T10-03, T10-04, T10-05 (but for the sign-in by hand: Question 1), T10-06, T10-07, T10-08, T10-09, T10-10.
 - **Shared by the screens of this track,** in `components/auth/`: `CodeEntry` (six digits, "Send again" with its minute, a refused code cleared), `useResendWait`, `code-problems.ts` (the sentence for a refused code of either family), `AuthNotice`, `sign-in-refusal.ts`, `login-name.ts`, `auth-routes.ts`; since T10-03 `AuthPage` (the frame of every screen around signing in, with `AuthPageLink`), `ProveEmail` (name an email, type its code: the sign-up starts with it and gets the `registrationTicket` through `onProven`), `useCodeRequest` (asking for a code of any kind, with the minute) and `sentenceOfFailedCode`; since T10-04 `SignUpDetailsForm` with `useRegistration` (the details of a proven email: T10-05 gives it Google's ticket and names), `PasswordField` (a password with "show"), `useSignedInUser` (moved here from the sign-in page: reads who signed in), `OrDivider`.
 - **A spec that asks for a code uses a name of its own run** (`uniqueName`): the backend counts five codes an hour for a name, and a fixed name fails on the sixth run of the hour. A test that renders `CodeEntry` calls `prepareJsdomForCodeEntry` first.
 - **Answers recorded from the backend** for the calls of this track are in `packages/api/src/account/__tests__/answers/`, read with `accountClientAnswering` of `__tests__/recorded.ts`.
@@ -175,10 +175,15 @@ Sources name ui-status items (`S1.2`), the guide (`../oxneer/docs/UI-BACKEND-INT
 
 ### T10-10 Profile: password dialog
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** S8.2, S7.2.
 - **Files:** `profile/_components/PasswordDialog.tsx` (uses the form of T10-07).
 - **Done when:** a change from the profile ends the session and lands on `/sign-in` with the same message as T10-07.
+- **Record (2026-12-25):**
+  - **The backend's call** is the one of T10-07 (`PUT /users/me/password`), asked and recorded there; nothing new was asked.
+  - **Built:** `profile/_components/PasswordSection.tsx` ("Password", with "Change password") and `PasswordDialog.tsx`, on `ChangePasswordForm` and `useOwnPasswordChange` of T10-07. The hook takes the page to come back to: the profile lands on `/sign-in?callbackUrl=/profile`, the mailed-password screen on `/sign-in` as before. The old dialog (the legacy `POST /users/me/change-password`, three fields, a "success" state inside a session that had ended) went with the old page in T10-08.
+  - **How it behaves:** the section and the dialog both say, before the person confirms, that the change signs them out everywhere (brief R7). "Current password" and "New password" with its rule; a wrong current password is told at its field and the person stays signed in; the new password must differ from the current one (BF-10-08). After the change the sign-in page says "Password changed. Sign in with your new password.", the sentence of T10-07, and the sign-in leads back to the profile. What was typed is gone when the dialog closes.
+  - **Checked:** `npm run typecheck`, `npm run lint` (48 and 1 warnings), `check-ui-rules` on `profile` (0), `npx jest` in `apps/web` (1,332; new: `PasswordSection` 5). In the browser on the real backend, a fifth test in `e2e/10-profile.spec.ts`: the dialog says what will happen; a wrong current password is told at its field; the right one lands on the sign-in page with the sentence; the old password is refused there, the new one signs in and leads back to the profile. The whole suite: 96 passed. Looked at in dark and light at 1440 and 390, the page and the dialog with a refusal: nothing wider than the screen, no console error but the known 404 of the banks (T10-11).
 
 ### T10-11 Bank accounts
 

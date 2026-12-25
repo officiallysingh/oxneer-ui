@@ -1,6 +1,6 @@
 /**
- * A person's own profile on the real backend: the name, the mobile number and the picture
- * (ui-status S8.1, design brief R7).
+ * A person's own profile on the real backend: the name, the mobile number, the picture and the
+ * password (ui-status S8.1 and S8.2, design brief R7).
  */
 import { updateOwnProfile } from '@oxneer/api';
 import type { Page } from '@playwright/test';
@@ -9,7 +9,7 @@ import { PROFILE_PICTURE_MAX_BYTES } from '@/lib/files/shrink-image';
 
 import { fillSignIn } from './10-support';
 import { expect, test } from './support/fixtures';
-import { seedParticipant } from './support/seed/users';
+import { newPassword, seedParticipant } from './support/seed/users';
 import { giveSessionTo, signedInSession, userOf } from './support/session';
 
 const PROFILE = '/profile';
@@ -145,4 +145,36 @@ test('nobody signed in is sent to the sign-in page, and comes back to the profil
   await fillSignIn(page, person.username, person.password);
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('textbox', { name: 'First name' })).toHaveValue('Nila');
+});
+
+test('a password changed from the profile signs the person out; the new one signs in', async ({
+  page,
+  context,
+}) => {
+  const { person, session } = await participant('Tara');
+  await giveSessionTo(context, session);
+  const chosen = newPassword();
+
+  await page.goto(PROFILE);
+  await page.getByRole('button', { name: 'Change password' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change password' });
+  await expect(dialog.getByText('you are signed out everywhere')).toBeVisible();
+
+  // A wrong current password is told at its field, and the person stays.
+  await dialog.getByRole('textbox', { name: 'Current password' }).fill(`${chosen}x`);
+  await dialog.getByRole('textbox', { name: 'New password' }).fill(chosen);
+  await dialog.getByRole('button', { name: 'Change password' }).click();
+  await expect(dialog.getByText('The current password is wrong')).toBeVisible();
+
+  await dialog.getByRole('textbox', { name: 'Current password' }).fill(person.password);
+  await dialog.getByRole('button', { name: 'Change password' }).click();
+  await expect(page).toHaveURL(/\/sign-in\?/);
+  await expect(page.getByRole('status')).toHaveText(
+    'Password changed. Sign in with your new password.',
+  );
+
+  await fillSignIn(page, person.username, person.password);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Invalid credentials');
+  await fillSignIn(page, person.username, chosen);
+  await expect(page).toHaveURL(/\/profile$/);
 });

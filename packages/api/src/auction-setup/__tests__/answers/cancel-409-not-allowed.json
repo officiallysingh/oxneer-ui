@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-cancel-not-allowed",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/cancel",
+    "method": "POST",
+    "code": "auction-cancel-not-allowed",
+    "title": "Conflict",
+    "detail": "Only Published or Live Auctions can be cancelled, currently it is Scheduled",
+    "timestamp": "2026-12-25T06:31:35.8344791+05:30"
+  }
+}

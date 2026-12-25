@@ -555,6 +555,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 20
 
+### BF-20-01
+
+- **found:** 2026-12-25, T20-01. A scheduled auction was published (`POST /api/v1/auctions/{id}/publish`, 200). `GET /api/v1/auctions/{id}/setup-summary` afterwards answers `"publishable": true`, `"entryCloseRequired": false`, and a second publish is refused with 409 `auction-publish-not-allowed` ("Only an Auction still being set up can be published, this one is Published"). `setup.md`, "Screen 6: Review and publish (the setup summary)", says of `entryCloseRequired` that it is "always `false` once the auction is published" and says nothing of `publishable`.
+- **kind:** a document that is silent, or a bug: `publishable` reads as "can be published now".
+- **change:** answer `publishable: false` once the auction is no longer being set up, or say in `setup.md` that it only tells whether the setup is complete and that the status decides.
+- **why:** a screen that enables "Publish" from `publishable` alone, as `setup.md` words it ("The UI should disable Publish while `publishable` is `false`"), offers it on a published auction and gets a 409.
+- **meanwhile:** the UI offers publishing by the status first (`apps/web/src/app/(admin)/admin/auctions/_lib/auction-actions.ts`: only DRAFT and SCHEDULED) and reads `publishable` only then.
+- **status:** open
+
 (none yet)
 
 ## Track 30

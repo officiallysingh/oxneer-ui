@@ -1,17 +1,32 @@
 'use client';
 
-import { Ban, CalendarClock, Eye, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
+import { Fragment } from 'react';
+import {
+  Ban,
+  CalendarClock,
+  Eye,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Send,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Auction } from '@oxneer/api';
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@oxneer/ui';
-import { auctionTitle, permittedActions } from '../../_lib/auction-display';
+
+import { ActionMenuItem } from '@/components/common/admin/ActionMenuItem';
+
+import { useAuctionActionStates } from '../../_hooks/useAuctionActionStates';
+import type { AuctionAction } from '../../_lib/auction-actions';
+import { auctionTitle } from '../../_lib/auction-display';
 
 /** Everything a row or card can do to an auction. Built once by the page. */
 export interface AuctionRowHandlers {
@@ -23,6 +38,33 @@ export interface AuctionRowHandlers {
   onDelete: (auction: Auction) => void;
   busyIds: ReadonlySet<string>;
 }
+
+interface MenuEntry {
+  icon: LucideIcon;
+  label: string;
+  run: (handlers: AuctionRowHandlers) => (auction: Auction) => void;
+  /** Ends the auction: drawn in the destructive colour, below a separator. */
+  destructive?: boolean;
+}
+
+const ENTRIES: Record<AuctionAction, MenuEntry> = {
+  view: { icon: Eye, label: 'View details', run: (handlers) => handlers.onView },
+  edit: { icon: Pencil, label: 'Edit setup', run: (handlers) => handlers.onEdit },
+  schedule: { icon: CalendarClock, label: 'Set schedule', run: (handlers) => handlers.onSchedule },
+  publish: { icon: Send, label: 'Publish auction…', run: (handlers) => handlers.onPublish },
+  cancel: {
+    icon: Ban,
+    label: 'Cancel auction…',
+    run: (handlers) => handlers.onCancel,
+    destructive: true,
+  },
+  delete: {
+    icon: Trash2,
+    label: 'Delete auction…',
+    run: (handlers) => handlers.onDelete,
+    destructive: true,
+  },
+};
 
 const TRIGGER_CLASS = {
   row: 'h-9 w-9 text-muted-foreground hover:text-foreground',
@@ -36,15 +78,14 @@ interface AuctionActionsMenuProps {
   variant?: 'row' | 'card';
 }
 
-/** "⋮" menu with the actions the auction's status allows. */
+/** "⋮" menu with what the signed-in user may do to this auction in its status. */
 export function AuctionActionsMenu({
   auction,
   handlers,
   variant = 'row',
 }: AuctionActionsMenuProps) {
+  const states = useAuctionActionStates(auction);
   const busy = handlers.busyIds.has(auction.id);
-  const can = permittedActions(auction);
-  const hasEndingAction = can.cancel || can.delete;
 
   return (
     <DropdownMenu>
@@ -62,47 +103,23 @@ export function AuctionActionsMenu({
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => handlers.onView(auction)}>
-          <Eye className="mr-2 h-4 w-4" />
-          View details
-        </DropdownMenuItem>
-        {can.edit && (
-          <DropdownMenuItem onSelect={() => handlers.onEdit(auction)}>
-            <Pencil className="mr-2 h-4 w-4" />
-            Edit auction
-          </DropdownMenuItem>
-        )}
-        {can.schedule && (
-          <DropdownMenuItem onSelect={() => handlers.onSchedule(auction)}>
-            <CalendarClock className="mr-2 h-4 w-4" />
-            Set schedule
-          </DropdownMenuItem>
-        )}
-        {can.publish && (
-          <DropdownMenuItem onSelect={() => handlers.onPublish(auction)}>
-            <Send className="mr-2 h-4 w-4" />
-            Publish auction
-          </DropdownMenuItem>
-        )}
-        {hasEndingAction && <DropdownMenuSeparator />}
-        {can.cancel && (
-          <DropdownMenuItem
-            onSelect={() => handlers.onCancel(auction)}
-            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-          >
-            <Ban className="mr-2 h-4 w-4" />
-            Cancel auction…
-          </DropdownMenuItem>
-        )}
-        {can.delete && (
-          <DropdownMenuItem
-            onSelect={() => handlers.onDelete(auction)}
-            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete auction…
-          </DropdownMenuItem>
-        )}
+        {states.map((state, index) => {
+          const entry = ENTRIES[state.action];
+          const startsTheEndingActions =
+            entry.destructive && !ENTRIES[states[index - 1]?.action ?? 'view'].destructive;
+          return (
+            <Fragment key={state.action}>
+              {startsTheEndingActions && <DropdownMenuSeparator />}
+              <ActionMenuItem
+                state={state}
+                icon={entry.icon}
+                label={entry.label}
+                destructive={entry.destructive}
+                onSelect={() => entry.run(handlers)(auction)}
+              />
+            </Fragment>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

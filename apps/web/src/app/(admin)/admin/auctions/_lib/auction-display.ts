@@ -1,30 +1,4 @@
-import { labelOf, nameOf, type Auction, type Labelled } from '@oxneer/api';
-
-import { statusNameOf } from '@/lib/auction/status';
-
-/** What an admin may do to an auction in its current status. Mirrors the API:
- *  updates are allowed only before publishing (`SimpleAuctionVM.isUpdateAllowed`),
- *  delete only for a draft or scheduled auction, cancel only for a published one
- *  (AUCTION_CANCEL_NOT_ALLOWED otherwise). */
-export interface AuctionPermittedActions {
-  edit: boolean;
-  schedule: boolean;
-  publish: boolean;
-  cancel: boolean;
-  delete: boolean;
-}
-
-export function permittedActions(auction: Pick<Auction, 'status'>): AuctionPermittedActions {
-  const status = statusNameOf(auction.status);
-  const beforePublish = status === 'DRAFT' || status === 'SCHEDULED';
-  return {
-    edit: beforePublish,
-    schedule: status === 'DRAFT',
-    publish: status === 'SCHEDULED',
-    cancel: status === 'PUBLISHED',
-    delete: beforePublish,
-  };
-}
+import { labelOf, nameOf, type Labelled } from '@oxneer/api';
 
 /**
  * The backend's label of an access and of a direction is a sentence ("Public - Any registered

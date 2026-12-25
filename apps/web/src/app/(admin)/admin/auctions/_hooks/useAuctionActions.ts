@@ -1,99 +1,73 @@
 'use client';
 
+import { cancelAuction, deleteAuction, type Auction } from '@oxneer/api';
+import { toast } from '@oxneer/ui';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { auctionsApi, getApiErrorMessage, type AuctionVM } from '@oxneer/api/legacy';
+
+import { api } from '@/lib/api';
+import { tellProblem } from '@/lib/forms/show-problem';
+
+import { auctionTitle } from '../_lib/auction-display';
+import { auctionQueries } from './auctionQueries';
 
 /** What an action needs of the auction it acts on: a row of the list has it. */
-type ActedOn = Pick<AuctionVM, 'id' | 'title'>;
-import { toast } from '@oxneer/ui';
-import { auctionTitle } from '../_lib/auction-display';
+type ActedOn = Pick<Auction, 'id' | 'title'>;
 
-interface AuctionActionsOptions {
-  /** Apply a successful status change to locally held auction data. */
-  onUpdated?: (id: string, patch: Partial<AuctionVM>) => void;
-  onDeleted?: (id: string) => void;
-  /** Called after any change that moves an auction between status tabs. */
-  onStatusChanged?: () => void;
-}
-
-/** Publish, cancel and delete for the auctions list, with busy state and toasts.
- *  Each resolves true on success so a confirmation dialog knows to close. */
-export function useAuctionActions({
-  onUpdated,
-  onDeleted,
-  onStatusChanged,
-}: AuctionActionsOptions = {}) {
+/**
+ * Cancelling and deleting an auction from the list, each with its message. Whatever shows
+ * auctions is read again afterwards, also after a refusal: a refused action means the auction
+ * is no longer what the row showed (a job moved it, or someone else acted first). Publishing
+ * has a dialog and a hook of its own (`usePublishAuction`): it has a question to ask.
+ */
+export function useAuctionActions() {
+  const queryClient = useQueryClient();
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  // As mutations, so that the app handles what no screen does: an ended session, a lost permission.
+  const cancellation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelAuction(api, id, reason),
+  });
+  const deletion = useMutation({ mutationFn: (id: string) => deleteAuction(api, id) });
 
   const track = (id: string, busy: boolean) =>
-    setBusyIds((prev) => {
-      const next = new Set(prev);
+    setBusyIds((before) => {
+      const next = new Set(before);
       if (busy) next.add(id);
       else next.delete(id);
       return next;
     });
 
-  const run = async (
-    auction: ActedOn,
-    request: () => Promise<void>,
-    success: string,
-    failure: string,
-  ): Promise<boolean> => {
+  /** Does `act` to the auction and says a refusal in the backend's sentence. True when it was done. */
+  const actOn = async (auction: ActedOn, act: () => Promise<unknown>): Promise<boolean> => {
     track(auction.id, true);
     try {
-      await request();
-      toast.success(success);
+      await act();
       return true;
-    } catch (err) {
-      // e.g. AUCTION_SETUP_INCOMPLETE names the setup steps still missing.
-      toast.error(getApiErrorMessage(err, failure));
+    } catch (problem) {
+      // What the app routes itself (no permission any more, the session ended) it also says itself.
+      tellProblem(problem);
       return false;
     } finally {
       track(auction.id, false);
+      void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
     }
   };
 
-  const publish = async (auction: ActedOn) => {
-    const done = await run(
-      auction,
-      () => auctionsApi.publishAuction(auction.id),
-      `Published “${auctionTitle(auction)}”`,
-      'Couldn’t publish the auction. Please try again.',
-    );
-    if (done) {
-      onUpdated?.(auction.id, { status: 'PUBLISHED' });
-      onStatusChanged?.();
-    }
+  /** Resolves true when the auction was cancelled. */
+  const cancel = async (auction: ActedOn, reason: string): Promise<boolean> => {
+    const done = await actOn(auction, () => cancellation.mutateAsync({ id: auction.id, reason }));
+    if (done) toast.success(`Cancelled “${auctionTitle(auction)}”`);
     return done;
   };
 
-  const cancel = async (auction: ActedOn, reason: string) => {
-    const done = await run(
-      auction,
-      () => auctionsApi.cancelAuction(auction.id, reason),
-      `Cancelled “${auctionTitle(auction)}”`,
-      'Couldn’t cancel the auction. Please try again.',
-    );
-    if (done) {
-      onUpdated?.(auction.id, { status: 'CANCELLED' });
-      onStatusChanged?.();
-    }
+  /** Resolves true when the auction was deleted. */
+  const remove = async (auction: ActedOn): Promise<boolean> => {
+    const done = await actOn(auction, () => deletion.mutateAsync(auction.id));
+    if (done) toast.success(`Deleted “${auctionTitle(auction)}”`);
     return done;
   };
 
-  const remove = async (auction: ActedOn) => {
-    const done = await run(
-      auction,
-      () => auctionsApi.deleteAuction(auction.id),
-      `Deleted “${auctionTitle(auction)}”`,
-      'Couldn’t delete the auction. Please try again.',
-    );
-    if (done) {
-      onDeleted?.(auction.id);
-      onStatusChanged?.();
-    }
-    return done;
-  };
-
-  return { busyIds, publish, cancel, remove };
+  return { busyIds, cancel, remove };
 }
+
+export type AuctionActions = ReturnType<typeof useAuctionActions>;

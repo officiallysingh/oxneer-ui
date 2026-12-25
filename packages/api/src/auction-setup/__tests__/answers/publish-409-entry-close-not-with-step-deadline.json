@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#entry-close-not-with-step-deadline",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+    "method": "POST",
+    "code": "entry-close-not-with-step-deadline",
+    "title": "Conflict",
+    "detail": "Until when people can enter is not chosen for this Auction: its mandatory step 'Terms and Conditions' is due before the start, so nobody who enters later could make an offer",
+    "timestamp": "2026-12-25T06:31:36.461511+05:30"
+  }
+}

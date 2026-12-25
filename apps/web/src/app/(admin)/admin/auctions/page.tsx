@@ -6,7 +6,6 @@ import { Plus, RefreshCw } from 'lucide-react';
 import type { Auction } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
-import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { ListMobileFooter } from '@/components/common/admin/ListMobileFooter';
 import PageHeader from '@/components/common/admin/PageHeader';
@@ -21,12 +20,14 @@ import { AuctionsFilterBar } from './_components/list/AuctionsFilterBar';
 import { AuctionsEmptyState, AuctionsListSkeleton } from './_components/list/AuctionsListStates';
 import { AuctionsStatusTabs } from './_components/list/AuctionsStatusTabs';
 import { buildAuctionListColumns } from './_components/list/auctionListColumns';
+import { PublishDialog } from './_components/wizard/review/PublishDialog';
 import { useAuctionActions } from './_hooks/useAuctionActions';
 import { useCategories } from '@/hooks/useCategories';
 import { useAuctionsFilters } from './_hooks/useAuctionsFilters';
 import { PAGE_SIZE_OPTIONS, useAuctionsList } from './_hooks/useAuctionsList';
 import { useAuctionStatusCounts } from './_hooks/useAuctionStatusCounts';
 import { auctionTitle } from './_lib/auction-display';
+import { setupPath } from './_lib/wizard/steps';
 import {
   categoryOptions as toCategoryOptions,
   hasAnyFilter,
@@ -45,7 +46,7 @@ export default function AuctionsPage() {
   const [pending, setPending] = useState<PendingAction>(null);
 
   // A change is not applied to the rows by hand: the rows and the tabs' counts are read again.
-  const actions = useAuctionActions({ onStatusChanged: list.refresh });
+  const actions = useAuctionActions();
 
   const categoryOptions = toCategoryOptions(categories);
   const subCategoryOptions = toSubCategoryOptions(categories, filters.categories);
@@ -59,8 +60,8 @@ export default function AuctionsPage() {
 
   const handlers: AuctionRowHandlers = {
     onView: (a) => router.push(`/admin/auctions/${a.id}/view`),
-    onEdit: (a) => router.push(`/admin/auctions/${a.id}/edit`),
-    onSchedule: (a) => router.push(`/admin/auctions/${a.id}/edit?step=3`),
+    onEdit: (a) => router.push(setupPath(a.id)),
+    onSchedule: (a) => router.push(setupPath(a.id, 3)),
     onPublish: (a) => setPending({ kind: 'publish', auction: a }),
     onCancel: (a) => setPending({ kind: 'cancel', auction: a }),
     onDelete: (a) => setPending({ kind: 'delete', auction: a }),
@@ -171,18 +172,9 @@ export default function AuctionsPage() {
         />
       )}
 
-      <ConfirmDialog
-        open={pending?.kind === 'publish'}
-        tone="default"
-        title={`Publish “${pendingName}”?`}
-        description="It becomes visible to participants ahead of its scheduled start, and its setup can no longer be edited."
-        confirmLabel="Publish auction"
-        onCancel={closeDialog}
-        onConfirm={() => {
-          if (pending) void actions.publish(pending.auction);
-          closeDialog();
-        }}
-      />
+      {pending?.kind === 'publish' && (
+        <PublishDialog auction={pending.auction} onClose={closeDialog} />
+      )}
 
       <CancelAuctionDialog
         open={pending?.kind === 'cancel'}

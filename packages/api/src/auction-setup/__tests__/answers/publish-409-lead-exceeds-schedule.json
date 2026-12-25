@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#entry-close-lead-exceeds-schedule",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+    "method": "POST",
+    "code": "entry-close-lead-exceeds-schedule",
+    "title": "Conflict",
+    "detail": "The entry would close 2 Hours before the scheduled close, but the Auction runs 1 Hour: choose a shorter time, or close the entry at the start",
+    "timestamp": "2026-12-25T06:31:35.7924184+05:30"
+  }
+}

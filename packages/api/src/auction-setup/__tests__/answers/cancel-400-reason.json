@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/cancel",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/cancel",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T06:31:35.9968047+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "A reason has 5 to 255 characters",
+        "details": "Invalid value for property reason"
+      }
+    ]
+  }
+}

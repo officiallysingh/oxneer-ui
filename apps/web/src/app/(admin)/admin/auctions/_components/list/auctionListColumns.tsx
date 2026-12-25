@@ -1,13 +1,10 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil } from 'lucide-react';
 import type { Auction } from '@oxneer/api';
-import { Button } from '@oxneer/ui';
-import Tip from '@/components/common/admin/Tip';
 import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
-import { auctionTitle, permittedActions } from '../../_lib/auction-display';
-import { AuctionActionsMenu, type AuctionRowHandlers } from './AuctionActionsMenu';
+import type { AuctionRowHandlers } from './AuctionActionsMenu';
+import { AuctionRowActions } from './AuctionRowActions';
 import {
   AuctionIdentity,
   AuctionPriceCell,
@@ -62,24 +59,7 @@ export function buildAuctionListColumns(handlers: AuctionRowHandlers): ColumnDef
       header: () => <span className="sr-only">Actions</span>,
       size: 92,
       enableSorting: false,
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-0.5">
-          {permittedActions(row.original).edit && (
-            <Tip label="Edit auction">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 text-muted-foreground hover:text-foreground"
-                onClick={() => handlers.onEdit(row.original)}
-                aria-label={`Edit ${auctionTitle(row.original)}`}
-              >
-                <Pencil />
-              </Button>
-            </Tip>
-          )}
-          <AuctionActionsMenu auction={row.original} handlers={handlers} />
-        </div>
-      ),
+      cell: ({ row }) => <AuctionRowActions auction={row.original} handlers={handlers} />,
     },
   ];
 }

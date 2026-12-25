@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/model/entry-close-types",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "AT_START": "Nobody enters once the auction has started"
+    },
+    {
+      "AT_CLOSE": "People can enter until the scheduled close"
+    },
+    {
+      "BEFORE_CLOSE": "People can enter until so long before the scheduled close"
+    }
+  ]
+}

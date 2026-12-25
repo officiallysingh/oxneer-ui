@@ -1,0 +1,138 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/setup-summary",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "publishable": false,
+    "entryCloseRequired": false,
+    "steps": {
+      "BASICS_AND_UNIT": {
+        "step": "BASICS_AND_UNIT",
+        "name": "Basics and unit",
+        "complete": true,
+        "missing": [],
+        "warnings": [
+          {
+            "code": "setup.basics.reserve.price.not.set",
+            "message": "No reserve price, so any final price is accepted"
+          }
+        ],
+        "points": [
+          {
+            "kind": "SETTING",
+            "type": "DIRECTION",
+            "text": "Forward auction, selling"
+          },
+          {
+            "kind": "SETTING",
+            "type": "ACCESSIBILITY",
+            "text": "Open to everyone"
+          },
+          {
+            "kind": "SETTING",
+            "type": "UNIT",
+            "text": "Single unit: Phone for DRAFT lot.otqykkat, opening price ₹10,000"
+          },
+          {
+            "kind": "SETTING",
+            "type": "AUCTIONEERS",
+            "text": "Told by email of what waits for a decision: the_auctioneer"
+          },
+          {
+            "kind": "POLICY",
+            "type": "RESERVE_PRICE_POLICY",
+            "text": "No reserve price"
+          }
+        ]
+      },
+      "OFFER_RULES": {
+        "step": "OFFER_RULES",
+        "name": "Offer rules",
+        "complete": false,
+        "missing": [
+          {
+            "code": "setup.offer.rules.mechanism.required",
+            "message": "Choose how offers are made"
+          },
+          {
+            "code": "setup.offer.rules.visibility.required",
+            "message": "Choose what participants see of each other and of the offers"
+          }
+        ],
+        "warnings": [],
+        "points": []
+      },
+      "SCHEDULE_AND_CLOSING": {
+        "step": "SCHEDULE_AND_CLOSING",
+        "name": "Schedule and closing",
+        "complete": false,
+        "missing": [
+          {
+            "code": "setup.schedule.required",
+            "message": "Set when the auction starts and ends"
+          }
+        ],
+        "warnings": [],
+        "points": []
+      },
+      "PARTICIPATION": {
+        "step": "PARTICIPATION",
+        "name": "Participation",
+        "complete": true,
+        "missing": [],
+        "warnings": [
+          {
+            "code": "setup.participation.minimum.participants.not.set",
+            "message": "The auction runs with any number of participants"
+          },
+          {
+            "code": "setup.participation.steps.not.set",
+            "message": "Participants join directly, without terms, forms or deposits"
+          }
+        ],
+        "points": [
+          {
+            "kind": "POLICY",
+            "type": "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY",
+            "text": "No minimum number of participants"
+          },
+          {
+            "kind": "STEP",
+            "text": "Participants join directly"
+          }
+        ]
+      },
+      "AWARD": {
+        "step": "AWARD",
+        "name": "Award",
+        "complete": true,
+        "missing": [],
+        "warnings": [
+          {
+            "code": "setup.award.price.heads.not.set",
+            "message": "The price is not collected through the platform"
+          }
+        ],
+        "points": [
+          {
+            "kind": "POLICY",
+            "type": "WINNER_DETERMINATION_POLICY",
+            "id": "6b2dc06e8efd73db607bf6cd",
+            "text": "The highest bid wins and pays its own price"
+          },
+          {
+            "kind": "POLICY",
+            "type": "AWARD_CONFIRMATION_POLICY",
+            "text": "The winner is awarded at the close, without a confirmation"
+          },
+          {
+            "kind": "STEP",
+            "type": "POST_AUCTION_PAYMENT_STEP",
+            "text": "The price is collected outside the platform"
+          }
+        ]
+      }
+    }
+  }
+}

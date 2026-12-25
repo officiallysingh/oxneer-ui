@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-publish-needs-entry-close",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+    "method": "POST",
+    "code": "auction-publish-needs-entry-close",
+    "title": "Conflict",
+    "detail": "Say until when people can enter this Auction to publish it: until its start, until its scheduled close, or until so long before that close",
+    "timestamp": "2026-12-25T06:31:35.6124753+05:30"
+  }
+}

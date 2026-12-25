@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-publish-not-allowed",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/publish",
+    "method": "POST",
+    "code": "auction-publish-not-allowed",
+    "title": "Conflict",
+    "detail": "Only an Auction still being set up can be published, this one is Published",
+    "timestamp": "2026-12-25T06:31:35.911175+05:30"
+  }
+}

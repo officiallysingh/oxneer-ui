@@ -57,6 +57,18 @@ export const WIZARD_STEPS: readonly WizardStepMeta[] = [
   },
 ];
 
+/** The step of the wizard a link asks for (`?step=3`), or the first when it names none. */
+export function requestedStep(raw: string | null): WizardStepId {
+  const requested = Number(raw);
+  return WIZARD_STEPS.find((step) => step.id === requested)?.id ?? 1;
+}
+
+/** The address of an auction's setup, opened at one of its steps. */
+export function setupPath(auctionId: string, step?: WizardStepId): string {
+  const path = `/admin/auctions/${auctionId}/edit`;
+  return step ? `${path}?step=${step}` : path;
+}
+
 export const STEP_LABELS: Record<number, string> = Object.fromEntries(
   WIZARD_STEPS.map((step) => [step.id, step.label]),
 );

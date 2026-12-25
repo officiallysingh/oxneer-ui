@@ -12,16 +12,18 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-01.
-- **State:** nothing started.
+- **Next task:** T20-02.
+- **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review.
 
 ## Questions for the user
 
-(none yet)
+1. **Publishing from a row (T20-01).** This file says publish works from a row, "asking for the entry close when the setup summary requires it". The brief (A, "Actions") says: "Publish for a draft opens Review and publish (B6), never publishes from the row, since the review may have a question to ask". I followed this file: the row's "Publish auction…" opens a dialog that reads the setup summary, shows what is missing with the way to its screen, asks the question where the summary requires it, and publishes. For a draft (no schedule yet) the item is shown disabled with the reason. Should the row open the review screen instead? It is one handler in `page.tsx`; the dialog stays for the review (T20-22) either way.
 
 ## Shared changes needed
 
-(none yet)
+1. **Made, one line (T20-01):** `packages/api/src/index.ts` (track 00's) exports the track's folder, `export * from './auction-setup';`, as T10-02 did for `./account`. Without it no screen can import the track's calls.
+2. **`apps/web/src/app/globals.css` (the app's, not this track's):** the rule `a { color: inherit; text-decoration: none; }` stands outside any layer, so it beats every Tailwind utility on a link. Seen in the browser (T20-01): "Forgot password?" and "Sign up" on `/sign-in` carry `text-primary` and are drawn in the text colour (`rgb(239, 236, 231)`), and a primary `Button asChild` around a `Link` gets the page's light text on gold. Change needed: delete the rule (Tailwind's base layer already has `a { color: inherit; text-decoration: inherit }`) or move it into `@layer base`. Meanwhile `PublishDialog.tsx` marks its link colours important (`text-primary!`, `underline!`, `text-primary-foreground!`); those marks go when the rule goes. Every other link in the app that is styled with a colour utility is affected and not worked around.
+3. **`packages/api/src/problem.ts`, `PROBLEM_CODES` (track 00's):** the codes the publish dialog acts on are not in the list, so `problem.is(…)` does not take them: `auction-setup-incomplete`, `auction-publish-needs-entry-close`, `entry-close-not-for-mechanism`, `entry-close-not-with-step-deadline`, `entry-close-lead-exceeds-schedule`, `auction-publish-not-allowed`, `auction-not-found`. Until they are added, `_lib/publish.ts` compares `problem.code` with texts of its own.
 
 ## Tasks
 
@@ -29,10 +31,20 @@ Sources name ui-status items (`B2.3`; "part 1 S2" is a shared item), the journey
 
 ### T20-01 List: actions by status and permission
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** A.2, A.3, A.6, A.8, part 1 S4; auctioneer.md, "Status → actions → endpoints"; brief A.
 - **Files:** `_lib/auction-actions.ts` with tests, `_hooks/useAuctionActions.ts`, `_components/list/**`, `packages/api/src/auction-setup/status.ts`.
 - **Done when:** publish (`POST`, asking for the entry close when the setup summary requires it), cancel (`POST` with a reason, for PUBLISHED and LIVE) and delete (DRAFT and SCHEDULED) work from a row, each shown only with its permission. A likely bug of today is gone: "Schedule" opens the schedule screen.
+- **Record (2026-12-25):**
+  - **The backend, asked first** (answers kept in `packages/api/src/auction-setup/__tests__/answers/`, 19 files): publish is `POST`, 200 with the next `ETag`; without the answer where the summary asks for it 409 `auction-publish-needs-entry-close` (`{}` too); `BEFORE_CLOSE` without a time 400 at `entryClose.leadOnlyBeforeClose`, a time of zero 400 at `entryClose.lead`, a time not shorter than the auction 409 `entry-close-lead-exceeds-schedule`; an answer where none is asked 409 `entry-close-not-with-step-deadline`; a draft 409 `auction-setup-incomplete` with every missing thing in the sentence; a published or cancelled one 409 `auction-publish-not-allowed`. Cancel is `POST` with `reason` (400 under 5 characters), 200 for PUBLISHED and LIVE, 409 `auction-cancel-not-allowed` for SCHEDULED, 409 `auction-already-cancelled` the second time. Delete is 200 for a draft, 404 the second time, 409 `auction-setup-frozen` once published or cancelled. A participant gets 403 for each. The entry-close list answers three names with a sentence each.
+  - **The action table:** `_lib/auction-actions.ts` (`auctionActions`, `stateOf`, `isOffered`; 25 tests) answers what the viewer may do to an auction in its status, in the menu's order: view always; "Edit setup" for a draft and a scheduled auction with any permission that changes the setup; "Set schedule" for a draft with `…status.schedule`; "Publish auction…" with `…status.publish`, disabled for a draft with the reason; "Cancel auction…" for PUBLISHED and LIVE with `…status.cancel`; "Delete auction…" for a draft and a scheduled auction with `auctions.basic.delete`. The status-only `permittedActions` is gone. The menu draws the table with `ActionMenuItem`, the row's pencil asks it too (`AuctionRowActions.tsx`).
+  - **Publishing:** `_components/wizard/review/PublishDialog.tsx` with `EntryCloseQuestion.tsx`, `_hooks/usePublishAuction.ts` and the pure rules in `_lib/publish.ts` (22 tests). The dialog reads the setup summary when it opens (never from an earlier read). Not publishable: what is missing, screen by screen, each with the link to its screen, and "Open setup". Publishable: the question only where `entryCloseRequired`, with the platform's three sentences from `GET /auctions/model/entry-close-types`, nothing preselected, "Publish" disabled until answered; the line that the setup is frozen and the listings can never be changed again. Refusals by `code`: the time's at its field, a setup that changed meanwhile in the dialog with the summary read again, an auction that is no longer one to publish as a message with the dialog closed, a change at the same moment left to the app.
+  - **Cancel and delete:** `_hooks/useAuctionActions.ts` rebuilt on mutations of `@oxneer/api` (`cancelAuction`, `deleteAuction`): the row is busy meanwhile, a refusal is said in the backend's sentence, and the auctions are read again after a success and after a refusal (6 tests). The two dialogs are unchanged (track 30's view uses them too).
+  - **The bug:** `[id]/edit/page.tsx` translated `?step=` through a table of an older six-step wizard, so `?step=3` opened step 2 and no step from 1 to 6 could be linked to. `requestedStep` and `setupPath` are now in `_lib/wizard/steps.ts` and take the wizard's own seven numbers (`?step=7` of track 30's links opens the invitations as before). "Set schedule" opens "Schedule and closing".
+  - **New for later tasks:** `packages/api/src/auction-setup/{status,model}.ts` (the model lists start with the entry-close types; T20-05 adds the rest), `_hooks/auctionSetupQueries.ts` (the summary; T20-04 adds to it), `_hooks/modelQueries.ts`, `testing/auction-testing.tsx` for component tests, `e2e/20-support.ts`.
+  - **Checked:** `npm run typecheck`; `npm run lint` (48 and 1 warnings, no error); `check-ui-rules` on the feature, 0; web jest 1,474 passed (87 new); API unit 389 passed (21 new); `npm run api:check`. In the browser on the real backend, `e2e/20-list-actions.spec.ts`, 8 tests: a scheduled auction published from its row with "so long before the close" (a time longer than the auction refused at the field, then 30 minutes saved as `PT30M`); one whose step is due before the start published without the question; one with no offer rules not published, the dialog leading to "Offer rules"; a draft whose publish is disabled with the reason, whose "Set schedule" opens the schedule, and which is deleted; a PUBLISHED and a LIVE auction cancelled with a reason; a role that may only read (only "View details", no pencil); a role with read and cancel. The whole e2e suite, 109 passed. Looked at in dark and light at 1440 and 390: the menu, the question, the refused time, the missing state; no sideways scroll, no console error but the 409 of the refused time.
+  - **Not seen in a browser:** `entry-close-not-for-mechanism` (a last-remaining clock cannot be set up through the seed yet; T20-12 makes one); a change at the same moment (component test only); the entry-close list failing to load (component test only).
+  - **Finding:** BF-20-01.
 
 ### T20-02 List: filters, sort and the rest
 

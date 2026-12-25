@@ -9,15 +9,7 @@ import { AuctionWizardProvider, type AuctionWizardConfig } from '../../_context'
 import { AuctionWizard } from '../../_components/wizard/AuctionWizard';
 import { WizardSkeleton } from '../../_components/wizard/shell/WizardSkeleton';
 import { useAuctionEditSnapshot } from '../../_hooks/useAuctionEditSnapshot';
-
-/** The edit route originally had six steps. Keep existing deep links working
- *  while accepting the new seven-step numbers. */
-function requestedStep(raw: string | null): number {
-  const requested = parseInt(raw ?? '', 10);
-  if (Number.isNaN(requested)) return 1;
-  const legacy: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 3, 6: 7 };
-  return legacy[requested] ?? (requested >= 1 && requested <= 7 ? requested : 1);
-}
+import { requestedStep } from '../../_lib/wizard/steps';
 
 export default function EditAuctionPage() {
   const { id } = useParams<{ id: string }>();

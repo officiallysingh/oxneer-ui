@@ -1,41 +1,4 @@
-import type { AuctionStatus, AuctionStatusName } from '@oxneer/api';
-
-import { auctionTitle, permittedActions, shortWordOf } from '../auction-display';
-
-/** The status as the backend sends it: an object, with the name as the key of its type. */
-function auctionIn(name: AuctionStatusName) {
-  return { status: { type: { [name]: name } } as unknown as AuctionStatus };
-}
-
-describe('permittedActions', () => {
-  it('allows edit and delete only before publishing', () => {
-    expect(permittedActions(auctionIn('DRAFT'))).toMatchObject({
-      edit: true,
-      schedule: true,
-      publish: false,
-      cancel: false,
-      delete: true,
-    });
-    expect(permittedActions(auctionIn('SCHEDULED'))).toMatchObject({
-      edit: true,
-      schedule: false,
-      publish: true,
-      delete: true,
-    });
-  });
-
-  it('allows only cancel once published, and nothing after that', () => {
-    expect(permittedActions(auctionIn('PUBLISHED'))).toEqual({
-      edit: false,
-      schedule: false,
-      publish: false,
-      cancel: true,
-      delete: false,
-    });
-    expect(Object.values(permittedActions(auctionIn('LIVE')))).not.toContain(true);
-    expect(Object.values(permittedActions(auctionIn('AWARDED')))).not.toContain(true);
-  });
-});
+import { auctionTitle, shortWordOf } from '../auction-display';
 
 describe('auctionTitle', () => {
   it('is the title, or a word for an auction that has none yet', () => {

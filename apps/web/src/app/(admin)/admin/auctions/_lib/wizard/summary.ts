@@ -166,15 +166,6 @@ export function noSaleLabel(state: WizardState): string {
   return forward ? 'Mark the unit unsold' : 'Award nothing';
 }
 
-export function confirmationLabel(state: WizardState): string {
-  if (state.award.confirmation === 'MANUAL') {
-    return `You confirm it within ${state.award.confirmDays || 0} day${
-      state.award.confirmDays === '1' ? '' : 's'
-    }`;
-  }
-  return 'Automatic at the close';
-}
-
 export function minimumLabel(state: WizardState): string {
   if (!state.participation.minimumEnabled) return 'Off';
   const { checkDays, checkHours, checkMinutes } = state.participation;

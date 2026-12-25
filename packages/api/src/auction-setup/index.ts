@@ -1,4 +1,5 @@
 export * from './attention';
+export * from './award';
 export * from './auctioneers';
 export * from './basics';
 export * from './form-types';

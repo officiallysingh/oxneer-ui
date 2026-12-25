@@ -40,7 +40,7 @@ export const WIZARD_STEPS: readonly WizardStepMeta[] = [
     id: 5,
     label: 'Award',
     lead: () =>
-      'Policies run at the close: who wins and the winning price, plus how ties break for sealed bids. Then the winner completes the steps after the auction.',
+      'What happens at the close: who wins, how a tie is broken where offers can tie, and whether you confirm the award. Then what the winner completes after it.',
   },
   {
     id: 6,

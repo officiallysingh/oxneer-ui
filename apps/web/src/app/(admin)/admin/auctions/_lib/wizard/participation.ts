@@ -15,15 +15,21 @@ import {
 import { z } from 'zod';
 
 import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
+import { areSameLeads, reminderLeadsProblemOf } from './reminder-leads';
 import { secondsOf, timeWords, wholeNumberOf } from './rule-words';
-import { stepInputOf, type StepDraft } from './workflow-steps';
+import {
+  sentStepProblemOf,
+  sentStepsRefusalOf,
+  stepInputOf,
+  type StepDraft,
+} from './workflow-steps';
+
+export { MOST_REMINDER_LEADS, reminderLeadsProblemOf } from './reminder-leads';
 
 export const MINIMUM_PARTICIPANTS_POLICY = 'MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY' as const;
 const PARTICIPATION_PHASE = 'PARTICIPATION';
 const PRE_AUCTION = 'PRE_AUCTION';
 
-/** A phase takes at most this many reminder leads. */
-export const MOST_REMINDER_LEADS = 5;
 /** A check before the start is at least this long before it. */
 const EARLIEST_CHECK_SECONDS = 5 * 60;
 /** A check of no time: the participants are counted at the start only. */
@@ -137,9 +143,6 @@ const COUNT_NEEDED = 'Give how many participants at least, 1 or more.';
 // The backend's own sentences, so that a refusal reads the same wherever it is found.
 const CHECK_TOO_LATE =
   'Check the participants at the start (leave the time empty) or at least 5 minutes before it';
-const LEAD_NEEDS_TIME = 'A reminder lead must be longer than 0';
-const LEAD_TWICE = 'Each reminder lead is given once';
-const TOO_MANY_LEADS = `A phase takes at most ${MOST_REMINDER_LEADS} reminder leads`;
 
 /** What is wrong with the minimum, each problem at its field. Empty: nothing. */
 export function minimumProblemsOf(
@@ -150,16 +153,6 @@ export function minimumProblemsOf(
   const check = secondsOf(values.minimumCheck);
   if (check > 0 && check < EARLIEST_CHECK_SECONDS) problems.minimumCheck = CHECK_TOO_LATE;
   return problems;
-}
-
-/** What is wrong with the reminder leads as a list, or null. */
-export function reminderLeadsProblemOf(leads: readonly string[]): string | null {
-  const lengths = leads.map(secondsOf);
-  if (lengths.some((length) => length <= 0)) return LEAD_NEEDS_TIME;
-  // "PT2H" and "PT120M" are one lead.
-  if (new Set(lengths).size !== lengths.length) return LEAD_TWICE;
-  if (lengths.length > MOST_REMINDER_LEADS) return TOO_MANY_LEADS;
-  return null;
 }
 
 /**
@@ -216,16 +209,12 @@ export function preAuctionRulesInputOf(values: ParticipationValues): PreAuctionR
   return Object.keys(rules).length > 0 ? rules : null;
 }
 
-const inOrder = (leads: readonly string[]): number[] =>
-  leads.map(secondsOf).sort((one, other) => one - other);
-
 /** The leads as a change of the saved ones, sent whole; null when they are the same leads. */
 export function reminderLeadsChangeOf(
   saved: readonly string[],
   leads: readonly string[],
 ): PreAuctionRulesChange | null {
-  const same = JSON.stringify(inOrder(saved)) === JSON.stringify(inOrder(leads));
-  return same ? null : { reminderLeads: [...leads] };
+  return areSameLeads(saved, leads) ? null : { reminderLeads: [...leads] };
 }
 
 // ---------- a refused save
@@ -241,22 +230,7 @@ const FIELD_OF_POLICY_PROPERTY: Record<string, ParticipationField> = {
   preStartValidationDuration: 'minimumCheck',
 };
 
-/** Refusals about the steps as a whole, each in the backend's sentence. */
-const STEP_REFUSALS = [
-  'workflow-step-already-exists',
-  'managed-type-not-found',
-  'managed-type-revision-not-found',
-  'managed-type-kind-mismatch',
-  'managed-type-deleted',
-  'payment-head-amount-too-precise',
-  'payment-head-forward-only',
-];
-
-const TERMS_DOCUMENT_GONE =
-  'The uploaded document of the terms is no longer there: open the step and upload it again.';
-
 const POLICY_PROPERTY = /^policies\[\d+\]\.(.+)$/;
-const STEP_PROPERTY = /^steps\[(\d+)\]/;
 
 function problemOf(
   property: string,
@@ -269,13 +243,8 @@ function problemOf(
     return field ? { field, message } : null;
   }
   if (property.startsWith('reminderLeads')) return { field: 'reminderLeads', message };
-  const ofStep = STEP_PROPERTY.exec(property);
-  if (ofStep) {
-    // The index is the step's place in what was sent.
-    const name = sent.steps[Number(ofStep[1])]?.name;
-    return { field: 'steps', message: name ? `${name}: ${message}` : message };
-  }
-  return property === 'steps' ? { field: 'steps', message } : null;
+  const ofSteps = sentStepProblemOf(property, message, sent.steps);
+  return ofSteps ? { field: 'steps', message: ofSteps } : null;
 }
 
 /** Where a refused first save is shown: each refused property at its field. Empty: not the form's own. */
@@ -284,9 +253,8 @@ export function participationProblemsOf(
   sent: ParticipationValues,
 ): ParticipationProblem[] {
   if (!isApiProblem(error)) return [];
-  if (STEP_REFUSALS.includes(error.code)) return [{ field: 'steps', message: error.detail }];
-  // The only file a first save names is the document of the terms.
-  if (error.is('blob-not-found')) return [{ field: 'steps', message: TERMS_DOCUMENT_GONE }];
+  const ofSteps = sentStepsRefusalOf(error);
+  if (ofSteps) return [{ field: 'steps', message: ofSteps }];
   return error.violations.flatMap((violation) => {
     const problem = problemOf(violation.field ?? '', violation.message, sent);
     return problem ? [problem] : [];

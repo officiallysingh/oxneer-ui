@@ -42,8 +42,23 @@ const GST: HeadDraft = {
 
 describe('what a head can be', () => {
   test('before the auction: a deposit, a fee or a tax; a share of the price only after it', () => {
-    expect(headTypesOf('PRE_AUCTION')).toEqual(['DEPOSIT', 'FEE', 'TAX']);
-    expect(headTypesOf('POST_AUCTION')).toEqual(['DEPOSIT', 'PRICE', 'FEE', 'TAX']);
+    expect(headTypesOf({ phase: 'PRE_AUCTION', direction: 'FORWARD' })).toEqual([
+      'DEPOSIT',
+      'FEE',
+      'TAX',
+    ]);
+    expect(headTypesOf({ phase: 'POST_AUCTION', direction: 'FORWARD' })).toEqual([
+      'DEPOSIT',
+      'PRICE',
+      'FEE',
+      'TAX',
+    ]);
+    // The winner of an auction that buys is paid: there is no price to take a share of.
+    expect(headTypesOf({ phase: 'POST_AUCTION', direction: 'REVERSE' })).toEqual([
+      'DEPOSIT',
+      'FEE',
+      'TAX',
+    ]);
   });
 
   test('its basis follows its type', () => {
@@ -219,9 +234,10 @@ describe('a head as it is sent', () => {
       settlement: 'REFUNDABLE',
       unfulfilment: 'NON_REFUNDABLE',
     });
+    // A share of the price starts as the guide writes it: paid back when the sale falls through.
     const share = { ...newHeadDraft('PRICE', 'p'), name: 'Price', description: 'x', value: '10' };
     expect(headInputOf(share, 'POST_AUCTION').refundTerms).toEqual({
-      unfulfilment: 'NON_REFUNDABLE',
+      unfulfilment: 'REFUNDABLE',
     });
   });
 });

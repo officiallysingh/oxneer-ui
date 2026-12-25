@@ -1,0 +1,9 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/post-auction-rules",
+  "status": 200,
+  "etag": "\"3\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

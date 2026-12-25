@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import {
+  AwardFormProvider,
   InviteAuctionProvider,
   OfferRulesFormProvider,
   ParticipationFormProvider,
@@ -11,7 +12,6 @@ import {
   useAuctionWizard,
 } from '../../_context';
 import { isSetupStep } from '../../_lib/wizard/steps';
-import { endTimeFor, latestCloseFor } from '../../_lib/wizard/summary';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
 import { StepFooter } from './shell/StepFooter';
 import { StepNotices } from './shell/StepNotices';
@@ -29,7 +29,7 @@ import { Step7Invite } from './steps/Step7Invite';
 function SetupStep() {
   const wizard = useAuctionWizard();
   const { step, state, errors, auctionId } = wizard;
-  const { basics, offer, schedule } = state;
+  const { basics, schedule } = state;
 
   switch (step) {
     case 1:
@@ -46,27 +46,8 @@ function SetupStep() {
       // Its form lives on a created auction too.
       return auctionId ? <Step4Participation /> : null;
     case 5:
-      return auctionId ? (
-        <Step5Award
-          auctionId={auctionId}
-          workflowDrafts={wizard.workflowDrafts}
-          form={state.award}
-          onChange={wizard.patchAward}
-          direction={basics.direction}
-          mechanism={offer.mechanism}
-          offerVisibility={offer.offerVisibility}
-          reserveEnabled={basics.reserveEnabled}
-          reserveAmount={basics.reserveAmount}
-          openingPrice={basics.openingPrice}
-          currencyUnit={basics.currencyUnit}
-          startTime={schedule.startTime}
-          endTime={endTimeFor(schedule)}
-          latestClose={latestCloseFor(schedule)}
-          onGoToBasics={() => wizard.goToStep(1)}
-          onPostWorkflowCountChange={wizard.setPostWorkflowCount}
-          onWorkflowIssuesChange={wizard.setWorkflowIssues}
-        />
-      ) : null;
+      // Its form lives on a created auction too.
+      return auctionId ? <Step5Award /> : null;
     default:
       return null;
   }
@@ -108,7 +89,9 @@ function ScreensWithOwnForms({ children }: { children: ReactNode }) {
   return (
     <OfferRulesFormProvider setup={setup}>
       <ScheduleFormProvider setup={setup}>
-        <ParticipationFormProvider setup={setup}>{children}</ParticipationFormProvider>
+        <ParticipationFormProvider setup={setup}>
+          <AwardFormProvider setup={setup}>{children}</AwardFormProvider>
+        </ParticipationFormProvider>
       </ScheduleFormProvider>
     </OfferRulesFormProvider>
   );

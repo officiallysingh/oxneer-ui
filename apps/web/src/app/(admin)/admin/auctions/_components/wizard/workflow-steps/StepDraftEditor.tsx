@@ -8,10 +8,14 @@ import { SegmentedControl } from '@/components/common/admin/SegmentedControl';
 
 import { useStepRules } from '../../../_hooks/useStepRules';
 import {
-  PAYMENT_STEP,
+  PHASE_WORDS,
   TERMS_STEP,
   isFormKind,
+  isPaymentKind,
+  needsDeadline,
   stepDraftProblemsOf,
+  stepWithChange,
+  takesPriceShare,
   type StepDraft,
   type StepPhase,
   type StepProblems,
@@ -28,6 +32,8 @@ const DEADLINE_HINT: Record<StepPhase, string> = {
   PRE_AUCTION: 'How long before the start the step must be done. Empty: by the start.',
   POST_AUCTION: 'How long after the award the step must be done. Empty: no deadline of its own.',
 };
+const DEADLINE_NEEDED_HINT = 'How long after the award the step must be done.';
+const PRICE_SHARE_IS_MANDATORY = 'A payment that takes a share of the price is mandatory.';
 
 const TERMS_SOURCES = [
   { value: 'TEXT', label: 'Typed text' },
@@ -102,7 +108,7 @@ export function StepDraftEditor({
   onCancel: () => void;
 }) {
   const id = useId();
-  const rules = useStepRules();
+  const rules = useStepRules(phase);
   const [draft, setDraft] = useState(start);
   const [problems, setProblems] = useState<StepProblems>({});
   // A document on its way is not the step's yet: the step is saved once it is stored.
@@ -110,8 +116,11 @@ export function StepDraftEditor({
 
   function changeDraft(change: Partial<StepDraft>) {
     setProblems({});
-    setDraft((before) => ({ ...before, ...change }));
+    setDraft((before) => stepWithChange(before, change));
   }
+
+  const mustBeMandatory = takesPriceShare(draft);
+  const deadlineIsNeeded = needsDeadline(draft, phase);
 
   async function save() {
     const found = stepDraftProblemsOf(draft, saved, rules);
@@ -163,7 +172,7 @@ export function StepDraftEditor({
       {isFormKind(draft.kind) && (
         <FormStepFields draft={draft} problem={problems.form} onChange={changeDraft} />
       )}
-      {draft.kind === PAYMENT_STEP && (
+      {isPaymentKind(draft.kind) && (
         <PaymentStepFields
           draft={draft}
           rules={rules}
@@ -176,14 +185,25 @@ export function StepDraftEditor({
           <Switch
             id={`${id}-mandatory`}
             checked={draft.mandatory}
+            disabled={mustBeMandatory}
             onCheckedChange={(mandatory) => changeDraft({ mandatory })}
             aria-label="Mandatory"
           />
           <label htmlFor={`${id}-mandatory`} className="text-xs leading-snug text-foreground">
-            Participants must complete this step
+            {PHASE_WORDS[phase].who} must complete this step
+            {mustBeMandatory && (
+              <span className="block text-[11px] text-muted-foreground">
+                {PRICE_SHARE_IS_MANDATORY}
+              </span>
+            )}
           </label>
         </div>
-        <Field label="Deadline" optional hint={DEADLINE_HINT[phase]} error={problems.deadline}>
+        <Field
+          label="Deadline"
+          optional={!deadlineIsNeeded}
+          hint={deadlineIsNeeded ? DEADLINE_NEEDED_HINT : DEADLINE_HINT[phase]}
+          error={problems.deadline}
+        >
           <LengthFields
             name="Deadline"
             length={draft.deadline}

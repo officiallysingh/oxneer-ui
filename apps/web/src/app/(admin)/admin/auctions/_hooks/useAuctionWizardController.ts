@@ -8,7 +8,6 @@ import {
   type AuctionSetupSummary as LegacySetupSummary,
   type AuctionVM,
   type PolicyItemRQ,
-  type WorkflowStepPhase,
 } from '@oxneer/api/legacy';
 import { toast } from '@oxneer/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,7 +16,6 @@ import { tellProblem } from '@/lib/forms/show-problem';
 import { isRoutedProblem } from '@/lib/problem-routing';
 import { ROUTES } from '@/lib/routes';
 import { parseApiError } from '@/lib/api-errors';
-import { resolveStr } from '@/components/common/admin/format';
 import {
   SETUP_STEPS,
   STEP_LABELS,
@@ -28,14 +26,12 @@ import {
   type ReviewFlags,
   type WizardStepId,
 } from '../_lib/wizard/steps';
-import type { AwardState, BasicsState, InviteStats, WizardState } from '../_lib/wizard/types';
+import type { BasicsState, InviteStats, WizardState } from '../_lib/wizard/types';
 import { collectIssues, validateStep, type ReviewIssue } from '../_lib/wizard/validation';
 import { collectWorkflowIssues } from '../_lib/wizard/stepDraft';
 import { mapAuctionToWizardState } from '../_lib/wizard/editWizardMapping';
-import { buildPostAuctionPolicies, isClearingPolicy } from '../_lib/wizard/payload';
 import { savedStepsOf } from '../_lib/wizard/workflow-steps';
-import { EMPTY_PENDING_STEPS, type PendingSteps } from '../_lib/wizard/pendingSteps';
-import { isPostStep } from '../_lib/wizard/workflow';
+import { EMPTY_PENDING_STEPS } from '../_lib/wizard/pendingSteps';
 import {
   basicsChangeSince,
   basicsRefusalOnFields,
@@ -91,34 +87,32 @@ export interface SelfSavingScreen {
 }
 
 /** The API writes a setup step of the old wizard makes, keyed by what each one sends. */
-type WriteKind = 'basics' | 'postRules';
+type WriteKind = 'basics';
 
-const ALL_WRITES: WriteKind[] = ['basics', 'postRules'];
+const ALL_WRITES: WriteKind[] = ['basics'];
 
-const WRITE_INPUT: Record<WriteKind, (state: WizardState, drafts: PendingSteps) => string> = {
+const WRITE_INPUT: Record<WriteKind, (state: WizardState) => string> = {
   basics: (state) => JSON.stringify(state.basics),
-  // Policies plus the phase's draft steps; saved steps change through the step editor.
-  postRules: (state, drafts) =>
-    JSON.stringify([
-      buildPostAuctionPolicies(state),
-      drafts.POST_AUCTION.map((step) => step.request),
-    ]),
 };
 
 const STEP_WRITES: Record<number, WriteKind[]> = {
   1: ['basics'],
-  // Offer rules, Schedule and Participation save themselves (`SelfSavingScreen`).
+  // Offer rules, Schedule, Participation and Award save themselves (`SelfSavingScreen`).
   2: [],
   3: [],
   4: [],
-  5: ['postRules'],
+  5: [],
 };
 
-const snapshotWrites = (
-  state: WizardState,
-  kinds: WriteKind[],
-  drafts: PendingSteps = EMPTY_PENDING_STEPS,
-) => Object.fromEntries(kinds.map((kind) => [kind, WRITE_INPUT[kind](state, drafts)]));
+/** No step is a draft held by the wizard any more: the review (T20-21) reads the saved ones. */
+const NO_WORKFLOW_DRAFTS: WorkflowDrafts = {
+  draft: { PRE_AUCTION: false, POST_AUCTION: false },
+  steps: EMPTY_PENDING_STEPS,
+  onChange: () => {},
+};
+
+const snapshotWrites = (state: WizardState, kinds: WriteKind[]) =>
+  Object.fromEntries(kinds.map((kind) => [kind, WRITE_INPUT[kind](state)]));
 
 export function useAuctionWizardController(config: AuctionWizardConfig) {
   const router = useRouter();
@@ -184,9 +178,9 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   const [busy, setBusy] = useState<'step' | 'save' | 'publish' | null>(null);
   // What the backend holds of the Basics screen: a save sends what differs from it.
   const savedBasics = useRef(config.initialState.basics);
-  // The steps before the auction that are saved: the Participation screen changes them itself.
+  // The steps that are saved: the Participation and the Award screen change them themselves.
   const workflowCount = savedAuction ? savedStepsOf(savedAuction, 'PRE_AUCTION').length : 0;
-  const [postWorkflowCount, setPostWorkflowCount] = useState(config.workflowCounts?.post ?? 0);
+  const postWorkflowCount = savedAuction ? savedStepsOf(savedAuction, 'POST_AUCTION').length : 0;
   const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
   const persistence = useWizardPersistence({
@@ -216,38 +210,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     router.replace(`${ROUTES.admin}/auctions/${id}/edit?step=${atStep}`);
   };
 
-  // Award is saved whole by one setup call. Until that call is made, its workflow steps are
-  // drafts kept here. Participation keeps the drafts of its phase in its own form.
-  const [pendingSteps, setPendingSteps] = useState<PendingSteps>(EMPTY_PENDING_STEPS);
-  const [phaseSaved, setPhaseSaved] = useState<Record<WorkflowStepPhase, boolean>>(() => {
-    const policies = config.savedPolicies ?? [];
-    return {
-      PRE_AUCTION: true,
-      POST_AUCTION: (config.workflowCounts?.post ?? 0) > 0 || policies.some(isClearingPolicy),
-    };
-  });
-  /** Drafts as they stand once `saved` phases are stored (theirs are dropped). */
-  const draftsAfter = (saved: Partial<Record<WorkflowStepPhase, boolean>>): PendingSteps => ({
-    PRE_AUCTION: saved.PRE_AUCTION ? [] : pendingSteps.PRE_AUCTION,
-    POST_AUCTION: saved.POST_AUCTION ? [] : pendingSteps.POST_AUCTION,
-  });
-  const markPhasesSaved = (saved: Partial<Record<WorkflowStepPhase, boolean>>) => {
-    if (!saved.PRE_AUCTION && !saved.POST_AUCTION) return;
-    setPhaseSaved((prev) => ({
-      PRE_AUCTION: prev.PRE_AUCTION || Boolean(saved.PRE_AUCTION),
-      POST_AUCTION: prev.POST_AUCTION || Boolean(saved.POST_AUCTION),
-    }));
-    setPendingSteps(draftsAfter(saved));
-  };
-  const workflowDrafts = useMemo<WorkflowDrafts>(
-    () => ({
-      draft: { PRE_AUCTION: !phaseSaved.PRE_AUCTION, POST_AUCTION: !phaseSaved.POST_AUCTION },
-      steps: pendingSteps,
-      onChange: setPendingSteps,
-    }),
-    [phaseSaved, pendingSteps],
-  );
-
   // What each write last sent, so Next can skip the save when nothing changed
   // (e.g. the admin went back a step just to look). An existing auction starts
   // out matching what was loaded.
@@ -257,21 +219,21 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   // What the form held when it opened, so Cancel can tell whether anything
   // changed on a new auction that hasn't been saved yet.
   const initialWrites = useRef(snapshotWrites(config.initialState, ALL_WRITES));
-  const recordSaved = (saved: WizardState, kinds: WriteKind[], drafts = pendingSteps) => {
-    Object.assign(savedWrites.current, snapshotWrites(saved, kinds, drafts));
+  const recordSaved = (saved: WizardState, kinds: WriteKind[]) => {
+    Object.assign(savedWrites.current, snapshotWrites(saved, kinds));
   };
   const pendingWrites = (target: number) =>
     (STEP_WRITES[target] ?? []).filter(
-      (kind) => savedWrites.current[kind] !== WRITE_INPUT[kind](state, pendingSteps),
+      (kind) => savedWrites.current[kind] !== WRITE_INPUT[kind](state),
     );
 
-  /** Edits (including drafted workflow steps) not yet sent to the server. */
+  /** Edits not yet sent to the server. */
   const hasUnsavedChanges =
     !published &&
     (unsavedScreens.size > 0 ||
       ALL_WRITES.some((kind) => {
         const baseline = savedWrites.current[kind] ?? initialWrites.current[kind];
-        return baseline !== WRITE_INPUT[kind](state, pendingSteps);
+        return baseline !== WRITE_INPUT[kind](state);
       }));
 
   /** Setup steps whose current settings differ from what the server has, so
@@ -293,11 +255,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
   }, [hasUnsavedChanges]);
 
   // Problems in the saved workflow steps (e.g. a payment with no Bank details
-  // before it). Loaded here on every step change so the rail is always right,
-  // and pushed straight in by Participation and Award after each change.
+  // before it). Loaded here on every step change so the rail is always right.
   const [workflowIssues, setWorkflowIssues] = useState<ReviewIssue[]>([]);
-  const draftsRef = useRef(workflowDrafts);
-  draftsRef.current = workflowDrafts;
   useEffect(() => {
     if (!auctionId) return;
     let active = true;
@@ -306,16 +265,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
       .then((steps) => {
         if (!active) return;
         const sorted = [...steps].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        // Draft phases are checked as drafted, not as saved (they have nothing saved).
-        const { draft, steps: pending } = draftsRef.current;
-        setWorkflowIssues(
-          collectWorkflowIssues([
-            ...(draft.PRE_AUCTION
-              ? pending.PRE_AUCTION
-              : sorted.filter((item) => !isPostStep(item))),
-            ...(draft.POST_AUCTION ? pending.POST_AUCTION : sorted.filter(isPostStep)),
-          ]),
-        );
+        setWorkflowIssues(collectWorkflowIssues(sorted));
       })
       .catch(() => {
         // Keep the last known issues; the step screens show load errors themselves.
@@ -377,8 +327,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     }
     patch('basics', value);
   };
-
-  const patchAward = (value: Partial<AwardState>) => patch('award', value);
 
   const markReviewed = (target: number) =>
     setReviewFlags((flags) => {
@@ -496,15 +444,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
           return;
         }
       }
-      const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
-      if (writes.includes('postRules')) {
-        savedPhases.POST_AUCTION = await persistence.persistPostAuctionRules(
-          state,
-          pendingSteps.POST_AUCTION,
-        );
-      }
-      recordSaved(state, writes, draftsAfter(savedPhases));
-      markPhasesSaved(savedPhases);
+      recordSaved(state, writes);
       setSavedAt(new Date());
       markReviewed(step);
       goToStep(next);
@@ -551,27 +491,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         openCreated(id, step);
         return;
       }
-      // Offer rules, Schedule and Participation save themselves, each with its own
-      // "Save & continue". Award goes in when it's valid and changed since the last save. Its
-      // first save needs the winner's payment step (the API takes it whole), so until there is
-      // one it stays a draft.
-      const savedPhases: Partial<Record<WorkflowStepPhase, boolean>> = {};
-      const awardReady =
-        phaseSaved.POST_AUCTION ||
-        pendingSteps.POST_AUCTION.some((item) => resolveStr(item.type) === 'PAYMENT_STEP');
-      if (
-        awardReady &&
-        !Object.keys(validateStep(5, state)).length &&
-        savedWrites.current.postRules !== WRITE_INPUT.postRules(state, pendingSteps)
-      ) {
-        savedPhases.POST_AUCTION = await persistence.persistPostAuctionRules(
-          state,
-          pendingSteps.POST_AUCTION,
-        );
-        saved.push('postRules');
-      }
-      recordSaved(state, saved, draftsAfter(savedPhases));
-      markPhasesSaved(savedPhases);
+      // Every screen after Basics saves itself, with its own "Save & continue".
+      recordSaved(state, saved);
       setSavedAt(new Date());
       toast.success(mode === 'edit' ? 'Changes saved.' : 'Draft saved.');
     } catch (err) {
@@ -604,10 +525,8 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     setBusy('publish');
     setErrors({});
     try {
-      const savedPhases = await persistence.publish(state, pendingSteps);
-      const phases = { POST_AUCTION: savedPhases.post };
-      recordSaved(state, ALL_WRITES, draftsAfter(phases));
-      markPhasesSaved(phases);
+      await persistence.publish(state);
+      recordSaved(state, ALL_WRITES);
       void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
       setSavedAt(new Date());
       toast.success('Auction published.');
@@ -643,7 +562,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     workflowCount,
     postWorkflowCount,
     inviteStats,
-    workflowDrafts,
+    workflowDrafts: NO_WORKFLOW_DRAFTS,
     setupSummary,
     unitNotice:
       config.unit && !config.unit.supported && config.unit.rawType
@@ -651,7 +570,6 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
         : null,
     startTime: state.schedule.startTime || config.startTimeFallback || '',
     patchBasics,
-    patchAward,
     markReviewed,
     goToStep,
     goNext,
@@ -665,9 +583,7 @@ export function useAuctionWizardController(config: AuctionWizardConfig) {
     exit,
     finish,
     // React state setters are stable, so children can list them as effect deps.
-    setPostWorkflowCount,
     setInviteStats,
-    setWorkflowIssues,
   };
 }
 

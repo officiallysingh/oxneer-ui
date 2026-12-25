@@ -25,12 +25,7 @@ import {
   type ParticipationField,
   type ParticipationValues,
 } from '../_lib/wizard/participation';
-import {
-  savedStepsOf,
-  stepKindLabel,
-  type SavedStep,
-  type StepDraft,
-} from '../_lib/wizard/workflow-steps';
+import { lineOfSentStep, savedStepsOf, type SavedStep } from '../_lib/wizard/workflow-steps';
 import { revealRow, showProblemsAtFields } from './formProblems';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
@@ -53,18 +48,6 @@ function revealFirstOf(fields: readonly string[]): void {
   const first = ROWS_IN_ORDER.find((row) => rows.includes(row));
   if (first) revealRow(participationRowId(first));
 }
-
-/** A step the first save just sent, as a line shows it until the auction is read again. */
-const lineOfSent = (step: StepDraft): SavedStep => ({
-  id: step.key,
-  type: step.kind,
-  kindLabel: stepKindLabel(step.kind),
-  name: step.name.trim(),
-  mandatory: step.mandatory,
-  deadline: step.deadline,
-  participantOnly: false,
-  draft: null,
-});
 
 const NEW_STEP_IS_OPEN = 'Add or cancel the step that is open first.';
 const SAVED_STEP_IS_OPEN = 'Save or cancel the step that is open first.';
@@ -207,7 +190,7 @@ export function useParticipationForm(setup: AuctionSetup): ParticipationForm {
     savedMinimum: isRead ? heldMinimum : minimumJustSent,
     savedSteps: isRead
       ? savedStepsOf(auction, 'PRE_AUCTION')
-      : (sentHere?.steps ?? []).map(lineOfSent),
+      : (sentHere?.steps ?? []).map(lineOfSentStep),
     stepsAreRead: isRead,
     setStepIsOpen,
     save,

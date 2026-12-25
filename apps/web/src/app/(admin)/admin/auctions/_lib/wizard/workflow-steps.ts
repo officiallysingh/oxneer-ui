@@ -10,8 +10,8 @@ import {
   type Labelled,
   type PaymentHead,
   type PaymentModeName,
-  type PreAuctionStepInput,
   type WorkflowStep,
+  type WorkflowStepInput,
 } from '@oxneer/api';
 
 import {
@@ -19,6 +19,7 @@ import {
   headInputOf,
   headsProblemOf,
   newHeadDraft,
+  wholePriceHead,
   type HeadContext,
   type HeadDraft,
 } from './payment-heads';
@@ -33,15 +34,35 @@ export const BANK_DETAILS_STEP = 'BANK_DETAIL_FORM_STEP';
 /** A payment asked before the auction: a deposit or a fee to take part. */
 export const PAYMENT_STEP = 'PRE_AUCTION_PAYMENT_STEP';
 
-/** The kinds of step the screen can add, in the order the platform places them. */
+/** A payment asked of the winner: the price, or a share of it, and what comes with it. */
+export const WINNER_PAYMENT_STEP = 'POST_AUCTION_PAYMENT_STEP';
+
+/** The kinds of step the screens can add, in the order the platform places them. */
 export const STEP_KINDS = [
   TERMS_STEP,
   PARTICIPATION_FORM_STEP,
   CUSTOM_FORM_STEP,
   BANK_DETAILS_STEP,
   PAYMENT_STEP,
+  WINNER_PAYMENT_STEP,
 ] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
+
+/** The kinds each phase takes. Terms and the participation form are before the auction only. */
+const KINDS_OF_PHASE: Record<StepPhase, readonly StepKind[]> = {
+  PRE_AUCTION: [
+    TERMS_STEP,
+    PARTICIPATION_FORM_STEP,
+    CUSTOM_FORM_STEP,
+    BANK_DETAILS_STEP,
+    PAYMENT_STEP,
+  ],
+  POST_AUCTION: [CUSTOM_FORM_STEP, BANK_DETAILS_STEP, WINNER_PAYMENT_STEP],
+};
+
+/** A payment's type says its phase. */
+export const isPaymentKind = (kind: StepKind): boolean =>
+  kind === PAYMENT_STEP || kind === WINNER_PAYMENT_STEP;
 
 /** The kinds that ask a participant to fill a form made under Metadata. */
 export const isFormKind = (kind: StepKind): boolean =>
@@ -90,6 +111,10 @@ const PRESET: Record<StepKind, { name: string; description: string }> = {
     name: 'Payment',
     description: 'Pay to take part in this auction.',
   },
+  POST_AUCTION_PAYMENT_STEP: {
+    name: 'Payment',
+    description: 'Pay what is due after the award.',
+  },
 };
 
 /** A step as its editor holds it, before it is saved. */
@@ -122,7 +147,21 @@ export interface StepDraft {
 
 export type TermsSource = 'TEXT' | 'DOCUMENT';
 
-export function newStepDraft(kind: StepKind, key: string): StepDraft {
+/**
+ * What a new payment asks for first. Before the auction a deposit, its refund terms preset.
+ * After it the whole winning price; where the auction buys its winner is paid, so a fee.
+ */
+function firstHeadOf(kind: StepKind, key: string, direction: HeadContext['direction']): HeadDraft {
+  if (kind === PAYMENT_STEP) return newHeadDraft('DEPOSIT', key);
+  return direction === 'FORWARD' ? wholePriceHead(key) : newHeadDraft('FEE', key);
+}
+
+/** A new step of a kind. `direction` is the auction's: it decides what a winner's payment asks for. */
+export function newStepDraft(
+  kind: StepKind,
+  key: string,
+  direction: HeadContext['direction'] = 'FORWARD',
+): StepDraft {
   return {
     key,
     kind,
@@ -136,27 +175,38 @@ export function newStepDraft(kind: StepKind, key: string): StepDraft {
     revision: 0,
     manualApproval: false,
     mode: 'ONLINE',
-    // A payment asks for something: it starts with a deposit, its refund terms preset.
-    heads: kind === PAYMENT_STEP ? [newHeadDraft('DEPOSIT', `${key}-head-1`)] : [],
+    // A payment asks for something from the start.
+    heads: isPaymentKind(kind) ? [firstHeadOf(kind, `${key}-head-1`, direction)] : [],
   };
 }
 
-/** The kinds that can still be added, given the kinds the auction's steps already have. */
-export function kindsStillToAdd(held: readonly string[]): StepKind[] {
-  return STEP_KINDS.filter((kind) => !(TAKEN_ONCE.includes(kind) && held.includes(kind)));
+/**
+ * The kinds that can still be added to a phase, given the kinds the auction's steps already
+ * have, in both phases: bank details are asked once in all.
+ */
+export function kindsStillToAdd(
+  held: readonly string[],
+  phase: StepPhase = 'PRE_AUCTION',
+): StepKind[] {
+  return KINDS_OF_PHASE[phase].filter(
+    (kind) => !(TAKEN_ONCE.includes(kind) && held.includes(kind)),
+  );
 }
 
 export type StepDraftField =
   'name' | 'description' | 'terms' | 'form' | 'mode' | 'heads' | 'deadline';
 
-/** What the rules of a step take from its auction: which way it runs, and its currency. */
-export type StepRules = Pick<HeadContext, 'direction' | 'currency'>;
+/**
+ * What the rules of a step depend on besides the step: the phase it is asked in, and of its
+ * auction which way it runs and its currency. The same a payment's heads depend on.
+ */
+export type StepRules = HeadContext;
 
-/** A payment asked on this screen is one before the auction. */
-export const headContextOf = (rules: StepRules): HeadContext => ({
+const RULES_BEFORE_A_SALE: StepRules = {
   phase: 'PRE_AUCTION',
-  ...rules,
-});
+  direction: 'FORWARD',
+  currency: 'INR',
+};
 
 /** What is wrong with a step: at its fields, or (`step`) with the step as a whole. */
 export type StepProblems = Partial<Record<StepDraftField | 'step', string>>;
@@ -165,6 +215,9 @@ const NAME_NEEDED = 'Give the step a name.';
 const TERMS_NEEDED = 'Terms and conditions need a text or an uploaded file';
 const DESCRIPTION_KEPT = 'A saved description can be changed, but not removed.';
 const FORM_NEEDED = 'Choose the form participants fill.';
+// The backend's own sentence, so that a refusal reads the same wherever it is found.
+const DEADLINE_NEEDED = 'After the auction a mandatory step and every payment need a deadline';
+const PRICE_NEEDS_MANDATORY = 'Only a mandatory payment takes a share of the price.';
 
 /** A rich text editor left empty still holds its tags. */
 function hasText(html: string): boolean {
@@ -188,7 +241,7 @@ function hasTerms(draft: StepDraft): boolean {
 export function stepDraftProblemsOf(
   draft: StepDraft,
   saved?: { description: string },
-  rules: StepRules = { direction: 'FORWARD', currency: 'INR' },
+  rules: StepRules = RULES_BEFORE_A_SALE,
 ): StepProblems {
   const problems: StepProblems = {};
   if (draft.name.trim() === '') problems.name = NAME_NEEDED;
@@ -199,17 +252,54 @@ export function stepDraftProblemsOf(
   if (isFormKind(draft.kind) && (draft.typeId === '' || draft.revision < 1)) {
     problems.form = FORM_NEEDED;
   }
-  const headsProblem =
-    draft.kind === PAYMENT_STEP ? headsProblemOf(draft.heads, headContextOf(rules)) : null;
+  const headsProblem = isPaymentKind(draft.kind) ? headsProblemOfStep(draft, rules) : null;
   if (headsProblem) problems.heads = headsProblem;
+  if (needsDeadline(draft, rules.phase) && !hasDeadline(draft.deadline)) {
+    problems.deadline = DEADLINE_NEEDED;
+  }
   return problems;
+}
+
+/** What is wrong with a payment's heads: each for itself, then as the heads of this step. */
+function headsProblemOfStep(draft: StepDraft, rules: StepRules): string | null {
+  const ofHeads = headsProblemOf(draft.heads, rules);
+  if (ofHeads) return ofHeads;
+  return takesPriceShare(draft) && !draft.mandatory ? PRICE_NEEDS_MANDATORY : null;
 }
 
 /** A deadline of no time is no deadline: zero is refused, so none is sent. */
 const hasDeadline = (deadline: string): boolean => secondsOf(deadline) > 0;
 
+/**
+ * Before the auction a step without a deadline of its own is due by the start. After it nothing
+ * ends the wait, so what must be done, and every payment, says by when.
+ */
+export const needsDeadline = (
+  draft: Pick<StepDraft, 'kind' | 'mandatory'>,
+  phase: StepPhase,
+): boolean => phase === 'POST_AUCTION' && (draft.mandatory || isPaymentKind(draft.kind));
+
+/** A payment that takes a share of the price is mandatory: the sale depends on it. */
+export const takesPriceShare = (draft: Pick<StepDraft, 'heads'>): boolean =>
+  draft.heads.some((head) => head.type === 'PRICE');
+
+/** The step with some of it changed. Heads that take a share of the price make it mandatory. */
+export function stepWithChange(draft: StepDraft, change: Partial<StepDraft>): StepDraft {
+  const changed = { ...draft, ...change };
+  return takesPriceShare(changed) ? { ...changed, mandatory: true } : changed;
+}
+
+/** Who does the steps of a phase, and what the screen says while it has none. */
+export const PHASE_WORDS: Record<StepPhase, { who: string; noSteps: string }> = {
+  PRE_AUCTION: { who: 'Participants', noSteps: 'No steps: participants join directly.' },
+  POST_AUCTION: {
+    who: 'The winner',
+    noSteps: 'No steps: nothing is asked of the winner on the platform.',
+  },
+};
+
 /** A step as it is sent. No order goes with it: the platform places each kind. */
-export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepInput {
+export function stepInputOf(draft: StepDraft, phase: StepPhase): WorkflowStepInput {
   const description = draft.description.trim();
   const common = {
     name: draft.name.trim(),
@@ -235,13 +325,14 @@ export function stepInputOf(draft: StepDraft, phase: StepPhase): PreAuctionStepI
     };
   }
   if (draft.kind === CUSTOM_FORM_STEP) return { type: CUSTOM_FORM_STEP, phase, ...common, ...form };
-  if (draft.kind === PAYMENT_STEP) {
-    // Its type says the phase: a payment before the auction.
+  if (draft.kind === PAYMENT_STEP || draft.kind === WINNER_PAYMENT_STEP) {
+    // Its type says the phase, and the phase which outcomes its heads answer.
+    const ofPayment = draft.kind === PAYMENT_STEP ? 'PRE_AUCTION' : 'POST_AUCTION';
     return {
-      type: PAYMENT_STEP,
+      type: draft.kind,
       ...common,
       mode: draft.mode,
-      heads: draft.heads.map((head) => headInputOf(head, 'PRE_AUCTION')),
+      heads: draft.heads.map((head) => headInputOf(head, ofPayment)),
     };
   }
   return { type: BANK_DETAILS_STEP, phase, ...common };
@@ -277,6 +368,64 @@ export function stepDraftOf(step: WorkflowStep): StepDraft | null {
   };
 }
 
+// ---------- a refused first save of a phase, as far as it is about its steps
+
+/** Refusals of a phase's first save about its steps as a whole, each in the backend's sentence. */
+const SENT_STEPS_REFUSALS = [
+  'workflow-step-already-exists',
+  'managed-type-not-found',
+  'managed-type-revision-not-found',
+  'managed-type-kind-mismatch',
+  'managed-type-deleted',
+  'payment-head-amount-too-precise',
+  'payment-head-forward-only',
+  'price-heads-above-full-price',
+];
+
+const TERMS_DOCUMENT_GONE =
+  'The uploaded document of the terms is no longer there: open the step and upload it again.';
+
+const SENT_STEP_PROPERTY = /^steps\[(\d+)\]/;
+
+/** What a refused first save says about the steps it sent as a whole, or null. */
+export function sentStepsRefusalOf(error: unknown): string | null {
+  if (!isApiProblem(error)) return null;
+  if (SENT_STEPS_REFUSALS.includes(error.code)) return error.detail;
+  // The only file a first save names is the document of the terms.
+  return error.is('blob-not-found') ? TERMS_DOCUMENT_GONE : null;
+}
+
+/**
+ * What a refused property of a first save says about its steps, or null when it is not theirs.
+ * A step is named by its place in what was sent: the message says its name.
+ */
+export function sentStepProblemOf(
+  property: string,
+  message: string,
+  sent: readonly StepDraft[],
+): string | null {
+  const ofStep = SENT_STEP_PROPERTY.exec(property);
+  if (!ofStep) return property === 'steps' ? message : null;
+  const name = sent[Number(ofStep[1])]?.name;
+  return name ? `${name}: ${message}` : message;
+}
+
+/** A step a first save just sent, as a line shows it until the auction is read again. */
+export function lineOfSentStep(step: StepDraft): SavedStep {
+  return {
+    id: step.key,
+    type: step.kind,
+    kindLabel: stepKindLabel(step.kind),
+    name: step.name.trim(),
+    mandatory: step.mandatory,
+    deadline: step.deadline,
+    participantOnly: false,
+    draft: null,
+  };
+}
+
+// ---------- a refused change of one step
+
 /** The refusals about a step as a whole, said in the backend's sentence. */
 const STEP_REFUSALS = [
   'workflow-step-already-exists',
@@ -294,10 +443,24 @@ const FORM_REFUSALS = [
 ];
 
 /** The refusals about a payment's heads, said at the heads in the backend's sentence. */
-const HEADS_REFUSALS = ['payment-head-amount-too-precise', 'payment-head-forward-only'];
+const HEADS_REFUSALS = [
+  'payment-head-amount-too-precise',
+  'payment-head-forward-only',
+  'price-heads-above-full-price',
+];
 
 /** The rules of a payment's heads taken together, which the backend names on the step. */
-const HEADS_RULES = ['noAwardAnswered', 'withoutPriceHeads', 'baseHeadsOfStep', 'headNamesUnique'];
+const HEADS_RULES = [
+  'noAwardAnswered',
+  'withoutPriceHeads',
+  'baseHeadsOfStep',
+  'headNamesUnique',
+  // Of a winner's payment: nothing is answered for no award or counted towards the price, and
+  // a share of the price makes the payment mandatory.
+  'withoutNoAwardAnswers',
+  'withoutCredit',
+  'priceHeadsMandatory',
+];
 
 const DOCUMENT_GONE = 'The uploaded document is no longer there: upload it again.';
 
@@ -305,6 +468,7 @@ const FIELD_OF_PROPERTY: Record<string, StepDraftField> = {
   name: 'name',
   description: 'description',
   deadline: 'deadline',
+  postAuctionDeadlineGiven: 'deadline',
   textOrFileGiven: 'terms',
   tncText: 'terms',
   tncBlobId: 'terms',

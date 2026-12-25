@@ -1,0 +1,289 @@
+/**
+ * The Award screen on the real backend (brief B5; setup.md, "Screen 5: Award"): who wins is
+ * shown; the first save posts how a tie is broken, the award confirmation, the winner's steps,
+ * the reminder leads and what a missed deadline does together; afterwards the leads and that
+ * answer are the screen's own settings. What the auction still needs is what the setup summary
+ * finds.
+ */
+import {
+  getAuction,
+  nameOf,
+  setOfferRules,
+  updateAuction,
+  type Auction,
+  type OfferRulesInput,
+} from '@oxneer/api';
+import type { Locator, Page } from '@playwright/test';
+
+import { SAVE_AND_CONTINUE, held, openSetup } from './20-support';
+import { expect, test } from './support/fixtures';
+import type { ApiSession } from './support/session';
+
+const AWARD = 5;
+const MISSED_DEADLINE = 'When the winner misses a deadline';
+const TIE_MISSING = 'Offers can tie in this auction: choose how a tie is broken';
+const LEADS_MISSING = 'Steps have deadlines: say how long before them the winner is reminded';
+const ANSWER_MISSING =
+  'The winner has mandatory steps: say whether a missed deadline ends the auction or waits for your decision';
+
+const winnerSection = (page: Page) => page.getByRole('region', { name: 'Winner', exact: true });
+const stepsSection = (page: Page) => page.getByRole('region', { name: 'Steps after the award' });
+const remindersSection = (page: Page) => page.getByRole('region', { name: 'Reminders' });
+const missedDeadline = (page: Page) => page.getByRole('region', { name: MISSED_DEADLINE });
+const findings = (page: Page) => page.getByRole('region', { name: 'Findings on this screen' });
+
+/** Fills a length given in hours and minutes, in the group of that name. */
+async function setLength(within: Page | Locator, name: string, hours: number, minutes = 0) {
+  const group = within.getByRole('group', { name });
+  await group.getByLabel('Hours').fill(String(hours));
+  await group.getByLabel('Minutes').fill(String(minutes));
+}
+
+async function saveAndGoOnToReview(page: Page) {
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(page.getByRole('heading', { name: /^Review/, level: 2 })).toBeVisible();
+}
+
+/** Opens the editor of a new step of the kind. */
+async function startStep(page: Page, kind: string): Promise<Locator> {
+  await stepsSection(page).getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('menuitem', { name: kind }).click();
+  return page.getByRole('group', { name: `New step: ${kind}` });
+}
+
+/** Adds the payment a winner's step starts as, due the given hours after the award. */
+async function addPayment(page: Page, dueAfterHours: number) {
+  const payment = await startStep(page, 'Payment');
+  await setLength(payment, 'Deadline', dueAfterHours);
+  await payment.getByRole('button', { name: 'Add step' }).click();
+  await expect(payment).toHaveCount(0);
+}
+
+const SEALED: OfferRulesInput = {
+  protocol: { mechanism: 'SEALED', participantVisibility: 'HIDDEN', offerVisibility: 'RANK' },
+  sealedOfferPolicy: { type: 'SEALED_OFFER_POLICY', revisions: 1, improvingOnly: true },
+};
+
+async function makeSealed(viewer: ApiSession, auctionId: string) {
+  const { etag } = await getAuction(viewer.api, auctionId, []);
+  await setOfferRules(viewer.api, auctionId, SEALED, etag);
+}
+
+/** The policies of the clearing phase besides the winner rule: "RANDOM_TIE_BREAKING_POLICY", "AWARD_CONFIRMATION_POLICY PT48H AWARD". */
+function awardPoliciesOf(auction: Auction): string[] {
+  type Held = { confirmWithin?: string; onLapse?: Parameters<typeof nameOf>[0] };
+  return (auction.policies ?? [])
+    .filter((policy) => policy.phase && nameOf(policy.phase) === 'CLEARING')
+    .map((policy) => {
+      const type: string = policy.type ? nameOf(policy.type) : '';
+      const { confirmWithin, onLapse } = policy as Held;
+      return confirmWithin ? `${type} ${confirmWithin} ${onLapse ? nameOf(onLapse) : ''}` : type;
+    })
+    .filter((line) => line !== 'WINNER_DETERMINATION_POLICY' && line !== 'RESERVE_PRICE_POLICY');
+}
+
+/** "POST_AUCTION_PAYMENT_STEP mandatory PT72H" for each step after the auction, in the platform's order. */
+function winnerStepsOf(auction: Auction): string[] {
+  return (auction.workflow ?? [])
+    .filter((step) => step.phase && nameOf(step.phase) === 'POST_AUCTION')
+    .sort((one, other) => (one.order ?? 0) - (other.order ?? 0))
+    .map(
+      (step) =>
+        `${step.type ? nameOf(step.type) : ''} ${step.mandatory ? 'mandatory' : 'optional'} ${step.deadline ?? 'no deadline'}`,
+    );
+}
+
+const leadsOf = (auction: Auction) => auction.settings?.reminderLeads?.postAuction ?? [];
+const answerOf = (auction: Auction) =>
+  auction.settings?.missedDeadlineAction ? nameOf(auction.settings.missedDeadlineAction) : null;
+
+test('a sealed auction is missing its tie rule; one save posts the tie rule, the confirmation, the winner’s payment, the leads and the answer to a missed deadline; they read back, and the leads and the answer are changed afterwards', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await makeSealed(viewer, draft.id);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+
+  // Who wins is shown, not chosen. Offers can tie here, and nothing says yet how a tie is broken.
+  await expect(
+    winnerSection(page).getByText('The highest bid wins and pays its own price'),
+  ).toBeVisible();
+  await expect(findings(page).getByText(TIE_MISSING)).toBeVisible();
+  const tieRules = winnerSection(page).getByRole('radiogroup', { name: 'Tie-breaking' });
+  await expect(tieRules.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(missedDeadline(page)).toHaveCount(0);
+
+  await tieRules.getByRole('radio', { name: /^Random/ }).click();
+  await winnerSection(page).getByRole('switch', { name: 'Award confirmation' }).click();
+  await setLength(winnerSection(page), 'Confirm within', 48);
+  await winnerSection(page).getByRole('radio', { name: 'Award' }).click();
+  await expect(
+    winnerSection(page).getByText(
+      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
+    ),
+  ).toBeVisible();
+
+  // The payment of the whole price is mandatory: now a missed deadline is asked about, unanswered.
+  await addPayment(page, 72);
+  await expect(
+    stepsSection(page).getByText('Mandatory · due 72 hours after the award'),
+  ).toBeVisible();
+  await expect(missedDeadline(page).getByRole('radio', { checked: true })).toHaveCount(0);
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^I decide\./ })
+    .click();
+  await remindersSection(page).getByRole('button', { name: 'Add a reminder' }).click();
+
+  await saveAndGoOnToReview(page);
+
+  const saved = await held(viewer, draft.id);
+  expect(awardPoliciesOf(saved)).toEqual([
+    'RANDOM_TIE_BREAKING_POLICY',
+    'AWARD_CONFIRMATION_POLICY PT48H AWARD',
+  ]);
+  expect(winnerStepsOf(saved)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT72H']);
+  expect(leadsOf(saved)).toEqual(['PT24H']);
+  expect(answerOf(saved)).toBe('AWAIT_DECISION');
+
+  // Read back as saved: in words, and with nothing of the award left to find.
+  await openSetup(page, draft.id, AWARD);
+  await expect(winnerSection(page).getByText('A tie is broken at random')).toBeVisible();
+  await expect(
+    winnerSection(page).getByText(
+      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
+    ),
+  ).toBeVisible();
+  await expect(
+    stepsSection(page).getByText('Mandatory · due 72 hours after the award'),
+  ).toBeVisible();
+  await expect(missedDeadline(page).getByRole('radio', { name: /^I decide\./ })).toBeChecked();
+  await expect(page.getByText(TIE_MISSING)).toHaveCount(0);
+
+  // The leads and the answer are the screen's own: a save patches them with the auction's version.
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^The auction ends\./ })
+    .click();
+  await remindersSection(page).getByRole('button', { name: 'Remove reminder 1' }).click();
+  await saveAndGoOnToReview(page);
+
+  const changed = await held(viewer, draft.id);
+  expect(answerOf(changed)).toBe('END_AUCTION');
+  expect(leadsOf(changed)).toEqual([]);
+
+  // A step with a deadline and no reminder: the summary says what is missing.
+  await openSetup(page, draft.id, AWARD);
+  await expect(findings(page).getByText(LEADS_MISSING)).toBeVisible();
+  await expect(
+    missedDeadline(page).getByRole('radio', { name: /^The auction ends\./ }),
+  ).toBeChecked();
+});
+
+test('an auction without a tie asks for no tie rule; a mandatory step needs a deadline; shares of the price above the whole of it are refused by the backend and said at the steps', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+
+  await expect(
+    winnerSection(page).getByText('The winner is awarded at the close, without a confirmation'),
+  ).toBeVisible();
+  await expect(winnerSection(page).getByRole('radiogroup', { name: 'Tie-breaking' })).toHaveCount(
+    0,
+  );
+  await expect(
+    stepsSection(page).getByText('No steps: nothing is asked of the winner on the platform.'),
+  ).toBeVisible();
+
+  // Bank details that must be given say by when; left optional they need no deadline.
+  const bank = await startStep(page, 'Bank details');
+  await bank.getByRole('button', { name: 'Add step' }).click();
+  await expect(
+    bank.getByText('After the auction a mandatory step and every payment need a deadline'),
+  ).toBeVisible();
+  await bank.getByRole('switch', { name: 'Mandatory' }).click();
+  await bank.getByRole('button', { name: 'Add step' }).click();
+  await expect(stepsSection(page).getByText('Optional · no deadline of its own')).toBeVisible();
+
+  // Two payments, each of the whole price.
+  await addPayment(page, 72);
+  const second = await startStep(page, 'Payment');
+  await second.getByLabel('Name', { exact: true }).first().fill('Second payment');
+  await second.getByRole('group', { name: 'Head 1' }).getByLabel('Name').fill('Second share');
+  await setLength(second, 'Deadline', 96);
+  await second.getByRole('button', { name: 'Add step' }).click();
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^The auction ends\./ })
+    .click();
+  await remindersSection(page).getByRole('button', { name: 'Add a reminder' }).click();
+
+  await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
+  await expect(stepsSection(page).getByText(/would make up 200% of the price/)).toBeVisible();
+  expect(winnerStepsOf(await held(viewer, draft.id))).toEqual([]);
+
+  // Without the second payment the price is asked once, and the phase is saved.
+  await stepsSection(page).getByRole('button', { name: 'Delete Second payment' }).click();
+  await saveAndGoOnToReview(page);
+
+  const saved = await held(viewer, draft.id);
+  expect(winnerStepsOf(saved)).toEqual([
+    'BANK_DETAIL_FORM_STEP optional no deadline',
+    'POST_AUCTION_PAYMENT_STEP mandatory PT72H',
+  ]);
+  expect(awardPoliciesOf(saved)).toEqual([]);
+  expect(answerOf(saved)).toBe('END_AUCTION');
+});
+
+test('where the auction buys, the lowest ask wins and a payment of the winner starts with a fee; saved without an answer to a missed deadline, the summary says it is missing', async ({
+  page,
+  browseAs,
+  seed,
+}) => {
+  const viewer = (await seed.auctioneer()).session;
+  const draft = await seed.auction('DRAFT');
+  const { etag } = await getAuction(viewer.api, draft.id, []);
+  await updateAuction(viewer.api, draft.id, { direction: 'REVERSE' }, etag);
+  await browseAs(viewer);
+  await openSetup(page, draft.id, AWARD);
+
+  await expect(
+    winnerSection(page).getByText('The lowest ask wins and is paid its own price'),
+  ).toBeVisible();
+
+  // The winner is paid: there is no price to take a share of.
+  const payment = await startStep(page, 'Payment');
+  const head = payment.getByRole('group', { name: 'Head 1' });
+  await expect(head.getByRole('combobox', { name: 'Type' })).toHaveText(/Fee/);
+  await head.getByRole('combobox', { name: 'Type' }).click();
+  await expect(page.getByRole('option', { name: 'Share of the price' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await head.getByLabel('Name').fill('Supplier fee');
+  await head.getByLabel('Description').fill('Fee of the winning supplier');
+  await head.getByLabel(/^Amount/).fill('500');
+  await setLength(payment, 'Deadline', 48);
+  await payment.getByRole('button', { name: 'Add step' }).click();
+  await remindersSection(page).getByRole('button', { name: 'Add a reminder' }).click();
+
+  // The question is asked and left unanswered: the step is saved all the same.
+  await expect(missedDeadline(page).getByRole('radio', { checked: true })).toHaveCount(0);
+  await saveAndGoOnToReview(page);
+
+  const saved = await held(viewer, draft.id);
+  expect(winnerStepsOf(saved)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT48H']);
+  expect(answerOf(saved)).toBeNull();
+
+  await openSetup(page, draft.id, AWARD);
+  await expect(findings(page).getByText(ANSWER_MISSING)).toBeVisible();
+  await missedDeadline(page)
+    .getByRole('radio', { name: /^I decide\./ })
+    .click();
+  await saveAndGoOnToReview(page);
+  expect(answerOf(await held(viewer, draft.id))).toBe('AWAIT_DECISION');
+});

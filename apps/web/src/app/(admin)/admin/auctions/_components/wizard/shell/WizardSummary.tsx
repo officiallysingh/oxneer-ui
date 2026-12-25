@@ -8,7 +8,6 @@ import {
   Flag,
   ListChecks,
   Package,
-  PackageX,
   Scale,
   ShieldCheck,
   Tag,
@@ -21,18 +20,15 @@ import {
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@oxneer/ui';
 import { currencySymbol } from '@/components/common/admin/format';
-import { useAuctionWizard } from '../../../_context';
+import { useAuctionSetupIfCreated, useAuctionWizard } from '../../../_context';
+import { awardFactsOf, winnerInShort } from '../../../_lib/wizard/award';
 import {
-  confirmationLabel,
   endTimeFor,
   formatDateTime,
   formatMoney,
   minimumLabel,
-  noSaleLabel,
   softCloseLabel,
-  tiesLabel,
   windowSummary,
-  winnerLabel,
 } from '../../../_lib/wizard/summary';
 import { AuctionFacts } from './AuctionFacts';
 
@@ -83,7 +79,10 @@ const Muted = ({ children }: { children: ReactNode }) => (
  *  type, direction, access, mechanism and currency are icons beside the title. */
 export function WizardSummary() {
   const { state, workflowCount, postWorkflowCount } = useAuctionWizard();
+  const setup = useAuctionSetupIfCreated();
   const { basics, offer, schedule, participation } = state;
+  // The award is what the auction has saved: its screen keeps its own form.
+  const award = setup ? awardFactsOf(setup.auction) : null;
   const forward = basics.direction === 'FORWARD';
   const nouns = forward ? 'bidders' : 'suppliers';
   const money = (value: string) => formatMoney(value, basics.currencyUnit);
@@ -203,16 +202,15 @@ export function WizardSummary() {
 
         <Group title="Award">
           <Row icon={Trophy} label="Who wins and what they pay">
-            {winnerLabel(state)}
+            {winnerInShort(basics.direction)}
           </Row>
-          <Row icon={Scale} label="Ties">
-            {tiesLabel(state)}
-          </Row>
-          <Row icon={PackageX} label={forward ? 'If nothing sells' : 'If nothing is awarded'}>
-            {noSaleLabel(state)}
-          </Row>
-          <Row icon={BadgeCheck} label="Confirming the result">
-            {confirmationLabel(state)}
+          {award?.tie && (
+            <Row icon={Scale} label="Ties">
+              {award.tie}
+            </Row>
+          )}
+          <Row icon={BadgeCheck} label="Confirming the award">
+            {award?.confirmation ?? 'Awarded at the close'}
           </Row>
           <Row icon={ListChecks} label="Workflow steps after the auction">
             {postWorkflowCount} step{postWorkflowCount === 1 ? '' : 's'} after

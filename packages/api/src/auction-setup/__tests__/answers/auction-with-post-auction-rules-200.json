@@ -1,0 +1,233 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7",
+  "status": 200,
+  "etag": "\"3\"",
+  "body": {
+    "id": "65f014c3e9dc326dd15edef7",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.sfvnibmn",
+    "description": "Seeded DRAFT auction.sfvnibmn, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": ["PT24H", "PT2H"]
+      },
+      "missedDeadlineAction": {
+        "AWAIT_DECISION": "The auction waits for the auctioneer, who completes the step for the winner or ends the auction unfulfilled"
+      },
+      "auctioneers": ["kiran.shah"]
+    },
+    "auctioneers": [
+      {
+        "username": "kiran.shah",
+        "emailId": "kiran.shah@example.com",
+        "mobileNo": null,
+        "firstName": "Kiran",
+        "lastName": "Shah",
+        "profilePictureUrl": null,
+        "enabled": true,
+        "deleted": false
+      }
+    ],
+    "categories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "65f014c3e9dc326dd15edef7"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "SEALED": "Hidden offers by a deadline, opened together at auction end"
+      },
+      "participantVisibility": {
+        "HIDDEN": "Nothing of who the others are"
+      },
+      "offerVisibility": {
+        "RANK": "Only the participant's own rank; never the winning price"
+      }
+    },
+    "unit": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.ncrtxlte",
+      "item": {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Phone for DRAFT lot.ncrtxlte",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-25T16:08:04.712+05:30",
+      "changedBy": "kiran.shah"
+    },
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "policies": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Sealed Offer Policy",
+        "description": "Sealed Offer Policy",
+        "order": 1,
+        "type": {
+          "SEALED_OFFER_POLICY": "Sealed Offer Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "revisions": 1,
+        "improvingOnly": true
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Earliest offer wins a tie",
+        "description": "Earliest Offer Tie Breaking Policy",
+        "order": 1,
+        "type": {
+          "EARLIEST_OFFER_TIE_BREAKING_POLICY": "Earliest Offer Tie Breaking Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        }
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 2,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "name": "Award confirmation",
+        "description": "Award Confirmation Policy",
+        "order": 3,
+        "type": {
+          "AWARD_CONFIRMATION_POLICY": "Award Confirmation Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "confirmWithin": "PT24H",
+        "onLapse": {
+          "FAIL": "The auction ends without an award"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+        },
+        "name": "Bank details",
+        "description": "Bank Detail Form Step",
+        "order": 1,
+        "phase": {
+          "POST_AUCTION": "Post Auction"
+        },
+        "mandatory": false,
+        "participantOnly": false
+      },
+      {
+        "id": "65f014c3e9dc326dd15edef7",
+        "type": {
+          "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+        },
+        "name": "Winning amount",
+        "description": "Pay the price.",
+        "order": 2,
+        "phase": {
+          "POST_AUCTION": "Post Auction"
+        },
+        "mandatory": true,
+        "deadline": "PT72H",
+        "mode": {
+          "OFFLINE": "Offline"
+        },
+        "heads": [
+          {
+            "name": "Winning amount",
+            "description": "The price of the winning bid",
+            "type": {
+              "PRICE": "Price"
+            },
+            "basis": {
+              "PERCENTAGE_OF_PRICE": "Percentage of Price"
+            },
+            "value": 60,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": null,
+              "settlement": null,
+              "unfulfilment": {
+                "REFUNDABLE": "Refundable"
+              }
+            }
+          },
+          {
+            "name": "Buyer premium",
+            "description": "Buyer premium on the winning price",
+            "type": {
+              "FEE": "Fee"
+            },
+            "basis": {
+              "PERCENTAGE_OF_PRICE": "Percentage of Price"
+            },
+            "value": 2,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": null,
+              "settlement": {
+                "NON_REFUNDABLE": "Non-refundable"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      }
+    ],
+    "updateAllowed": true
+  }
+}

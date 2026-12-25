@@ -81,9 +81,16 @@ export const PRICE_MEANT: Record<PaymentPhase, string> = {
   POST_AUCTION: 'After the auction the price is the winning price.',
 };
 
-/** The types a head can be: a share of the price is paid by the winner, so only after the auction. */
-export function headTypesOf(phase: PaymentPhase): PaymentHeadTypeName[] {
-  return phase === 'PRE_AUCTION' ? ['DEPOSIT', 'FEE', 'TAX'] : ['DEPOSIT', 'PRICE', 'FEE', 'TAX'];
+/**
+ * The types a head can be. A share of the price is paid by the winner of an auction that sells:
+ * so only after the auction, and not where the auction buys and its winner is paid.
+ */
+export function headTypesOf({
+  phase,
+  direction,
+}: Pick<HeadContext, 'phase' | 'direction'>): PaymentHeadTypeName[] {
+  const takesPrice = phase === 'POST_AUCTION' && direction === 'FORWARD';
+  return takesPrice ? ['DEPOSIT', 'PRICE', 'FEE', 'TAX'] : ['DEPOSIT', 'FEE', 'TAX'];
 }
 
 const BASES: Record<PaymentHeadTypeName, PaymentHeadBasisName[]> = {
@@ -129,11 +136,14 @@ const KEPT = {
   unfulfilment: 'NON_REFUNDABLE',
 } as const;
 
-/** The refund terms a new head starts with: a deposit goes back unless the winner defaults. */
+/**
+ * The refund terms a new head starts with: a deposit goes back unless the winner defaults, and
+ * the price a winner paid goes back when the sale falls through (the guide's own example).
+ */
 const PRESET_TERMS: Record<PaymentHeadTypeName, Record<RefundOutcome, RefundabilityName>> = {
   DEPOSIT: { noAward: 'REFUNDABLE', settlement: 'REFUNDABLE', unfulfilment: 'NON_REFUNDABLE' },
   FEE: KEPT,
-  PRICE: KEPT,
+  PRICE: { ...KEPT, unfulfilment: 'REFUNDABLE' },
   TAX: KEPT,
 };
 
@@ -147,6 +157,16 @@ export function newHeadDraft(type: PaymentHeadTypeName, key: string): HeadDraft 
     value: '',
     baseHead: '',
     refundTerms: { ...PRESET_TERMS[type] },
+  };
+}
+
+/** What a winner's payment starts with where the auction sells: the whole winning price. */
+export function wholePriceHead(key: string): HeadDraft {
+  return {
+    ...newHeadDraft('PRICE', key),
+    name: 'Winning amount',
+    description: 'The price of the winning bid',
+    value: '100',
   };
 }
 

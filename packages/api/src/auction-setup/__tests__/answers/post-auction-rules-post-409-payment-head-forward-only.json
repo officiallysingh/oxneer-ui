@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/post-auction-rules",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#payment-head-forward-only",
+    "status": 409,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/post-auction-rules",
+    "method": "POST",
+    "code": "payment-head-forward-only",
+    "title": "Conflict",
+    "detail": "Winning amount is a share of the price or a deposit counted towards it, which only a forward auction takes: the winner of a reverse auction is paid",
+    "timestamp": "2026-12-25T18:02:11.4172039+05:30"
+  }
+}

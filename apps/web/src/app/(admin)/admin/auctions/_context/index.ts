@@ -17,6 +17,7 @@ export {
   type InviteAuctionContextValue,
   type InviteParticipation,
 } from './InviteAuctionContext';
+export { AwardFormProvider, useAwardScreen } from './AwardFormContext';
 export { OfferRulesFormProvider, useOfferRulesScreen } from './OfferRulesFormContext';
 export { ParticipationFormProvider, useParticipationScreen } from './ParticipationFormContext';
 export { ScheduleFormProvider, useScheduleScreen } from './ScheduleFormContext';

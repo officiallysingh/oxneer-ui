@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/post-auction-rules",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/65f014c3e9dc326dd15edef7/post-auction-rules",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-25T18:02:11.4172039+05:30",
+    "violations": [
+      {
+        "code": "400",
+        "message": "No head of a post-auction payment answers noAward: only the winner pays it",
+        "details": "Invalid value for property steps[0].withoutNoAwardAnswers"
+      },
+      {
+        "code": "400",
+        "message": "Only a pre-auction DEPOSIT is CREDITED towards the price",
+        "details": "Invalid value for property steps[0].withoutCredit"
+      }
+    ]
+  }
+}

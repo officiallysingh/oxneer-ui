@@ -7,10 +7,12 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 
 import { useAuctionSetup } from '../../../_context';
 import { useSavedStepChanges } from '../../../_hooks/useSavedStepChanges';
+import { useStepRules } from '../../../_hooks/useStepRules';
 import { approvalWords } from '../../../_lib/wizard/form-types';
 import {
   PARTICIPATION_FORM_STEP,
-  PAYMENT_STEP,
+  PHASE_WORDS,
+  isPaymentKind,
   kindsStillToAdd,
   newStepDraft,
   stepKindLabel,
@@ -25,7 +27,6 @@ import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
 import { AddStepMenu } from './AddStepMenu';
 import { StepDraftEditor } from './StepDraftEditor';
-import { NO_STEPS } from './StepDrafts';
 import { StepLineRow } from './StepLineRow';
 
 const PARTICIPANT_ONLY = 'Only the participant can complete it';
@@ -43,15 +44,15 @@ function noteOf(step: SavedStep): string | null {
   const notes = [
     step.participantOnly ? PARTICIPANT_ONLY : null,
     step.draft?.kind === PARTICIPATION_FORM_STEP ? approvalWords(step.draft.manualApproval) : null,
-    step.draft?.kind === PAYMENT_STEP ? PAID_WORDS[step.draft.mode] : null,
+    step.draft && isPaymentKind(step.draft.kind) ? PAID_WORDS[step.draft.mode] : null,
   ].filter(Boolean);
   return notes.length > 0 ? notes.join(' · ') : null;
 }
 
 /** What deleting a step takes away, said before it is done. */
-function deletionOf(step: SavedStep): string {
+function deletionOf(step: SavedStep, phase: StepPhase): string {
   if (step.draft?.tncBlobId) return 'Its uploaded document is deleted with it.';
-  return 'Participants are no longer asked for it.';
+  return `${PHASE_WORDS[phase].who} ${phase === 'PRE_AUCTION' ? 'are' : 'is'} no longer asked for it.`;
 }
 
 /**
@@ -80,6 +81,7 @@ export function SavedSteps({
 }) {
   const setup = useAuctionSetup();
   const changes = useSavedStepChanges(setup, phase);
+  const { direction } = useStepRules(phase);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [asking, setAsking] = useState<SavedStep | null>(null);
   const [removeProblem, setRemoveProblem] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function SavedSteps({
 
   function startNew(kind: StepKind) {
     made.current += 1;
-    setEditing({ draft: newStepDraft(kind, `new-${made.current}`), saved: null });
+    setEditing({ draft: newStepDraft(kind, `new-${made.current}`, direction), saved: null });
   }
 
   async function save(draft: StepDraft, saved: SavedStep | null): Promise<StepProblems | null> {
@@ -116,7 +118,7 @@ export function SavedSteps({
   return (
     <div className="space-y-2">
       {steps.length === 0 && !editing && (
-        <p className="text-xs leading-snug text-muted-foreground">{NO_STEPS}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{PHASE_WORDS[phase].noSteps}</p>
       )}
       {shown.length > 0 && (
         <ul className="space-y-1.5">
@@ -170,12 +172,16 @@ export function SavedSteps({
       )}
       <RowProblem message={removeProblem ?? problem} />
       {canChange && !editing && (
-        <AddStepMenu kinds={kindsStillToAdd(heldKinds)} disabled={changes.busy} onPick={startNew} />
+        <AddStepMenu
+          kinds={kindsStillToAdd(heldKinds, phase)}
+          disabled={changes.busy}
+          onPick={startNew}
+        />
       )}
       <ConfirmDialog
         open={asking !== null}
         title={`Delete the step “${asking?.name ?? ''}”?`}
-        description={asking ? deletionOf(asking) : undefined}
+        description={asking ? deletionOf(asking, phase) : undefined}
         confirmLabel="Delete step"
         onConfirm={() => asking && void remove(asking)}
         onCancel={() => setAsking(null)}

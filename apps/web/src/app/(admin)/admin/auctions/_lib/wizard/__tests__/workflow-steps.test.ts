@@ -273,13 +273,15 @@ describe('the steps an auction has saved', () => {
     expect(savedStepsOf(held, 'POST_AUCTION').map((step) => step.id)).toEqual(['s9']);
   });
 
-  test('of a kind the screen has no editor for yet carry no draft', () => {
-    expect(savedStepsOf(held, 'POST_AUCTION')[0]?.draft).toBeNull();
+  test('of a kind the screen has no editor for carry no draft', () => {
+    const withAnother = {
+      ...held,
+      workflow: [{ id: 's7', type: { KYC_STEP: 'KYC Step' }, phase: { POST_AUCTION: 'Post' } }],
+    } as unknown as Auction;
+
+    expect(savedStepsOf(withAnother, 'POST_AUCTION')[0]?.draft).toBeNull();
     expect(
-      stepDraftOf({
-        id: 's5',
-        type: { POST_AUCTION_PAYMENT_STEP: 'x' },
-      } as unknown as WorkflowStep),
+      stepDraftOf({ id: 's5', type: { KYC_STEP: 'KYC Step' } } as unknown as WorkflowStep),
     ).toBeNull();
   });
 
@@ -465,7 +467,7 @@ describe('a step that asks for a form', () => {
 });
 
 describe('a step that asks for a payment', () => {
-  const RULES = { direction: 'FORWARD', currency: 'INR' } as const;
+  const RULES = { phase: 'PRE_AUCTION', direction: 'FORWARD', currency: 'INR' } as const;
   const START = newStepDraft('PRE_AUCTION_PAYMENT_STEP', 'pay');
   const EMD = {
     ...newHeadDraft('DEPOSIT', 'a'),
@@ -602,5 +604,154 @@ describe('a step that asks for a payment', () => {
     expect(
       stepProblemsOf(refused(409, 'payment-head-forward-only', 'Only a forward auction takes it')),
     ).toEqual({ heads: 'Only a forward auction takes it' });
+  });
+});
+
+describe('a step after the auction', () => {
+  const AFTER = { phase: 'POST_AUCTION', direction: 'FORWARD', currency: 'INR' } as const;
+  const DEADLINE_NEEDED = 'After the auction a mandatory step and every payment need a deadline';
+  const WINNER_PAYMENT = newStepDraft('POST_AUCTION_PAYMENT_STEP', 'w');
+
+  test('is a custom form, bank details or a payment of the winner; bank details once in all', () => {
+    expect(kindsStillToAdd([], 'POST_AUCTION')).toEqual([
+      'FORM_STEP',
+      'BANK_DETAIL_FORM_STEP',
+      'POST_AUCTION_PAYMENT_STEP',
+    ]);
+    expect(
+      kindsStillToAdd(['BANK_DETAIL_FORM_STEP', 'POST_AUCTION_PAYMENT_STEP'], 'POST_AUCTION'),
+    ).toEqual(['FORM_STEP', 'POST_AUCTION_PAYMENT_STEP']);
+    // Before the auction the winner's payment is not offered.
+    expect(kindsStillToAdd([])).not.toContain('POST_AUCTION_PAYMENT_STEP');
+  });
+
+  test('a payment of the winner starts with the whole price where the auction sells', () => {
+    expect(WINNER_PAYMENT.name).toBe('Payment');
+    expect(WINNER_PAYMENT.mandatory).toBe(true);
+    expect(WINNER_PAYMENT.heads).toEqual([
+      expect.objectContaining({
+        name: 'Winning amount',
+        description: 'The price of the winning bid',
+        type: 'PRICE',
+        basis: 'PERCENTAGE_OF_PRICE',
+        value: '100',
+      }),
+    ]);
+  });
+
+  test('a payment of the winner starts with a fee where the auction buys: its winner is paid', () => {
+    const bought = newStepDraft('POST_AUCTION_PAYMENT_STEP', 'w', 'REVERSE');
+
+    expect(bought.heads).toEqual([expect.objectContaining({ type: 'FEE', name: '', value: '' })]);
+  });
+
+  test('that is mandatory, and every payment, needs a deadline', () => {
+    expect(stepDraftProblemsOf({ ...BANK, mandatory: true }, undefined, AFTER)).toEqual({
+      deadline: DEADLINE_NEEDED,
+    });
+    expect(stepDraftProblemsOf({ ...BANK, mandatory: false }, undefined, AFTER)).toEqual({});
+    expect(stepDraftProblemsOf(WINNER_PAYMENT, undefined, AFTER)).toEqual({
+      deadline: DEADLINE_NEEDED,
+    });
+    expect(stepDraftProblemsOf({ ...WINNER_PAYMENT, deadline: 'PT72H' }, undefined, AFTER)).toEqual(
+      {},
+    );
+    // Before the auction a step without a deadline of its own is due by the start.
+    expect(stepDraftProblemsOf({ ...BANK, mandatory: true })).toEqual({});
+  });
+
+  test('a payment that takes a share of the price is mandatory', () => {
+    const optional = { ...WINNER_PAYMENT, deadline: 'PT72H', mandatory: false };
+
+    expect(stepDraftProblemsOf(optional, undefined, AFTER)).toEqual({
+      heads: 'Only a mandatory payment takes a share of the price.',
+    });
+  });
+
+  test('is sent: the payment by its type, its heads answering what a winner’s payment answers', () => {
+    expect(stepInputOf({ ...WINNER_PAYMENT, deadline: 'PT72H' }, 'POST_AUCTION')).toEqual({
+      type: 'POST_AUCTION_PAYMENT_STEP',
+      name: 'Payment',
+      description: 'Pay what is due after the award.',
+      mandatory: true,
+      deadline: 'PT72H',
+      mode: 'ONLINE',
+      heads: [
+        {
+          name: 'Winning amount',
+          description: 'The price of the winning bid',
+          type: 'PRICE',
+          basis: 'PERCENTAGE_OF_PRICE',
+          value: 100,
+          refundTerms: { unfulfilment: 'REFUNDABLE' },
+        },
+      ],
+    });
+    expect(stepInputOf({ ...BANK, mandatory: false }, 'POST_AUCTION')).toEqual({
+      type: 'BANK_DETAIL_FORM_STEP',
+      phase: 'POST_AUCTION',
+      name: 'Bank details',
+      description: 'Choose the bank account refunds are paid to.',
+      mandatory: false,
+    });
+  });
+
+  test('saved, a payment of the winner starts its editor from its mode and its heads', () => {
+    const draft = stepDraftOf({
+      id: 's9',
+      type: { POST_AUCTION_PAYMENT_STEP: 'Post Auction Payment Step' },
+      name: 'Winning amount',
+      description: 'Pay the price.',
+      order: 2,
+      phase: { POST_AUCTION: 'Post Auction' },
+      mandatory: true,
+      deadline: 'PT72H',
+      mode: { OFFLINE: 'Offline' },
+      heads: [
+        {
+          name: 'Winning amount',
+          description: 'The price of the winning bid',
+          type: { PRICE: 'Price' },
+          basis: { PERCENTAGE_OF_PRICE: 'Percentage of Price' },
+          value: 60,
+          baseHead: null,
+          refundTerms: {
+            noAward: null,
+            settlement: null,
+            unfulfilment: { REFUNDABLE: 'Refundable' },
+          },
+        },
+      ],
+    } as never);
+
+    expect(draft).toEqual(
+      expect.objectContaining({ kind: 'POST_AUCTION_PAYMENT_STEP', mode: 'OFFLINE' }),
+    );
+    expect(draft?.heads).toEqual([
+      expect.objectContaining({ type: 'PRICE', value: '60', name: 'Winning amount' }),
+    ]);
+    expect(draft?.heads[0]?.refundTerms.unfulfilment).toBe('REFUNDABLE');
+  });
+
+  test('a refusal of its deadline is said at the deadline, of its heads at the heads', () => {
+    const invalid = refused(
+      400,
+      'method-argument-not-valid-exception',
+      'Request validation failed',
+      [
+        violation('postAuctionDeadlineGiven', DEADLINE_NEEDED),
+        violation('priceHeadsMandatory', 'Only a mandatory payment takes a PRICE head'),
+        violation('withoutCredit', 'Only a pre-auction DEPOSIT is CREDITED towards the price'),
+      ],
+    );
+
+    expect(stepProblemsOf(invalid)).toEqual({
+      deadline: DEADLINE_NEEDED,
+      heads:
+        'Only a mandatory payment takes a PRICE head Only a pre-auction DEPOSIT is CREDITED towards the price',
+    });
+    expect(
+      stepProblemsOf(refused(409, 'price-heads-above-full-price', 'They would make up 130%.')),
+    ).toEqual({ heads: 'They would make up 130%.' });
   });
 });

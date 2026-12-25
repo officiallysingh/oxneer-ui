@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 
+import { useStepRules } from '../../../_hooks/useStepRules';
 import {
+  PHASE_WORDS,
   kindsStillToAdd,
   newStepDraft,
   stepKindLabel,
@@ -17,8 +19,6 @@ import { RuleIconButton } from '../offer-rules/RuleCardFrame';
 import { AddStepMenu } from './AddStepMenu';
 import { StepDraftEditor } from './StepDraftEditor';
 import { StepLineRow } from './StepLineRow';
-
-export const NO_STEPS = 'No steps: participants join directly.';
 
 /** The step in the editor: a new one, or one of the list. */
 interface Editing {
@@ -48,6 +48,7 @@ export function StepDrafts({
   /** Told whether a step is open in its editor: the screen's save waits for it. */
   onEditingChange: (isEditing: boolean) => void;
 }) {
+  const { direction } = useStepRules(phase);
   const [editing, setEditing] = useState<Editing | null>(null);
   const made = useRef(0);
 
@@ -59,7 +60,7 @@ export function StepDrafts({
 
   function startNew(kind: StepKind) {
     made.current += 1;
-    setEditing({ step: newStepDraft(kind, `draft-${made.current}`), isNew: true });
+    setEditing({ step: newStepDraft(kind, `draft-${made.current}`, direction), isNew: true });
   }
 
   function keep(step: StepDraft) {
@@ -75,7 +76,7 @@ export function StepDrafts({
   return (
     <div className="space-y-2">
       {steps.length === 0 && !editing && (
-        <p className="text-xs leading-snug text-muted-foreground">{NO_STEPS}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{PHASE_WORDS[phase].noSteps}</p>
       )}
       {shown.length > 0 && (
         <ul className="space-y-1.5">
@@ -123,7 +124,7 @@ export function StepDrafts({
       <RowProblem message={problem} />
       {!editing && (
         <AddStepMenu
-          kinds={kindsStillToAdd([...heldElsewhere, ...steps.map((step) => step.kind)])}
+          kinds={kindsStillToAdd([...heldElsewhere, ...steps.map((step) => step.kind)], phase)}
           onPick={startNew}
         />
       )}

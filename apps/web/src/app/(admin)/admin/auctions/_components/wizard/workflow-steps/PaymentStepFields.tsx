@@ -44,7 +44,7 @@ import {
   type HeadDraft,
   type HeadProblems,
 } from '../../../_lib/wizard/payment-heads';
-import { headContextOf, type StepDraft, type StepRules } from '../../../_lib/wizard/workflow-steps';
+import type { StepDraft, StepRules } from '../../../_lib/wizard/workflow-steps';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
 import { ListNotRead } from '../ui/ListNotRead';
 import { Field, MoneyField, MutedNote } from '../ui/wizard-ui';
@@ -299,7 +299,7 @@ function HeadFields({
             id={`${id}-type`}
             label="Type"
             value={head.type}
-            options={headTypesOf(context.phase)}
+            options={headTypesOf(context)}
             labels={HEAD_TYPE_LABELS}
             onChange={(type) => onChange(headOfType(head, type))}
           />
@@ -336,7 +336,8 @@ function HeadFields({
  */
 export function PaymentStepFields({
   draft,
-  rules,
+  // The rules of the step are what its heads depend on.
+  rules: context,
   problems,
   onChange,
 }: {
@@ -346,7 +347,6 @@ export function PaymentStepFields({
   problems: { mode?: string; heads?: string };
   onChange: (change: Partial<StepDraft>) => void;
 }) {
-  const context = headContextOf(rules);
   const added = useRef(0);
   // Each head says its own problem at its fields once the step was checked and found wanting.
   const showsHeadProblems = problems.heads !== undefined;

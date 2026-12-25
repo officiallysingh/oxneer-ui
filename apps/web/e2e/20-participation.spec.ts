@@ -27,7 +27,7 @@ async function setLength(within: Page | Locator, name: string, hours: number, mi
 
 async function saveAndGoOnToAward(page: Page) {
   await page.getByRole('button', { name: SAVE_AND_CONTINUE }).click();
-  await expect(page.getByRole('heading', { name: 'Award', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Award', level: 2, exact: true })).toBeVisible();
 }
 
 /** "MINIMUM 4 PT1H", or null. */

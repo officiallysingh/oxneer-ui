@@ -137,6 +137,8 @@ test('two people on one draft: the second save is refused, nothing is overwritte
   await conflict.getByRole('button', { name: 'Reload and keep my changes' }).click();
   await expect(conflict).toBeHidden();
   await expect(title).toHaveValue(mine);
+  // Under what was typed the form took what was read: the colleague's description shows.
+  await expect(page.getByLabel('Description')).toHaveValue(theirDescription);
   await page.getByRole('button', { name: SAVE }).click();
   await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
 

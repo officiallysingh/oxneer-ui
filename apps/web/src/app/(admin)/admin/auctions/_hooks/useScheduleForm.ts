@@ -29,6 +29,7 @@ import {
   type SoftCloseOffer,
 } from '../_lib/wizard/schedule';
 import { revealRow, showProblemsAtFields } from './formProblems';
+import { refillKeepingTyped, useRefillOnReload } from './formRefill';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
 /** The rows of the screen, in its order: the first one with a problem is brought into view. */
@@ -109,6 +110,12 @@ export function useScheduleForm(setup: AuctionSetup): ScheduleForm {
     saved.current = onNewClock;
     form.reset(onNewClock);
   }, [zone, auction, form]);
+
+  useRefillOnReload(setup.filledFrom, (read) => {
+    const held = scheduleValuesOf(read);
+    refillKeepingTyped(form, held);
+    saved.current = held;
+  });
 
   function change(changed: Partial<ScheduleValues>): void {
     for (const [name, value] of Object.entries(changed)) {

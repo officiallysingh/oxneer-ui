@@ -68,11 +68,13 @@ export interface AuctionSetup {
   /** The setup has a newer version than the wizard holds, and the wizard did not save it. */
   changedElsewhere: boolean;
   /**
-   * Reads the auction again and takes its version. With `discard` the screens are filled again
-   * from what was read (`filledFrom` and `fill` change); with `keep` what was typed stays.
+   * Reads the auction again and takes its version, and the screens' forms take what was read
+   * (`filledFrom` changes). With `discard` they start anew from it (`fill` changes); with
+   * `keep` what the person typed stays on top of it, and every value they did not touch is the
+   * one read: a newer version is never taken without its values.
    */
   reload: (typed: Typed) => Promise<void>;
-  /** The auction the screens' forms are filled from: as opened, or as read by the last discarding reload. */
+  /** The auction the screens' forms are filled from: as opened, or as read by the last reload. */
   filledFrom: Auction;
   /** Counts the fills. A form is keyed by it, so a discarding reload starts it from the saved values. */
   fill: number;
@@ -193,7 +195,7 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
         setHeld((before) => ({
           etag: read.etag,
           replaced: null,
-          filledFrom: typed === 'discard' ? read.data : before.filledFrom,
+          filledFrom: read.data,
           fill: typed === 'discard' ? before.fill + 1 : before.fill,
         }));
         setConflict(false);

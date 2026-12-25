@@ -20,6 +20,7 @@ import {
   isSubCategoryRefusal,
 } from '../_lib/wizard/basics';
 import { applyPreset } from '../_lib/wizard/steps';
+import { keepingTyped } from '../_lib/wizard/typed';
 import type { BasicsState } from '../_lib/wizard/types';
 import { validateBasics } from '../_lib/wizard/validation';
 import { saveReservePrice } from './reserveSave';
@@ -55,6 +56,16 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
   // What the backend holds of the screen; of a new auction, what the form opened with.
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // The auction was read again under this form (a reload that keeps what was typed): what the
+  // person changed stays, and everything else is what was read.
+  const [filledWith, setFilledWith] = useState(initial);
+  if (filledWith !== initial) {
+    setFilledWith(initial);
+    setBasics(keepingTyped(basics, saved, initial));
+    setSaved(initial);
+  }
+
   // The reserve price is a write of its own, after the auction's: until it is through, the
   // screen is not saved, whatever the two sets of values say.
   const [reserveIsOwed, setReserveIsOwed] = useState(false);

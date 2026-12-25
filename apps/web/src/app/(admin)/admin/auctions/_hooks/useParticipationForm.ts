@@ -27,6 +27,7 @@ import {
 } from '../_lib/wizard/participation';
 import { lineOfSentStep, savedStepsOf, type SavedStep } from '../_lib/wizard/workflow-steps';
 import { revealRow, showProblemsAtFields } from './formProblems';
+import { refillKeepingTyped, useRefillOnReload } from './formRefill';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
 /** The rows of the screen, in its order: the first one with a problem is brought into view. */
@@ -100,9 +101,16 @@ export function useParticipationForm(setup: AuctionSetup): ParticipationForm {
     wasRead.current = isRead;
     const held = participationValuesOf(auction);
     savedLeads.current = held.reminderLeads;
-    form.reset(held);
+    // What is typed and not saved (reminder leads, beside a policy just removed) stays.
+    refillKeepingTyped(form, held);
     setSentHere(null);
   }, [isRead, auction, form]);
+
+  useRefillOnReload(setup.filledFrom, (read) => {
+    const held = participationValuesOf(read);
+    refillKeepingTyped(form, held);
+    savedLeads.current = held.reminderLeads;
+  });
 
   function change(changed: Partial<ParticipationValues>): void {
     for (const [name, value] of Object.entries(changed)) {

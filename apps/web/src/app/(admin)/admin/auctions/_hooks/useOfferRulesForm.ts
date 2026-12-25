@@ -27,6 +27,7 @@ import { savedMechanismOf, savedProgressionOf } from '../_lib/wizard/saved-price
 import { savedSealedOffersOf, type SealedOfferValues } from '../_lib/wizard/sealed';
 import type { PriceWindow } from '../_lib/wizard/types';
 import { revealRow, showProblemsAtFields } from './formProblems';
+import { refillKeepingTyped, useRefillOnReload } from './formRefill';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
 /** The form's fields in the order of the screen: the first one with a problem is brought into view. */
@@ -101,6 +102,12 @@ export function useOfferRulesForm(setup: AuctionSetup): OfferRulesForm {
       isSet ? protocolOnlyRules : offerRulesRules,
     ) as Resolver<OfferRulesValues>,
     defaultValues: filledWith,
+  });
+
+  useRefillOnReload(setup.filledFrom, (read) => {
+    const held = offerRulesValuesOf(read);
+    refillKeepingTyped(form, held);
+    saved.current = held;
   });
 
   async function send(values: OfferRulesValues): Promise<void> {

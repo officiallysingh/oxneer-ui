@@ -260,3 +260,33 @@ describe('the reserve price of a saved auction, which is a write of its own', ()
     expect(result.current.unsaved).toBe(false);
   });
 });
+
+describe('a saved auction read again while the person has typed (a reload that keeps what was typed)', () => {
+  test('the fields nobody touched take what was read; what was typed stays, and only that is sent', async () => {
+    update.mockResolvedValue({ etag: '"9"' });
+    const asha = { ...KIRAN, username: 'asha.rao', firstName: 'Asha', lastName: 'Rao' };
+    const { result, rerender } = renderHook(
+      ({ initial }: { initial: BasicsState }) => useBasicsForm({ initial, setup: SETUP }),
+      { wrapper, initialProps: { initial: COMPLETE } },
+    );
+    act(() => result.current.patch({ title: 'Vintage watch, boxed' }));
+
+    // A colleague named a second auctioneer meanwhile.
+    rerender({ initial: { ...COMPLETE, auctioneers: [KIRAN, asha] } });
+
+    expect(result.current.basics.title).toBe('Vintage watch, boxed');
+    expect(result.current.basics.auctioneers).toEqual([KIRAN, asha]);
+    expect(result.current.unsaved).toBe(true);
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(update).toHaveBeenCalledWith(
+      expect.anything(),
+      'a1',
+      { title: 'Vintage watch, boxed' },
+      '"7"',
+    );
+  });
+});

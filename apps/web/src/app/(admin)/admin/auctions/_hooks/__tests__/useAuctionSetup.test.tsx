@@ -325,14 +325,17 @@ describe('a save refused because the setup changed elsewhere', () => {
     expect(isAnsweredBySetup(thrown)).toBe(true);
   });
 
-  test('reload keeping what was typed: the newer version is taken, the forms are not filled again', async () => {
+  test('reload keeping what was typed: the newer version is taken with its values, and the forms are not started anew', async () => {
     const { setup } = await refusedSetup();
+    const openedWith = setup.current.filledFrom;
 
     await act(() => setup.current.reload('keep'));
 
     expect(setup.current.conflict).toBe(false);
+    // The forms stay, with what was typed; under it they take what was read.
     expect(setup.current.fill).toBe(0);
-    expect(setup.current.filledFrom.title).toBe('Vintage watch');
+    expect(setup.current.filledFrom).not.toBe(openedWith);
+    expect(setup.current.filledFrom.title).toBe('Renamed by a colleague');
     const next = answering('"5"');
     await act(() => setup.current.save(next));
     expect(next).toHaveBeenCalledWith('"4"');

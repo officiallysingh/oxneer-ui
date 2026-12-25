@@ -34,6 +34,7 @@ import {
 } from '../_lib/wizard/award';
 import { lineOfSentStep, savedStepsOf, type SavedStep } from '../_lib/wizard/workflow-steps';
 import { revealRow, showProblemsAtFields } from './formProblems';
+import { refillKeepingTyped, useRefillOnReload } from './formRefill';
 import { isAnsweredBySetup, type AuctionSetup } from './useAuctionSetup';
 
 /** The rows of the screen, in its order: the first one with a problem is brought into view. */
@@ -131,9 +132,16 @@ export function useAwardForm(setup: AuctionSetup): AwardForm {
     wasRead.current = isRead;
     const held = awardValuesOf(auction);
     savedSettings.current = settingsOf(held);
-    form.reset(held);
+    // What is typed and not saved (reminder leads, beside a tie rule just replaced) stays.
+    refillKeepingTyped(form, held);
     setSentHere(null);
   }, [isRead, auction, form]);
+
+  useRefillOnReload(setup.filledFrom, (read) => {
+    const held = awardValuesOf(read);
+    refillKeepingTyped(form, held);
+    savedSettings.current = settingsOf(held);
+  });
 
   // The backend drops the answer to a missed deadline with the last mandatory step, in the call
   // that deletes the step or makes it optional. The form follows: the next mandatory step asks

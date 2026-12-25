@@ -274,6 +274,17 @@ const hasDeadline = (deadline: string): boolean => secondsOf(deadline) > 0;
  * Before the auction a step without a deadline of its own is due by the start. After it nothing
  * ends the wait, so what must be done, and every payment, says by when.
  */
+/** The step as it is sent to be described, or null while the form itself finds it wrong. */
+export function stepToDescribe(
+  draft: StepDraft,
+  phase: StepPhase,
+  saved?: { description: string },
+  rules?: StepRules,
+): WorkflowStepInput | null {
+  const problems = stepDraftProblemsOf(draft, saved, rules);
+  return Object.keys(problems).length > 0 ? null : stepInputOf(draft, phase);
+}
+
 export const needsDeadline = (
   draft: Pick<StepDraft, 'kind' | 'mandatory'>,
   phase: StepPhase,

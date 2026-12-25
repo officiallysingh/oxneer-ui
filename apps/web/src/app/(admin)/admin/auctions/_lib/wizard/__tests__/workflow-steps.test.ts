@@ -19,6 +19,7 @@ import {
   stepInputOf,
   stepLine,
   stepProblemsOf,
+  stepToDescribe,
   type StepDraft,
 } from '../workflow-steps';
 
@@ -753,5 +754,24 @@ describe('a step after the auction', () => {
     expect(
       stepProblemsOf(refused(409, 'price-heads-above-full-price', 'They would make up 130%.')),
     ).toEqual({ heads: 'They would make up 130%.' });
+  });
+});
+
+describe('a step as it is described', () => {
+  test('is the step as it would be saved', () => {
+    expect(stepToDescribe(TERMS, 'PRE_AUCTION')).toEqual(stepInputOf(TERMS, 'PRE_AUCTION'));
+    expect(stepToDescribe(BANK, 'POST_AUCTION')).toEqual(stepInputOf(BANK, 'POST_AUCTION'));
+  });
+
+  test('is nothing while the form finds the step wrong', () => {
+    expect(stepToDescribe({ ...TERMS, tncText: '' }, 'PRE_AUCTION')).toBeNull();
+    expect(stepToDescribe({ ...BANK, name: ' ' }, 'POST_AUCTION')).toBeNull();
+  });
+
+  test('is nothing while a saved step has lost the description it must keep', () => {
+    const emptied = { ...BANK, description: '' };
+
+    expect(stepToDescribe(emptied, 'POST_AUCTION', { description: 'Was there.' })).toBeNull();
+    expect(stepToDescribe(emptied, 'POST_AUCTION')).not.toBeNull();
   });
 });

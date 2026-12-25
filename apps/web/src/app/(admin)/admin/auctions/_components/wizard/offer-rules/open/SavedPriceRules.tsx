@@ -15,6 +15,8 @@ import {
   NEW_SAVED_RULE,
   placesForNewRule,
   savedRuleSummary,
+  withRuleAt,
+  withRuleReplaced,
 } from '../../../../_lib/wizard/saved-price-rules';
 import { endTimeFor, latestCloseFor } from '../../../../_lib/wizard/summary';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
@@ -86,6 +88,7 @@ function ChangeableRules({
                   isLast={isLast}
                   symbol={symbol}
                   move={move}
+                  amongRules={(changed) => withRuleReplaced(rules, rule.id, changed)}
                   saveLabel="Save rule"
                   busy={changes.busy}
                   onSave={(changed) =>
@@ -143,6 +146,7 @@ function ChangeableRules({
             symbol={symbol}
             move={move}
             places={placesForNewRule(rules.length)}
+            amongRules={(added, order) => withRuleAt(rules, added, order ?? rules.length)}
             saveLabel="Add rule"
             busy={changes.busy}
             onSave={(added, order) => closeWhenSaved(changes.add(added, order ?? rules.length))}

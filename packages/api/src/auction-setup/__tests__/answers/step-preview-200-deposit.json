@@ -1,0 +1,63 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "subject": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+      },
+      "name": "Earnest money deposit",
+      "description": "Pre Auction Payment Step",
+      "order": 0,
+      "phase": {
+        "PRE_AUCTION": "Pre Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT24H",
+      "mode": {
+        "ONLINE": "Online"
+      },
+      "heads": [
+        {
+          "name": "EMD",
+          "description": "Earnest money deposit",
+          "type": {
+            "DEPOSIT": "Deposit"
+          },
+          "basis": {
+            "FIXED_AMOUNT": "Fixed Amount"
+          },
+          "value": 50000,
+          "baseHead": null,
+          "refundTerms": {
+            "noAward": {
+              "REFUNDABLE": "Refundable"
+            },
+            "settlement": {
+              "CREDITED": "Credited"
+            },
+            "unfulfilment": {
+              "NON_REFUNDABLE": "Non-refundable"
+            }
+          }
+        }
+      ],
+      "participantOnly": false
+    },
+    "result": 50000,
+    "description": "Payment Heads evaluated",
+    "details": {
+      "EMD": {
+        "amount": "₹50000.00",
+        "type": "Deposit",
+        "description": "Earnest money deposit",
+        "terms": "Returned if you don't win or the auction doesn't go ahead. Counted towards the price if you win. Kept (forfeited) if you win but don't complete the purchase."
+      },
+      "deadline": "1 Day before Auction Start Time",
+      "deadlineDescription": "Pay 1 Day before Auction Start Time"
+    }
+  }
+}

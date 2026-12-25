@@ -6,6 +6,7 @@ import { useWatch } from 'react-hook-form';
 
 import { useOfferRulesScreen } from '../../../../_context';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
+import { useRuleDescriptions } from '../../../../_hooks/usePreview';
 import {
   withRuleAdded,
   withRuleChanged,
@@ -30,6 +31,7 @@ export function OpenPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
   const { form } = useOfferRulesScreen();
   const rules = useWatch({ control: form.control, name: 'rules' });
   const problem = form.formState.errors.rules?.message;
+  const evaluations = useRuleDescriptions(rules);
 
   const setRules = (next: PriceWindow[]) => {
     form.clearErrors('rules');
@@ -64,6 +66,7 @@ export function OpenPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
               index={index}
               count={rules.length}
               symbol={symbol}
+              evaluation={evaluations[index] ?? null}
               onChange={(change) => setRules(withRuleChanged(rules, rule.id, change))}
               onMove={(by) => setRules(withRuleMoved(rules, index, by))}
               onRemove={() => setRules(withoutRule(rules, rule.id))}

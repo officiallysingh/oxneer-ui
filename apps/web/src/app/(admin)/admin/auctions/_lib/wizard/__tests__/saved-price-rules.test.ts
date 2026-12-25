@@ -8,6 +8,8 @@ import {
   clockRulesToRename,
   progressionInputOf,
   placesForNewRule,
+  previewNameAt,
+  rulesToDescribe,
   savedRuleSummary,
   ruleInputAt,
   ruleProblemOf,
@@ -315,5 +317,67 @@ describe('the first rule of an auction that holds no price rules', () => {
     const detail =
       'Price Progression Policy is required in Offer rules: update it instead of deleting it';
     expect(ruleRefusalOf(refused(409, 'required-policy-delete-not-allowed', detail))).toBe(detail);
+  });
+});
+
+describe('the rules as they are described', () => {
+  test('are one price progression, each rule under the name of its place', () => {
+    const rules = [
+      rule({ id: 'a', duration: 'PT30M', value: '500' }),
+      rule({ id: 'b', type: 'PERCENT', value: '5', duration: 'PT1H' }),
+    ];
+
+    expect(rulesToDescribe(rules)).toEqual({
+      type: 'PRICE_PROGRESSION_POLICY',
+      name: 'Price progression policy',
+      policies: [
+        { ...ruleInputAt(rules[0]!, 1, false), name: 'Rule 1' },
+        { ...ruleInputAt(rules[1]!, 2, true), name: 'Rule 2' },
+      ],
+    });
+    expect(previewNameAt(1)).toBe('Rule 2');
+  });
+
+  test('carry a name each, also where two are of one kind: the answer is read by name', () => {
+    const names = rulesToDescribe([rule({ id: 'a' }), rule({ id: 'b' })])?.policies?.map(
+      (policy) => policy.name,
+    );
+
+    expect(names).toEqual(['Rule 1', 'Rule 2']);
+  });
+
+  test('leave out a rule the form finds wrong, and keep the others at their names', () => {
+    const rules = [
+      rule({ id: 'a', value: '' }),
+      rule({ id: 'b', value: '250', duration: 'PT45M' }),
+      rule({ id: 'c', value: '100' }),
+    ];
+
+    const described = rulesToDescribe(rules);
+
+    // The orders go 1, 2 without a gap; each rule runs as long as it would in the whole list.
+    expect(described?.policies).toEqual([
+      { ...ruleInputAt(rules[1]!, 1, false), name: 'Rule 2' },
+      { ...ruleInputAt(rules[2]!, 2, true), name: 'Rule 3' },
+    ]);
+  });
+
+  test('are clock rules under the same names, in a progression called a clock', () => {
+    const described = rulesToDescribe([
+      { ...NEW_SAVED_CLOCK_RULE, value: '100', clockStopAt: '5000' },
+    ]);
+
+    expect(described?.name).toBe('Clock');
+    expect(described?.policies?.[0]).toMatchObject({
+      type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+      name: 'Rule 1',
+      order: 1,
+      windowDuration: 'PT0S',
+    });
+  });
+
+  test('are nothing while no rule can be sent', () => {
+    expect(rulesToDescribe([])).toBeNull();
+    expect(rulesToDescribe([rule({ value: '' })])).toBeNull();
   });
 });

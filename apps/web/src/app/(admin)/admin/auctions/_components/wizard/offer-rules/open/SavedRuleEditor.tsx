@@ -4,21 +4,23 @@ import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@oxneer/ui';
 
+import { useRuleDescriptions } from '../../../../_hooks/usePreview';
 import type { RuleChangeOutcome } from '../../../../_hooks/usePriceRuleChanges';
 import type { ClockMove } from '../../../../_lib/wizard/clock';
-import {
-  ruleProblemOf,
-  savedRuleSummary,
-  type RulePlace,
-} from '../../../../_lib/wizard/saved-price-rules';
+import { ruleProblemOf, type RulePlace } from '../../../../_lib/wizard/saved-price-rules';
 import type { PriceWindow } from '../../../../_lib/wizard/types';
+import { RuleDescription } from '../../ui/LiveDescription';
 import { Field } from '../../ui/wizard-ui';
 import { ClockRuleFields } from '../clock/ClockRuleFields';
 import { PriceRuleFields } from './PriceRuleFields';
 
+/** The only rule of an auction: there are no others to describe it among. */
+const alone = (rule: PriceWindow): PriceWindow[] => [rule];
+
 /**
  * One rule of a saved auction edited on its own and saved on its own: a saved rule, which keeps
- * its kind and its place, or a new one, which is given a place before the last.
+ * its kind and its place, or a new one, which is given a place before the last. While it is
+ * edited the platform describes it, as it would stand among the other rules.
  */
 export function SavedRuleEditor({
   label,
@@ -28,6 +30,7 @@ export function SavedRuleEditor({
   move,
   places,
   kindCanChange = Boolean(places),
+  amongRules = alone,
   saveLabel,
   busy,
   onSave,
@@ -44,6 +47,8 @@ export function SavedRuleEditor({
   places?: RulePlace[];
   /** A new rule is of any kind the mechanism takes; a saved one keeps its kind. */
   kindCanChange?: boolean;
+  /** All the rules as they would be with this one saved, at the place chosen for a new one. */
+  amongRules?: (rule: PriceWindow, order: number | null) => PriceWindow[];
   saveLabel: string;
   busy: boolean;
   onSave: (rule: PriceWindow, order: number | null) => Promise<RuleChangeOutcome>;
@@ -53,6 +58,8 @@ export function SavedRuleEditor({
   const [draft, setDraft] = useState(rule);
   const [order, setOrder] = useState<number | null>(places?.[0]?.order ?? null);
   const [problem, setProblem] = useState<string | null>(null);
+  const allRules = amongRules(draft, order);
+  const evaluation = useRuleDescriptions(allRules)[allRules.indexOf(draft)] ?? null;
 
   function changeDraft(change: Partial<PriceWindow>) {
     setProblem(null);
@@ -69,12 +76,7 @@ export function SavedRuleEditor({
 
   return (
     <div role="group" aria-label={label} className="space-y-3 bg-muted/30 px-3 py-3">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-xs font-semibold text-foreground">{label}</span>
-        <span className="text-[11px] text-muted-foreground">
-          {savedRuleSummary(draft, symbol, isLast, move)}
-        </span>
-      </div>
+      <p className="text-xs font-semibold text-foreground">{label}</p>
 
       {places && (
         <Field label="Where it runs" htmlFor={`${id}-place`} className="sm:max-w-xs">
@@ -112,6 +114,8 @@ export function SavedRuleEditor({
           onChange={changeDraft}
         />
       )}
+
+      <RuleDescription evaluation={evaluation} />
 
       {problem && (
         <p role="alert" className="text-[11px] text-destructive">

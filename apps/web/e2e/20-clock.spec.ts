@@ -23,6 +23,7 @@ import {
   held,
   openPublishDialog,
   openSetup,
+  platformDescription,
   saveAndGoOn,
   schedule,
   statusOf,
@@ -320,6 +321,10 @@ test('on a saved clock a rule is changed, one is added before the last and one i
   // Changed: under its own id, at its place.
   await page.getByRole('button', { name: 'Edit rule 1' }).click();
   await editor(page, 'Rule 1').getByLabel('Drops by').fill('250');
+  // Said by the platform, which reads the way the price moves from the saved format.
+  await expect(platformDescription(editor(page, 'Rule 1'))).toContainText(
+    'Price decreases by ₹250 every 10 Minutes until the Floor price of ₹8000 is reached.',
+  );
   await editor(page, 'Rule 1').getByRole('button', { name: 'Save rule' }).click();
   await expect(editor(page, 'Rule 1')).toHaveCount(0);
   await expect(savedClockRules(page).first()).toContainText('Drops ₹250 every 10 minutes');

@@ -11,6 +11,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
+import { useAuctionSetupIfCreated } from '../_context';
+import { previewNameAt, rulesToDescribe } from '../_lib/wizard/saved-price-rules';
+import type { PriceWindow } from '../_lib/wizard/types';
 import { auctionSetupQueries } from './auctionSetupQueries';
 
 /** How long the values stand still before the backend is asked about them. */
@@ -54,4 +57,15 @@ export function useStepPreview(
     placeholderData: keepPreviousData,
   });
   return settled === null ? null : (data ?? null);
+}
+
+/**
+ * The evaluation of each price rule of a list, in the list's order, from one preview of them
+ * all: the backend describes a rule only within its price progression. Null for a rule the form
+ * finds wrong, and for every rule while there is no answer.
+ */
+export function useRuleDescriptions(rules: readonly PriceWindow[]): (Evaluation | null)[] {
+  const auctionId = useAuctionSetupIfCreated()?.auctionId ?? null;
+  const evaluations = usePolicyPreview(auctionId, rulesToDescribe(rules));
+  return rules.map((_rule, index) => evaluations?.[previewNameAt(index)] ?? null);
 }

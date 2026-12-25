@@ -26,7 +26,11 @@ import type { PriceRulesSurroundings } from '../open/OpenPriceRules';
 import { RuleCardFrame } from '../RuleCardFrame';
 import { ClockRuleFields } from './ClockRuleFields';
 
-/** The clock rules of a clocked auction, as a part of the first save: an ordered list, the last until the close. */
+/**
+ * The clock rules of a clocked auction, as a part of the first save: an ordered list, the last
+ * until the close. Each is said in the screen's own line, not in the platform's: its preview
+ * reads the clock's format from the saved protocol, and none is saved yet (BF-20-27).
+ */
 export function ClockRules({ schedule, symbol }: PriceRulesSurroundings) {
   const setup = useAuctionSetup();
   const { form } = useOfferRulesScreen();

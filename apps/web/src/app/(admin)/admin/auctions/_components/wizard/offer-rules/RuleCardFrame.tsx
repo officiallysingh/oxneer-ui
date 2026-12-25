@@ -48,8 +48,11 @@ export function RuleCardFrame({
 }: {
   index: number;
   count: number;
-  /** The rule in one line, as it will be saved. */
-  summary: string;
+  /**
+   * The rule in one line, in the screen's words: only where the platform can't describe the rule
+   * yet. Elsewhere its description stands under the fields.
+   */
+  summary?: string;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   /** The rule's fields. */
@@ -63,8 +66,10 @@ export function RuleCardFrame({
     <div role="group" aria-label={label} className="rounded-md border border-border bg-background">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/60 px-3 py-1.5">
         <span className="text-xs font-semibold text-foreground">{label}</span>
-        <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">{summary}</span>
-        <div className="flex items-center">
+        {summary && (
+          <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">{summary}</span>
+        )}
+        <div className="ml-auto flex items-center">
           <RuleIconButton
             label={`Move rule ${number} earlier`}
             disabled={index === 0}

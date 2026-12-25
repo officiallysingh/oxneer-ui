@@ -95,6 +95,13 @@ test('the first save posts the minimum and the steps together; a step deadline w
   await terms.locator('[contenteditable="true"]').click();
   await page.keyboard.type('Offers are binding.');
   await setLength(terms, 'Deadline', 24);
+  // The step is said by the platform, with its deadline in words.
+  await expect(platformDescription(terms)).toContainText(
+    'Participants are required to accept the Terms and Conditions to join the Auction',
+  );
+  await expect(platformDescription(terms)).toContainText(
+    'Accept the terms 1 Day before Auction Start Time',
+  );
   await terms.getByRole('button', { name: 'Add step' }).click();
   await expect(
     stepsSection(page).getByText('Mandatory · due 24 hours before the start'),
@@ -561,6 +568,11 @@ test('a payment before the auction is saved with its heads (a deposit counted to
   await expect(tax.getByText('A tax follows the head it is taken of.')).toBeVisible();
   await added.getByLabel('Name').first().fill('Earnest money deposit');
   await setLength(added, 'Deadline', 24);
+  // A payment is said by the platform head by head: what each comes to and what becomes of it.
+  await expect(platformDescription(added)).toContainText(
+    "EMD: ₹50000.00. Returned if you don't win or the auction doesn't go ahead. Counted towards the price if you win.",
+  );
+  await expect(platformDescription(added)).toContainText('Pay 1 Day before Auction Start Time');
   await added.getByRole('button', { name: 'Add step' }).click();
   await expect(added).toHaveCount(0);
   await saveAndGoOnToAward(page);

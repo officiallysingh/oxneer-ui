@@ -149,6 +149,47 @@ describe('the preview of a policy', () => {
     expect(evaluations['Step Based Offer Price Policy']?.result).toContain('1 step = ₹100');
   });
 
+  test('rules that each carry a name are each answered under it, whatever their kinds', async () => {
+    const { api } = setupClientAnswering('policy-preview-200-named-rules.json');
+
+    const evaluations = await previewPolicy(api, ID, {
+      type: 'PRICE_PROGRESSION_POLICY',
+      name: 'Price progression policy',
+      policies: [
+        { ...STEP_RULE, name: 'Rule 1', windowDuration: 'PT30M' },
+        {
+          type: 'FIXED_PERCENTAGE_BASED_OFFER_PRICE_POLICY',
+          name: 'Rule 2',
+          order: 2,
+          windowDuration: 'PT30M',
+          value: 5,
+          jumpGuard: { max: 20 },
+        },
+        {
+          type: 'PERCENTAGE_RANGE_BASED_OFFER_PRICE_POLICY',
+          name: 'Rule 3',
+          order: 3,
+          windowDuration: 'PT0S',
+          min: 1,
+          max: 10,
+        },
+      ],
+    });
+
+    expect(Object.keys(evaluations)).toEqual([
+      'Price progression policy',
+      'Rule 1',
+      'Rule 2',
+      'Rule 3',
+    ]);
+    expect(evaluations['Rule 2']?.result).toBe(
+      'Bids are increased by percentage of 5%, capped at ₹20.',
+    );
+    expect(evaluations['Rule 3']?.result).toBe(
+      'Bids are increased in percentage range of 1% and 10%.',
+    );
+  });
+
   test('a price rule on its own is refused: its progression is previewed', async () => {
     const { api } = setupClientAnswering('policy-preview-409-price-rule-alone.json');
 
@@ -186,5 +227,89 @@ describe('the preview of a step', () => {
         message: 'After the auction a mandatory step and every payment need a deadline',
       },
     ]);
+  });
+
+  test('terms answer their line, their full text and the deadline in words', async () => {
+    const { api } = setupClientAnswering('step-preview-200-terms.json');
+
+    const evaluation = await previewStep(api, ID, {
+      type: 'TNC_FORM_STEP',
+      name: 'Terms',
+      mandatory: true,
+      deadline: 'PT24H',
+      tncText: '<p>Read these terms.</p>',
+    });
+
+    expect(evaluation.result).toBe('Terms and Conditions');
+    expect(evaluation.description).toBe(
+      'Participants are required to accept the Terms and Conditions to join the Auction',
+    );
+    expect(evaluation.details).toMatchObject({
+      deadlineDescription: 'Accept the terms 1 Day before Auction Start Time',
+    });
+  });
+
+  test('a payment before the auction answers its total as a number and each head under its name (BF-20-27)', async () => {
+    const { api } = setupClientAnswering('step-preview-200-deposit.json');
+
+    const evaluation = await previewStep(api, ID, {
+      type: 'PRE_AUCTION_PAYMENT_STEP',
+      name: 'Earnest money deposit',
+      mandatory: true,
+      mode: 'ONLINE',
+      deadline: 'PT24H',
+      heads: [
+        {
+          name: 'EMD',
+          description: 'Earnest money deposit',
+          type: 'DEPOSIT',
+          basis: 'FIXED_AMOUNT',
+          value: 50000,
+          refundTerms: {
+            noAward: 'REFUNDABLE',
+            settlement: 'CREDITED',
+            unfulfilment: 'NON_REFUNDABLE',
+          },
+        },
+      ],
+    });
+
+    // The OpenAPI document says a line of text; the backend answers the total, a number.
+    expect(evaluation.result as unknown).toBe(50000);
+    // And the full text says how the evaluation went, not what the step means.
+    expect(evaluation.description).toBe('Payment Heads evaluated');
+    expect(evaluation.details).toMatchObject({
+      EMD: {
+        amount: '₹50000.00',
+        type: 'Deposit',
+        terms: expect.stringMatching(/^Returned if you don't win/),
+      },
+      deadlineDescription: 'Pay 1 Day before Auction Start Time',
+    });
+  });
+
+  test('a payment after the award says of its heads that it could not determine them (BF-20-27)', async () => {
+    const { api } = setupClientAnswering('step-preview-200-winner-payment.json');
+
+    const evaluation = await previewStep(api, ID, {
+      type: 'POST_AUCTION_PAYMENT_STEP',
+      name: 'Winning amount',
+      mandatory: true,
+      mode: 'OFFLINE',
+      deadline: 'PT72H',
+      heads: [
+        {
+          name: 'Winning amount',
+          description: 'The price of the winning bid',
+          type: 'PRICE',
+          basis: 'PERCENTAGE_OF_PRICE',
+          value: 100,
+          refundTerms: { unfulfilment: 'REFUNDABLE' },
+        },
+      ],
+    });
+
+    expect(evaluation.result).toBe('100% of Winning Price');
+    expect(evaluation.description).toBe("Couldn't determine Payment Heads");
   });
 });

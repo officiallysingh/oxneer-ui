@@ -471,16 +471,17 @@ describe('the price rules of an open auction, before the first save', () => {
     expect(sentRules()[0]).toMatchObject({ steps: [1, 2, 3, 4, 10] });
   });
 
-  test('each rule says itself in one line, and the rules are moved and removed', async () => {
+  test('the rules are moved and removed, each with its values; a rule moved from the end gets a length', async () => {
     const { user } = showScreen();
     await screen.findByLabelText('One step');
     await user.click(screen.getByRole('button', { name: 'Add a rule' }));
     await chooseKind(user, 2, 'Fixed %');
     await type(user, rule(2).getByLabelText('Percentage'), '3');
-    expect(rule(2).getByText('3% per offer, until the close')).toBeInTheDocument();
+    expect(rule(2).getByText('Until the close')).toBeInTheDocument();
 
     await user.click(rule(2).getByRole('button', { name: 'Move rule 2 earlier' }));
-    expect(rule(1).getByText('3% per offer, for 30 minutes')).toBeInTheDocument();
+    expect(rule(1).getByLabelText('Percentage')).toHaveDisplayValue('3');
+    expect(rule(1).getByLabelText('Minutes')).toHaveDisplayValue('30');
 
     await user.click(rule(1).getByRole('button', { name: 'Remove rule 1' }));
     expect(screen.queryByRole('group', { name: 'Rule 2' })).not.toBeInTheDocument();
@@ -1752,5 +1753,157 @@ describe('the platform’s description of the rules for sealed offers', () => {
     expect(
       await within(editor).findByRole('status', { name: PLATFORM_DESCRIPTION }),
     ).toHaveTextContent('Platform: SEALED_OFFER_POLICY {"revisions":1,"improvingOnly":true}');
+  });
+});
+
+describe('the platform’s description of the price rules', () => {
+  const rule = (name: string) => screen.getByRole('group', { name });
+  const described = (place: HTMLElement) =>
+    within(place).queryByRole('status', { name: PLATFORM_DESCRIPTION });
+  /** The rules the last preview was asked about: each with its name and its place. */
+  const lastAsked = () => {
+    const [, , policy] = jest.mocked(previewPolicy).mock.calls.at(-1)!;
+    return policy as { name?: string; policies?: { name?: string; order?: number }[] };
+  };
+  const eventually = (expectation: () => void) => waitFor(expectation, { timeout: 3000 });
+
+  const SAVED_CLOCK = {
+    ...DRAFT,
+    direction: { FORWARD: 'Forward/Ascending Price - Sell side' },
+    protocol: {
+      mechanism: { CLOCKED: 'A clock moves the price; participants accept it or stay in' },
+      format: {
+        FIRST_ACCEPTANCE:
+          "The price moves in the participants' favour; the first to accept it wins",
+      },
+      onThreshold: { HOLD: 'The price holds at the threshold until the scheduled end' },
+      participantVisibility: { HIDDEN: 'Nothing of who the others are' },
+      offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
+    },
+    policies: [
+      {
+        id: 'p-prog',
+        type: { PRICE_PROGRESSION_POLICY: 'Price Progression Policy' },
+        policies: [
+          {
+            id: 'c-1',
+            name: 'Clock rule 1',
+            order: 1,
+            type: { CLOCK_BASED_PRICE_CHANGE_POLICY: 'Clock Based Price Change Policy' },
+            windowDuration: 'PT0S',
+            basis: 'AMOUNT_BASED',
+            value: 500,
+            duration: 'PT10M',
+            thresholdPrice: 8000,
+          },
+        ],
+      },
+    ],
+  } as unknown as Auction;
+
+  test('each rule of an open auction is described before the first save, from one preview of them all, and the screen writes no line of its own', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+
+    await eventually(() =>
+      expect(described(rule('Rule 2'))).toHaveTextContent(
+        /Platform: STEP_BASED_OFFER_PRICE_POLICY \{"order":2,"windowDuration":"PT0S","value":1000/,
+      ),
+    );
+    expect(described(rule('Rule 1'))).toHaveTextContent(
+      /Platform: STEP_BASED_OFFER_PRICE_POLICY \{"order":1,"windowDuration":"PT30M","value":1000/,
+    );
+    // A rule alone is not described by the backend, and the answer is read by name.
+    expect(lastAsked()).toMatchObject({
+      type: 'PRICE_PROGRESSION_POLICY',
+      policies: [
+        { name: 'Rule 1', order: 1 },
+        { name: 'Rule 2', order: 2 },
+      ],
+    });
+    expect(within(rule('Rule 1')).queryByText(/^Steps of /)).toBeNull();
+  });
+
+  test('a rule the form finds wrong is not described, and the others still are', async () => {
+    const { user } = showScreen();
+    await screen.findByLabelText('One step');
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }));
+    await eventually(() => expect(described(rule('Rule 2'))).toBeInTheDocument());
+
+    await user.clear(within(rule('Rule 2')).getByLabelText('One step'));
+
+    await eventually(() => expect(described(rule('Rule 2'))).toBeNull());
+    expect(described(rule('Rule 1'))).toHaveTextContent(/"order":1,"windowDuration":"PT30M"/);
+    expect(lastAsked().policies).toEqual([expect.objectContaining({ name: 'Rule 1', order: 1 })]);
+  });
+
+  test('a clock rule is not described before the first save: the preview reads the saved format, and none is saved', async () => {
+    const { user } = showScreen();
+    await user.click(within(await group('Mechanism')).getByRole('radio', { name: /^Clocked/ }));
+    await user.type(within(rule('Rule 1')).getByLabelText(/^(Drops|Rises) by$/), '500');
+    await user.type(within(rule('Rule 1')).getByLabelText(/^(Floor|Ceiling) price$/), '8000');
+
+    // The screen's own line stays, with the way the chosen format moves the price.
+    expect(
+      await within(rule('Rule 1')).findByText(/Drops INR 500 every 10 minutes, down to a floor/),
+    ).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(described(rule('Rule 1'))).toBeNull();
+    for (const [, , policy] of jest.mocked(previewPolicy).mock.calls) {
+      expect(JSON.stringify(policy)).not.toContain('CLOCK_BASED_PRICE_CHANGE_POLICY');
+    }
+  });
+
+  test('a saved rule being changed is described among the saved ones, as it would be saved', async () => {
+    const { user } = showScreen(WITH_RULES);
+    await user.click(await screen.findByRole('button', { name: 'Edit rule 1' }));
+
+    await eventually(() =>
+      expect(described(rule('Rule 1'))).toHaveTextContent(
+        /Platform: STEP_BASED_OFFER_PRICE_POLICY \{"order":1,"windowDuration":"PT30M","value":1000/,
+      ),
+    );
+    const step = within(rule('Rule 1')).getByLabelText('One step');
+    await user.clear(step);
+    await user.type(step, '750');
+
+    await eventually(() =>
+      expect(described(rule('Rule 1'))).toHaveTextContent(/"windowDuration":"PT30M","value":750/),
+    );
+    expect(lastAsked().policies).toEqual([
+      expect.objectContaining({ name: 'Rule 1', order: 1, value: 750 }),
+      expect.objectContaining({ name: 'Rule 2', order: 2, value: 2 }),
+    ]);
+    expect(within(rule('Rule 1')).queryByText(/^Steps of /)).toBeNull();
+  });
+
+  test('a new rule of a saved auction is described at the place it is given', async () => {
+    const { user } = showScreen(WITH_RULES);
+    await user.click(await screen.findByRole('button', { name: 'Add a rule' }));
+
+    await eventually(() =>
+      expect(described(rule('New rule'))).toHaveTextContent(
+        /Platform: STEP_BASED_OFFER_PRICE_POLICY \{"order":2,"windowDuration":"PT30M"/,
+      ),
+    );
+    // Before the last: the saved rules around it, the last still until the close.
+    expect(lastAsked().policies).toEqual([
+      expect.objectContaining({ name: 'Rule 1', order: 1, value: 1000 }),
+      expect.objectContaining({ name: 'Rule 2', order: 2, type: 'STEP_BASED_OFFER_PRICE_POLICY' }),
+      expect.objectContaining({ name: 'Rule 3', order: 3, value: 2, windowDuration: 'PT0S' }),
+    ]);
+  });
+
+  test('a saved clock rule being changed is described: its format is saved', async () => {
+    const { user } = showScreen(SAVED_CLOCK);
+    await user.click(await screen.findByRole('button', { name: 'Edit rule 1' }));
+
+    await eventually(() =>
+      expect(described(rule('Rule 1'))).toHaveTextContent(
+        /Platform: CLOCK_BASED_PRICE_CHANGE_POLICY \{"order":1,"windowDuration":"PT0S","basis":"AMOUNT_BASED","value":500/,
+      ),
+    );
+    expect(lastAsked()).toMatchObject({ name: 'Clock', policies: [{ name: 'Rule 1' }] });
   });
 });

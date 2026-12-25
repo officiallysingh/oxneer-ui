@@ -8,6 +8,7 @@ import {
   getAuction,
   getSetupSummary,
   previewPolicy,
+  previewStep,
   listChoices,
   listPaymentModes,
   setPostAuctionRules,
@@ -28,6 +29,7 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  stepDescribedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step5Award } from '../Step5Award';
 
@@ -36,6 +38,7 @@ jest.mock('@oxneer/api', () => ({
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
   previewPolicy: jest.fn(),
+  previewStep: jest.fn(),
   setPostAuctionRules: jest.fn(),
   changePostAuctionRules: jest.fn(),
   addPolicy: jest.fn(),
@@ -249,6 +252,7 @@ const DEADLINE_NEEDED = 'After the auction a mandatory step and every payment ne
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
+  jest.mocked(previewStep).mockImplementation(stepDescribedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
@@ -1190,6 +1194,37 @@ describe('the platform’s description of the award’s rules', () => {
     await waitFor(
       () => expect(saidIn(editor)).toContain('Platform: RANDOM_TIE_BREAKING_POLICY {}'),
       { timeout: 3000 },
+    );
+  });
+});
+
+describe('the platform’s description of a step after the award', () => {
+  const describedIn = (place: HTMLElement) =>
+    within(place).queryByRole('status', { name: PLATFORM_DESCRIPTION });
+
+  test('is shown while the step is filled in, for the step as it would be saved in this phase', async () => {
+    const { user } = showScreen();
+    await screen.findByRole('region', { name: 'Winner' });
+
+    const bank = await openNewStep(user, 'Bank details');
+    // Mandatory and without a deadline, the step can't be saved: nothing is asked.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(previewStep).not.toHaveBeenCalled();
+
+    setLength('Deadline', '48');
+
+    await waitFor(
+      () =>
+        expect(describedIn(bank)).toHaveTextContent(
+          /Platform: BANK_DETAIL_FORM_STEP \{.*"mandatory":true,"deadline":"PT48H"/,
+        ),
+      { timeout: 3000 },
+    );
+    expect(describedIn(bank)).toHaveTextContent('Due PT48H');
+    expect(previewStep).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'a1',
+      expect.objectContaining({ type: 'BANK_DETAIL_FORM_STEP', phase: 'POST_AUCTION' }),
     );
   });
 });

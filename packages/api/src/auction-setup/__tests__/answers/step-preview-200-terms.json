@@ -1,0 +1,33 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/65f014c3e9dc326dd15edef7/workflow/preview",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "subject": {
+      "id": "65f014c3e9dc326dd15edef7",
+      "type": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "name": "Terms",
+      "description": "TnC Form Step",
+      "order": 0,
+      "phase": {
+        "PRE_AUCTION": "Pre Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT24H",
+      "tncText": "<p>Read these terms.</p>",
+      "tncBlobId": null,
+      "participantOnly": true
+    },
+    "result": "Terms and Conditions",
+    "description": "Participants are required to accept the Terms and Conditions to join the Auction",
+    "details": {
+      "type": "Text",
+      "tnc": "<p>Read these terms.</p>",
+      "deadline": "1 Day before Auction Start Time",
+      "deadlineDescription": "Accept the terms 1 Day before Auction Start Time"
+    }
+  }
+}

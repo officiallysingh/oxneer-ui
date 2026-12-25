@@ -5,6 +5,7 @@ import {
   type AuctionPolicyInput,
   type AuctionStatusName,
   type Evaluation,
+  type WorkflowStepInput,
 } from '@oxneer/api';
 import { TooltipProvider } from '@oxneer/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
@@ -66,24 +67,48 @@ export function refused(status: number, code: string, detail: string, violations
 /** The name of the block that shows the platform's words for what is being edited. */
 export const PLATFORM_DESCRIPTION = 'The platform’s description';
 
+/** A line that names what was asked about: its kind, then its values as they were sent. */
+function lineOfItsValues(asked: { type?: unknown }): string {
+  // The values alone: the kind is said before them, and a name is the screen's own label.
+  const values = Object.fromEntries(
+    Object.entries(asked).filter(([key]) => key !== 'type' && key !== 'name'),
+  );
+  return `Platform: ${String(asked.type)} ${JSON.stringify(values)}`;
+}
+
 /**
  * What the preview of a policy answers here: a line that names the policy it was asked about,
- * so that a test reads from the screen which values were described.
+ * so that a test reads from the screen which values were described. A policy is answered under
+ * its kind; a price progression under its name, with each of its rules under that rule's name,
+ * as the backend does.
  */
 export async function describedByItsValues(
   _api: unknown,
   _auctionId: string,
   policy: AuctionPolicyInput,
 ): Promise<Record<string, Evaluation>> {
-  const type = String(policy.type);
-  // The values alone: the kind is said before them, and a name is the screen's own label.
-  const values = Object.fromEntries(
-    Object.entries(policy).filter(([key]) => key !== 'type' && key !== 'name'),
-  );
+  const description = 'In the platform’s own words.';
+  const rules = (policy as { policies?: { type?: unknown; name?: string | null }[] }).policies;
+  if (!rules) return { [String(policy.type)]: { result: lineOfItsValues(policy), description } };
+
+  const answer: Record<string, Evaluation> = {
+    [policy.name ?? String(policy.type)]: { result: null, description: 'The rules in turn.' },
+  };
+  for (const rule of rules) {
+    answer[rule.name ?? String(rule.type)] = { result: lineOfItsValues(rule), description };
+  }
+  return answer;
+}
+
+/** What the preview of a step answers here: a line that names the step it was asked about. */
+export async function stepDescribedByItsValues(
+  _api: unknown,
+  _auctionId: string,
+  step: WorkflowStepInput,
+): Promise<Evaluation> {
   return {
-    [type]: {
-      result: `Platform: ${type} ${JSON.stringify(values)}`,
-      description: 'In the platform’s own words.',
-    },
+    result: lineOfItsValues(step),
+    description: 'In the platform’s own words.',
+    details: { deadlineDescription: step.deadline ? `Due ${step.deadline}` : 'Due by the start' },
   };
 }

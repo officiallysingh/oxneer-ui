@@ -11,6 +11,7 @@ import {
   getFormType,
   getSetupSummary,
   previewPolicy,
+  previewStep,
   listFormTypeRevisions,
   listFormTypes,
   listPaymentModes,
@@ -35,6 +36,7 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  stepDescribedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step4Participation } from '../Step4Participation';
 
@@ -43,6 +45,7 @@ jest.mock('@oxneer/api', () => ({
   getAuction: jest.fn(),
   getSetupSummary: jest.fn(),
   previewPolicy: jest.fn(),
+  previewStep: jest.fn(),
   setPreAuctionRules: jest.fn(),
   changePreAuctionRules: jest.fn(),
   addPolicy: jest.fn(),
@@ -295,6 +298,7 @@ async function addStep(user: ReturnType<typeof userEvent.setup>, kind: string) {
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(previewPolicy).mockImplementation(describedByItsValues);
+  jest.mocked(previewStep).mockImplementation(stepDescribedByItsValues);
   wizard.screens.clear();
   wizard.unsaved.clear();
   firstSave.mockResolvedValue({ id: 'a1', etag: '"2"' });
@@ -1545,5 +1549,44 @@ describe('the platform’s description of the minimum participants', () => {
     ).toHaveTextContent(
       'Platform: MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY {"count":4,"preStartValidationDuration":"PT1H"}',
     );
+  });
+});
+
+describe('the platform’s description of a step before the auction', () => {
+  test('is shown while the step is filled in, for the step as it would be saved, with its deadline in words', async () => {
+    const { user } = showScreen();
+    await screen.findByRole('switch', { name: 'Minimum participants' });
+
+    const terms = await addStep(user, 'Terms and conditions');
+    type(within(terms).getByLabelText('Terms'), '<p>Be fair.</p>');
+    setLength('Deadline', '24');
+
+    await waitFor(
+      () =>
+        expect(describedIn(terms)).toHaveTextContent(
+          /Platform: TNC_FORM_STEP \{.*"mandatory":true,"deadline":"PT24H","tncText":"<p>Be fair\.<\/p>"\}/,
+        ),
+      { timeout: 3000 },
+    );
+    expect(describedIn(terms)).toHaveTextContent('In the platform’s own words.');
+    expect(describedIn(terms)).toHaveTextContent('Due PT24H');
+    expect(previewStep).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'a1',
+      expect.objectContaining({ type: 'TNC_FORM_STEP', name: 'Terms and conditions' }),
+    );
+  });
+
+  test('is not asked for a step the form itself finds wrong', async () => {
+    const { user } = showScreen();
+    await screen.findByRole('switch', { name: 'Minimum participants' });
+
+    // Terms without a text are not a step that can be saved.
+    const terms = await addStep(user, 'Terms and conditions');
+    setLength('Deadline', '24');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    expect(previewStep).not.toHaveBeenCalled();
+    expect(describedIn(terms)).toBeNull();
   });
 });

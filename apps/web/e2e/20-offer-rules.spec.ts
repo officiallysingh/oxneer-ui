@@ -19,6 +19,7 @@ import {
   SAVE_AND_CONTINUE,
   openSetup,
   pickListing,
+  platformDescription,
   railEntry,
   saveNewAuction,
   seedListingWithStock,
@@ -246,6 +247,13 @@ test('the three kinds of price rule, each with its window and its jump guard, ar
   await rule(page, 2).getByLabel('Minutes').fill('0');
   await rule(page, 2).getByRole('switch', { name: 'Jump guard' }).click();
   await rule(page, 2).getByLabel('Jump guard max').fill('2000');
+  // Each rule is said by the platform, from one preview of them all.
+  await expect(platformDescription(rule(page, 2))).toContainText(
+    'Bids are increased by percentage of 2%, capped at ₹2000.',
+  );
+  await expect(platformDescription(rule(page, 1))).toContainText(
+    /Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹/,
+  );
 
   // Then two to five percent until the close, by 500 to 3,000.
   await chooseKind(page, 3, '% range');
@@ -358,6 +366,10 @@ test('on a saved auction a price rule is changed, one is added before the last a
   await page.getByRole('button', { name: 'Edit rule 1' }).click();
   await expect(editor('Rule 1').getByRole('radiogroup')).toHaveCount(0);
   await editor('Rule 1').getByLabel('One step').fill('750');
+  // Said by the platform as it would be saved, among the other saved rules.
+  await expect(platformDescription(editor('Rule 1'))).toContainText(
+    'Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹750.',
+  );
   await editor('Rule 1').getByRole('button', { name: 'Save rule' }).click();
   // The editor closes once the rule is saved.
   await expect(editor('Rule 1')).toHaveCount(0);

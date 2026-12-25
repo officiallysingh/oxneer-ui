@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-20b.
+- **Next task:** T20-21.
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -453,10 +453,16 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-20b Live descriptions: the price rules and the steps
 
-- **Status:** todo
+- **Status:** done
 - **Sources:** as T20-20.
 - **Files:** `_hooks/usePreview.ts`; `_components/wizard/offer-rules/open/**`, `offer-rules/clock/**`, `workflow-steps/StepDraftEditor.tsx`.
 - **Done when:** each price rule of an open or a clocked auction shows the platform's description of it while the rules are edited, from one preview of the whole progression; a step shows the platform's description while it is edited; debounced.
+- **Record (2026-12-25):**
+  - **The backend, asked first** (two more probes, 17 calls; 3 more answers recorded). A progression whose rules each carry a name answers each under it, whatever their kinds, and a list that holds one rule with a length is taken. A clock rule's words follow the saved format (BF-20-27). A step answers its deadline in words under `details.deadlineDescription` ("Accept the terms 1 Day before Auction Start Time"; on a scheduled auction with the time, "…by 27 Dec, 2026 8:03PM IST"). A payment answers each head under its name with `amount`, `type` and `terms`; its `result` is a number before the auction and its `description` is about the evaluation (BF-20-27).
+  - **Built:** `rulesToDescribe` (`_lib/wizard/saved-price-rules.ts`): the rules as one price progression, each under the name of its place ("Rule 1", "Rule 2": the answer is read by name, and the open auction's rules are saved without one, BF-20-26); a rule the form finds wrong is left out and the others keep their names. `useRuleDescriptions` (`_hooks/usePreview.ts`) gives each rule of a list its evaluation from the one preview. `stepToDescribe` (`workflow-steps.ts`): the step as it would be saved, or nothing while the form finds it wrong. `_lib/wizard/described.ts`: what the screen shows of an evaluation, `describedPolicy` (the line and the full text) and `describedStep` (the line, the full text, the deadline in words; of a payment each head with its amount and what becomes of it). `LiveDescription` takes that, with `RuleDescription` for a rule. The description stands under the fields of each price rule of an open auction's first save, of a saved rule being changed or added (open or clock, among the saved rules at the place chosen) and of every step being made or changed, before and after the auction.
+  - **Removed:** the screen's own line in the head of an open rule's card and of the saved rule's editor ("Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes").
+  - **Deviations:** (1) the clock rules of the first save are not described and keep the screen's line: the preview would say "increases… Ceiling" for a clock the form sets to drop (BF-20-27). (2) Of a payment the platform's `result` (a number) and `description` ("Couldn't determine Payment Heads") are not shown; its heads and its deadline are, in the platform's words (BF-20-27). (3) The line of a saved rule or step in its list is still the screen's (Questions, 3).
+  - **Checked:** `npm run typecheck`; `npm run lint` (44 and 1 warnings, no error); `check-ui-rules`, 0 in 149 files; web jest 2,396 passed (128 suites; 23 new, seen failing first: 14 in the libs, 6 on the offer rules screen, 3 on the two screens with steps; one older assertion of the removed line restated); API unit 588 passed (4 new contract tests); `api:check`. On the real backend the journeys read "Bids are increased by percentage of 2%, capped at ₹2000." under a rule of the first save, "…where 1 step = ₹750." in a saved rule's editor, "Price decreases by ₹250 every 10 Minutes until the Floor price of ₹8000 is reached." in a saved clock rule's editor, the terms' text with "Accept the terms 1 Day before Auction Start Time", and a payment's "EMD: ₹50000.00. Returned if you don't win…" with "Pay 1 Day before Auction Start Time". The track's journeys: 71 passed. Looked at in dark and light at 1440 and 390 (the first save's rules, a saved rule's editor, a payment's editor): no sideways scroll, a clean console.
 
 ### T20-21 B6: review from the server's summary
 

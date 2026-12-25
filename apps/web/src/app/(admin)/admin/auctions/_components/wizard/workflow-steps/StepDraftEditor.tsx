@@ -14,6 +14,7 @@ import {
   isPaymentKind,
   needsDeadline,
   stepDraftProblemsOf,
+  stepToDescribe,
   stepWithChange,
   takesPriceShare,
   type StepDraft,
@@ -23,6 +24,7 @@ import {
 } from '../../../_lib/wizard/workflow-steps';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { LengthFields } from '../ui/LengthFields';
+import { StepDescription } from '../ui/LiveDescription';
 import { Field } from '../ui/wizard-ui';
 import { FormStepFields } from './FormStepFields';
 import { PaymentStepFields } from './PaymentStepFields';
@@ -82,7 +84,7 @@ function TermsFields({
  * A step edited in place: what every step has (its name, whether it must be done, by when) and
  * what its kind adds. It is checked here first. A step of a phase that is not saved then joins
  * the screen's list; a step of a saved phase is saved on its own, and what the backend refuses
- * comes back to its fields.
+ * comes back to its fields. While it is edited the platform describes it, as it would be saved.
  */
 export function StepDraftEditor({
   title,
@@ -211,6 +213,7 @@ export function StepDraftEditor({
           />
         </Field>
       </div>
+      <StepDescription step={stepToDescribe(draft, phase, saved, rules)} />
       <RowProblem message={problems.step ?? null} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancel}>

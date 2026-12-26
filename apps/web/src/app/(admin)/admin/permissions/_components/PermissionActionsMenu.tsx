@@ -1,100 +1,67 @@
 'use client';
 
-import { ChevronDown, Copy, MoreVertical, Pencil, Trash2 } from 'lucide-react';
-import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@oxneer/ui';
+import { Copy, Eye, MoreVertical, Pencil, type LucideIcon } from 'lucide-react';
+import type { Permission } from '@oxneer/api';
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@oxneer/ui';
+
+import { ActionMenuItem } from '@/components/common/admin/ActionMenuItem';
+
+import { usePermissionActionStates } from '../_hooks/usePermissionActionStates';
+import type { PermissionAction } from '../_lib/permission-actions';
 
 /** Everything a row can do to a permission. Built once by the page. */
 export interface PermissionRowHandlers {
-  onEdit: (permission: PermissionVM) => void;
-  onCopyName: (permission: PermissionVM) => void;
-  onDelete: (permission: PermissionVM) => void;
-  onAddToRole: (permission: PermissionVM, role: RoleVM) => void;
-  /** Permission currently being changed, if any. */
-  busyId: string | null;
+  /** Opens the permission: its form for who may change it, the permission read-only otherwise. */
+  onOpen: (permission: Permission) => void;
+  onCopyName: (permission: Permission) => void;
 }
 
-/** "⋮" menu: edit, copy name, delete. */
-export function PermissionActionsMenu({
-  permission,
-  handlers,
-}: {
-  permission: PermissionVM;
+interface MenuEntry {
+  icon: LucideIcon;
+  label: string;
+  run: (handlers: PermissionRowHandlers) => (permission: Permission) => void;
+}
+
+const ENTRIES: Record<PermissionAction, MenuEntry> = {
+  edit: { icon: Pencil, label: 'Edit', run: (handlers) => handlers.onOpen },
+  view: { icon: Eye, label: 'View details', run: (handlers) => handlers.onOpen },
+  copyName: { icon: Copy, label: 'Copy name', run: (handlers) => handlers.onCopyName },
+};
+
+interface PermissionActionsMenuProps {
+  permission: Permission;
   handlers: PermissionRowHandlers;
-}) {
+}
+
+/** "⋮" menu with what the signed-in user may do to this permission. There is no delete. */
+export function PermissionActionsMenu({ permission, handlers }: PermissionActionsMenuProps) {
+  const states = usePermissionActionStates();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 text-muted-foreground hover:text-foreground"
+          className="h-11 w-11 text-muted-foreground hover:text-foreground md:h-9 md:w-9"
           aria-label={`More actions for ${permission.label}`}
-          disabled={handlers.busyId === permission.id}
         >
           <MoreVertical />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem onSelect={() => handlers.onEdit(permission)}>
-          <Pencil className="mr-2 h-4 w-4" />
-          Edit
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => handlers.onCopyName(permission)}>
-          <Copy className="mr-2 h-4 w-4" />
-          Copy name
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => handlers.onDelete(permission)}
-          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-        >
-          <Trash2 className="mr-2 h-4 w-4" />
-          Delete…
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** "Add to role…" button listing the roles that don't have the permission yet. */
-export function AddToRoleMenu({
-  permission,
-  roles,
-  handlers,
-}: {
-  permission: PermissionVM;
-  roles: RoleVM[];
-  handlers: PermissionRowHandlers;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={roles.length === 0 || handlers.busyId === permission.id}
-        >
-          Add to role…
-          <ChevronDown />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-72 w-56 overflow-y-auto">
-        <DropdownMenuLabel>Add {permission.label} to</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {roles.map((role) => (
-          <DropdownMenuItem key={role.id} onSelect={() => handlers.onAddToRole(permission, role)}>
-            {role.label}
-          </DropdownMenuItem>
-        ))}
+        {states.map((state) => {
+          const entry = ENTRIES[state.action];
+          return (
+            <ActionMenuItem
+              key={state.action}
+              state={state}
+              icon={entry.icon}
+              label={entry.label}
+              onSelect={() => entry.run(handlers)(permission)}
+            />
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

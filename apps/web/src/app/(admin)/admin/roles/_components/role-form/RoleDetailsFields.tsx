@@ -1,11 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertCircle, Check, Loader2, Lock } from 'lucide-react';
-import { Label, Textarea, cn } from '@oxneer/ui';
+import { Check, Loader2, Lock } from 'lucide-react';
 import { useController, type Control } from 'react-hook-form';
 
-import { ChangedDot } from '@/components/common/admin/ChangedDot';
+import { ControlledTextareaField } from '@/components/common/admin/ControlledTextareaField';
 import { FormField } from '@/components/common/admin/FormField';
 import type { NameAvailability } from '@/hooks/admin';
 
@@ -40,11 +39,7 @@ export function RoleDetailsFields({
 }: RoleDetailsFieldsProps) {
   const label = useController({ control, name: 'label' });
   const name = useController({ control, name: 'name' });
-  const description = useController({ control, name: 'description' });
   const editing = mode === 'edit';
-
-  const descriptionProblem = description.fieldState.error?.message;
-  const descriptionChanged = editing && description.fieldState.isDirty;
 
   return (
     <>
@@ -88,42 +83,16 @@ export function RoleDetailsFields({
         {nameHelp}
       </FormField>
 
-      <div id={`${fieldId('description')}-field`} className="scroll-mt-24 space-y-1.5">
-        <Label
-          htmlFor={fieldId('description')}
-          className={cn(descriptionProblem && 'text-destructive')}
-        >
-          Description
-          <span className="ml-0.5 text-destructive">*</span>
-          {descriptionChanged && <ChangedDot />}
-        </Label>
-        <Textarea
-          id={fieldId('description')}
-          ref={(element) => description.field.ref(element)}
-          rows={2}
-          value={description.field.value}
-          onChange={description.field.onChange}
-          onBlur={description.field.onBlur}
-          maxLength={255}
-          placeholder="What this role is for, e.g. runs day-to-day auctions"
-          aria-invalid={!!descriptionProblem || undefined}
-          aria-describedby={descriptionProblem ? `${fieldId('description')}-error` : undefined}
-          className={cn(
-            'resize-y',
-            descriptionProblem && 'border-destructive focus-visible:ring-destructive',
-            !descriptionProblem && descriptionChanged && 'border-primary',
-          )}
-        />
-        {descriptionProblem && (
-          <p
-            id={`${fieldId('description')}-error`}
-            className="flex items-center gap-1.5 text-xs font-medium text-destructive"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {descriptionProblem}
-          </p>
-        )}
-      </div>
+      <ControlledTextareaField
+        control={control}
+        name="description"
+        id={fieldId('description')}
+        label="Description"
+        required
+        marksChange={editing}
+        maxLength={255}
+        placeholder="What this role is for, e.g. runs day-to-day auctions"
+      />
     </>
   );
 }

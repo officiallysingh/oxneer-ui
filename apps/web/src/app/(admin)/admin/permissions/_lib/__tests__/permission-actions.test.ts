@@ -1,0 +1,35 @@
+import { P, type Permission, type Viewer } from '@/lib/permissions';
+
+import { isOffered, permissionActions } from '../permission-actions';
+
+const viewerHolding = (held: Permission[]): Viewer => ({
+  username: 'someone',
+  can: (permission) => held.includes(permission),
+  canAny: (permissions) => permissions.some((permission) => held.includes(permission)),
+  canGiveAccess: false,
+});
+
+const namesOf = (viewer: Viewer) => permissionActions(viewer).map((state) => state.action);
+
+describe('what a viewer may do to a permission', () => {
+  test('who may change permissions edits one: its label and its description', () => {
+    const editor = viewerHolding([P.permissions.update]);
+
+    expect(namesOf(editor)).toEqual(['edit', 'copyName']);
+    expect(isOffered(permissionActions(editor), 'edit')).toBe(true);
+  });
+
+  test('who may only read them looks at one', () => {
+    const reader = viewerHolding([P.permissions.read]);
+
+    expect(namesOf(reader)).toEqual(['view', 'copyName']);
+    expect(isOffered(permissionActions(reader), 'edit')).toBe(false);
+  });
+
+  test('nobody is offered a create or a delete: the backend has neither', () => {
+    const everything = viewerHolding([P.permissions.read, P.permissions.update]);
+
+    expect(namesOf(everything)).not.toContain('delete');
+    expect(namesOf(everything)).not.toContain('create');
+  });
+});

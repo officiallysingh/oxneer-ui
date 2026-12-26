@@ -5,6 +5,7 @@ import type { Role } from '@oxneer/api';
 import { Lock } from 'lucide-react';
 
 import { FormField } from '@/components/common/admin/FormField';
+import { TextareaField } from '@/components/common/admin/TextareaField';
 import type { PermissionGroups } from '@/lib/access/permission-matrix';
 
 import { fieldId, plural, roleToFormValues } from '../../_lib/role-form';
@@ -46,12 +47,11 @@ export function RoleReadOnlyView({ role, groups }: RoleReadOnlyViewProps) {
           suffix={lock}
           inputClassName="font-mono text-[13.5px]"
         />
-        <FormField
+        <TextareaField
           id={fieldId('description')}
           label="Description"
           value={values.description}
           readOnly
-          suffix={lock}
         />
         <div className="border-t border-border" />
         <div>

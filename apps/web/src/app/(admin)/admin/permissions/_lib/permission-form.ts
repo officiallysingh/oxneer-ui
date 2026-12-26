@@ -1,102 +1,62 @@
-import type { PermissionVM } from '@oxneer/api/legacy';
-import {
-  ACTION_LABELS,
-  actionOf,
-  actionSegment,
-  type PermissionAction,
-  type ResourceGroup,
-} from '@/lib/access/permission-matrix';
-import {
-  PERMISSION_ACTION_ERROR,
-  PERMISSION_ACTION_PATTERN,
-  PERMISSION_RESOURCE_ERROR,
-  PERMISSION_RESOURCE_PATTERN,
-} from '@/lib/validation';
+/** The permission form: its values, its rules, and how they become a request. */
+import type { Permission, PermissionChange } from '@oxneer/api';
+import { z } from 'zod';
 
-export type ActionChoice = PermissionAction | 'other';
-
-/** What the editor sheet is doing: creating (optionally for a resource) or editing. */
-export type PermissionEditorTarget =
-  { mode: 'create'; resourceKey?: string } | { mode: 'edit'; permission: PermissionVM };
-
-export interface NewPermissionValues {
-  /** Existing resource prefix, or the typed prefix when `newResource`. */
-  resourceKey: string;
-  newResource: boolean;
-  /** Label of a new resource, e.g. "Banks" (existing ones use the group label). */
-  resourceLabel: string;
-  action: ActionChoice | null;
-  customAction: string;
+/**
+ * What can be changed of a permission. Its name is the platform's, and what it brings along is
+ * decided in the backend's code. The fields are named as the backend names them.
+ */
+export interface PermissionFormValues {
   label: string;
-  /** False until the user edits the label, so it keeps following the suggestion. */
-  labelEdited: boolean;
   description: string;
 }
 
-export type NewPermissionField =
-  'resourceKey' | 'resourceLabel' | 'action' | 'customAction' | 'label';
-export type NewPermissionErrors = Partial<Record<NewPermissionField, string>>;
+export type PermissionFormField = keyof PermissionFormValues;
 
-export function emptyNewPermission(resourceKey = ''): NewPermissionValues {
-  return {
-    resourceKey,
-    newResource: false,
-    resourceLabel: '',
-    action: null,
-    customAction: '',
-    label: '',
-    labelEdited: false,
-    description: '',
-  };
+/** DOM id of a field's input; its wrapper is `${fieldId(f)}-field`. */
+export const fieldId = (field: PermissionFormField) => `permission-${field}`;
+
+export const FIELD_LABELS: Record<PermissionFormField, string> = {
+  label: 'Label',
+  description: 'Description',
+};
+
+// The backend's rules (`PermissionUpdationRQ`). It answers a label it refuses with the regular
+// expression itself (BF-50-03), so the form says each rule in a sentence first. Unlike a role's
+// label, a permission's takes no apostrophe.
+const TEXT_MIN = 3;
+const TEXT_MAX = 255;
+const LABEL_PATTERN = /^[a-zA-Z0-9 .,&()/\-_]+$/;
+
+function ruledText(label: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .min(TEXT_MIN, `${label} needs at least ${TEXT_MIN} characters`)
+    .max(TEXT_MAX, `${label} can have at most ${TEXT_MAX} characters`);
 }
 
-/** Actions that already exist for a resource (so they can't be added twice). */
-export function takenActions(group: ResourceGroup | undefined): Set<PermissionAction> {
-  const taken = new Set<PermissionAction>();
-  group?.permissions.forEach((p) => {
-    const a = actionOf(p.name);
-    if (a) taken.add(a);
-  });
-  return taken;
+export const permissionRules = z.object({
+  label: ruledText('Label').regex(
+    LABEL_PATTERN,
+    'Use letters, numbers, spaces and . , & ( ) / - _ only',
+  ),
+  // An empty description counts as not sent, so one that is there cannot be taken away.
+  description: ruledText('Description'),
+});
+
+export function permissionToFormValues(permission: Permission): PermissionFormValues {
+  return { label: permission.label, description: permission.description };
 }
 
-function actionSegmentOf(v: NewPermissionValues, catalog: PermissionVM[]): string {
-  if (!v.action) return '';
-  return v.action === 'other'
-    ? v.customAction.trim().toLowerCase()
-    : actionSegment(v.action, catalog);
-}
-
-/** The generated permission name, e.g. `master.data.banks.export` ('' while incomplete). */
-export function buildName(v: NewPermissionValues, catalog: PermissionVM[]): string {
-  const resource = v.resourceKey.trim().toLowerCase();
-  const action = actionSegmentOf(v, catalog);
-  return resource && action ? `${resource}.${action}` : '';
-}
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** "View Banks", "Export Banks"… from the action and the resource label. */
-export function suggestLabel(v: NewPermissionValues, resourceLabel: string): string {
-  if (!v.action || !resourceLabel) return '';
-  const verb = v.action === 'other' ? capitalize(v.customAction.trim()) : ACTION_LABELS[v.action];
-  return verb ? `${verb} ${resourceLabel}` : '';
-}
-
-export function validateNewPermission(
-  v: NewPermissionValues,
-  name: string,
-  existingNames: Set<string>,
-): NewPermissionErrors {
-  const errors: NewPermissionErrors = {};
-  if (!v.resourceKey.trim()) errors.resourceKey = 'Choose a resource';
-  else if (v.newResource && !PERMISSION_RESOURCE_PATTERN.test(v.resourceKey.trim()))
-    errors.resourceKey = PERMISSION_RESOURCE_ERROR;
-  if (v.newResource && !v.resourceLabel.trim()) errors.resourceLabel = 'Give the resource a name';
-  if (!v.action) errors.action = 'Choose an action';
-  else if (v.action === 'other' && !PERMISSION_ACTION_PATTERN.test(v.customAction.trim()))
-    errors.customAction = PERMISSION_ACTION_ERROR;
-  else if (name && existingNames.has(name)) errors.customAction = `${name} already exists`;
-  if (!v.label.trim()) errors.label = 'Label is required';
-  return errors;
+/** The request that changes the permission: only what differs from the saved one. */
+export function permissionChange(
+  values: PermissionFormValues,
+  saved: PermissionFormValues,
+): PermissionChange {
+  const change: PermissionChange = {};
+  if (values.label !== saved.label) change.label = values.label;
+  if (values.description !== saved.description) change.description = values.description;
+  return change;
 }

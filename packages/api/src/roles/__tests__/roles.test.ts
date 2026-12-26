@@ -1,5 +1,5 @@
 /** The roles calls, against the answers recorded from the backend. */
-import { listPermissions } from '../permissions';
+import { listPermissions, updatePermission } from '../permissions';
 import {
   createRole,
   deleteRole,
@@ -132,4 +132,32 @@ test('a permission names the permissions it brings along', async () => {
     (permission) => permission.name === 'master.data.categories.create',
   );
   expect(create?.implied).toEqual(['master.data.categories.read']);
+});
+
+describe('changing a permission', () => {
+  const HISTORY = '6b2f543969c30fea3638b300';
+
+  test('sends only the label and the description, and no version: a permission has none', async () => {
+    const { api, backend } = rolesClientAnswering('permission-patch-200.json');
+
+    await updatePermission(api, HISTORY, {
+      description: 'View job executions and triggers history',
+    });
+
+    expect(backend.onlyCall.method).toBe('PATCH');
+    expect(backend.onlyCall.path).toBe(`/api/v1/permissions/${HISTORY}`);
+    expect(backend.onlyCall.headers.get('If-Match')).toBeNull();
+    expect(JSON.parse(backend.onlyCall.body)).toEqual({
+      description: 'View job executions and triggers history',
+    });
+  });
+
+  test('a label of one letter is refused at the label', async () => {
+    const { api } = rolesClientAnswering('permission-patch-400-label.json');
+
+    await expect(updatePermission(api, HISTORY, { label: 'x' })).rejects.toMatchObject({
+      status: 400,
+      violations: [{ field: 'label', message: 'size must be between 3 and 255' }],
+    });
+  });
 });

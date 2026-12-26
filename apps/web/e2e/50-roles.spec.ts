@@ -15,10 +15,11 @@ import {
   type Role,
 } from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
-import type { Locator, Page, Request } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { P } from '@/lib/permissions';
 import { ROUTES } from '@/lib/routes';
+import { isWrite, refusalsTo } from './50-support';
 import { expect, test } from './support/fixtures';
 import { seedRole, seedStaffUser } from './support/seed/users';
 import type { ApiSession } from './support/session';
@@ -76,11 +77,6 @@ async function findInList(page: Page, roleLabel: string): Promise<Locator> {
   const row = page.getByRole('row').filter({ hasText: roleLabel });
   await expect(row).toHaveCount(1);
   return row;
-}
-
-function isWrite(method: string, path: string) {
-  return (request: Request) =>
-    request.method() === method && new URL(request.url()).pathname === path;
 }
 
 /** The change the page sends when `act` is done: its version, and the backend's answer to it. */
@@ -246,10 +242,7 @@ test('someone who is not the superadmin sees the roles read-only, whatever they 
   });
   await browseAs(viewer.session);
   // The page asks the backend for nothing this viewer may not have.
-  const refusedToThePage: string[] = [];
-  page.on('response', (answer) => {
-    if (answer.status() >= 400) refusedToThePage.push(`${answer.status()} ${answer.url()}`);
-  });
+  const refusedToThePage = refusalsTo(page);
 
   const row = await findInList(page, role.label);
 
@@ -269,6 +262,32 @@ test('someone who is not the superadmin sees the roles read-only, whatever they 
   const viewBanks = sheet(page).getByRole('checkbox', { name: 'View Banks' });
   await expect(viewBanks).toBeChecked();
   await expect(viewBanks).toBeDisabled();
+  await expect(save(page)).toHaveCount(0);
+  expect(refusedToThePage).toEqual([]);
+});
+
+test('an auctioneer, who may only read roles, gets the list and a role to look at', async ({
+  page,
+  browseAs,
+  seed,
+  seededAdministrator,
+}) => {
+  const role = await newRole(seededAdministrator, 'Read role');
+  const auctioneer = await seed.auctioneer();
+  await browseAs(auctioneer.session);
+  const refusedToThePage = refusalsTo(page);
+
+  const row = await findInList(page, role.label);
+
+  await expect(page.getByRole('button', { name: 'New role' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Edit ${role.label}` })).toHaveCount(0);
+  await page.getByRole('button', { name: `More actions for ${role.label}` }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['View role', 'Copy name']);
+  await page.keyboard.press('Escape');
+
+  await row.click();
+  await expect(sheet(page).getByRole('heading', { name: role.label })).toBeVisible();
+  await expect(sheet(page).getByRole('checkbox', { name: 'View Banks' })).toBeDisabled();
   await expect(save(page)).toHaveCount(0);
   expect(refusedToThePage).toEqual([]);
 });

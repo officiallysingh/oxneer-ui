@@ -857,6 +857,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the form compares the three fields with the roles it has read and refuses a duplicate at its field before sending (`takenFields` and `roleRules` in `roles/_lib/role-form.ts`); on a 409 `conflict` all the same it reads the roles again and names the taken field (`namingWhatIsTaken` in `roles/_hooks/roleDuplicates.ts`). Both go when the Problem names the field; the check of the description goes when its index does.
 - **status:** open
 
+### BF-50-03
+
+- **found:** 2026-12-26, T50-02. `PATCH /api/v1/permissions/{id}`. (1) A label with a character it does not take is answered with the regular expression as the message: `must match "^[a-zA-Z0-9 .,&()/\-_]+$"` (as BF-50-01 (3) for a role). (2) That pattern takes no apostrophe, while the label of a role does (`^[a-zA-Z0-9 .,&()'/\-_]+$`): "Buyer's Offers" is a label for a role and not for a permission. (3) `description: ""` counts as not sent, so a description cannot be taken away (alone it answers 400 "size must be between 3 and 255"). (4) A permission is answered without `ETag` and changed without `If-Match`: of two administrators the last one wins, silently. ui-status A4 says none of the four.
+- **kind:** a message no person can read (1); two rules for one kind of text (2); a document that is silent (3, 4).
+- **change:** give `label` of `PermissionUpdationRQ` a message in words and the pattern of a role's label; say in A4 that a description is required and that a permission has no version (or give it one, as a role has).
+- **why:** the form has to repeat the pattern to say it in words, and a rule copied from the role form was wrong by one character.
+- **meanwhile:** the form says each rule in a sentence before anything is sent (`permissionRules` in `apps/web/src/app/(admin)/admin/permissions/_lib/permission-form.ts`) and asks for a description.
+- **status:** open
+
 ## Track 60
 
 (none yet)

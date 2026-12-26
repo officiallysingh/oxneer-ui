@@ -14,8 +14,10 @@ ui-status part 2, group 3: A1 (admin home), A3 to A10. Users (A2) is the pattern
 
 ## Resume here
 
-- **Next task:** T50-02.
-- **State:** T50-01 done (2026-12-26).
+- **Next task:** T50-03.
+- **State:** T50-01 and T50-02 done (2026-12-26).
+- **Decided by the user on 2026-12-26: what the backend lets a person read, the admin shows them.** An area opens by its read permission alone (T00-30 on `feature/auction`, commit `bde01d6`; it comes to this lane with the next merge). So every screen of this track gives a reader the list and the view and no action they do not hold, as Users does (`_lib/user-actions.ts`); a page that only changes something (new, edit) shows `NoAccess`. Each screen is checked once as a seeded auctioneer (`seed.auctioneer()`), who holds `security.roles.read`, `security.permissions.read`, `master.data.categories.read`, `templates.managed-types.read`, `listings.read` and `listings.update`. `firstNavItemFor` is renamed `startNavItemFor` there: a change of `admin/page.tsx` before T50-13 leaves that import as it is.
+- **Until that merge the auctioneer's tests fail on this branch alone** (`50-roles.spec.ts` and `50-permissions.spec.ts`, one test each): the admin layout of this branch does not let a reader in. They were run, and the screens looked at, with T00-30's four source files laid over the worktree and taken off again, never committed: `git show bde01d6:<file> > <file>` for `apps/web/src/lib/permissions.ts`, `components/admin/admin-access.ts`, `components/admin/nav-config.ts` and `app/(admin)/admin/page.tsx`, then `git checkout -- <file>`. A session that goes on before the merge does the same for its auctioneer check, and runs `npm run typecheck` with the files taken off.
 - **The journeys on this machine** run with `PW_CHANNEL=chrome` (`PW_CHANNEL=chrome npx playwright test 50-roles` in `apps/web`): Playwright's own Chromium is not installed here, the installed Google Chrome is, and `playwright.config.ts` takes the channel from that variable. Lane 30 runs the same way. Nothing was installed.
 - **To call the backend by hand** a lane uses the kept session of the seeded administrator (`$OXNEER_BACKEND_HOME/e2e/seeded-administrator.json`: the session cookie and the CSRF token), never a sign-in of its own.
 
@@ -29,6 +31,9 @@ ui-status part 2, group 3: A1 (admin home), A3 to A10. Users (A2) is the pattern
 2. **`lib/access/permission-matrix.ts` (track 00) types its permissions as the legacy `PermissionVM`.** The new `Permission` of `@oxneer/api` fits it by shape, so nothing breaks; the import should become `Permission` when `legacy` goes (T00-90).
 3. **`lib/validation.ts` (track 00): `ROLE_NAME_PATTERN`, `ROLE_NAME_ERROR` and `ROLE_NAME_TIP` have no user any more**, and were wrong: they allowed digits, which the backend refuses in a role's name (BF-50-01). The role form has its own rules (`roles/_lib/role-form.ts`). They can be deleted.
 4. **The `Sheet` of `packages/ui`, app-wide: a sheet opened again 150 to 300 ms after it was closed shows its overlay above its content**, dimmed and not clickable (a click on it closes the sheet). Seen on Roles with Escape and a click on a row right after it; Users' drawer has the same parts. Cause: overlay and content are two portals with two closing animations (150 ms and 300 ms); the overlay has left and comes back after the content, which never left. Giving `SheetOverlay` the content's closing duration (`data-[state=closed]:duration-300`) keeps their order. Not changed here: `packages/ui` is not this track's.
+5. **`lib/validation.ts` (track 00): `PERMISSION_RESOURCE_PATTERN`, `PERMISSION_ACTION_PATTERN`, `PERMISSION_RESOURCE_ERROR` and `PERMISSION_ACTION_ERROR` have no user any more** since T50-02 removed the form that created a permission. They can be deleted.
+6. **`@oxneer/api/legacy`: no screen of this track calls `adminApi.getRoles`, `createRole`, `updateRole`, `deleteRole`, `checkRoleNameExists`, `getPermissions`, `createPermission`, `updatePermission`, `deletePermission` or `checkPermissionNameExists` any more.** What is left of them is `useAccessCatalog` (item 1). For T00-90.
+7. **Two new files in `components/common/admin`, written by this lane (T50-02): `TextareaField.tsx` and `ControlledTextareaField.tsx`**, the counterparts of `FormField` and `ControlledFormField` for a text of several lines. A description of up to 255 characters was cut off in a one-line field, worst where it is only read. Used by the descriptions of a role and of a permission; nothing that was there is changed. The hand-written textareas of `auctions/_components/CancelAuctionDialog.tsx` and `wizard/basics/AuctionRows.tsx` (track 20) could use them.
 
 - **Agreed on 2026-12-26 (`README.md`, "Rules of a lane"):** this track takes over two files of track 20, which wrote them because track 50's folders did not exist yet. T50-07 moves the form types' calls of `packages/api/src/auction-setup/form-types.ts` into `packages/api/src/metadata/`, and T50-09 the listing calls of `packages/api/src/auction-setup/listings.ts` into `packages/api/src/listings/`. The old file re-exports them or is deleted, and the wizard's imports follow (`20-auction-setup.md`, shared changes 8 and 3). No other lane touches these files.
 
@@ -53,10 +58,19 @@ Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-B
 
 ### T50-02 Permissions
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** A4.1 to A4.3; brief S.
 - **Files:** `permissions/**` (`CreatePermissionForm.tsx` and the delete action are removed), `packages/api/src/roles/permissions.ts`.
 - **Done when:** the list shows the backend's permissions with what each implies; only label and description can be changed; there is no create and no delete.
+- **Done:**
+  - `packages/api/src/roles/permissions.ts` has `updatePermission` (label and description, no version: a permission has no `ETag`, the last change wins), with two recorded answers. `POST /permissions` and `DELETE /permissions/{id}` answer 405, as A4 says.
+  - Removed: `CreatePermissionForm.tsx`, `DeletePermissionDialog.tsx`, `UnusedPermissionsView.tsx` (it offered "delete" and "add to role"; "Not in any role" is now a filter of the one list), "Add permission" in the header and in the empty states, and the name in the update.
+  - The list reads `permissionQueries.list()` and, for who may read roles, `roleQueries.list()` (`usePermissionsList`). A permission shows "Includes: …" with the labels of what it brings along; a name the list does not hold is shown as the name. The roles column, the "Not in any role" tab and the roles in the sheet are there only for a viewer with `security.roles.read`: `security.permissions.update` does not bring it along.
+  - The action table `_lib/permission-actions.ts`: who holds `security.permissions.update` edits, everyone else views; both copy the name. The sheet is the form (`usePermissionEdit`: react-hook-form, the rules of `PermissionUpdationRQ` said in sentences, only what changed is sent, a refusal at its field) or the same facts read-only (`PermissionDetails`).
+  - A description is required and cannot be emptied, as for a role; a permission's label takes no apostrophe (BF-50-03).
+  - On a phone a row's cells stand under each other and the menu is at its top right; nothing scrolls sideways (the old table was 1000 px wide).
+  - On Roles, from the same looks: a role's description is a field of several lines, in the form and read-only.
+- **Checked:** `e2e/50-permissions.spec.ts`, 4 tests on the real backend (what a permission includes, no create and no delete, the description and then the label changed without a version and read back with name and `implied` untouched, and put back; a label of one letter, a `!` and an empty description refused with nothing sent; a seeded auctioneer gets the list, "View details" and a read-only sheet with no refusal; someone with only `security.permissions.update` changes a description and is not shown roles, with no refusal). `50-roles.spec.ts` has a fifth test: a seeded auctioneer gets the roles and a role to look at. Both auctioneer tests need T00-30 ("Resume here"). Looked at as the administrator and as the auctioneer, dark at 1440 and light at 390: list, search, sheet with an error, read-only sheet, empty search, "Not in any role", a role opened by the auctioneer; no console error, nothing wider than the screen.
 
 ### T50-03 Categories and sub-categories
 

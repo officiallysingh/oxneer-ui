@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participant-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+    "method": "POST",
+    "code": "participant-not-found",
+    "title": "Not Found",
+    "detail": "Participant not found",
+    "timestamp": "2026-12-26T14:00:55.462946+05:30",
+    "traceId": "e79b96599b33fe1c6717c85a8fc393db"
+  }
+}

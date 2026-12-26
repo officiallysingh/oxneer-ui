@@ -1,0 +1,276 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/policies/6b2f77c9847646b18de54f82/audit-logs?page=0&size=4",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "type": "NewObject",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "reference",
+      "propertyNameWithPath": "reference",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "FROM_AUCTION_END_TIME": "From Auction End Time"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "duration",
+      "propertyNameWithPath": "duration",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "PT5M"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "limit",
+      "propertyNameWithPath": "limit",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": 3
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "name",
+      "propertyNameWithPath": "name",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Soft Close Policy"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "description",
+      "propertyNameWithPath": "description",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Soft Close Policy"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "order",
+      "propertyNameWithPath": "order",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": 2
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "type",
+      "propertyNameWithPath": "type",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "SOFT_CLOSE_POLICY": "Soft Close Policy"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "phase",
+      "propertyNameWithPath": "phase",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "AUCTION": "Applies while the auction is in running"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f82",
+        "typeName": "SOFT_CLOSE_POLICY"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f82",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.675",
+        "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+        "id": {
+          "majorId": 5706508832285584000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "id",
+      "propertyNameWithPath": "id",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "6b2f77c9847646b18de54f82"
+    }
+  ]
+}

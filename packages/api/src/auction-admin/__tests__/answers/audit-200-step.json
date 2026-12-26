@@ -1,0 +1,301 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/workflow/steps/6b2f77c9847646b18de54f7d/audit-logs?page=0&size=4",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "type": "ValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.773",
+        "commitDateInstant": "2026-12-26T13:46:09.773+05:30",
+        "id": {
+          "majorId": 4860590248868119000,
+          "minorId": 0
+        }
+      },
+      "left": "Offer only what you will pay.",
+      "propertyAdded": false,
+      "propertyName": "tncText",
+      "propertyNameWithPath": "tncText",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Offer only what you will pay, and pay within three days."
+    },
+    {
+      "type": "NewObject",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "tncText",
+      "propertyNameWithPath": "tncText",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Offer only what you will pay."
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "type",
+      "propertyNameWithPath": "type",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "name",
+      "propertyNameWithPath": "name",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Terms and Conditions"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "description",
+      "propertyNameWithPath": "description",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "TnC Form Step"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "order",
+      "propertyNameWithPath": "order",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": 1
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "phase",
+      "propertyNameWithPath": "phase",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "PRE_AUCTION": "Pre Auction"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "mandatory",
+      "propertyNameWithPath": "mandatory",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": true
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "participantOnly",
+      "propertyNameWithPath": "participantOnly",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": true
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f7d",
+        "typeName": "TNC_FORM_STEP"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f7d",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.488",
+        "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+        "id": {
+          "majorId": 6098874114662587000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "id",
+      "propertyNameWithPath": "id",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "6b2f77c9847646b18de54f7d"
+    }
+  ]
+}

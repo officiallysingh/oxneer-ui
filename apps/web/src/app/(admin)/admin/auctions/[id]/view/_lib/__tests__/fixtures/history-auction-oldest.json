@@ -1,0 +1,312 @@
+[
+  {
+    "type": "NewObject",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "type",
+    "left": null,
+    "right": {
+      "SIMPLE": "Simple"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "title",
+    "left": null,
+    "right": "Seeded SCHEDULED auction.ukzsymik",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "description",
+    "left": null,
+    "right": "Seeded SCHEDULED auction.ukzsymik, made by the seed",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "settings",
+    "left": null,
+    "right": {
+      "auctioneers": ["e2e_auctioneer.dikapajc"],
+      "currency": "INR",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "categories",
+    "left": [],
+    "right": [
+      {
+        "id": "6b2f542469c30fea363629c9",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "index": 0,
+        "value": {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "subCategories",
+    "left": [],
+    "right": [
+      {
+        "id": "6b2f542469c30fea363629ca",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "categoryId": "6b2f542469c30fea363629c9"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        },
+        "index": 0,
+        "value": {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "direction",
+    "left": null,
+    "right": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "accessibility",
+    "left": null,
+    "right": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ReferenceChange",
+    "propertyName": "unit",
+    "left": null,
+    "right": {
+      "cdoId": "6b2f77c9847646b18de54f70",
+      "typeName": "SINGLE_UNIT"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "status",
+    "left": null,
+    "right": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-26T13:46:09.396+05:30",
+      "changedBy": "e2e_auctioneer.dikapajc"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": [],
+        "protocol": null,
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        },
+        "index": 0,
+        "value": {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "id",
+    "left": null,
+    "right": "6b2f77c9847646b18de54f71",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  }
+]

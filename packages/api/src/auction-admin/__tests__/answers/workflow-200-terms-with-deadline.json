@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6a06847646b18de4bdde/workflow",
+  "status": 200,
+  "etag": "\"7\"",
+  "body": [
+    {
+      "id": "6b2f6a06847646b18de4bdea",
+      "type": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "name": "Terms and Conditions",
+      "description": "TnC Form Step",
+      "order": 1,
+      "phase": {
+        "PRE_AUCTION": "Pre Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT59M53S",
+      "tncText": "Offer only what you will pay.",
+      "tncBlobId": null,
+      "participantOnly": true
+    }
+  ]
+}

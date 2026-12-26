@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/policies/6b2f77c9847646b18de54f71/audit-logs",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#policy-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/policies/6b2f77c9847646b18de54f71/audit-logs",
+    "method": "GET",
+    "code": "policy-not-found",
+    "title": "Not Found",
+    "detail": "Requested Policy not found",
+    "timestamp": "2026-12-26T13:46:10.046361+05:30",
+    "traceId": "e6797982e456a556e749da4d7a29da41"
+  }
+}

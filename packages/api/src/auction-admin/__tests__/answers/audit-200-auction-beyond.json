@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f77c9847646b18de54f71/audit-logs?page=9&size=4",
+  "status": 200,
+  "etag": null,
+  "body": []
+}

@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de5951c",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bank-detail-not-found",
+    "status": 404,
+    "instance": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de5951c",
+    "method": "GET",
+    "code": "bank-detail-not-found",
+    "title": "Not Found",
+    "detail": "Bank detail not found",
+    "timestamp": "2026-12-26T14:23:25.388738+05:30",
+    "traceId": "869d667144e401f5edeae7d1653f30dc"
+  }
+}

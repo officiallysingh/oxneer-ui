@@ -1,0 +1,179 @@
+[
+  {
+    "type": "ValueChange",
+    "propertyName": "tncText",
+    "left": "Offer only what you will pay.",
+    "right": "Offer only what you will pay, and pay within three days.",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.773",
+      "commitDateInstant": "2026-12-26T13:46:09.773+05:30",
+      "id": {
+        "majorId": 4860590248868119000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "NewObject",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "tncText",
+    "left": null,
+    "right": "Offer only what you will pay.",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "type",
+    "left": null,
+    "right": {
+      "TNC_FORM_STEP": "TnC Form Step"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "name",
+    "left": null,
+    "right": "Terms and Conditions",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "description",
+    "left": null,
+    "right": "TnC Form Step",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "order",
+    "left": null,
+    "right": 1,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "phase",
+    "left": null,
+    "right": {
+      "PRE_AUCTION": "Pre Auction"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "mandatory",
+    "left": null,
+    "right": true,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "participantOnly",
+    "left": null,
+    "right": true,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "id",
+    "left": null,
+    "right": "6b2f77c9847646b18de54f7d",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.488",
+      "commitDateInstant": "2026-12-26T13:46:09.488+05:30",
+      "id": {
+        "majorId": 6098874114662587000,
+        "minorId": 0
+      }
+    }
+  }
+]

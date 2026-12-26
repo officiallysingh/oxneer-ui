@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/invitation/cancel",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/invitation/cancel",
+    "method": "POST",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-26T14:00:54.984751+05:30",
+    "traceId": "2dd352e1156dcaefe7c30f34e7491590"
+  }
+}

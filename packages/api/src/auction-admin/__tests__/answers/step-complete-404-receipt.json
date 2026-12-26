@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+  "status": 404,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#blob-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+    "method": "POST",
+    "code": "blob-not-found",
+    "title": "Not Found",
+    "detail": "File not found",
+    "timestamp": "2026-12-26T15:04:52.636966+05:30",
+    "traceId": "67e153bf6e872552edc74aca09e80445"
+  }
+}

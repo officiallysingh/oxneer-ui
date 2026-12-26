@@ -1,0 +1,10 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow/6b2f8a3b847646b18de606da/blobs/6b2f8a3c847646b18de60729",
+  "status": 200,
+  "etag": null,
+  "location": null,
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

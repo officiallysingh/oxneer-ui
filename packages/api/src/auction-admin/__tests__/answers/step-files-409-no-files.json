@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/workflow/6b2f8084847646b18de59528/blobs",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-has-no-files",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/workflow/6b2f8084847646b18de59528/blobs",
+    "method": "GET",
+    "code": "step-has-no-files",
+    "title": "Conflict",
+    "detail": "Terms and Conditions takes no files: only a payment step and a form step do",
+    "timestamp": "2026-12-26T14:23:25.192675+05:30",
+    "traceId": "80d8c689e93aab664896559f619f8e68"
+  }
+}

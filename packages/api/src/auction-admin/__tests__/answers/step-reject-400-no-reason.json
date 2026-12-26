@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f86a0847646b18de5d722/participants/6b2f86a0847646b18de5d746/workflow/6b2f86a0847646b18de5d732/reject",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f86a0847646b18de5d722/participants/6b2f86a0847646b18de5d746/workflow/6b2f86a0847646b18de5d732/reject",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T14:49:30.526105+05:30",
+    "traceId": "ca2b039b40709159c1c36c051ace45eb",
+    "violations": [
+      {
+        "code": "400",
+        "message": "Give a reason",
+        "details": "Invalid value for property reason"
+      }
+    ]
+  }
+}

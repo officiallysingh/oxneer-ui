@@ -1,0 +1,263 @@
+{
+  "id": "6b2f8084847646b18de59541",
+  "auctionId": "6b2f8084847646b18de5951c",
+  "emailId": "e2e_worked.zmytxzdh@oxneer.test",
+  "username": "e2e_worked.zmytxzdh",
+  "mobileNo": null,
+  "userDeleted": false,
+  "name": "Wanda Bidder",
+  "profilePictureUrl": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/picture",
+  "alias": "Beth Cartwright",
+  "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+  "bankDetail": {
+    "id": "6b2f8084847646b18de59559",
+    "bankName": "AU Small Finance Bank",
+    "ifscCode": "AUBL0001234",
+    "accountNo": "50100012341234"
+  },
+  "invitation": {
+    "code": null,
+    "comments": null,
+    "count": 0,
+    "expiresAt": null,
+    "issuedAt": null,
+    "status": {
+      "NA": "Not Applicable"
+    },
+    "statusChangedAt": "2026-12-26T14:23:24.357+05:30",
+    "validity": null
+  },
+  "stepProgress": [
+    {
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "TERMS_ACCEPTED"
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "COMPLETED": "Completed"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.382+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": {
+            "type": "TERMS_ACCEPTED"
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de59528",
+      "stepType": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.382+05:30"
+    },
+    {
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "FORM_ANSWERS",
+        "formDataId": "6b2f8084847646b18de59554"
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "SUBMITTED": "Submitted"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "SUBMITTED": "Submitted"
+          },
+          "actedAt": "2026-12-26T14:23:24.467+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": {
+            "type": "FORM_ANSWERS",
+            "formDataId": "6b2f8084847646b18de59554"
+          }
+        },
+        {
+          "action": {
+            "CONFIRMED": "Confirmed"
+          },
+          "from": {
+            "SUBMITTED": "Submitted"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.498+05:30",
+          "actor": "e2e_auctioneer.kzpcrmfj",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de5952c",
+      "stepType": {
+        "PARTICIPATION_FORM_STEP": "Participation Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.498+05:30"
+    },
+    {
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "BANK_DETAIL_GIVEN",
+        "bankDetailId": "6b2f8084847646b18de59559"
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "COMPLETED": "Completed"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.579+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": {
+            "type": "BANK_DETAIL_GIVEN",
+            "bankDetailId": "6b2f8084847646b18de59559"
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de5952f",
+      "stepType": {
+        "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.579+05:30"
+    },
+    {
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "OFFLINE_PAYMENT",
+        "reference": "UTR 402911837465",
+        "paidAt": "2026-12-26T14:22:24.629+05:30",
+        "receipts": ["6b2f8084847646b18de5955c"]
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "SUBMITTED": "Submitted"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "SUBMITTED": "Submitted"
+          },
+          "actedAt": "2026-12-26T14:23:24.635+05:30",
+          "actor": "e2e_worked.zmytxzdh",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": {
+            "type": "OFFLINE_PAYMENT",
+            "reference": "UTR 402911837465",
+            "paidAt": "2026-12-26T14:22:24.629+05:30",
+            "receipts": ["6b2f8084847646b18de5955c"]
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "SUBMITTED": "Submitted"
+      },
+      "stepId": "6b2f8084847646b18de59532",
+      "stepType": {
+        "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.635+05:30"
+    }
+  ],
+  "existingUser": true
+}

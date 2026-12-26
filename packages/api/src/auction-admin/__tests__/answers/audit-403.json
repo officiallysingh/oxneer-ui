@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f77c9847646b18de54f71/audit-logs",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f77c9847646b18de54f71/audit-logs",
+    "method": "GET",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-26T13:46:11.125723+05:30",
+    "traceId": "c9b24d36652df0d2910f1c8403e615a6"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-already-accepted",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+    "method": "POST",
+    "code": "invitation-already-accepted",
+    "title": "Conflict",
+    "detail": "Invitation already Accepted",
+    "timestamp": "2026-12-26T12:45:59.80077+05:30",
+    "traceId": "c85acd68f10c347b8aa875a62262bc01"
+  }
+}

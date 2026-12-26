@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participation-revoke-not-taking-part",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+    "method": "POST",
+    "code": "participation-revoke-not-taking-part",
+    "title": "Conflict",
+    "detail": "Only the participation of someone who takes part in the Auction is revoked (invitation: Invited); an invitation that still awaits its answer is cancelled instead",
+    "timestamp": "2026-12-26T14:00:52.756729+05:30",
+    "traceId": "55c37c50692f4c19f7ad73b3eb8bf73b"
+  }
+}

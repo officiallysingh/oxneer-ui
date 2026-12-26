@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#payment-awaits-earlier-steps",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+    "method": "POST",
+    "code": "payment-awaits-earlier-steps",
+    "title": "Conflict",
+    "detail": "Complete Bidder profile before making this payment",
+    "timestamp": "2026-12-26T15:04:52.551238+05:30",
+    "traceId": "7df6447eb86221371a9089c17e7f99cc"
+  }
+}

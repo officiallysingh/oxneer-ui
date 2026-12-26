@@ -1,144 +1,146 @@
-import type { PillTone } from '@/components/common/admin/Pill';
-import { invitationStatus, type ParticipantView } from '../../../_components/wizard/invite/invite';
-import { strong, type Phrase } from './phrase';
+/**
+ * What the list says of one participant: whether they take part, whether they may make offers,
+ * and how far they are with their steps (ui-status E.1, E.3; auctioneer.md, "The participant
+ * list"). The backend stores none of it: each follows from the invitation and the step progress.
+ */
+import {
+  nameOf,
+  type AuctionStatusName,
+  type InvitationStatusName,
+  type Participant,
+  type Step,
+  type StepStateName,
+} from '@oxneer/api';
 
-/** One answer to "can they bid?" per person. */
-export type PersonStatus = 'ready' | 'review' | 'in-progress' | 'no-reply' | 'out';
+import { isFinalStatus } from '@/lib/auction/status';
 
-export type PeopleFilter = 'all' | PersonStatus;
+export function invitationStatusOf(participant: Participant): InvitationStatusName | null {
+  return participant.invitation ? nameOf(participant.invitation.status) : null;
+}
 
-export const PERSON_STATUS_META: Record<PersonStatus, { label: string; tone: PillTone }> = {
-  ready: { label: 'Ready to bid', tone: 'success' },
-  review: { label: 'Needs your review', tone: 'warning' },
-  'in-progress': { label: 'Steps not finished', tone: 'warning' },
-  'no-reply': { label: 'Hasn’t responded', tone: 'muted' },
-  out: { label: 'Not taking part', tone: 'destructive' },
+/**
+ * Whether the person takes part: they accepted a private auction's invitation, or joined a public
+ * auction on their own (`NA`). Nobody works on the steps of anyone else, the auctioneer included.
+ */
+export function takesPart(participant: Participant): boolean {
+  const status = invitationStatusOf(participant);
+  return status === 'ACCEPTED' || status === 'NA';
+}
+
+const WHY_NOT: Partial<Record<InvitationStatusName, string>> = {
+  INVITED: 'Has not accepted the invitation yet',
+  ANNOUNCED: 'Has not joined yet',
+  DECLINED: 'Declined the invitation',
+  EXPIRED: 'The invitation expired',
+  CANCELLED: 'The invitation was cancelled',
+  REVOKED: 'Participation revoked',
 };
 
-const ACCEPTED = new Set(['ACCEPTED', 'JOINED', 'APPROVED']);
-
-export function hasAccepted(view: ParticipantView): boolean {
-  return ACCEPTED.has(invitationStatus(view.participant));
+/** Why nobody works on this person's steps; null for someone who takes part. */
+export function whyNotTakingPart(participant: Participant): string | null {
+  const status = invitationStatusOf(participant);
+  if (!status) return 'Has not joined yet';
+  return WHY_NOT[status] ?? null;
 }
 
-export function personStatus(view: ParticipantView): PersonStatus {
-  if (view.ready) return 'ready';
-  if (view.bucket === 'review') return 'review';
-  if (view.bucket === 'rejected' || view.bucket === 'cancelled') return 'out';
-  if (view.done === 0 && !hasAccepted(view)) return 'no-reply';
-  return 'in-progress';
+export type Eligibility = 'eligible' | 'not-eligible' | 'unknown';
+
+function stateOn(participant: Participant, stepId: string): StepStateName | null {
+  const progress = participant.stepProgress?.find((candidate) => candidate.stepId === stepId);
+  return progress ? nameOf(progress.state) : null;
 }
 
-export type PeopleCounts = Record<PeopleFilter, number>;
+/**
+ * Whether the participant may make offers: they take part, and every mandatory step before the
+ * auction is completed. Submitted, rejected, skipped and pending do not count. Which steps are
+ * mandatory is the auction's setup: without it (not read yet, or the viewer may not read it)
+ * the answer is not known.
+ */
+export function eligibilityOf(
+  participant: Participant,
+  steps: readonly Step[] | undefined,
+): Eligibility {
+  if (!takesPart(participant)) return 'not-eligible';
+  if (!steps) return 'unknown';
 
-export function peopleCounts(views: ParticipantView[]): PeopleCounts {
-  const counts: PeopleCounts = {
-    all: views.length,
-    ready: 0,
-    review: 0,
-    'in-progress': 0,
-    'no-reply': 0,
-    out: 0,
+  const mustBeDone = steps.filter(
+    (step) => nameOf(step.phase) === 'PRE_AUCTION' && step.mandatory === true,
+  );
+  const allDone = mustBeDone.every(
+    (step) => step.id != null && stateOn(participant, step.id) === 'COMPLETED',
+  );
+  return allDone ? 'eligible' : 'not-eligible';
+}
+
+/** The steps opened for a participant, counted by where each stands. */
+export interface StepCounts {
+  total: number;
+  done: number;
+  /** Submitted: they wait for the auctioneer's confirmation. */
+  waiting: number;
+  rejected: number;
+  skipped: number;
+}
+
+export function stepCountsOf(participant: Participant): StepCounts {
+  const states = (participant.stepProgress ?? []).map((progress) => nameOf(progress.state));
+  const count = (state: StepStateName) => states.filter((name) => name === state).length;
+  return {
+    total: states.length,
+    done: count('COMPLETED'),
+    waiting: count('SUBMITTED'),
+    rejected: count('REJECTED'),
+    skipped: count('SKIPPED'),
   };
-  views.forEach((view) => {
-    counts[personStatus(view)] += 1;
-  });
-  return counts;
 }
 
-/** Everyone still in the running: invited people minus those who dropped out. */
-export function activeCount(counts: PeopleCounts): number {
-  return counts.all - counts.out;
+/** The first step of the participant that waits for the auctioneer, or undefined. */
+export function firstStepWaiting(participant: Participant): string | undefined {
+  const waiting = (participant.stepProgress ?? []).find(
+    (progress) => nameOf(progress.state) === 'SUBMITTED',
+  );
+  return waiting?.stepId;
 }
 
-export function filterPeople(views: ParticipantView[], filter: PeopleFilter): ParticipantView[] {
-  if (filter === 'all') return views;
-  return views.filter((view) => personStatus(view) === filter);
+/** The count of the steps done, and each thing to say beside it, as parts of one sentence. */
+export function progressParts(counts: StepCounts): string[] {
+  if (counts.total === 0) return ['No steps'];
+
+  const parts = [`${counts.done} of ${counts.total} ${counts.total === 1 ? 'step' : 'steps'} done`];
+  if (counts.waiting > 0) parts.push(`${counts.waiting} waiting for you`);
+  if (counts.rejected > 0) parts.push(`${counts.rejected} rejected`);
+  if (counts.skipped > 0) parts.push(`${counts.skipped} skipped`);
+  return parts;
 }
 
-// ── Readiness funnel ─────────────────────────────────────────────────────────
-
-export interface FunnelStage {
-  key: 'invited' | 'accepted' | 'started' | 'ready';
-  label: string;
-  value: number;
-  /** Share of everyone invited, 0–1. */
-  share: number;
-  note: string;
+/** "3 of 4 steps done, 1 waiting for you" */
+export function progressInWords(counts: StepCounts): string {
+  return progressParts(counts).join(', ');
 }
 
-export function readinessFunnel(views: ParticipantView[]): FunnelStage[] {
-  const active = views.filter((view) => personStatus(view) !== 'out');
-  const total = active.length;
-  const accepted = active.filter(hasAccepted).length;
-  const started = active.filter((view) => view.done > 0 || view.ready).length;
-  const ready = active.filter((view) => view.ready).length;
-  const share = (value: number) => (total ? value / total : 0);
-  return [
-    {
-      key: 'invited',
-      label: 'Invited',
-      value: total,
-      share: total ? 1 : 0,
-      note: 'Still in the running',
-    },
-    {
-      key: 'accepted',
-      label: 'Accepted',
-      value: accepted,
-      share: share(accepted),
-      note: 'Said yes to the invitation',
-    },
-    {
-      key: 'started',
-      label: 'Started steps',
-      value: started,
-      share: share(started),
-      note: 'Finished at least one step',
-    },
-    {
-      key: 'ready',
-      label: 'Ready to bid',
-      value: ready,
-      share: share(ready),
-      note: 'Every required step done',
-    },
-  ];
+/**
+ * What names the person in a row: the name of their account, else its username, else the email
+ * they were invited at. The backend shows a caller nothing of a user they may not see.
+ */
+export function displayNameOf(participant: Participant): string {
+  return (
+    participant.name?.trim() ||
+    participant.username?.trim() ||
+    participant.emailId?.trim() ||
+    'Unnamed participant'
+  );
 }
 
-// ── "Needs your attention" ───────────────────────────────────────────────────
-
-function people(count: number): string {
-  return count === 1 ? '1 person' : `${count} people`;
+/**
+ * Whether the participants of an auction in this status can still move, and so are read again:
+ * until the auction has ended, and on a settled one too, where the winner's optional steps and
+ * money that came late are still worked on.
+ */
+export function participantsStillMove(status: AuctionStatusName): boolean {
+  return status === 'SETTLED' || !isFinalStatus(status);
 }
 
-/** Picks the verb form that agrees with the count: "1 person has", "2 people have". */
-function agree(count: number, one: string, many: string): string {
-  return count === 1 ? one : many;
-}
-
-export function attentionItems(counts: PeopleCounts): Phrase[] {
-  const items: Phrase[] = [];
-  const review = counts.review;
-  const started = counts['in-progress'];
-  const silent = counts['no-reply'];
-  if (review) {
-    items.push([
-      strong(people(review)),
-      ` sent their details and ${agree(review, 'is', 'are')} waiting for your review.`,
-    ]);
-  }
-  if (started) {
-    items.push([
-      strong(people(started)),
-      ` started but ${agree(started, 'hasn’t', 'haven’t')} finished every required step.`,
-    ]);
-  }
-  if (silent) {
-    items.push([
-      strong(people(silent)),
-      ` ${agree(silent, 'hasn’t', 'haven’t')} responded to the invitation yet.`,
-    ]);
-  }
-  return items;
+/** The setup of an auction is frozen at publishing: from then on its steps are read once. */
+export function isSetupFrozen(status: AuctionStatusName): boolean {
+  return status !== 'DRAFT' && status !== 'SCHEDULED';
 }

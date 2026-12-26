@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56b19/invitation/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#public-invitation-not-cancellable",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56b19/invitation/cancel",
+    "method": "POST",
+    "code": "public-invitation-not-cancellable",
+    "title": "Conflict",
+    "detail": "A public auction's invitation is only a notice, with nothing to cancel: anyone may join the auction",
+    "timestamp": "2026-12-26T14:00:58.779684+05:30",
+    "traceId": "2045a4e772c61b4567d8bec9563110ab"
+  }
+}

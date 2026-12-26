@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de60699/participants/6b2f8a3a847646b18de606ba/workflow/6b2f8a3a847646b18de606aa/declare-default",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#settlement-deadline-not-passed",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de60699/participants/6b2f8a3a847646b18de606ba/workflow/6b2f8a3a847646b18de606aa/declare-default",
+    "method": "POST",
+    "code": "settlement-deadline-not-passed",
+    "title": "Conflict",
+    "detail": "Winning amount can still be completed until 26 Dec, 2026 3:05PM IST",
+    "timestamp": "2026-12-26T15:05:13.439388+05:30",
+    "traceId": "86d799decc51ea3573ae290ce80aa006"
+  }
+}

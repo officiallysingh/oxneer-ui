@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8b69847646b18de608c2/participants/6b2f8b69847646b18de608e1/workflow/6b2f8b69847646b18de608d2/declare-default",
+  "status": 403,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f8b69847646b18de608c2/participants/6b2f8b69847646b18de608e1/workflow/6b2f8b69847646b18de608d2/declare-default",
+    "method": "POST",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-26T15:10:17.591576+05:30",
+    "traceId": "b6d0665d4f103f9313c1342699951154"
+  }
+}

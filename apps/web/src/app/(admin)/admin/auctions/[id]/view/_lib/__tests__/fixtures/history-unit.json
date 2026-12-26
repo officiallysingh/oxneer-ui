@@ -1,0 +1,102 @@
+[
+  {
+    "type": "NewObject",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "item",
+    "left": null,
+    "right": {
+      "id": "6b2f77c9847646b18de54f6e",
+      "name": "Phone for SCHEDULED lot.icynfrqi",
+      "description": null,
+      "quantity": 1
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "openingPrice",
+    "left": null,
+    "right": 10000,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "id",
+    "left": null,
+    "right": "6b2f77c9847646b18de54f70",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "type",
+    "left": null,
+    "right": {
+      "SINGLE_UNIT": "Single Item (Atomic)"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "name",
+    "left": null,
+    "right": "Phone for SCHEDULED lot.icynfrqi",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.399",
+      "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+      "id": {
+        "majorId": 7390650669315310000,
+        "minorId": 0
+      }
+    }
+  }
+]

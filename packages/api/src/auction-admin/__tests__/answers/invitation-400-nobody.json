@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T12:45:59.645775+05:30",
+    "traceId": "934c06f8b4c0792e426a24879f47243c",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property loginName"
+      }
+    ]
+  }
+}

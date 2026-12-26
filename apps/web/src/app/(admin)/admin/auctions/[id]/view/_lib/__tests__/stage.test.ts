@@ -1,119 +1,263 @@
 /** @jest-environment node */
-import type { AuctionVM } from '@oxneer/api/legacy';
-import type { ParticipantView } from '../../../../_components/wizard/invite/invite';
-import { peopleCounts, personStatus } from '../people';
-import { auctionStage, countdownFor, formatRemaining, progressSteps } from '../stage';
+import type { Auction, AuctionStatusName } from '@oxneer/api';
 
-const START = '2026-11-20T10:00:00Z';
-const END = '2026-11-20T12:00:00Z';
+import { AUCTION_STATUSES } from '@/lib/auction/status';
+import { P, viewerOf, type Permission } from '@/lib/permissions';
 
-const auction = (status: string): AuctionVM => ({
-  id: 'a1',
-  title: 'Truck',
-  status,
-  schedule: { startTime: START, endTime: END },
-});
+import {
+  TABS_TO_COME,
+  countdownOf,
+  offeredTabs,
+  openTab,
+  tabsOf,
+  whoChanged,
+  whyNoLinkedStep,
+  type ViewTab,
+} from '../stage';
 
-describe('auctionStage', () => {
-  const before = new Date('2026-11-19T10:00:00Z');
-  const during = new Date('2026-11-20T11:00:00Z');
-  const after = new Date('2026-11-20T13:00:00Z');
+function auctionIn(name: AuctionStatusName, more: Partial<Auction> = {}): Auction {
+  return {
+    id: 'auction-1',
+    status: { type: { [name]: name }, changedAt: '2026-12-20T10:00:00+05:30', changedBy: 'asha' },
+    ...more,
+  } as unknown as Auction;
+}
 
-  it('follows the status for draft, live, cancelled and finished auctions', () => {
-    expect(auctionStage(auction('DRAFT'), during)).toBe('draft');
-    expect(auctionStage(auction('LIVE'), before)).toBe('bidding');
-    expect(auctionStage(auction('CANCELLED'), before)).toBe('cancelled');
-    expect(auctionStage(auction('AWARDED'), before)).toBe('completed');
-  });
+function viewerWith(permissions: readonly Permission[]) {
+  return viewerOf({ username: 'viewer', permissions: [...permissions] } as Parameters<
+    typeof viewerOf
+  >[0]);
+}
 
-  it('reads the clock for published auctions, whose status can lag', () => {
-    expect(auctionStage(auction('PUBLISHED'), before)).toBe('registration');
-    expect(auctionStage(auction('SCHEDULED'), during)).toBe('bidding');
-    expect(auctionStage(auction('PUBLISHED'), after)).toBe('closed');
-  });
-});
+const SUPERADMIN = viewerWith(['platform.superadmin' as Permission]);
+const READER = viewerWith([P.auctions.read]);
 
-describe('formatRemaining', () => {
-  it('shows days and hours, hours and minutes, or minutes', () => {
-    expect(formatRemaining((3 * 24 + 23) * 3_600_000)).toBe('3 days 23 hrs');
-    expect(formatRemaining((22 * 60 + 34) * 60_000)).toBe('22 hrs 34 min');
-    expect(formatRemaining(1 * 3_600_000)).toBe('1 hr');
-    expect(formatRemaining(12 * 60_000)).toBe('12 min');
-    expect(formatRemaining(10_000)).toBe('under a minute');
-  });
-});
+describe('tabsOf, for someone who may read everything', () => {
+  const SETUP: ViewTab[] = ['overview', 'item', 'rules', 'steps'];
 
-describe('countdownFor', () => {
-  const times = { start: new Date(START), end: new Date(END) };
+  it.each(['DRAFT', 'SCHEDULED'] as const)(
+    'a %s auction has its setup and its history: nobody takes part yet',
+    (status) => {
+      expect(tabsOf(auctionIn(status), SUPERADMIN)).toEqual([...SETUP, 'history']);
+    },
+  );
 
-  it('counts to the start during registration and to the end while bidding', () => {
-    const now = new Date('2026-11-20T09:00:00Z');
-    expect(countdownFor('registration', times, now)?.label).toBe('Bidding opens in');
-    expect(countdownFor('bidding', times, now)?.label).toBe('Bidding ends in');
-    expect(countdownFor('closed', times, now)).toBeNull();
-  });
-});
-
-describe('progressSteps', () => {
-  it('marks earlier milestones done and the current one as current', () => {
-    const steps = progressSteps({
-      stage: 'registration',
-      times: { start: new Date(START), end: new Date(END) },
-      registrationEnds: null,
-      hasPreSteps: true,
-      hasPostSteps: true,
-    });
-    expect(steps.map((step) => `${step.key}:${step.state}`)).toEqual([
-      'setup:done',
-      'published:done',
-      'registration:current',
-      'bidding:upcoming',
-      'result:upcoming',
-      'handover:upcoming',
+  it('a published auction has its participants and its ledger', () => {
+    expect(tabsOf(auctionIn('PUBLISHED'), SUPERADMIN)).toEqual([
+      ...SETUP,
+      'people',
+      'ledger',
+      'history',
     ]);
   });
 
-  it('marks everything done once the auction is completed', () => {
-    const steps = progressSteps({
-      stage: 'completed',
-      times: { start: null, end: null },
-      registrationEnds: null,
-      hasPreSteps: false,
-      hasPostSteps: false,
-    });
-    expect(steps.every((step) => step.state === 'done')).toBe(true);
+  it('a live auction has the live monitor too', () => {
+    expect(tabsOf(auctionIn('LIVE'), SUPERADMIN)).toEqual([
+      ...SETUP,
+      'people',
+      'live',
+      'ledger',
+      'history',
+    ]);
+  });
+
+  it.each(['CLOSED', 'AWARDED', 'SETTLED', 'FAILED', 'UNFULFILLED'] as const)(
+    'a %s auction has its result in place of the monitor',
+    (status) => {
+      expect(tabsOf(auctionIn(status), SUPERADMIN)).toEqual([
+        ...SETUP,
+        'people',
+        'result',
+        'ledger',
+        'history',
+      ]);
+    },
+  );
+
+  it('a cancelled auction has no result', () => {
+    expect(tabsOf(auctionIn('CANCELLED'), SUPERADMIN)).toEqual([
+      ...SETUP,
+      'people',
+      'ledger',
+      'history',
+    ]);
   });
 });
 
-describe('personStatus', () => {
-  const view = (patch: Partial<ParticipantView>, invitation = 'INVITED'): ParticipantView =>
-    ({
-      participant: { id: 'p1', invitation: { status: invitation } },
-      name: 'Person',
-      kind: 'new',
-      platformLine: '',
-      bucket: 'waiting',
-      label: '',
-      note: '',
-      ready: false,
-      done: 0,
-      total: 2,
-      steps: [],
-      invitationLine: '',
-      ...patch,
-    }) as ParticipantView;
-
-  it('groups people by what is holding them back', () => {
-    expect(personStatus(view({ ready: true, bucket: 'approved' }))).toBe('ready');
-    expect(personStatus(view({ bucket: 'review' }))).toBe('review');
-    expect(personStatus(view({ bucket: 'rejected' }))).toBe('out');
-    expect(personStatus(view({}))).toBe('no-reply');
-    expect(personStatus(view({}, 'ACCEPTED'))).toBe('in-progress');
-    expect(personStatus(view({ done: 1 }))).toBe('in-progress');
+describe('tabsOf, by what the viewer may read', () => {
+  it('who only reads auctions sees the overview: every other part has a permission of its own', () => {
+    for (const status of AUCTION_STATUSES) {
+      expect(tabsOf(auctionIn(status), READER)).toEqual(['overview']);
+    }
   });
 
-  it('counts every group', () => {
-    const counts = peopleCounts([view({ ready: true, bucket: 'approved' }), view({}), view({})]);
-    expect(counts).toMatchObject({ all: 3, ready: 1, 'no-reply': 2 });
+  it.each([
+    [P.auctionUnits.read, 'item'],
+    [P.auctionPolicies.read, 'rules'],
+    [P.auctionWorkflow.read, 'steps'],
+    [P.participants.read, 'people'],
+    [P.auctions.audit, 'history'],
+  ] as const)('%s opens the tab “%s”', (permission, tab) => {
+    const viewer = viewerWith([P.auctions.read, permission]);
+
+    expect(tabsOf(auctionIn('PUBLISHED'), viewer)).toContain(tab);
+  });
+
+  it('the live monitor and the result are the participants’ offers: they need that permission', () => {
+    const withoutOffers = viewerWith([P.auctions.read, P.participants.read]);
+    const withOffers = viewerWith([P.auctions.read, P.offers.read]);
+
+    expect(tabsOf(auctionIn('LIVE'), withoutOffers)).not.toContain('live');
+    expect(tabsOf(auctionIn('AWARDED'), withoutOffers)).not.toContain('result');
+    expect(tabsOf(auctionIn('LIVE'), withOffers)).toContain('live');
+    expect(tabsOf(auctionIn('AWARDED'), withOffers)).toContain('result');
+  });
+
+  it('the ledger is read with the participants', () => {
+    expect(tabsOf(auctionIn('SETTLED'), viewerWith([P.participants.read]))).toContain('ledger');
+  });
+});
+
+describe('offeredTabs', () => {
+  it('leaves out the tabs whose screens are not built yet, in every status', () => {
+    for (const status of AUCTION_STATUSES) {
+      const offered = offeredTabs(auctionIn(status), SUPERADMIN);
+
+      for (const tab of TABS_TO_COME) expect(offered).not.toContain(tab);
+    }
+    expect(offeredTabs(auctionIn('LIVE'), SUPERADMIN)).toEqual([
+      'overview',
+      'item',
+      'rules',
+      'steps',
+      'people',
+      'history',
+    ]);
+  });
+});
+
+describe('openTab', () => {
+  const offered: ViewTab[] = ['overview', 'rules', 'people'];
+
+  it('is the tab the address names when it is offered', () => {
+    expect(openTab('people', offered)).toBe('people');
+  });
+
+  it.each([null, '', 'nonsense', 'history', 'live'])(
+    'is the overview for “%s”: nothing, no tab at all, or one that is not offered',
+    (asked) => {
+      expect(openTab(asked, offered)).toBe('overview');
+    },
+  );
+});
+
+describe('openTab for an address that names a participant', () => {
+  const offered: ViewTab[] = ['overview', 'rules', 'people'];
+
+  it('is the participants, whatever tab the address names: an email’s link names none', () => {
+    expect(openTab(null, offered, true)).toBe('people');
+    expect(openTab('rules', offered, true)).toBe('people');
+  });
+
+  it('is the tab asked for where the participants are not offered', () => {
+    expect(openTab(null, ['overview', 'rules'], true)).toBe('overview');
+    expect(openTab('rules', ['overview', 'rules'], true)).toBe('rules');
+  });
+});
+
+describe('whyNoLinkedStep', () => {
+  it('is nothing where the participants are shown', () => {
+    const viewer = viewerWith([P.auctions.read, P.participants.read]);
+
+    expect(whyNoLinkedStep(auctionIn('PUBLISHED'), viewer)).toBeNull();
+  });
+
+  it('says that the viewer may not read the participants', () => {
+    expect(whyNoLinkedStep(auctionIn('AWARDED'), READER)).toBe(
+      'This address leads to a participant’s step. You don’t have the permission to read the participants of this auction.',
+    );
+  });
+
+  it.each(['DRAFT', 'SCHEDULED'] as const)(
+    'says that a %s auction has no participants yet',
+    (status) => {
+      expect(whyNoLinkedStep(auctionIn(status), SUPERADMIN)).toBe(
+        'This address leads to a participant’s step, but this auction has no participants: it is not published.',
+      );
+    },
+  );
+});
+
+describe('countdownOf', () => {
+  const schedule = {
+    startTime: '2026-12-20T11:00:00+05:30',
+    endTime: '2026-12-20T12:00:00+05:30',
+  };
+
+  it('a published auction counts down to its start', () => {
+    expect(countdownOf(auctionIn('PUBLISHED', { schedule } as Partial<Auction>))).toEqual({
+      label: 'Starts in',
+      to: schedule.startTime,
+      ended: 'About to start',
+    });
+  });
+
+  it('a live auction counts down to its current close, which late offers move', () => {
+    const movedClose = '2026-12-20T12:04:00+05:30';
+
+    expect(
+      countdownOf(auctionIn('LIVE', { schedule, closesAt: movedClose } as Partial<Auction>)),
+    ).toEqual({ label: 'Closes in', to: movedClose, ended: 'About to close' });
+  });
+
+  it('a closed auction counts down to the time its award must be decided by', () => {
+    const closed = auctionIn('CLOSED');
+    closed.status.details = { confirmationDueAt: '2026-12-21T12:00:00+05:30', onLapse: 'FAIL' };
+
+    expect(countdownOf(closed)).toEqual({
+      label: 'Award to decide in',
+      to: '2026-12-21T12:00:00+05:30',
+      ended: 'The time to decide is over',
+    });
+  });
+
+  it.each([
+    'DRAFT',
+    'SCHEDULED',
+    'AWARDED',
+    'SETTLED',
+    'CANCELLED',
+    'FAILED',
+    'UNFULFILLED',
+  ] as const)('a %s auction counts down to nothing', (status) => {
+    expect(
+      countdownOf(auctionIn(status, { schedule, closesAt: schedule.endTime } as Partial<Auction>)),
+    ).toBeNull();
+  });
+
+  it('counts down to nothing when the backend names no time', () => {
+    expect(countdownOf(auctionIn('PUBLISHED'))).toBeNull();
+    expect(countdownOf(auctionIn('LIVE'))).toBeNull();
+    expect(countdownOf(auctionIn('CLOSED'))).toBeNull();
+  });
+});
+
+describe('whoChanged', () => {
+  it('names the person who set the status', () => {
+    expect(whoChanged(auctionIn('PUBLISHED').status)).toBe('asha');
+  });
+
+  it('says “the platform” for a status one of its jobs set', () => {
+    const live = auctionIn('LIVE');
+    live.status.changedBy = 'system';
+
+    expect(whoChanged(live.status)).toBe('the platform');
+  });
+
+  it('is nothing when the backend names nobody', () => {
+    const draft = auctionIn('DRAFT');
+    draft.status.changedBy = '';
+
+    expect(whoChanged(draft.status)).toBeNull();
   });
 });

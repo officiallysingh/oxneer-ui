@@ -1,0 +1,18 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de59559",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f8084847646b18de59559",
+    "bank": {
+      "id": "6b2f543769c30fea3638b26f",
+      "name": "AU Small Finance Bank",
+      "ifscPrefix": "AUBL"
+    },
+    "ifscCode": "AUBL0001234",
+    "accountNo": "50100012341234",
+    "cancelCheckUrl": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de59559/cancel-check?v=6b2f8084847646b18de59558",
+    "primary": true
+  }
+}

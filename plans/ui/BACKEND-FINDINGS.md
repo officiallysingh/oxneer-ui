@@ -838,7 +838,107 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 30
 
-(none yet)
+### BF-30-01
+
+- **found:** 2026-12-26, T30-07. `POST /auctions/{id}/invitations` with `{"loginName": "new.person@example.com", "mobileNo": "12345"}` answers 400 `method-argument-not-valid-exception` with the violation `{"message": "must match \"^[6-9]\\d{9}$\"", "details": "Invalid value for property mobileNo"}` (recorded: `packages/api/src/auction-admin/__tests__/answers/invitation-400-mobile.json`). auctioneer.md, "Invite", says of `mobileNo` only "optional, 10 digits": `5876500001` has ten digits and is refused.
+- **kind:** a message that is no sentence for a person, and a document that leaves a rule out.
+- **change:** give the constraint a message ("Enter a 10-digit Indian mobile number, starting with 6 to 9"), and write the rule into auctioneer.md.
+- **why:** a screen that shows a violation's message at its field, as every form does, shows a regular expression to the auctioneer.
+- **meanwhile:** the invite form checks the number itself with the same pattern (`MOBILE_PATTERN`) before sending, and says a refused `mobileNo` in its own words (`fieldProblemsOf` in the view's `_lib/invite.ts`).
+- **status:** open
+
+### BF-30-02
+
+- **found:** 2026-12-26, T30-07. `POST /auctions/{id}/invitations` with a `loginName` that is neither a username nor an email (`"not a login name!"`) answers 400 with the violation "Invalid value for property loginNameUsernameOrEmailId" (recorded: `invitation-400-login-name.json`). The request has no such property: the field is `loginName`, and an empty body names it so ("Invalid value for property loginName", `invitation-400-nobody.json`). The name is that of the validating method of `InvitationRQ` (`isLoginNameUsernameOrEmailId`).
+- **kind:** the backend names a field the request does not have.
+- **change:** report the violation at `loginName` (the constraint's property path), as BF-00-08 asks for every violation.
+- **why:** a form puts a violation at the field it names; this one would land at no field and be lost, or be shown as a general failure.
+- **meanwhile:** the invite form takes both names for its "Whom to invite" field (`WHOM_FIELDS` in `_lib/invite.ts`).
+- **status:** open
+
+### BF-30-03
+
+- **found:** 2026-12-26, T30-07. Three refusals of `POST /auctions/{id}/invitations` carry a `detail` that tells a person nothing: 409 `invitation-already-accepted` "Invitation already Accepted", 409 `invitation-not-applicable` "Invitation not Applicable", 404 `user-not-found` "User not found" (recorded: `invitation-409-already-accepted.json`, `invitation-409-not-applicable.json`, `invitation-404-user-not-found.json`). The other refusals of the same call are whole sentences (`invite-too-late`: "Invitations are sent only until 26 Dec, 2026 12:47PM IST, when the first mandatory pre-auction step is due or, without one, the auction can no longer be entered").
+- **kind:** details that are no sentences for a person (UI-BACKEND-INTEGRATION.md: "show `detail`").
+- **change:** word them like the others, with the person in them: "asha.rao accepted the invitation already and takes part", "asha.rao joined this Auction on their own: there is nothing to send", "No user has the username asha.rao".
+- **why:** the rule of the UI is to show `detail` and never to word a refusal itself; here it has to, per code, and the wording goes stale when the backend's rule changes.
+- **meanwhile:** the invite form words these three codes, and `participation-revoked`, itself (`inviteRefusalOf` in `_lib/invite.ts`); every other refusal is shown in the backend's sentence.
+- **status:** open
+
+### BF-30-04
+
+- **found:** 2026-12-26, T30-04. `POST /auctions/{id}/cancel` counts the spaces around a reason: `{"reason": "  ab  "}` is taken (200), kept as `status.details.reason: "  ab  "` and emailed to every participant, though the reason has two characters. A reason of only spaces is refused ("Give a reason"), one of four letters too ("A reason has 5 to 255 characters").
+- **kind:** a validation that can be passed with padding; the stored value is not trimmed.
+- **change:** trim the reason before it is measured and kept.
+- **why:** the reason is the one thing every participant reads about why the auction ended; the rule "5 to 255 characters" is there so that it says something.
+- **meanwhile:** the cancel dialog of the view trims the reason and measures what is left (`reasonOf`, `reasonProblemOf` in `_lib/end-auction.ts`), so the UI never sends such a reason. The list's dialog (track 20) trims too.
+- **status:** open
+
+### BF-30-05
+
+- **found:** 2026-12-26, T30-04. `DELETE /auctions/{id}` of an auction that is published (or cancelled, or in any later status) answers 409 `auction-setup-frozen` with the `detail` "Auction update not allowed at this stage". The person asked to delete, not to update, and is not told what stage that is or what can be done instead. The cancel call beside it says both: "Only Published or Live Auctions can be cancelled, currently it is Closed".
+- **kind:** a detail that does not fit the call it answers.
+- **change:** a sentence of its own for the delete, with the status in it, for example "Only an Auction that is still set up can be deleted, currently it is Published. A published Auction is cancelled instead".
+- **why:** the UI shows `detail` as it comes. It is seen when a colleague publishes the auction while the delete dialog is open (journey `30-cancel-delete.spec.ts`).
+- **meanwhile:** the view shows the backend's sentence and reads the auction again, so the header shows the new status and offers "Cancel auction…" in place of "Delete auction…".
+- **status:** open
+
+### BF-30-06
+
+- **found:** 2026-12-26, T30-05. The OpenAPI document describes the answer of the four audit-log calls (`GET /auctions/{id}/audit-logs`, `/auctions/policies/{id}/audit-logs`, `/auctions/workflow/steps/{id}/audit-logs`, `/auctions/units/{id}/audit-logs`) as the schema `Changes`: an object with `changes`, `empty`, `first`, `last` and `valuePrinter` (the audit library's own class). The backend answers a bare list of changes, as the guide says (recorded: `audit-200-auction.json` and five more). The schema `Change` names only `affectedCdo`, `affectedGlobalId`, `affectedLocalId`, `affectedObject` and `commitMetadata`: `type`, `propertyName`, `left`, `right` and `changes`, which every reader needs, are not in it.
+- **kind:** the document and the backend disagree; the backend is right.
+- **change:** document the answer as a list, and a change with the properties it carries (`type`, `propertyName`, `left`, `right`, `changes`, `commitMetadata` with `author`, `commitDateInstant`, `commitDate`, `id`).
+- **why:** the generated type is wrong, so the client has to type the answer by hand and cast (`listAuditLog` in `packages/api/src/auction-admin/audit.ts`).
+- **meanwhile:** `AuditChange` is written by hand from the recorded answers, and the contract tests replay them.
+- **status:** open
+
+### BF-30-07
+
+- **found:** 2026-12-26, T30-05. The audit-log calls are paged without saying where a page stands. `size` counts saves (commits), not changes: `size=5` answered 5 saves with 9 changes; a call without `size` answers the 16 newest saves; a page behind the end is an empty list. Nothing in the answer or its headers says how many saves there are or whether an older page exists, and the guide says only "and paging".
+- **kind:** something a screen needs that no call gives (the end of a list), and a gap in the guide.
+- **change:** answer a page as every other list does (`content` and `page` with the totals), or add a header that says whether an older page exists; in the guide, say that a page is counted in saves and what the default is.
+- **why:** "Show older changes" has to be offered or not. The UI works it out by counting the saves of the page it got: fewer than it asked for means the end. When the history has exactly a multiple of the page size, the button is offered once more and the next read comes back empty.
+- **meanwhile:** the History tab asks for 20 saves a page and counts them (`commitsIn` in `packages/api/src/auction-admin/audit.ts`, `getNextPageParam` in `_hooks/auctionViewQueries.ts`).
+- **status:** open
+
+### BF-30-08
+
+- **found:** 2026-12-26, T30-08. `POST /auctions/{id}/participants/{participantId}/revoke` keeps the space typed around the reason: `{"comments": "  The company registration could not be verified  "}` is accepted, and the participant then reads `invitation.comments` with both pairs of spaces (recorded: `revoke-200.json`, `participant-200-revoked.json`). The same as BF-30-04 for the reason of a cancelled auction.
+- **kind:** the backend looks wrong.
+- **change:** trim `comments` before it is checked and stored, so that " ab " is also refused as shorter than 5 characters.
+- **why:** the reason is emailed to the participant and shown in their own record as it was stored.
+- **meanwhile:** the UI sends the reason trimmed (`reasonOf`), and trims what it shows of an invitation's comments.
+- **status:** open
+
+### BF-30-09
+
+- **found:** 2026-12-26, T30-08. Three sentences of the refusals around a participant's invitation say too little or the wrong thing:
+  1. `invitation-already-declined` answers "Invitation already Declined" and `invitation-already-accepted` "Invitation already Accepted" (as BF-30-03 found for inviting): neither names the person, nor says what to do instead.
+  2. `participation-revoke-not-taking-part` ends "an invitation that still awaits its answer is cancelled instead" whatever the invitation's status: it says so for `Announced` (a public auction's notice, which the cancel call refuses with `public-invitation-not-cancellable`) and for `Declined` (which awaits nothing).
+  3. `participant-not-found` answers "Participant not found" for a participant someone else removed a moment ago.
+- **kind:** the backend's sentence does not say what happened.
+- **change:** name the person and the next step ("asha.rao has accepted the invitation and takes part; revoke the participation instead"), and end the second sentence by the status ("…is cancelled instead" only for `Invited`).
+- **why:** the guide says to show `detail`; these can't be shown.
+- **meanwhile:** `_lib/participant-actions.ts` words eight codes itself (`WORDED_HERE`) and shows the backend's sentence for the six whose sentence says what happened.
+- **status:** open
+
+### BF-30-10
+
+- **found:** 2026-12-26, T30-11. Which step of a winner is missed, and the instant it is due, is said only by `GET /auctions/{id}/result` (`settlements[].steps[].dueAt` and `missed`; auctioneer.md, "A missed deadline: the auctioneer decides", "How to show it"). That call needs `auctions.offers.read` beside `auctions.basic.read`: a reader without it gets 403 `authorization-denied-exception` (recorded in `packages/api/src/auction-admin/__tests__/answers/auction-result-403.json`). None of the permissions that decide on a missed step brings it along (`permissions.csv`): `auctions.basic.update.status.award` (declare default) implies `auctions.basic.read`, `listings.update` and `payments.cancel`; `auctions.participants.steps.update` (record the step) and `auctions.participants.steps.review` (accept a late payment) imply `auctions.participants.read`. `GET …/participants/{participantId}`, where the step is worked on, has neither field in `stepProgress`.
+- **kind:** something a screen needs that no call gives (to that viewer).
+- **change:** carry `dueAt` and `missed` on the participant's `stepProgress` of a winner's step; or let the three permissions imply `auctions.offers.read`.
+- **why:** a person who may record the missed payment or end the auction is not told that the step was missed and is not offered "End the auction…"; a step's deadline shows as the rule ("within 2 days of the award") and not as the time.
+- **meanwhile:** the view reads the result only for who holds `auctions.offers.read` (`_hooks/useParticipantDetail.ts`, `useMissedSteps.ts`); for anyone else the step shows without "Deadline missed" and can still be recorded.
+- **status:** open
+
+### BF-30-11
+
+- **found:** 2026-12-26, the code review at the end of track 30. A file of a participant's step that a submission named is kept for good, also after a later submission replaced it (`ParticipantBlobService.deleteStepBlob`: `progress.files()` is every file of every transition's evidence; payments.md, "A receipt a report named is kept for good"), and its delete is refused with 409 `step-file-delete-submitted`. Which files those are, a screen can work out only for a payment: each `StepTransition.evidence` of kind `OFFLINE_PAYMENT` carries its `receipts`. For a form the transition's evidence is `FormAnswers` with a `formDataId` only, and `GET …/steps/{stepId}/form` answers the answers that stand: a file that an earlier, replaced answer named is in no answer the UI can read. The list of the step's files (`GET /blobs/auctions/{id}/participants/{participantId}/steps/{stepId}`) says of no file whether it is on the step's record.
+- **kind:** something a screen needs that no call gives.
+- **change:** say it on the file: a `submitted` (or `deletable`) flag on each entry of the step's file list; or carry the file ids on `FormAnswers` as `OfflinePayment` carries `receipts`.
+- **why:** UI-BACKEND-INTEGRATION.md asks to hide the delete of a submitted file. For a form's file of a replaced answer the detail says "not submitted" and offers a delete that is then refused.
+- **meanwhile:** the detail counts the receipts of every report in the step's history (`_lib/participant-detail.ts`, `receiptsEverReported`) and the files the standing answers of a form name; a refused delete is said in the backend's sentence and the files are read again (`_hooks/useStepFileRemoval.ts`).
+- **status:** open
 
 ## Track 40
 

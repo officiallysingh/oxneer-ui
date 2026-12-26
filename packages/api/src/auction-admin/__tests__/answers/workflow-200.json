@@ -1,0 +1,63 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f63a7847646b18de4823f/workflow",
+  "status": 200,
+  "etag": "\"8\"",
+  "body": [
+    {
+      "id": "6b2f63a7847646b18de482b5",
+      "type": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "name": "Terms and Conditions",
+      "description": "TnC Form Step",
+      "order": 1,
+      "phase": {
+        "PRE_AUCTION": "Pre Auction"
+      },
+      "mandatory": true,
+      "tncText": "Offer only what you will pay.",
+      "tncBlobId": null,
+      "participantOnly": true
+    },
+    {
+      "id": "6b2f63a7847646b18de482ca",
+      "type": {
+        "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+      },
+      "name": "Winning amount",
+      "description": "Post Auction Payment Step",
+      "order": 1,
+      "phase": {
+        "POST_AUCTION": "Post Auction"
+      },
+      "mandatory": true,
+      "deadline": "PT72H",
+      "mode": {
+        "OFFLINE": "Offline"
+      },
+      "heads": [
+        {
+          "name": "Winning amount",
+          "description": "The price",
+          "type": {
+            "PRICE": "Price"
+          },
+          "basis": {
+            "PERCENTAGE_OF_PRICE": "Percentage of Price"
+          },
+          "value": 100,
+          "baseHead": null,
+          "refundTerms": {
+            "noAward": null,
+            "settlement": null,
+            "unfulfilment": {
+              "REFUNDABLE": "Refundable"
+            }
+          }
+        }
+      ],
+      "participantOnly": false
+    }
+  ]
+}

@@ -155,7 +155,14 @@ describe('a person’s own profile', () => {
   });
 
   test('a copy read earlier is not what the form starts from', async () => {
-    client.setQueryData(['session'], { ...ASHA, firstName: 'Old' });
+    // Read a minute ago. Written without a time it is read "now", and when the page opens in
+    // that same millisecond the copy counts as read for this visit: the test then failed now and
+    // then, on a machine fast enough.
+    client.setQueryData(
+      ['session'],
+      { ...ASHA, firstName: 'Old' },
+      { updatedAt: Date.now() - 60_000 },
+    );
     const cached = client.getQueryCache().findAll()[0];
     readSession.mockResolvedValue({ ...ASHA, firstName: 'Fresh' });
     renderProfile();

@@ -5,7 +5,7 @@
  */
 import { createUser, sendVerificationCode, verifyEmailCode, type UserCreation } from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
 
@@ -82,8 +82,18 @@ export async function signInThroughForm(
 
 /** Chooses the one-time code on the sign-in page and asks for one. The page must show the form already. */
 export async function askForSignInCode(page: Page, loginName: string): Promise<void> {
-  await page.getByRole('button', { name: 'Sign in with a one-time code' }).click();
-  await page.getByLabel('Username or email').fill(loginName);
+  const loginNameOfCodeForm = page.getByLabel('Username or email');
+  // A click before the page's script has taken the page over does nothing, and on a machine that
+  // runs several lanes a page is that slow now and then. So the choice is made until it is followed.
+  await expect(async () => {
+    if (!(await loginNameOfCodeForm.isVisible())) {
+      await page
+        .getByRole('button', { name: 'Sign in with a one-time code' })
+        .click({ timeout: 2_000 });
+    }
+    await expect(loginNameOfCodeForm).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await loginNameOfCodeForm.fill(loginName);
   await page.getByRole('button', { name: 'Send code' }).click();
 }
 

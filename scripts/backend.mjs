@@ -43,6 +43,9 @@ const BUILD_TIMEOUT_MS = 20 * 60 * 1000;
  * Launch arguments only: no backend file is changed.
  * The mail settings keep every email on this machine (the sink). The publish lead lets
  * an auction start seconds after it is published; the backend's default is one hour.
+ * The origin pattern lets a browser call from a dev server on any port of this machine: the
+ * backend's own setting allows http://localhost:3000 only, and each lane has a port of its own
+ * (plans/ui/README.md, "Running the lanes").
  */
 const LAUNCH_ARGUMENTS = [
   '--spring.mail.host=127.0.0.1',
@@ -50,7 +53,16 @@ const LAUNCH_ARGUMENTS = [
   '--spring.mail.properties.mail.smtp.auth=false',
   '--spring.mail.properties.mail.smtp.starttls.enable=false',
   '--oxneer.auction.minimum-publish-lead-time=PT5S',
+  '--oxneer.cors.allowed-origin-patterns=http://localhost:*',
 ];
+
+/**
+ * The most memory the backend's own JVM may take for its heap; it takes it only as it needs it.
+ * Said here so that it does not depend on the machine: Java's own choice is a quarter of the
+ * memory, and a JAVA_TOOL_OPTIONS of the terminal may hold it lower. Three lanes run their
+ * journeys against this one backend at the same time.
+ */
+const BACKEND_HEAP = '3g';
 
 /**
  * -DskipTests alone does not skip the integration tests of this build (finding BF-00-01):
@@ -356,6 +368,7 @@ async function runBackend() {
     '-pl',
     'app',
     `-Dspring-boot.run.arguments=${LAUNCH_ARGUMENTS.join(' ')}`,
+    `-Dspring-boot.run.jvmArguments=-Xmx${BACKEND_HEAP}`,
   ]);
   const child = spawn(maven.command, maven.args, {
     ...maven.options,

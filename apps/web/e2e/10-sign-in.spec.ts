@@ -12,6 +12,7 @@ import {
   nextAnswerTo,
   signInThroughForm,
 } from './10-support';
+import { appAddress } from './support/app-url';
 import { expect, test } from './support/fixtures';
 import { AUCTIONS_ADMIN_ROLE, seedParticipant, seedStaffUser } from './support/seed/users';
 
@@ -35,7 +36,7 @@ test.describe('where a sign-in leads', () => {
 
     await signInThroughForm(page, participant.username, participant.password);
 
-    await expect(page).toHaveURL(new RegExp(`^http://localhost:3000${ROUTES.home}$`));
+    await expect(page).toHaveURL(appAddress(ROUTES.home));
     await expect(page.getByRole('navigation').getByText('Pia Participant')).toBeVisible();
   });
 
@@ -91,7 +92,7 @@ test.describe('where a sign-in leads', () => {
     await fillSignIn(page, auctioneer.username, auctioneer.password);
 
     // Their own start: the first admin area they may open.
-    await expect(page).toHaveURL(/^http:\/\/localhost:3000\/admin\/auctions$/);
+    await expect(page).toHaveURL(appAddress(`${ROUTES.admin}/auctions`));
   });
 });
 

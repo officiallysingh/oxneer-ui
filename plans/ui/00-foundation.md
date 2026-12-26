@@ -1170,7 +1170,7 @@ A code review over the track's commits (`e31d2d3^..HEAD`) found six things. Each
 
 Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine would otherwise all start their dev server on port 3000, Playwright would reuse whichever answers there (so one lane's journeys would run against another lane's code), and the backend lets a browser call from `http://localhost:3000` only.
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** `README.md`, "Running the lanes"; `../oxneer/iam/src/main/java/com/neolama/oxneer/iam/config/{CorsProperties.java,SecurityConfig.java}` (the bean `corsConfigurationSource`); `../oxneer/app/src/main/resources/config/application.yml`, `oxneer.cors`.
 - **Files:** `apps/web/package.json` (the `dev` script), `apps/web/playwright.config.ts`, `scripts/backend.mjs` (`LAUNCH_ARGUMENTS`).
 - **Do:**
@@ -1179,6 +1179,18 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
   - The backend is started with one more launch argument, `--oxneer.cors.allowed-origin-patterns=http://localhost:*`. A launch argument changes no file of the backend, like the five that are there.
 - **Check first:** start the backend with the argument and call it from a page on port 3030. Read on 2026-12-26, not run: `SecurityConfig.corsConfigurationSource` sets both the patterns and the allowed origins when both are there, so `http://localhost:3000` from `oxneer.frontend-url` stays allowed and the pattern adds the other ports. If the running backend does not take the pattern, stop: it is a finding (BF-00-…), and until it is answered the lanes take turns on port 3000.
 - **Done when:** dev servers on 3000 and 3030 run at the same time, a person signs in on both in the browser, and the console shows no CORS error; `npm run e2e -w @oxneer/web -- 00-smoke` passes on each port.
+- **Done:**
+  - `scripts/web-dev.mjs` (new) starts `next dev` on `OXNEER_WEB_PORT`, else 3000, and refuses a value that is no port; the `dev` script of `apps/web` runs it. `turbo.json` passes the variable to the `dev` task: turbo hands a task only the variables it is told of, so `npm run dev` from the root started on 3000 whatever was set (seen, then fixed).
+  - `apps/web/e2e/support/app-url.ts` (new): `APP_URL` (`PW_BASE_URL`, else the port of the checkout) for both Playwright configs, and `appAddress(path)`. `playwright.config.ts` takes `workers` from `PW_WORKERS`.
+  - `scripts/backend.mjs`: the launch argument `--oxneer.cors.allowed-origin-patterns=http://localhost:*`.
+- **Checked first:** the running backend takes the pattern. A preflight from `http://localhost:3030` is answered 200 with `Access-Control-Allow-Origin: http://localhost:3030` and `Access-Control-Allow-Credentials: true`; `http://localhost:3000` is allowed as before; `http://elsewhere.test` gets 403 "Invalid CORS request". No finding.
+- **Checked:** dev servers on 3000 (this checkout) and 3030 (the worktree `../oxneer-ui-30`) listened at the same time while each ran `00-smoke`, `00-lanes`, `10-sign-in` and `10-sign-in-code`: 25 passed on each. Both sign a person in through the form. A look on 3030 read the console and every refused answer after a sign-in: no CORS error, no failed request; the one 401 (the visitor's session) and the four 403 of `GET /auctions/public` (the home page, track 40's) are the same on 3000.
+- **More than the task named, each found by the check:**
+  - **Four addresses in track 10's specs named port 3000** (`10-sign-in.spec.ts`, `10-sign-in-code.spec.ts`): they are `appAddress(…)` now, or no lane could run them.
+  - **`askForSignInCode` in `10-support.ts` (track 10's):** with two dev servers at work a click on "Sign in with a one-time code" came before the page's script had taken the page over, and did nothing; the spec then waited 90 seconds for the code form. The helper makes the choice until the form is there.
+  - **`Profile.test.tsx` (track 10's; shared change 7 of `20-auction-setup.md`):** "a copy read earlier is not what the form starts from" failed in every run of the whole suite with 11 workers (this machine has 12 cores), and passed alone or with 6. Not the form: the test wrote the cached copy without a time, so it was read "now", and when the page opened in the same millisecond the copy counted as read for this visit. The copy is written as read a minute ago. Three whole runs with 11 workers: 2,501 passed each.
+  - **`JEST_WORKERS`** (`apps/web/jest.config.ts`, passed on by `turbo.json`): jest takes every core but one, and three lanes that each do would need more memory than the machine has. A lane is started with it, as with `PW_WORKERS`.
+  - **The backend's heap** is said by the script (`-Xmx3g`, as a JVM argument of the launch): the terminal this session runs in sets `JAVA_TOOL_OPTIONS=-Xmx1536m`, which held the one backend of three lanes at 1.5 GB. Seen after the restart: `MaxHeapSize` 3 GB.
 
 ### T00-28 A lane uses the backend of the main checkout
 

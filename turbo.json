@@ -10,7 +10,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["OXNEER_WEB_PORT"]
     },
     "transit": {
       "dependsOn": ["^transit"]
@@ -22,7 +23,8 @@
       "dependsOn": ["transit"]
     },
     "test": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit"],
+      "passThroughEnv": ["JEST_WORKERS"]
     }
   }
 }

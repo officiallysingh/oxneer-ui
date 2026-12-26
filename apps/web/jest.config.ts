@@ -1,6 +1,14 @@
 import type { Config } from 'jest';
 
+/**
+ * How many test files run at the same time. Jest's own choice is every core but one. Lanes that
+ * share a machine (plans/ui/README.md, "Running the lanes") would each take that, and the machine
+ * would run out of memory: a lane is started with `JEST_WORKERS`.
+ */
+const WORKERS = process.env.JEST_WORKERS ? { maxWorkers: Number(process.env.JEST_WORKERS) } : {};
+
 const config: Config = {
+  ...WORKERS,
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },

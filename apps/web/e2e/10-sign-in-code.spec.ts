@@ -13,6 +13,7 @@ import {
   enterCode,
   nextAnswerTo,
 } from './10-support';
+import { appAddress } from './support/app-url';
 import { expect, test } from './support/fixtures';
 import { codeIn, inboxOf } from './support/mail';
 import { seedParticipant } from './support/seed/users';
@@ -43,7 +44,7 @@ test('a code from the mail signs a person in', async ({ page }) => {
 
   await enterCode(page, codeIn(await inbox.next(SIGN_IN_MAIL)), 'Sign in');
 
-  await expect(page).toHaveURL(new RegExp(`^http://localhost:3000${ROUTES.home}$`));
+  await expect(page).toHaveURL(appAddress(ROUTES.home));
   await expect(page.getByRole('navigation').getByText('Cora Coder')).toBeVisible();
 });
 
@@ -153,7 +154,7 @@ test('someone with a mailed password signs in by code and is not sent to change 
   await askForSignInCode(page, account.username);
   await enterCode(page, codeIn(await inbox.next(SIGN_IN_MAIL)), 'Sign in');
 
-  await expect(page).toHaveURL(new RegExp(`^http://localhost:3000${ROUTES.home}$`));
+  await expect(page).toHaveURL(appAddress(ROUTES.home));
   await expect(page.getByRole('navigation').getByText('Signing In')).toBeVisible();
 });
 

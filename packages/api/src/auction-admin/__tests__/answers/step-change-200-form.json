@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb/workflow",
+  "status": 200,
+  "etag": null,
+  "location": "http://localhost:8090/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb",
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

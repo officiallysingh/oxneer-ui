@@ -6,15 +6,12 @@
 import {
   cancelAuction,
   confirmStep,
-  getParticipant,
   listParticipants,
   nameOf,
   type Participant,
 } from '@oxneer/api';
-import type { Locator, Page } from '@playwright/test';
-
 import { P } from '@/lib/permissions';
-import { ROUTES } from '@/lib/routes';
+import { addressOfDetail, detailOf, peopleOf, progressOf, stepOf } from './30-detail-page';
 import {
   auctionWithWorkedSteps,
   DEPOSIT_STEP_NAME,
@@ -26,35 +23,6 @@ import { expect, test } from './support/fixtures';
 import { inboxOf } from './support/mail';
 import { seedRole, seedStaffUser } from './support/seed/users';
 import type { ApiSession } from './support/session';
-
-function peopleOf(auctionId: string): string {
-  return `${ROUTES.admin}/auctions/${auctionId}/view?tab=people`;
-}
-
-function addressOfStep(auctionId: string, person: WorkedParticipant, stepId: string): string {
-  return `${peopleOf(auctionId)}&participant=${person.participantId}&step=${stepId}`;
-}
-
-function detailOf(page: Page): Locator {
-  return page.locator('[data-slot="participant-detail"]');
-}
-
-function stepOf(page: Page, name: string): Locator {
-  return detailOf(page).getByRole('article', { name, exact: true });
-}
-
-/** The step's progress as the backend holds it, read as the auctioneer. */
-async function progressOf(
-  session: ApiSession,
-  auctionId: string,
-  person: WorkedParticipant,
-  stepId: string,
-) {
-  const participant = await getParticipant(session.api, auctionId, person.participantId);
-  const progress = participant.stepProgress?.find((step) => step.stepId === stepId);
-  if (!progress) throw new Error('The participant has no such step.');
-  return progress;
-}
 
 /** The participant's own record, as they read it themselves. */
 async function ownRecordOf(person: WorkedParticipant, auctionId: string): Promise<Participant> {
@@ -159,7 +127,7 @@ test('a form is rejected with a reason: the participant reads it on their step a
   const { waiting, auctioneer } = made;
   const reason = 'The registration certificate is not signed';
   await browseAs(auctioneer.session);
-  await page.goto(addressOfStep(made.auction.id, waiting, made.steps.form));
+  await page.goto(addressOfDetail(made.auction.id, waiting, made.steps.form));
   const form = stepOf(page, FORM_STEP_NAME);
 
   await form.getByRole('button', { name: 'Reject…' }).click();
@@ -212,7 +180,7 @@ test('a step a colleague confirmed under the open detail says so and shows what 
   const made = await auctionWithWorkedSteps(seed, seededAdministrator);
   const { worked, auctioneer } = made;
   await browseAs(auctioneer.session);
-  await page.goto(addressOfStep(made.auction.id, worked, made.steps.deposit));
+  await page.goto(addressOfDetail(made.auction.id, worked, made.steps.deposit));
   const deposit = stepOf(page, DEPOSIT_STEP_NAME);
   await expect(deposit.getByRole('button', { name: 'Reject…' })).toBeEnabled();
 
@@ -305,7 +273,7 @@ test('who may review confirms; who may only read sees that the step waits, witho
     reviewerOf(seededAdministrator, 'reader', []),
     reviewerOf(seededAdministrator, 'reviewer', [P.participants.reviewSteps]),
   ]);
-  const address = addressOfStep(made.auction.id, made.worked, made.steps.deposit);
+  const address = addressOfDetail(made.auction.id, made.worked, made.steps.deposit);
 
   await browseAs(reader.session);
   await page.goto(address);
@@ -347,7 +315,7 @@ test('once the auction is cancelled a step that waited is shown as not confirmed
   );
   await browseAs(made.auctioneer.session);
 
-  await page.goto(addressOfStep(made.auction.id, made.worked, made.steps.deposit));
+  await page.goto(addressOfDetail(made.auction.id, made.worked, made.steps.deposit));
 
   const deposit = stepOf(page, DEPOSIT_STEP_NAME);
   await expect(deposit.locator('[data-slot="step-review-closed"]')).toHaveText(
@@ -368,7 +336,7 @@ test.describe('on a phone', () => {
   }) => {
     const made = await auctionWithWorkedSteps(seed, seededAdministrator);
     await browseAs(made.auctioneer.session);
-    await page.goto(addressOfStep(made.auction.id, made.waiting, made.steps.form));
+    await page.goto(addressOfDetail(made.auction.id, made.waiting, made.steps.form));
     const form = stepOf(page, FORM_STEP_NAME);
 
     await form.getByRole('button', { name: 'Reject…' }).click();

@@ -3,7 +3,7 @@
  * progress with its evidence and history, a form's answers, a step's files and the refund
  * account, against the answers recorded from the backend.
  */
-import { listFiles } from '../../files';
+import { deleteFile, listFiles } from '../../files';
 import { isApiProblem, type ApiProblem } from '../../problem';
 import { nameOf } from '../../wire';
 import { filesOfParticipantStep, getBankAccountOf, getStepFormAnswers } from '../participant-steps';
@@ -14,6 +14,7 @@ const AUCTION = '6b2f8084847646b18de5951c';
 const PARTICIPANT = '6b2f8084847646b18de59541';
 const FORM_STEP = '6b2f8084847646b18de5952c';
 const DEPOSIT_STEP = '6b2f8084847646b18de59532';
+const RECEIPT = '6b2f8a3c847646b18de60724';
 const ONE = `/api/v1/auctions/${AUCTION}/participants/${PARTICIPANT}`;
 
 async function refusalOf(call: Promise<unknown>): Promise<ApiProblem> {
@@ -150,6 +151,32 @@ describe('the files of a participant’s step', () => {
     );
 
     expect(refusal).toMatchObject({ status: 409, code: 'step-has-no-files' });
+  });
+
+  test('one that no submission names is deleted at its own address', async () => {
+    const { api, backend } = adminClientAnswering('step-file-delete-200.json');
+
+    await deleteFile(api, filesOfParticipantStep(AUCTION, PARTICIPANT, DEPOSIT_STEP), RECEIPT);
+
+    expect(backend.onlyCall).toMatchObject({
+      method: 'DELETE',
+      path: `${ONE}/workflow/${DEPOSIT_STEP}/blobs/${RECEIPT}`,
+    });
+  });
+
+  test('one that was submitted with the step stays on its record', async () => {
+    const { api } = adminClientAnswering('step-file-delete-409-submitted.json');
+
+    const refusal = await refusalOf(
+      deleteFile(api, filesOfParticipantStep(AUCTION, PARTICIPANT, DEPOSIT_STEP), RECEIPT),
+    );
+
+    expect(refusal).toMatchObject({
+      status: 409,
+      code: 'step-file-delete-submitted',
+      detail:
+        'This file was submitted with the step and stays on its record: change the step or submit it again to replace it',
+    });
   });
 });
 

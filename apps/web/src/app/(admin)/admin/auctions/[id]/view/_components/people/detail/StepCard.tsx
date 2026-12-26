@@ -1,26 +1,26 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { Participant } from '@oxneer/api';
+import type { Auction, Participant } from '@oxneer/api';
 import { cn } from '@oxneer/ui';
 
 import { Pill } from '@/components/common/admin/Pill';
 import { DateTime } from '@/components/common/DateTime';
+import { useSession } from '@/hooks/useSession';
 
+import type { ActForParticipant as Acting } from '../../../_hooks/useActForParticipant';
 import type { StepReviewActions } from '../../../_hooks/useStepReview';
 import { dueAfterAwardText, type StepDetail, type StepDue } from '../../../_lib/participant-detail';
 import { STEP_STATE_LOOK } from '../../../_lib/people-display';
-import type { StepMoment } from '../../../_lib/step-actions';
+import { canActFor, type StepMoment } from '../../../_lib/step-actions';
+import { ActForParticipant } from './ActForParticipant';
 import { MoneyNotTaken, StepEvidence } from './StepEvidence';
 import { StepFiles } from './StepFiles';
 import { StepHistory } from './StepHistory';
 import { StepReview } from './StepReview';
 
 interface StepCardProps {
-  auctionId: string;
-  currency: string;
-  /** The auction's zone: a due time is the auction's time. */
-  timeZone: string | undefined;
+  auction: Auction;
   participant: Participant;
   step: StepDetail;
   /** The address names this step: it is scrolled into view and marked. */
@@ -28,20 +28,25 @@ interface StepCardProps {
   /** The auction and the time: what can still be done to the step. */
   moment: StepMoment;
   review: StepReviewActions;
+  acting: Acting;
 }
 
 /** One step of a participant: its state, by when it is due, what was given, its files and history. */
 export function StepCard({
-  auctionId,
-  currency,
-  timeZone,
+  auction,
   participant,
   step,
   isOpenedOn,
   moment,
   review,
+  acting,
 }: StepCardProps) {
   const card = useRef<HTMLElement>(null);
+  const { viewer } = useSession();
+  const auctionId = auction.id ?? '';
+  const { currency } = auction.settings;
+  // A due time is the auction's time.
+  const timeZone = auction.settings.timeZone ?? undefined;
   const look = STEP_STATE_LOOK[step.state];
   const isOpen = step.state === 'PENDING' || step.state === 'REJECTED';
 
@@ -73,6 +78,7 @@ export function StepCard({
             <Pill tone="outline">{step.mandatory ? 'Mandatory' : 'Optional'}</Pill>
           )}
           {step.phase === 'POST_AUCTION' && <Pill tone="outline">Winner’s step</Pill>}
+          {step.missed && <Pill tone="destructive">Deadline missed</Pill>}
           {step.doneForThemAt && (
             <span data-slot="done-for-them" className="flex flex-wrap items-center gap-x-1.5">
               <Pill tone="info">Done for the participant</Pill>
@@ -105,10 +111,23 @@ export function StepCard({
       <MoneyNotTaken currency={currency} step={step} />
 
       {step.takesFiles && (
-        <StepFiles auctionId={auctionId} participantId={participant.id ?? ''} step={step} />
+        <StepFiles
+          auctionId={auctionId}
+          participantId={participant.id ?? ''}
+          step={step}
+          canDelete={canActFor(step, participant, moment, viewer)}
+        />
       )}
 
       <StepReview participant={participant} step={step} moment={moment} review={review} />
+
+      <ActForParticipant
+        auction={auction}
+        participant={participant}
+        step={step}
+        moment={moment}
+        acting={acting}
+      />
 
       <div className="border-t border-border pt-3">
         <StepHistory lines={step.history} />

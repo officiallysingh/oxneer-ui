@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+  "status": 400,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#validation-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+    "method": "POST",
+    "code": "validation-exception",
+    "title": "Bad Request",
+    "detail": "Some details are missing or invalid: check the highlighted fields",
+    "timestamp": "2026-12-26T15:04:52.520301+05:30",
+    "traceId": "19d0bebda5837d53e823c188a325b8f5",
+    "violations": [
+      {
+        "code": "metadata.property.violation.employees",
+        "message": "Property 'Employees' at path: 'employees' must be a Whole Number (-2B to 2B), but found as 'many'",
+        "details": "Property 'Employees' at path: 'employees' must be a Whole Number (-2B to 2B), but found as 'many'"
+      }
+    ]
+  }
+}

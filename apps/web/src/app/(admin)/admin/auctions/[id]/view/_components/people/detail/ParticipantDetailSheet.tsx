@@ -15,10 +15,12 @@ import { ProblemState } from '@/components/common/admin/ProblemState';
 
 import { useNow } from '@/hooks/useNow';
 
+import { useActForParticipant } from '../../../_hooks/useActForParticipant';
 import { useParticipantDetail } from '../../../_hooks/useParticipantDetail';
 import { useStepReview } from '../../../_hooks/useStepReview';
 import { displayNameOf, whyNotTakingPart } from '../../../_lib/people';
 import { ParticipantIdentity } from '../ParticipantIdentity';
+import { ActForParticipantDialogs } from './ActForParticipantDialogs';
 import { ParticipantSummary } from './ParticipantSummary';
 import { StepCard } from './StepCard';
 import { StepReviewDialogs } from './StepReviewDialogs';
@@ -70,6 +72,7 @@ interface ParticipantDetailProps {
 function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetailProps) {
   const detail = useParticipantDetail(auction, participantId);
   const review = useStepReview(auction.id);
+  const acting = useActForParticipant(auction.id);
   // The entry's close passes while the sheet is open.
   const moment = { auction, now: useNow().getTime() };
   const { participant } = detail;
@@ -128,20 +131,20 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
           {detail.steps.map((step) => (
             <StepCard
               key={`${step.stepId}-${step.awardId ?? ''}`}
-              auctionId={auction.id ?? ''}
-              currency={auction.settings.currency}
-              timeZone={auction.settings.timeZone ?? undefined}
+              auction={auction}
               participant={participant}
               step={step}
               isOpenedOn={step.stepId === stepId}
               moment={moment}
               review={review}
+              acting={acting}
             />
           ))}
         </section>
       </div>
 
       <StepReviewDialogs auction={auction} review={review} />
+      <ActForParticipantDialogs auction={auction} acting={acting} />
     </>
   );
 }

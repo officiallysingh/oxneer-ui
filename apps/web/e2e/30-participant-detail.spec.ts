@@ -9,7 +9,7 @@ import { changeOwnBankAccount, listOwnBankAccounts, removeOwnBankAccount } from 
 import type { Locator, Page } from '@playwright/test';
 
 import { P } from '@/lib/permissions';
-import { ROUTES } from '@/lib/routes';
+import { addressOfDetail, detailOf, peopleOf, stepOf } from './30-detail-page';
 import {
   auctionWithWorkedSteps,
   BANK_STEP_NAME,
@@ -22,7 +22,6 @@ import {
   HELPED_REFERENCE,
   RECEIPT_NAME,
   REJECTED_BECAUSE,
-  type WorkedParticipant,
 } from './30-detail';
 import { expect, test } from './support/fixtures';
 import type { SeededUser } from './support/seed';
@@ -31,26 +30,9 @@ import { seedRole, seedStaffUser } from './support/seed/users';
 
 const TERMS_STEP_NAME = 'Terms and Conditions';
 
-function peopleOf(auctionId: string): string {
-  return `${ROUTES.admin}/auctions/${auctionId}/view?tab=people`;
-}
-
 /** A person in the list: a row on a desk, a card on a phone. */
 function personShown(page: Page, user: SeededUser): Locator {
   return page.locator('tr, article').filter({ hasText: user.username }).filter({ visible: true });
-}
-
-function detailOf(page: Page): Locator {
-  return page.locator('[data-slot="participant-detail"]');
-}
-
-function stepOf(page: Page, name: string): Locator {
-  return detailOf(page).getByRole('article', { name, exact: true });
-}
-
-function addressOfDetail(auctionId: string, person: WorkedParticipant, stepId?: string): string {
-  const step = stepId ? `&step=${stepId}` : '';
-  return `${peopleOf(auctionId)}&participant=${person.participantId}${step}`;
 }
 
 test('a row opens the participant’s detail: each step with its state, what was given, its files and its history', async ({

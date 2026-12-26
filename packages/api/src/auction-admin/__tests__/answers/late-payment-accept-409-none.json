@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb/workflow/6b2f8a3b847646b18de606da/accept-late-payment",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-has-no-late-payment",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb/workflow/6b2f8a3b847646b18de606da/accept-late-payment",
+    "method": "POST",
+    "code": "step-has-no-late-payment",
+    "title": "Conflict",
+    "detail": "The step holds no late or duplicate payment to accept or decline",
+    "timestamp": "2026-12-26T15:04:53.102377+05:30",
+    "traceId": "4915b96fbdec97e430b46aa5fd689745"
+  }
+}

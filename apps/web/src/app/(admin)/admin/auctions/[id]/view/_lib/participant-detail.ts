@@ -18,6 +18,8 @@ import {
   type StepStateName,
   type StepTypeName,
   type StoredFile,
+  type SettlementStep,
+  type AuctionResult,
 } from '@oxneer/api';
 
 import { durationToSeconds, formatDateTime, formatDuration } from '@/lib/format';
@@ -56,6 +58,11 @@ export interface StepDetail {
   participantOnly: boolean;
   state: StepStateName;
   due: StepDue | null;
+  /**
+   * The backend's word that this mandatory step of a winner is past its deadline and still theirs
+   * to do while the auction is awarded. False where the result was not read.
+   */
+  missed: boolean;
   /** Since when the step, as it stands, is the auctioneer's work in the participant's place. */
   doneForThemAt: string | null;
   rejectionReason: string | null;
@@ -95,7 +102,14 @@ function millisOf(instant: string | null | undefined): number | null {
   return instant ? Date.parse(instant) : null;
 }
 
-function dueOf(step: Step | undefined, phase: StepPhase, auction: Auction): StepDue | null {
+function dueOf(
+  step: Step | undefined,
+  phase: StepPhase,
+  auction: Auction,
+  settled: SettlementStep | undefined,
+): StepDue | null {
+  // The result gives a winner's deadline as an instant, counted from their award.
+  if (settled?.dueAt) return { kind: 'at', at: Date.parse(settled.dueAt) };
   if (!step) return null;
   if (phase === 'POST_AUCTION') {
     return step.deadline ? { kind: 'after-award', within: step.deadline } : null;
@@ -112,8 +126,15 @@ function detailOf(
   progress: ParticipantStepProgress,
   steps: readonly Step[] | undefined,
   auction: Auction,
+  settlementSteps: readonly SettlementStep[],
 ): StepDetail {
   const step = steps?.find((candidate) => candidate.id === progress.stepId);
+  const settled = progress.awardId
+    ? settlementSteps.find(
+        (candidate) =>
+          candidate.stepId === progress.stepId && candidate.progress?.awardId === progress.awardId,
+      )
+    : undefined;
   const type = nameOf(progress.stepType);
   // A winner's step is opened by their award and names it; a step before the auction names none.
   const phase: StepPhase = progress.awardId ? 'POST_AUCTION' : 'PRE_AUCTION';
@@ -121,13 +142,14 @@ function detailOf(
   return {
     stepId: progress.stepId,
     awardId: progress.awardId ?? null,
-    name: step?.name ?? NAME_OF_KIND[type],
+    name: step?.name ?? settled?.name ?? NAME_OF_KIND[type],
     type,
     phase,
-    mandatory: step ? step.mandatory === true : null,
+    mandatory: step ? step.mandatory === true : (settled?.mandatory ?? null),
     participantOnly: step?.participantOnly === true || type === 'TNC_FORM_STEP',
     state: nameOf(progress.state),
-    due: dueOf(step, phase, auction),
+    due: dueOf(step, phase, auction, settled),
+    missed: settled?.missed === true,
     doneForThemAt: progress.doneOnBehalfAt ?? null,
     rejectionReason: progress.rejectionReason ?? null,
     evidence: progress.evidence ?? null,
@@ -144,14 +166,72 @@ function detailOf(
 /**
  * The steps opened for the participant, in the backend's order (the order of the setup, the
  * winner's steps last). Without the setup (`steps` undefined: not read, or not the viewer's to
- * read) a step is named by its kind.
+ * read) a step is named by its kind. A winner's steps are due and missed as the result says
+ * (`settlementSteps`: theirs, of `settlementStepsOf`), where it was read.
  */
 export function stepDetailsOf(
   participant: Participant,
   steps: readonly Step[] | undefined,
   auction: Auction,
+  settlementSteps: readonly SettlementStep[] = [],
 ): StepDetail[] {
-  return (participant.stepProgress ?? []).map((progress) => detailOf(progress, steps, auction));
+  return (participant.stepProgress ?? []).map((progress) =>
+    detailOf(progress, steps, auction, settlementSteps),
+  );
+}
+
+/** The steps the result holds for this participant's awards; none for who won nothing. */
+export function settlementStepsOf(
+  result: Pick<AuctionResult, 'settlements'> | undefined,
+  participantId: string,
+): SettlementStep[] {
+  const theirs = (result?.settlements ?? []).filter(
+    (settlement) => settlement.participantId === participantId,
+  );
+  return theirs.flatMap((settlement) => settlement.steps ?? []);
+}
+
+/** A winner's step the backend calls missed, and whose it is. */
+export interface MissedStep {
+  participantId: string;
+  stepId: string;
+  name: string;
+}
+
+/** Every step of the result that is missed: what the auction waits for a decision on. */
+export function missedStepsOf(
+  result: Pick<AuctionResult, 'settlements'> | undefined,
+): MissedStep[] {
+  return (result?.settlements ?? []).flatMap((settlement) =>
+    (settlement.steps ?? [])
+      .filter((step) => step.missed)
+      .map((step) => ({
+        participantId: settlement.participantId ?? '',
+        stepId: step.stepId ?? '',
+        name: step.name ?? 'A step',
+      })),
+  );
+}
+
+/** A little after the deadline, so the backend has it behind itself when it is asked. */
+const AFTER_A_DEADLINE_MS = 1_000;
+
+/**
+ * In how long the result is read again: slowly, as the view, but just after the next deadline of
+ * a winner's step that is still to do, since that is when it turns to missed. This device's
+ * clock only says when to ask; what is missed the backend says.
+ */
+export function settlementReadInterval(
+  result: Pick<AuctionResult, 'settlements'> | undefined,
+  now: number,
+  slowly: number,
+): number {
+  const steps = (result?.settlements ?? []).flatMap((settlement) => settlement.steps ?? []);
+  const waits = steps
+    .filter((step) => !step.missed && step.dueAt)
+    .map((step) => Date.parse(step.dueAt as string) + AFTER_A_DEADLINE_MS - now)
+    .filter((wait) => wait > 0);
+  return Math.min(slowly, ...waits);
 }
 
 // ── Its history ──────────────────────────────────────────────────────────────

@@ -20,6 +20,7 @@ function stepWith(more: Partial<StepDetail>): StepDetail {
     participantOnly: false,
     state: 'COMPLETED',
     due: null,
+    missed: false,
     doneForThemAt: null,
     rejectionReason: null,
     evidence: null,

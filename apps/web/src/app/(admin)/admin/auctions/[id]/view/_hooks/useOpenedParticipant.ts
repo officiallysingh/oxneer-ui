@@ -11,6 +11,20 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 export const PARTICIPANT_PARAM = 'participant';
 export const STEP_PARAM = 'step';
 
+/** The address of the view's People tab with a participant's detail open on a step. */
+export function addressOfOpenedStep(
+  viewPath: string,
+  participantId: string,
+  stepId: string,
+): string {
+  const params = new URLSearchParams({
+    tab: 'people',
+    [PARTICIPANT_PARAM]: participantId,
+    [STEP_PARAM]: stepId,
+  });
+  return `${viewPath}?${params.toString()}`;
+}
+
 /**
  * Whose detail is open, kept in the address: a reload, a link from the auctions list and a link
  * from an email all open the same participant on the same step.

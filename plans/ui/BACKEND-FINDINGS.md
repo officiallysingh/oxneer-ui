@@ -913,6 +913,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** `_lib/participant-actions.ts` words eight codes itself (`WORDED_HERE`) and shows the backend's sentence for the six whose sentence says what happened.
 - **status:** open
 
+### BF-30-10
+
+- **found:** 2026-12-26, T30-11. Which step of a winner is missed, and the instant it is due, is said only by `GET /auctions/{id}/result` (`settlements[].steps[].dueAt` and `missed`; auctioneer.md, "A missed deadline: the auctioneer decides", "How to show it"). That call needs `auctions.offers.read` beside `auctions.basic.read`: a reader without it gets 403 `authorization-denied-exception` (recorded in `packages/api/src/auction-admin/__tests__/answers/auction-result-403.json`). None of the permissions that decide on a missed step brings it along (`permissions.csv`): `auctions.basic.update.status.award` (declare default) implies `auctions.basic.read`, `listings.update` and `payments.cancel`; `auctions.participants.steps.update` (record the step) and `auctions.participants.steps.review` (accept a late payment) imply `auctions.participants.read`. `GET …/participants/{participantId}`, where the step is worked on, has neither field in `stepProgress`.
+- **kind:** something a screen needs that no call gives (to that viewer).
+- **change:** carry `dueAt` and `missed` on the participant's `stepProgress` of a winner's step; or let the three permissions imply `auctions.offers.read`.
+- **why:** a person who may record the missed payment or end the auction is not told that the step was missed and is not offered "End the auction…"; a step's deadline shows as the rule ("within 2 days of the award") and not as the time.
+- **meanwhile:** the view reads the result only for who holds `auctions.offers.read` (`_hooks/useParticipantDetail.ts`, `useMissedSteps.ts`); for anyone else the step shows without "Deadline missed" and can still be recorded.
+- **status:** open
+
 ## Track 40
 
 (none yet)

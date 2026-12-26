@@ -16,6 +16,7 @@ import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
 import { HistoryTab } from './history/HistoryTab';
 import { ItemTab } from './item/ItemTab';
+import { MissedStepsNotice } from './MissedStepsNotice';
 import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
 import { RulesTab } from './rules/RulesTab';
@@ -75,6 +76,8 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
       {isStale && (
         <ErrorAlert message="The auction could not be read again. It shows what was read last." />
       )}
+
+      <MissedStepsNotice auction={auction} canOpenStep={tabs.includes('people')} />
 
       {tabs.map((offered) => (
         <TabsContent key={offered} value={offered} className="mt-0">

@@ -6,6 +6,7 @@ import {
   type Participant,
   type Step,
   type StoredFile,
+  type AuctionResult,
 } from '@oxneer/api';
 
 import {
@@ -16,13 +17,19 @@ import {
   fileNoteOf,
   historyLinesOf,
   idsNamedIn,
+  missedStepsOf,
+  settlementReadInterval,
+  settlementStepsOf,
   stepDetailsOf,
   submittedFileIdsOf,
   type StepDetail,
 } from '../participant-detail';
 import helped from './fixtures/participant-helped.json';
 import rejected from './fixtures/participant-rejected.json';
+import winner from './fixtures/participant-winner.json';
 import worked from './fixtures/participant-worked.json';
+import resultAwarded from './fixtures/result-awarded.json';
+import resultMissed from './fixtures/result-missed.json';
 
 const START = '2026-12-26T15:23:00+05:30';
 
@@ -178,6 +185,97 @@ describe('stepDetailsOf', () => {
 
   it('is empty for someone no step was opened for', () => {
     expect(detailsOf({ ...worked, stepProgress: null })).toEqual([]);
+  });
+});
+
+describe('a winner’s steps, by the result', () => {
+  const AWARDED = { ...AUCTION, status: { type: { AWARDED: 'Awarded' } } } as unknown as Auction;
+  const WINNER = asParticipant(winner);
+  const asResult = (recorded: unknown) => recorded as AuctionResult;
+  const stepOf = (recorded: unknown) =>
+    stepDetailsOf(
+      WINNER,
+      undefined,
+      AWARDED,
+      settlementStepsOf(asResult(recorded), WINNER.id!),
+    )[0]!;
+
+  it('picks the steps of this participant’s awards, and none for who won nothing', () => {
+    expect(settlementStepsOf(asResult(resultMissed), WINNER.id!)).toHaveLength(1);
+    expect(settlementStepsOf(asResult(resultMissed), 'someone-else')).toEqual([]);
+    expect(settlementStepsOf(undefined, WINNER.id!)).toEqual([]);
+  });
+
+  it('is due at the instant the result gives, counted from the award', () => {
+    expect(stepOf(resultAwarded).due).toEqual({
+      kind: 'at',
+      at: Date.parse('2026-12-26T15:05:18.365+05:30'),
+    });
+  });
+
+  it('is missed when the backend says so, never by this device’s clock', () => {
+    expect(stepOf(resultAwarded).missed).toBe(false);
+    expect(stepOf(resultMissed).missed).toBe(true);
+  });
+
+  it('is named and mandatory as the result says where the setup can’t be read', () => {
+    expect(stepOf(resultMissed)).toMatchObject({ name: 'Winning amount', mandatory: true });
+  });
+
+  it('is not missed and named by its kind where the result was not read', () => {
+    const [step] = stepDetailsOf(WINNER, undefined, AWARDED);
+
+    expect(step).toMatchObject({
+      name: 'Payment after the auction',
+      mandatory: null,
+      missed: false,
+      due: null,
+    });
+  });
+
+  describe('when the result is read again', () => {
+    const DUE = Date.parse('2026-12-26T15:05:18.365+05:30');
+    const SLOWLY = 30_000;
+
+    it('is just after the deadline of a step that is still to do', () => {
+      const interval = settlementReadInterval(asResult(resultAwarded), DUE - 5_000, SLOWLY);
+
+      expect(interval).toBe(6_000);
+    });
+
+    it('is slowly while the next deadline is far', () => {
+      const interval = settlementReadInterval(asResult(resultAwarded), DUE - 3_600_000, SLOWLY);
+
+      expect(interval).toBe(SLOWLY);
+    });
+
+    it('is slowly once the step is missed, and before anything was read', () => {
+      expect(settlementReadInterval(asResult(resultMissed), DUE + 5_000, SLOWLY)).toBe(SLOWLY);
+      expect(settlementReadInterval(undefined, DUE, SLOWLY)).toBe(SLOWLY);
+    });
+
+    it('is slowly for a deadline that passed without the backend calling the step missed', () => {
+      expect(settlementReadInterval(asResult(resultAwarded), DUE + 60_000, SLOWLY)).toBe(SLOWLY);
+    });
+  });
+});
+
+describe('missedStepsOf', () => {
+  const asResult = (recorded: unknown) => recorded as AuctionResult;
+
+  it('names each step the backend calls missed, with whose it is', () => {
+    expect(missedStepsOf(asResult(resultMissed))).toEqual([
+      {
+        participantId: '6b2f8a3a847646b18de606ba',
+        stepId: '6b2f8a3a847646b18de606aa',
+        name: 'Winning amount',
+      },
+    ]);
+  });
+
+  it('names none while every step is in time, and before the result was read', () => {
+    expect(missedStepsOf(asResult(resultAwarded))).toEqual([]);
+    expect(missedStepsOf(undefined)).toEqual([]);
   });
 });
 

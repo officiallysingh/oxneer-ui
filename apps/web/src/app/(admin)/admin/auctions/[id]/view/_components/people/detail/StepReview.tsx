@@ -11,7 +11,7 @@ import { P } from '@/lib/permissions';
 import type { StepReviewActions } from '../../../_hooks/useStepReview';
 import type { StepDetail } from '../../../_lib/participant-detail';
 import { takesPart } from '../../../_lib/people';
-import { stepActions, type StepMoment } from '../../../_lib/step-actions';
+import { isReviewAction, stepActions, type StepMoment } from '../../../_lib/step-actions';
 
 interface StepReviewProps {
   participant: Participant;
@@ -29,7 +29,10 @@ export function StepReview({ participant, step, moment, review }: StepReviewProp
   const reasonId = useId();
   if (step.state !== 'SUBMITTED' || !takesPart(participant)) return null;
 
-  const states = stepActions(step, participant, moment, viewer);
+  // The step's other actions (a change in the participant's place) are not answers to it.
+  const states = stepActions(step, participant, moment, viewer).filter((state) =>
+    isReviewAction(state.action),
+  );
   if (states.length === 0) {
     return (
       <p data-slot="step-review" className="text-sm font-medium text-warning">

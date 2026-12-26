@@ -4,10 +4,12 @@
  */
 import {
   filesOfParticipantStep,
+  getAuctionResult,
   getBankAccountOf,
   getParticipant,
   getStepFormAnswers,
   listAuctionSteps,
+  listBankAccountsOf,
   listFiles,
   listParticipants,
   type ParticipantQuery,
@@ -16,6 +18,8 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { POLL } from '@/lib/polling';
+
+import { settlementReadInterval } from '../_lib/participant-detail';
 
 /**
  * Participants move while the auction does: they accept, submit a step, get revoked. Once the
@@ -72,6 +76,9 @@ export const participantQueries = {
       ] as const,
       queryFn: () => getStepFormAnswers(api, auctionId, participantId, stepId),
     }),
+  /** Every reading of a step's files, whenever it was made: what an upload or a delete reads again. */
+  stepFilesOf: (auctionId: string, participantId: string, stepId: string) =>
+    ['auctions', 'view', auctionId, 'participants', 'one', participantId, 'files', stepId] as const,
   /** Every file uploaded for one step of a participant, oldest first. */
   stepFiles: (auctionId: string, participantId: string, stepId: string, asOf: string | null) =>
     queryOptions({
@@ -108,6 +115,30 @@ export const participantQueries = {
       staleTime: 0,
       gcTime: 0,
       retry: false,
+    }),
+  /**
+   * The accounts a participant saved in their profile: what a refund account is chosen from in
+   * their place. Read anew at each opening, since they add and delete accounts themselves.
+   */
+  accountsOf: (auctionId: string, username: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'participants', 'bank-accounts', username] as const,
+      queryFn: () => listBankAccountsOf(api, username),
+      staleTime: 0,
+      gcTime: 0,
+      retry: false,
+    }),
+  /**
+   * The auction's result, for what it says of the winners' steps: when each is due and whether it
+   * was missed. Read again slowly, and just after a deadline, which is when a step turns to
+   * missed. The key is the view's, so a change of a winner's step reads it again.
+   */
+  result: (auctionId: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'result'] as const,
+      queryFn: () => getAuctionResult(api, auctionId),
+      refetchInterval: (read) =>
+        settlementReadInterval(read.state.data, Date.now(), POLL.auctionView),
     }),
   /**
    * The steps of the auction: their names, and which must be done before the start. The setup is

@@ -2,22 +2,19 @@
 
 import { useState } from 'react';
 import { confirmStep, rejectStep, type Participant } from '@oxneer/api';
-import { toast } from '@oxneer/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
-import { tellProblem } from '@/lib/forms/show-problem';
 
 import { reasonOf } from '../_lib/end-auction';
 import type { StepDetail } from '../_lib/participant-detail';
 import { displayNameOf } from '../_lib/people';
-import { stepRefusalOf, type StepAction } from '../_lib/step-actions';
-import { auctionViewQueries } from './auctionViewQueries';
-import { participantQueries } from './participantQueries';
+import { stepRefusalOf, type ReviewAction } from '../_lib/step-actions';
+import { useStepRunner } from './useStepRunner';
 
 /** The dialog that is open: what it would do, to which step of whom. */
 export interface StepAskedAbout {
-  action: StepAction;
+  action: ReviewAction;
   participant: Participant;
   step: StepDetail;
 }
@@ -26,18 +23,15 @@ export interface StepAskedAbout {
 type Outcome = 'done' | 'moved' | 'reason' | 'failed';
 
 /**
- * Confirming and rejecting what a participant submitted on a step. Both ask first. After a
- * change the participants are read again, and after a winner's step the whole view: confirming
- * the last one settles the auction, and a rejection after the deadline can end it. After a
- * refusal the view is read again too, because the step or the auction is no longer what the
- * detail showed. Nothing is sent a second time by itself.
+ * Confirming and rejecting what a participant submitted on a step. Both ask first. What is read
+ * again after a change and after a refusal is the runner's (`useStepRunner`): confirming a
+ * winner's last step settles the auction, and a rejection after the deadline can end it.
  */
 export function useStepReview(auctionId: string) {
-  const queryClient = useQueryClient();
+  const runner = useStepRunner(auctionId);
   const [askedAbout, setAskedAbout] = useState<StepAskedAbout | null>(null);
   /** A reason the backend refused: the reject dialog shows it at its field. */
   const [reasonRefusal, setReasonRefusal] = useState<string | null>(null);
-  const [busyStepId, setBusyStepId] = useState<string | null>(null);
 
   const confirmation = useMutation({
     mutationFn: (step: { participantId: string; stepId: string }) =>
@@ -48,47 +42,34 @@ export function useStepReview(auctionId: string) {
       rejectStep(api, auctionId, step.participantId, step.stepId, step.reason),
   });
 
-  const readPeopleAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: participantQueries.all(auctionId) });
-  const readViewAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: auctionViewQueries.of(auctionId) });
-
   const close = () => {
     setAskedAbout(null);
     setReasonRefusal(null);
   };
 
-  const ask = (action: StepAction, participant: Participant, step: StepDetail) => {
+  const ask = (action: ReviewAction, participant: Participant, step: StepDetail) => {
     setReasonRefusal(null);
     setAskedAbout({ action, participant, step });
   };
 
   /** Runs a change to the step and says how it ended. */
   const change = async (
-    { participant, step }: StepAskedAbout,
-    run: (ids: { participantId: string; stepId: string }) => Promise<unknown>,
+    asked: StepAskedAbout,
+    send: (ids: { participantId: string; stepId: string }) => Promise<unknown>,
     doneText: string,
   ): Promise<Outcome> => {
-    setBusyStepId(step.stepId);
-    try {
-      await run({ participantId: participant.id ?? '', stepId: step.stepId });
-      toast.success(doneText);
-      if (step.phase === 'POST_AUCTION') readViewAgain();
-      else readPeopleAgain();
-      return 'done';
-    } catch (problem) {
-      const refusal = stepRefusalOf(problem, displayNameOf(participant));
-      if (refusal?.kind === 'reason') {
-        setReasonRefusal(refusal.text);
-        return 'reason';
-      }
-      if (refusal) toast.error(refusal.text);
-      else tellProblem(problem);
-      readViewAgain();
-      return refusal ? 'moved' : 'failed';
-    } finally {
-      setBusyStepId(null);
+    const { participant, step } = asked;
+    const ids = { participantId: participant.id ?? '', stepId: step.stepId };
+    const ran = await runner.run(asked, () => send(ids), doneText);
+    if (ran.done) return 'done';
+
+    const refusal = stepRefusalOf(ran.problem, displayNameOf(participant));
+    if (refusal?.kind === 'reason') {
+      setReasonRefusal(refusal.text);
+      return 'reason';
     }
+    runner.tellAndReadAgain(refusal?.text ?? null, ran.problem);
+    return refusal ? 'moved' : 'failed';
   };
 
   const nameOfAsked = ({ participant, step }: StepAskedAbout) =>
@@ -117,7 +98,15 @@ export function useStepReview(auctionId: string) {
     return outcome === 'done' || outcome === 'moved';
   };
 
-  return { askedAbout, ask, close, confirm, reject, reasonRefusal, busyStepId };
+  return {
+    askedAbout,
+    ask,
+    close,
+    confirm,
+    reject,
+    reasonRefusal,
+    busyStepId: runner.busyStepId,
+  };
 }
 
 export type StepReviewActions = ReturnType<typeof useStepReview>;

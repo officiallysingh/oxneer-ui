@@ -11,6 +11,7 @@ import { P, viewerOf, type Permission } from '@/lib/permissions';
 
 import type { StepDetail } from '../participant-detail';
 import {
+  canActFor,
   confirmQuestionOf,
   rejectWarningOf,
   stepActions,
@@ -29,6 +30,11 @@ function viewerWith(permissions: readonly Permission[]) {
 }
 
 const REVIEWER = viewerWith([P.participants.reviewSteps]);
+/** May act in a participant's place. */
+const HELPER = viewerWith([P.participants.updateSteps]);
+const AWARDER = viewerWith([P.auctions.award]);
+
+const actionsOf = (states: { action: string }[]) => states.map((state) => state.action);
 
 function auction(
   status: AuctionStatusName,
@@ -73,6 +79,7 @@ function step(more: Partial<StepDetail> = {}): StepDetail {
     participantOnly: false,
     state: 'SUBMITTED',
     due: null,
+    missed: false,
     doneForThemAt: null,
     rejectionReason: null,
     evidence: null,
@@ -103,7 +110,7 @@ describe('stepActions', () => {
   });
 
   it('offers neither without the permission to review steps', () => {
-    const viewer = viewerWith([P.participants.read, P.participants.updateSteps]);
+    const viewer = viewerWith([P.participants.read]);
 
     expect(stepActions(step(), participant(), moment(), viewer)).toEqual([]);
   });
@@ -214,6 +221,241 @@ describe('stepActions', () => {
         enabled: true,
       });
     });
+  });
+});
+
+describe('stepActions, acting in the participant’s place', () => {
+  it.each(['PENDING', 'REJECTED', 'SKIPPED'] as const)(
+    'offers to complete a step that is %s',
+    (state) => {
+      const actions = stepActions(step({ state }), participant(), moment(), HELPER);
+
+      expect(actions).toEqual([{ action: 'complete', enabled: true }]);
+    },
+  );
+
+  it.each(['SUBMITTED', 'COMPLETED'] as const)(
+    'offers to change what was given on a step that is %s',
+    (state) => {
+      const actions = stepActions(step({ state }), participant(), moment(), HELPER);
+
+      expect(actions).toEqual([{ action: 'change', enabled: true }]);
+    },
+  );
+
+  it('offers a reviewer who may also act both the review and the change, the review first', () => {
+    const viewer = viewerWith([P.participants.reviewSteps, P.participants.updateSteps]);
+
+    expect(actionsOf(stepActions(step(), participant(), moment(), viewer))).toEqual([
+      'confirm',
+      'reject',
+      'change',
+    ]);
+  });
+
+  it('offers nothing without the permission to update steps', () => {
+    const actions = stepActions(step({ state: 'PENDING' }), participant(), moment(), REVIEWER);
+
+    expect(actions).toEqual([]);
+  });
+
+  it('offers nothing on a step that is the participant’s own: only they accept the terms', () => {
+    const terms = step({ type: 'TNC_FORM_STEP', participantOnly: true, state: 'PENDING' });
+
+    expect(stepActions(terms, participant(), moment(), HELPER)).toEqual([]);
+  });
+
+  it('offers no change of a step that was paid online: a record never replaces that money', () => {
+    const paidOnline = step({
+      state: 'COMPLETED',
+      evidence: { type: 'ONLINE_PAYMENT' } as StepDetail['evidence'],
+    });
+
+    expect(stepActions(paidOnline, participant(), moment(), HELPER)).toEqual([]);
+  });
+
+  it.each(['PENDING', 'REJECTED'] as const)(
+    'offers to skip an optional step that is %s, after completing it',
+    (state) => {
+      const optional = step({ state, mandatory: false });
+
+      expect(actionsOf(stepActions(optional, participant(), moment(), HELPER))).toEqual([
+        'complete',
+        'skip',
+      ]);
+    },
+  );
+
+  it('offers no skip of a mandatory step, nor of one whose setup can’t be read', () => {
+    const mandatory = step({ state: 'PENDING', mandatory: true });
+    const unknown = step({ state: 'PENDING', mandatory: null });
+
+    expect(actionsOf(stepActions(mandatory, participant(), moment(), HELPER))).toEqual([
+      'complete',
+    ]);
+    expect(actionsOf(stepActions(unknown, participant(), moment(), HELPER))).toEqual(['complete']);
+  });
+
+  it('offers no second skip of a skipped step', () => {
+    const skipped = step({ state: 'SKIPPED', mandatory: false });
+
+    expect(actionsOf(stepActions(skipped, participant(), moment(), HELPER))).toEqual(['complete']);
+  });
+
+  it.each(['INVITED', 'DECLINED', 'REVOKED'] as const)(
+    'offers nothing for someone whose invitation reads %s',
+    (invitation) => {
+      const pending = step({ state: 'PENDING' });
+
+      expect(stepActions(pending, participant(invitation), moment(), HELPER)).toEqual([]);
+    },
+  );
+
+  it('offers nothing on a step before the auction once the entry has closed', () => {
+    const pending = step({ state: 'PENDING' });
+
+    expect(stepActions(pending, participant(), moment('LIVE', AFTER_THE_START), HELPER)).toEqual(
+      [],
+    );
+  });
+
+  it.each(['CANCELLED', 'FAILED', 'CLOSED', 'AWARDED', 'SETTLED'] as const)(
+    'offers nothing on a step before the auction of an auction that is %s',
+    (status) => {
+      const pending = step({ state: 'PENDING' });
+
+      expect(stepActions(pending, participant(), moment(status), HELPER)).toEqual([]);
+    },
+  );
+
+  it.each(['AWARDED', 'SETTLED'] as const)(
+    'offers to complete a winner’s step while the auction is %s',
+    (status) => {
+      const pending = { ...WINNERS_STEP, state: 'PENDING' as const };
+
+      expect(actionsOf(stepActions(pending, participant(), moment(status), HELPER))).toEqual([
+        'complete',
+      ]);
+    },
+  );
+
+  it('offers nothing on a winner’s step of an auction that ended unfulfilled', () => {
+    const pending = { ...WINNERS_STEP, state: 'PENDING' as const };
+
+    expect(stepActions(pending, participant(), moment('UNFULFILLED'), HELPER)).toEqual([]);
+  });
+});
+
+describe('canActFor', () => {
+  const pending = step({ state: 'PENDING' });
+
+  it('is true for who may update steps, while the step’s phase lasts', () => {
+    expect(canActFor(pending, participant(), moment(), HELPER)).toBe(true);
+  });
+
+  it.each([
+    ['without the permission', participant(), moment(), REVIEWER],
+    ['for someone who does not take part', participant('INVITED'), moment(), HELPER],
+    ['once the entry has closed', participant(), moment('LIVE', AFTER_THE_START), HELPER],
+  ] as const)('is false %s', (_, who, when, viewer) => {
+    expect(canActFor(pending, who, when, viewer)).toBe(false);
+  });
+
+  it('is false on the terms: they are the participant’s own', () => {
+    const terms = step({ type: 'TNC_FORM_STEP', participantOnly: true, state: 'PENDING' });
+
+    expect(canActFor(terms, participant(), moment(), HELPER)).toBe(false);
+  });
+});
+
+describe('stepActions, money that came late', () => {
+  const MONEY = {
+    type: 'ONLINE_PAYMENT' as const,
+    paymentId: 'pay-1',
+    amount: 5000,
+    paidAt: START,
+  };
+  const LATE = { ...WINNERS_STEP, state: 'PENDING' as const, latePayment: MONEY };
+
+  it('offers to accept and to decline money a step that is still to do holds', () => {
+    expect(stepActions(LATE, participant(), moment('AWARDED'), REVIEWER)).toEqual([
+      { action: 'acceptLate', enabled: true },
+      { action: 'declineLate', enabled: true },
+    ]);
+  });
+
+  it('offers neither once the money was declined', () => {
+    const declined = { ...LATE, latePaymentDeclinedAt: START };
+
+    expect(stepActions(declined, participant(), moment('AWARDED'), REVIEWER)).toEqual([]);
+  });
+
+  it('offers neither without the permission to review steps', () => {
+    expect(actionsOf(stepActions(LATE, participant(), moment('AWARDED'), HELPER))).toEqual([
+      'complete',
+    ]);
+  });
+
+  it('offers only to decline a second payment beside a report that waits', () => {
+    const twice = step({ state: 'SUBMITTED', duplicatePayment: MONEY });
+
+    expect(actionsOf(stepActions(twice, participant(), moment(), REVIEWER))).toEqual([
+      'confirm',
+      'reject',
+      'declineLate',
+    ]);
+  });
+
+  it('offers to accept a second payment once the report beside it was rejected', () => {
+    const twice = step({ state: 'REJECTED', duplicatePayment: MONEY });
+
+    expect(actionsOf(stepActions(twice, participant(), moment(), REVIEWER))).toEqual([
+      'acceptLate',
+      'declineLate',
+    ]);
+  });
+
+  it('offers neither beside a completed step: that money is a refund due already', () => {
+    const twice = step({ state: 'COMPLETED', duplicatePayment: MONEY });
+
+    expect(stepActions(twice, participant(), moment(), REVIEWER)).toEqual([]);
+  });
+
+  it('offers neither once the step can no longer take money', () => {
+    const late = step({ state: 'PENDING', latePayment: MONEY });
+
+    expect(stepActions(late, participant(), moment('LIVE', AFTER_THE_START), REVIEWER)).toEqual([]);
+  });
+});
+
+describe('stepActions, a missed deadline', () => {
+  const MISSED = { ...WINNERS_STEP, state: 'PENDING' as const, missed: true };
+
+  it('offers who may decide an award to end the auction', () => {
+    expect(stepActions(MISSED, participant(), moment('AWARDED'), AWARDER)).toEqual([
+      { action: 'declareDefault', enabled: true },
+    ]);
+  });
+
+  it('offers it last, after recording the step for the winner', () => {
+    const viewer = viewerWith([P.participants.updateSteps, P.auctions.award]);
+
+    expect(actionsOf(stepActions(MISSED, participant(), moment('AWARDED'), viewer))).toEqual([
+      'complete',
+      'declareDefault',
+    ]);
+  });
+
+  it('does not offer it on a step the backend does not call missed', () => {
+    const due = { ...MISSED, missed: false };
+
+    expect(stepActions(due, participant(), moment('AWARDED'), AWARDER)).toEqual([]);
+  });
+
+  it('does not offer it without the permission to decide an award', () => {
+    expect(actionsOf(stepActions(MISSED, participant(), moment('AWARDED'), HELPER))).toEqual([
+      'complete',
+    ]);
   });
 });
 

@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606f2/workflow",
+  "status": 403,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-participant-only",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606f2/workflow",
+    "method": "POST",
+    "code": "step-participant-only",
+    "title": "Forbidden",
+    "detail": "Terms and Conditions is the participant's own to do: it can't be completed, changed or skipped for them",
+    "timestamp": "2026-12-26T15:04:52.500477+05:30",
+    "traceId": "3d6c80ccf7813604662a18a4b5ecbae9"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow/6b2f8a3b847646b18de606da/blobs/6b2f8a3c847646b18de60724",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-file-delete-submitted",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow/6b2f8a3b847646b18de606da/blobs/6b2f8a3c847646b18de60724",
+    "method": "DELETE",
+    "code": "step-file-delete-submitted",
+    "title": "Conflict",
+    "detail": "This file was submitted with the step and stays on its record: change the step or submit it again to replace it",
+    "timestamp": "2026-12-26T15:04:52.753574+05:30",
+    "traceId": "848cdc5f900a69cf4d418d32c84cb3b1"
+  }
+}

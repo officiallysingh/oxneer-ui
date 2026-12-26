@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb/workflow/6b2f8a3b847646b18de606da/skip",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#mandatory-step-not-skippable",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606eb/workflow/6b2f8a3b847646b18de606da/skip",
+    "method": "POST",
+    "code": "mandatory-step-not-skippable",
+    "title": "Conflict",
+    "detail": "Earnest money deposit is mandatory and can't be skipped",
+    "timestamp": "2026-12-26T15:04:53.050373+05:30",
+    "traceId": "5e8cf3dd07730c3f6c6feb528e26e40d"
+  }
+}

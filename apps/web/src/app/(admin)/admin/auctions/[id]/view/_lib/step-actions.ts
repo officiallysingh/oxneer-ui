@@ -4,7 +4,14 @@
  * and acting on participants' steps"; ui-status E.2), what each asks first, and how a refused
  * action is said.
  */
-import { isApiProblem, nameOf, type ApiProblem, type Auction, type Participant } from '@oxneer/api';
+import {
+  isApiProblem,
+  nameOf,
+  type ApiProblem,
+  type Auction,
+  type Participant,
+  type StepStateName,
+} from '@oxneer/api';
 
 import { statusNameOf } from '@/lib/auction/status';
 import { deviceTimeZone, formatDateTime } from '@/lib/format';
@@ -13,7 +20,25 @@ import { P, type ActionState, type Viewer } from '@/lib/permissions';
 import type { StepDetail } from './participant-detail';
 import { takesPart } from './people';
 
-export type StepAction = 'confirm' | 'reject';
+export type StepAction =
+  | 'confirm'
+  | 'reject'
+  /** Doing the step in the participant's place: a form, their account, a payment made outside. */
+  | 'complete'
+  | 'change'
+  | 'skip'
+  /** Online money the step holds without having taken it. */
+  | 'acceptLate'
+  | 'declineLate'
+  /** Ending an awarded auction whose winner missed the step. */
+  | 'declareDefault';
+
+/** The two answers to a submission; the other actions are the auctioneer's own work on a step. */
+export type ReviewAction = Extract<StepAction, 'confirm' | 'reject'>;
+
+export function isReviewAction(action: StepAction): action is ReviewAction {
+  return action === 'confirm' || action === 'reject';
+}
 
 /** What the actions depend on beside the step: the auction, and the time. */
 export interface StepMoment {
@@ -60,19 +85,14 @@ function whyClosed(step: StepDetail, moment: StepMoment): string | null {
     : whyClosedBeforeTheAuction(moment);
 }
 
-/**
- * The actions to show on a step, in their order. An action the viewer lacks the permission for,
- * or that does not apply to the step as it stands, is not in the list; one that applies but
- * whose time has passed is there disabled with the reason.
- */
-export function stepActions(
-  step: StepDetail,
-  participant: Participant,
-  moment: StepMoment,
-  viewer: Viewer,
-): ActionState<StepAction>[] {
-  const isForReview = step.state === 'SUBMITTED' && takesPart(participant);
-  if (!isForReview || !viewer.can(P.participants.reviewSteps)) return [];
+type Offered = ActionState<StepAction>;
+
+const TO_DO: readonly StepStateName[] = ['PENDING', 'REJECTED', 'SKIPPED'];
+const GIVEN: readonly StepStateName[] = ['SUBMITTED', 'COMPLETED'];
+
+/** Confirm and reject: for a submission, also after its time, then disabled with why. */
+function reviewActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): Offered[] {
+  if (step.state !== 'SUBMITTED' || !viewer.can(P.participants.reviewSteps)) return [];
 
   const reason = whyClosed(step, moment);
   if (reason) {
@@ -84,6 +104,88 @@ export function stepActions(
   return [
     { action: 'confirm', enabled: true },
     { action: 'reject', enabled: true },
+  ];
+}
+
+/** Whether the step is one the viewer works on in the participant's place, and still can. */
+function isOpenToTheAuctioneer(step: StepDetail, moment: StepMoment, viewer: Viewer): boolean {
+  if (step.participantOnly || !viewer.can(P.participants.updateSteps)) return false;
+  return whyClosed(step, moment) === null;
+}
+
+/**
+ * Whether the viewer may work on this step of this participant in their place at all: what
+ * completing and changing it need, and also deleting a file uploaded for it.
+ */
+export function canActFor(
+  step: StepDetail,
+  participant: Participant,
+  moment: StepMoment,
+  viewer: Viewer,
+): boolean {
+  return takesPart(participant) && isOpenToTheAuctioneer(step, moment, viewer);
+}
+
+/**
+ * Completing, changing and skipping in the participant's place: while the step's phase lasts,
+ * never on a step that is the participant's own (the terms), and never a change of a step that
+ * was paid online. A step's own deadline does not hold the auctioneer. Choosing someone's account
+ * needs their accounts to be read, which the permission to update steps brings along.
+ */
+function actingActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): Offered[] {
+  if (!isOpenToTheAuctioneer(step, moment, viewer)) return [];
+
+  const actions: Offered[] = [];
+  if (TO_DO.includes(step.state)) actions.push({ action: 'complete', enabled: true });
+  if (GIVEN.includes(step.state) && step.evidence?.type !== 'ONLINE_PAYMENT') {
+    actions.push({ action: 'change', enabled: true });
+  }
+  const isStillOpen = step.state === 'PENDING' || step.state === 'REJECTED';
+  if (step.mandatory === false && isStillOpen) actions.push({ action: 'skip', enabled: true });
+  return actions;
+}
+
+/**
+ * Money that came online and that the step holds: taken for a step that is still to do, or
+ * declined, which makes it a refund due. Beside a completed step it is a refund due already, and
+ * so it is once the step's phase is over.
+ */
+function lateMoneyActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): Offered[] {
+  const holdsMoney = step.latePayment !== null || step.duplicatePayment !== null;
+  if (!holdsMoney || step.latePaymentDeclinedAt !== null) return [];
+  if (step.state === 'COMPLETED' || whyClosed(step, moment)) return [];
+  if (!viewer.can(P.participants.reviewSteps)) return [];
+
+  const actions: Offered[] = [];
+  if (TO_DO.includes(step.state)) actions.push({ action: 'acceptLate', enabled: true });
+  actions.push({ action: 'declineLate', enabled: true });
+  return actions;
+}
+
+/** Ending the auction over a step the backend calls missed, for who decides its award. */
+function defaultActionsOf(step: StepDetail, viewer: Viewer): Offered[] {
+  if (!step.missed || !viewer.can(P.auctions.award)) return [];
+  return [{ action: 'declareDefault', enabled: true }];
+}
+
+/**
+ * The actions to show on a step, in their order. An action the viewer lacks the permission for,
+ * or that does not apply to the step as it stands, is not in the list; one that applies but
+ * can't be done is there disabled with the reason. Nothing is done to a step of someone who does
+ * not take part.
+ */
+export function stepActions(
+  step: StepDetail,
+  participant: Participant,
+  moment: StepMoment,
+  viewer: Viewer,
+): Offered[] {
+  if (!takesPart(participant)) return [];
+  return [
+    ...reviewActionsOf(step, moment, viewer),
+    ...lateMoneyActionsOf(step, moment, viewer),
+    ...actingActionsOf(step, moment, viewer),
+    ...defaultActionsOf(step, viewer),
   ];
 }
 
@@ -143,6 +245,26 @@ const SAID_BY_THE_BACKEND = [
   'auction-entry-closed',
   'step-auction-not-awarded',
   'settlement-step-winner-only',
+  // Acting for the participant: someone else did, changed or skipped the step meanwhile.
+  'workflow-step-already-completed',
+  'workflow-step-already-submitted',
+  'workflow-step-not-completed',
+  'workflow-step-already-skipped',
+  'mandatory-step-not-skippable',
+  'step-participant-only',
+  'online-payment-not-changeable',
+  'confirmed-step-change-after-settlement',
+  // Money that came late.
+  'step-has-no-late-payment',
+  'late-payment-declined',
+  'late-payment-already-due-back',
+  // A missed deadline.
+  'settlement-deadline-not-passed',
+  'settlement-step-not-missed',
+  'settlement-deadline-step-not-mandatory',
+  'default-needs-settlement-step',
+  'auction-already-unfulfilled',
+  'auction-default-not-allowed',
 ];
 
 /** The backend's sentence for these names nobody, so each is worded here. */
@@ -159,6 +281,16 @@ function reasonRefusalOf(problem: ApiProblem): string | null {
 }
 
 /**
+ * A refusal that says the step, the participant or the auction is no longer as the detail showed
+ * it, in the words to show; null for any other failure.
+ */
+export function movedTextOf(problem: ApiProblem, who: string): string | null {
+  const worded = WORDED_HERE[problem.code];
+  if (worded) return worded(who);
+  return SAID_BY_THE_BACKEND.includes(problem.code) ? problem.detail : null;
+}
+
+/**
  * How a refused confirm or reject is said, or null for what the app says itself (no permission,
  * signed out) and for a failure nobody expected.
  */
@@ -168,8 +300,6 @@ export function stepRefusalOf(error: unknown, who: string): StepRefusal | null {
   const atReason = reasonRefusalOf(error);
   if (atReason) return { kind: 'reason', text: atReason };
 
-  const worded = WORDED_HERE[error.code];
-  if (worded) return { kind: 'moved', text: worded(who) };
-  if (SAID_BY_THE_BACKEND.includes(error.code)) return { kind: 'moved', text: error.detail };
-  return null;
+  const moved = movedTextOf(error, who);
+  return moved === null ? null : { kind: 'moved', text: moved };
 }

@@ -28,6 +28,11 @@ Where a document and the running backend disagree, the backend counts, and the d
 
 Run `npm run typecheck` and `npm run lint` before you call UI work done.
 
+## Git rules
+
+- You may push to any branch except `main` without asking. Don't push to `main`.
+- Never create a new branch unless the user specifically asks for one. Commit on the current branch; if that is `main`, commit there without pushing.
+
 ## UI rules (read `design/DESIGN.md` before building or changing any screen)
 
 - **Design system:** `design/DESIGN.md` is the source of truth for color, type, spacing, components and page patterns. Use the rest of the `design/` folder for all UI work too: `design/tokens/*.json` to look up token names and what each is for, `design/contrast.md` to check a color pair before using it (generated, don't edit), and `design/preview.html` to see the components rendered. `packages/ui/src/globals.css` wins if a token value differs. After changing a token in `globals.css`, update `design/tokens/*.json` and run `npm run design:check` (and `npm run design:report` to refresh the contrast report).

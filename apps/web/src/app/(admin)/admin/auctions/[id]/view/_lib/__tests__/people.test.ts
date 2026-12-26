@@ -5,6 +5,7 @@ import {
   displayNameOf,
   eligibilityOf,
   progressInWords,
+  firstStepWaiting,
   stepCountsOf,
   takesPart,
   whyNotTakingPart,
@@ -148,6 +149,23 @@ describe('stepCountsOf and progressInWords', () => {
   it('says so when no step was opened: an invitation that is not answered opens none to work on', () => {
     expect(progressInWords(stepCountsOf(participant('CANCELLED')))).toBe('No steps');
     expect(stepCountsOf({ id: 'p1' } as Participant).total).toBe(0);
+  });
+});
+
+describe('firstStepWaiting', () => {
+  it('names the first step that waits for the auctioneer, in the order of the steps', () => {
+    const asha = participant('ACCEPTED', {
+      terms: 'COMPLETED',
+      profile: 'SUBMITTED',
+      deposit: 'SUBMITTED',
+    });
+
+    expect(firstStepWaiting(asha)).toBe('profile');
+  });
+
+  it('names none where nothing waits', () => {
+    expect(firstStepWaiting(participant('ACCEPTED', { terms: 'COMPLETED' }))).toBeUndefined();
+    expect(firstStepWaiting({ id: 'p1' } as Participant)).toBeUndefined();
   });
 });
 

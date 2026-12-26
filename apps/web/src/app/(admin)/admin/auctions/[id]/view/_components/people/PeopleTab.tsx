@@ -22,6 +22,7 @@ import {
   hasAnyFilter,
   type PeopleFilters,
 } from '../../_lib/people-filters';
+import { firstStepWaiting } from '../../_lib/people';
 import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from '../../_lib/people-list';
 import { ParticipantDetailSheet } from './detail/ParticipantDetailSheet';
 import { InviteButton } from './invite/InviteButton';
@@ -57,7 +58,10 @@ export function PeopleTab({ auction }: { auction: Auction }) {
   const { actions, rowActions } = useParticipantRowActions(auction, invite.window.state === 'open');
   const opened = useOpenedParticipant();
   const openDetail = (participant: Participant) => {
-    if (participant.id) opened.open(participant.id);
+    if (!participant.id) return;
+    // From the queue of what waits, the detail opens on the step that waits.
+    const isReviewing = activeQueue(filters) === 'review';
+    opened.open(participant.id, isReviewing ? firstStepWaiting(participant) : undefined);
   };
   // An open form stays when invitations close by this device's clock: the backend decides.
   const showsInviteDialog =

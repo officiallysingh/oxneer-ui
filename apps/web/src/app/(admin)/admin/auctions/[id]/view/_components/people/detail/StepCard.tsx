@@ -7,11 +7,14 @@ import { cn } from '@oxneer/ui';
 import { Pill } from '@/components/common/admin/Pill';
 import { DateTime } from '@/components/common/DateTime';
 
+import type { StepReviewActions } from '../../../_hooks/useStepReview';
 import { dueAfterAwardText, type StepDetail, type StepDue } from '../../../_lib/participant-detail';
 import { STEP_STATE_LOOK } from '../../../_lib/people-display';
+import type { StepMoment } from '../../../_lib/step-actions';
 import { MoneyNotTaken, StepEvidence } from './StepEvidence';
 import { StepFiles } from './StepFiles';
 import { StepHistory } from './StepHistory';
+import { StepReview } from './StepReview';
 
 interface StepCardProps {
   auctionId: string;
@@ -22,6 +25,9 @@ interface StepCardProps {
   step: StepDetail;
   /** The address names this step: it is scrolled into view and marked. */
   isOpenedOn: boolean;
+  /** The auction and the time: what can still be done to the step. */
+  moment: StepMoment;
+  review: StepReviewActions;
 }
 
 /** One step of a participant: its state, by when it is due, what was given, its files and history. */
@@ -32,6 +38,8 @@ export function StepCard({
   participant,
   step,
   isOpenedOn,
+  moment,
+  review,
 }: StepCardProps) {
   const card = useRef<HTMLElement>(null);
   const look = STEP_STATE_LOOK[step.state];
@@ -87,10 +95,6 @@ export function StepCard({
         </p>
       )}
 
-      {step.state === 'SUBMITTED' && (
-        <p className="text-sm font-medium text-warning">Waits for your confirmation.</p>
-      )}
-
       <StepEvidence
         auctionId={auctionId}
         currency={currency}
@@ -103,6 +107,8 @@ export function StepCard({
       {step.takesFiles && (
         <StepFiles auctionId={auctionId} participantId={participant.id ?? ''} step={step} />
       )}
+
+      <StepReview participant={participant} step={step} moment={moment} review={review} />
 
       <div className="border-t border-border pt-3">
         <StepHistory lines={step.history} />

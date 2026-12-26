@@ -91,6 +91,14 @@ export function stepCountsOf(participant: Participant): StepCounts {
   };
 }
 
+/** The first step of the participant that waits for the auctioneer, or undefined. */
+export function firstStepWaiting(participant: Participant): string | undefined {
+  const waiting = (participant.stepProgress ?? []).find(
+    (progress) => nameOf(progress.state) === 'SUBMITTED',
+  );
+  return waiting?.stepId;
+}
+
 /** "3 of 4 steps done, 1 waiting for you" */
 export function progressInWords(counts: StepCounts): string {
   if (counts.total === 0) return 'No steps';

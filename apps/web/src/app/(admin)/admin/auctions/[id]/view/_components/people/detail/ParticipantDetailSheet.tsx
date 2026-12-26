@@ -13,11 +13,15 @@ import {
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { ProblemState } from '@/components/common/admin/ProblemState';
 
+import { useNow } from '@/hooks/useNow';
+
 import { useParticipantDetail } from '../../../_hooks/useParticipantDetail';
+import { useStepReview } from '../../../_hooks/useStepReview';
 import { displayNameOf, whyNotTakingPart } from '../../../_lib/people';
 import { ParticipantIdentity } from '../ParticipantIdentity';
 import { ParticipantSummary } from './ParticipantSummary';
 import { StepCard } from './StepCard';
+import { StepReviewDialogs } from './StepReviewDialogs';
 
 interface ParticipantDetailSheetProps {
   auction: Auction;
@@ -65,6 +69,9 @@ interface ParticipantDetailProps {
 
 function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetailProps) {
   const detail = useParticipantDetail(auction, participantId);
+  const review = useStepReview(auction.id);
+  // The entry's close passes while the sheet is open.
+  const moment = { auction, now: useNow().getTime() };
   const { participant } = detail;
 
   if (!participant) {
@@ -127,10 +134,14 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
               participant={participant}
               step={step}
               isOpenedOn={step.stepId === stepId}
+              moment={moment}
+              review={review}
             />
           ))}
         </section>
       </div>
+
+      <StepReviewDialogs auction={auction} review={review} />
     </>
   );
 }

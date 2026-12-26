@@ -1,0 +1,175 @@
+/**
+ * What the detail offers to do to one step of a participant, by who is looking, where the step
+ * stands and how far the auction is: the table of a step's actions (auctioneer.md, "Reviewing
+ * and acting on participants' steps"; ui-status E.2), what each asks first, and how a refused
+ * action is said.
+ */
+import { isApiProblem, nameOf, type ApiProblem, type Auction, type Participant } from '@oxneer/api';
+
+import { statusNameOf } from '@/lib/auction/status';
+import { deviceTimeZone, formatDateTime } from '@/lib/format';
+import { P, type ActionState, type Viewer } from '@/lib/permissions';
+
+import type { StepDetail } from './participant-detail';
+import { takesPart } from './people';
+
+export type StepAction = 'confirm' | 'reject';
+
+/** What the actions depend on beside the step: the auction, and the time. */
+export interface StepMoment {
+  auction: Auction;
+  /** This device's clock. It decides what is offered; the backend decides what is done. */
+  now: number;
+}
+
+// ── The table ────────────────────────────────────────────────────────────────
+
+function millisOf(instant: string | null | undefined): number | null {
+  return instant ? Date.parse(instant) : null;
+}
+
+/**
+ * Why a step before the auction is no longer worked on, or null while it is: as long as the
+ * auction can be entered (published or live, until the entry closes: the start, or the later
+ * time chosen at publishing).
+ */
+function whyClosedBeforeTheAuction({ auction, now }: StepMoment): string | null {
+  const status = statusNameOf(auction.status);
+  if (status !== 'PUBLISHED' && status !== 'LIVE') {
+    return 'A step before the auction is confirmed or rejected only while the auction can be entered.';
+  }
+
+  const closesAt = millisOf(auction.entryClosesAt) ?? millisOf(auction.schedule?.startTime);
+  if (closesAt === null || now < closesAt) return null;
+
+  const zone = auction.settings?.timeZone ?? deviceTimeZone();
+  const closed = formatDateTime(new Date(closesAt).toISOString(), zone);
+  return `Entry to this auction closed on ${closed}: a step before the auction is confirmed or rejected only until then.`;
+}
+
+/** A winner's step is worked on while the award stands. */
+function whyClosedAfterTheAuction({ auction }: StepMoment): string | null {
+  const status = statusNameOf(auction.status);
+  if (status === 'AWARDED' || status === 'SETTLED') return null;
+  return 'A winner’s step is confirmed or rejected only while the auction is awarded.';
+}
+
+function whyClosed(step: StepDetail, moment: StepMoment): string | null {
+  return step.phase === 'POST_AUCTION'
+    ? whyClosedAfterTheAuction(moment)
+    : whyClosedBeforeTheAuction(moment);
+}
+
+/**
+ * The actions to show on a step, in their order. An action the viewer lacks the permission for,
+ * or that does not apply to the step as it stands, is not in the list; one that applies but
+ * whose time has passed is there disabled with the reason.
+ */
+export function stepActions(
+  step: StepDetail,
+  participant: Participant,
+  moment: StepMoment,
+  viewer: Viewer,
+): ActionState<StepAction>[] {
+  const isForReview = step.state === 'SUBMITTED' && takesPart(participant);
+  if (!isForReview || !viewer.can(P.participants.reviewSteps)) return [];
+
+  const reason = whyClosed(step, moment);
+  if (reason) {
+    return [
+      { action: 'confirm', enabled: false, reason },
+      { action: 'reject', enabled: false, reason },
+    ];
+  }
+  return [
+    { action: 'confirm', enabled: true },
+    { action: 'reject', enabled: true },
+  ];
+}
+
+// ── What an action asks first ────────────────────────────────────────────────
+
+/** The question before a submission is confirmed: it then counts, and that is not taken back. */
+export function confirmQuestionOf(
+  step: StepDetail,
+  who: string,
+): { title: string; description: string } {
+  const counts = 'The step then counts as completed.';
+  const title = `Confirm “${step.name}” of ${who}?`;
+
+  if (step.phase === 'POST_AUCTION') {
+    return {
+      title,
+      description: `${counts} If it is the winner’s last mandatory step, the auction is settled.`,
+    };
+  }
+  if (step.mandatory === false) return { title, description: counts };
+  return {
+    title,
+    description: `${counts} With every mandatory step completed, ${who} may make offers.`,
+  };
+}
+
+/**
+ * What rejecting can end: a winner's mandatory step rejected after its deadline is missed, since
+ * the winner can no longer submit it. Whether the deadline has passed is the backend's to say,
+ * so the warning is given for every such step. Null where a rejection only sends the step back.
+ */
+export function rejectWarningOf(step: StepDetail, auction: Auction): string | null {
+  if (step.phase !== 'POST_AUCTION' || step.mandatory === false) return null;
+
+  const onMissed = auction.settings?.missedDeadlineAction;
+  if (onMissed && nameOf(onMissed) === 'AWAIT_DECISION') {
+    return 'If the deadline of this step has passed, the winner can’t submit it again: the auction stays awarded and waits for your decision.';
+  }
+  return 'If the deadline of this step has passed, the winner can’t submit it again, and the auction ends unfulfilled at once. That can’t be undone.';
+}
+
+// ── Refusals ─────────────────────────────────────────────────────────────────
+
+export type StepRefusal =
+  /** The reason of a rejection was refused: said at its field, the dialog stays. */
+  | { kind: 'reason'; text: string }
+  /** The step, the participant or the auction is no longer as the detail showed it. */
+  | { kind: 'moved'; text: string };
+
+/** The backend's sentence for these says what the step or the auction is now; shown as it is. */
+const SAID_BY_THE_BACKEND = [
+  'step-review-needs-submission',
+  'step-participant-not-taking-part',
+  'step-participant-not-registered',
+  'step-auction-not-published',
+  'step-review-after-start',
+  'auction-entry-closed',
+  'step-auction-not-awarded',
+  'settlement-step-winner-only',
+];
+
+/** The backend's sentence for these names nobody, so each is worded here. */
+const WORDED_HERE: Record<string, (who: string) => string> = {
+  'workflow-step-not-found': (who) => `This step is no longer one of ${who}’s steps.`,
+  'participant-not-found': (who) => `${who} is no longer a participant of this auction.`,
+  'participation-revoked': (who) =>
+    `The participation of ${who} was revoked: nothing is worked on for them any more.`,
+};
+
+function reasonRefusalOf(problem: ApiProblem): string | null {
+  const atReason = problem.violations.find((violation) => violation.field === 'reason');
+  return atReason?.message ?? null;
+}
+
+/**
+ * How a refused confirm or reject is said, or null for what the app says itself (no permission,
+ * signed out) and for a failure nobody expected.
+ */
+export function stepRefusalOf(error: unknown, who: string): StepRefusal | null {
+  if (!isApiProblem(error)) return null;
+
+  const atReason = reasonRefusalOf(error);
+  if (atReason) return { kind: 'reason', text: atReason };
+
+  const worded = WORDED_HERE[error.code];
+  if (worded) return { kind: 'moved', text: worded(who) };
+  if (SAID_BY_THE_BACKEND.includes(error.code)) return { kind: 'moved', text: error.detail };
+  return null;
+}

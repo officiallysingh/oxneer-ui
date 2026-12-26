@@ -10,7 +10,9 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup, useAwardScreen } from '../../../_context';
 import { awardRowId } from '../../../_hooks/useAwardForm';
 import { useTieBreakingChanges } from '../../../_hooks/useAwardPolicyChanges';
+import { useSavedLine } from '../../../_hooks/useSavedLine';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
+import { withSavedLine } from '../../../_lib/wizard/saved-lines';
 import {
   NO_TIE_RULE,
   TIE_CHOICES,
@@ -18,7 +20,6 @@ import {
   TIE_RULE_NEEDED,
   isTieRuleLeftBehind,
   tieBreakingInputOf,
-  tieBreakingSummary,
 } from '../../../_lib/wizard/award';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
@@ -132,6 +133,7 @@ function SavedTieBreaking() {
   const canChange = !setup.frozen;
   // Null while the tie rule just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
+  const savedLine = useSavedLine(policyId);
   const removal = leftBehind ? 'Delete' : 'Remove';
 
   function saveOf(type: TieBreakingPolicyType): Promise<ChangeOutcome> {
@@ -187,7 +189,7 @@ function SavedTieBreaking() {
     const canChangeIt = canChange && policyId !== null;
     return (
       <div className="space-y-1.5">
-        <SavedLine text={tieBreakingSummary(saved.type)}>
+        <SavedLine id={policyId}>
           {canChangeIt && !leftBehind && (
             <RuleIconButton
               label="Change the tie rule"
@@ -223,11 +225,12 @@ function SavedTieBreaking() {
         title={`${removal} the tie rule?`}
         description={
           saved
-            ? `${tieBreakingSummary(saved.type)}. ${
+            ? withSavedLine(
+                savedLine.line,
                 leftBehind
                   ? 'Offers can’t tie in this auction.'
-                  : 'Offers can tie in this auction: without a tie rule it can’t be published.'
-              }`
+                  : 'Offers can tie in this auction: without a tie rule it can’t be published.',
+              )
             : undefined
         }
         confirmLabel={`${removal} tie rule`}

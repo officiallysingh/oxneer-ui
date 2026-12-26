@@ -8,7 +8,6 @@ import {
   minimumPolicyInputOf,
   minimumProblemsOf,
   minimumRefusalOf,
-  minimumSummary,
   participationProblemsOf,
   participationRules,
   participationValuesOf,
@@ -98,15 +97,6 @@ describe('the minimum participants', () => {
       minimumCheck: 'PT0S',
     });
     expect(minimumFieldsOf(null)).toEqual({ minimumCount: '2', minimumCheck: 'PT0S' });
-  });
-
-  test('are said in a line', () => {
-    expect(minimumSummary({ count: 4, check: 'PT1H' })).toBe(
-      'At least 4 participants, checked 1 hour before the start and again at the start',
-    );
-    expect(minimumSummary({ count: 1, check: 'PT0S' })).toBe(
-      'At least 1 participant, checked at the start',
-    );
   });
 
   test('need one participant or more, and a check at the start or five minutes before it', () => {

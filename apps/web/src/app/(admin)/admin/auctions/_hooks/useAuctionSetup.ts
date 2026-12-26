@@ -19,12 +19,13 @@ import {
   type Written,
 } from '@oxneer/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { statusNameOf } from '@/lib/auction/status';
 import { tellProblem } from '@/lib/forms/show-problem';
 
 import { followsDirectly } from '../_lib/wizard/setupVersion';
+import { savedLinesOf } from '../_lib/wizard/saved-lines';
 import { auctionQueries } from './auctionQueries';
 import { auctionSetupQueries } from './auctionSetupQueries';
 
@@ -45,6 +46,14 @@ export interface AuctionSetup {
   summary: AuctionSetupSummary | undefined;
   /** The summary could not be read. The screens work without it; the marks do not. */
   summaryFailed: boolean;
+  /**
+   * The wizard saved a change, and the auction and its summary are being read again: until both
+   * are, what the summary says of a rule or a step may be what stood there before, and a rule
+   * just added may not have its id yet.
+   */
+  readingAgain: boolean;
+  /** The summary's sentence of each saved rule and step, by its id: the line it is listed with. */
+  savedLines: ReadonlyMap<string, string>;
   readSummaryAgain: () => void;
   /**
    * Sends one change of the setup. `write` gets the version to send as `If-Match`; the version
@@ -114,6 +123,8 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
   const lastSave = useRef<Promise<unknown>>(Promise.resolve());
   const [conflict, setConflict] = useState(false);
   const [savesOnTheWay, setSavesOnTheWay] = useState(0);
+  // After a save the auction and its summary are read again: how many such reads are on their way.
+  const [rereadsOnTheWay, setRereadsOnTheWay] = useState(0);
   const [filesChanging, setFilesChanging] = useState(false);
 
   // Sent as a mutation, so that a refusal the app answers everywhere (no access, the session
@@ -164,7 +175,10 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
         } finally {
           setSavesOnTheWay((count) => count - 1);
           // After a save and after a refusal: the list, the summary and this auction are read again.
-          void queryClient.invalidateQueries({ queryKey: auctionQueries.all });
+          setRereadsOnTheWay((count) => count + 1);
+          void queryClient
+            .invalidateQueries({ queryKey: auctionQueries.all })
+            .finally(() => setRereadsOnTheWay((count) => count - 1));
         }
       };
       setSavesOnTheWay((count) => count + 1);
@@ -209,6 +223,7 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
 
   const auction = latest.data.data;
   const latestEtag = latest.data.etag;
+  const savedLines = useMemo(() => savedLinesOf(summary.data), [summary.data]);
 
   return {
     auctionId,
@@ -217,6 +232,8 @@ export function useOpenedAuctionSetup(opened: Versioned<Auction>): AuctionSetup 
     frozen: auction.updateAllowed === false,
     summary: summary.data,
     summaryFailed: summary.isError,
+    readingAgain: rereadsOnTheWay > 0,
+    savedLines,
     readSummaryAgain: () => void summary.refetch(),
     save,
     saving: savesOnTheWay > 0,

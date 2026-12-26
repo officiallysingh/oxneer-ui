@@ -10,7 +10,7 @@ import {
   offerRulesRules,
   offerRulesValuesOf,
   lengthWords,
-  priceRuleSummary,
+  amountWith,
   priceRulesProblem,
   protocolChangeOf,
   protocolInputOf,
@@ -448,41 +448,10 @@ describe('the rules of steps', () => {
   });
 });
 
-describe('a rule in one line', () => {
-  test('steps: the amount, the multiples, the length', () => {
-    expect(priceRuleSummary(STEPS_30_MIN, '₹', false)).toBe(
-      'Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes',
-    );
-    expect(priceRuleSummary(window({ value: '500', steps: [1] }), '₹', true)).toBe(
-      'Steps of ₹500 (1 step), until the close',
-    );
-  });
-
-  test('a fixed percentage, with what its guard caps', () => {
-    expect(priceRuleSummary(window({ ...TWO_PERCENT, guardMax: '2000' }), '₹', true)).toBe(
-      '2% per offer, at most ₹2,000, until the close',
-    );
-    expect(priceRuleSummary(window({ ...TWO_PERCENT, duration: 'PT1H' }), '₹', false)).toBe(
-      '2% per offer, for 1 hour',
-    );
-  });
-
-  test('a percentage range, with both ends of its guard', () => {
-    expect(
-      priceRuleSummary(
-        window({ ...RANGE, duration: 'PT1H30M', guardMin: '500', guardMax: '3000' }),
-        '₹',
-        false,
-      ),
-    ).toBe('2% to 5% per offer, between ₹500 and ₹3,000, for 1 hour 30 minutes');
-  });
-});
-
 describe('an amount in a currency without a sign', () => {
   test('stands apart from the currency’s code', () => {
-    expect(priceRuleSummary(window({ value: '500', steps: [1] }), 'AED', true)).toBe(
-      'Steps of AED 500 (1 step), until the close',
-    );
+    expect(amountWith('AED', '500')).toBe('AED 500');
+    expect(amountWith('₹', '500')).toBe('₹500');
   });
 });
 

@@ -403,6 +403,32 @@ describe('the setup summary', () => {
     await waitFor(() => expect(setup.current.summary?.publishable).toBe(true));
   });
 
+  test('gives the line of each saved rule by its id, and says while it is read again after a save', async () => {
+    const lineOf = (text: string) => ({
+      steps: { AWARD: { points: [{ kind: 'POLICY' as const, id: 'p1', text }] } },
+    });
+    readSummary.mockResolvedValue(lineOf('A tie is broken at random'));
+    const setup = renderSetup(auctionAt('"1"'));
+    await waitFor(() =>
+      expect(setup.current.savedLines.get('p1')).toBe('A tie is broken at random'),
+    );
+    expect(setup.current.readingAgain).toBe(false);
+
+    // The summary read after the save is held back: until it is there the setup says so.
+    let answerSummary: () => void = () => {};
+    readSummary.mockReturnValue(
+      new Promise((resolve) => {
+        answerSummary = () => resolve(lineOf('The earliest bid wins a tie'));
+      }),
+    );
+    await act(() => setup.current.save(answering('"2"')));
+    expect(setup.current.readingAgain).toBe(true);
+
+    await act(async () => answerSummary());
+    await waitFor(() => expect(setup.current.readingAgain).toBe(false));
+    expect(setup.current.savedLines.get('p1')).toBe('The earliest bid wins a tie');
+  });
+
   test('that cannot be read is said so, and can be read again', async () => {
     readSummary.mockRejectedValue(refused(503, 'service-unavailable', 'Try again in a moment'));
     const setup = renderSetup(auctionAt('"1"'));

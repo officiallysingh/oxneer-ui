@@ -2,20 +2,31 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { InlineEditor, SavedLine } from '../InlineEditor';
+import type { SavedLine as SavedLineRead } from '../../../../_hooks/useSavedLine';
+import {
+  InlineEditor,
+  SAVED_LINE_BEING_READ,
+  SAVED_LINE_NOT_READ,
+  SavedLine,
+  SavedLineText,
+} from '../InlineEditor';
 
 const mockRelease = jest.fn();
 const mockWizard = { holdEditorOpen: jest.fn(() => mockRelease) };
 jest.mock('../../../../_context/AuctionWizardContext', () => ({
   useAuctionWizard: () => mockWizard,
 }));
+// What the setup summary says of the saved rule: its line, or that it is on its way, or nothing.
+const READ: SavedLineRead = { line: 'At least 3 participants', isBeingRead: false };
+let mockSavedLine: SavedLineRead = READ;
+jest.mock('../../../../_hooks/useSavedLine', () => ({ useSavedLine: () => mockSavedLine }));
 
 /** A saved line with its editor, as the rows of the setup show them. */
 function Row() {
   const [isEditing, setIsEditing] = useState(false);
   if (!isEditing) {
     return (
-      <SavedLine text="At least 3 participants">
+      <SavedLine id="p1">
         <button type="button" onClick={() => setIsEditing(true)}>
           Change
         </button>
@@ -36,7 +47,35 @@ function Row() {
   );
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSavedLine = READ;
+});
+
+describe('the line of a saved rule', () => {
+  test('is the platform’s, with what can be done with the rule at its end', () => {
+    render(<Row />);
+
+    expect(screen.getByText('At least 3 participants')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+  });
+
+  test('waits for the summary while it is read, and is not said in other words meanwhile', () => {
+    mockSavedLine = { line: null, isBeingRead: true };
+    render(<SavedLineText id="p1" />);
+
+    expect(screen.getByRole('status', { name: SAVED_LINE_BEING_READ })).toBeInTheDocument();
+    expect(screen.queryByText(SAVED_LINE_NOT_READ)).not.toBeInTheDocument();
+  });
+
+  test('says so where the summary could not be read: the rule can still be opened and changed', () => {
+    mockSavedLine = { line: null, isBeingRead: false };
+    render(<Row />);
+
+    expect(screen.getByText(SAVED_LINE_NOT_READ)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+  });
+});
 
 describe('a saved thing edited in its row', () => {
   test('the wizard knows the editor is open for as long as it is shown', async () => {

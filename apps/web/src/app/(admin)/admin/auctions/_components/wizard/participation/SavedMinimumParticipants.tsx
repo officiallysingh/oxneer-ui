@@ -10,11 +10,12 @@ import { useAuctionSetup, useParticipationScreen } from '../../../_context';
 import { useMinimumParticipantsChanges } from '../../../_hooks/useMinimumParticipantsChanges';
 import { participationRowId } from '../../../_hooks/useParticipationForm';
 import { useSavedPolicyRow } from '../../../_hooks/useSavedPolicyRow';
+import { useSavedLine } from '../../../_hooks/useSavedLine';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
+import { withSavedLine } from '../../../_lib/wizard/saved-lines';
 import {
   minimumFieldsOf,
   minimumProblemsOf,
-  minimumSummary,
   type Minimum,
   type MinimumFieldValues,
 } from '../../../_lib/wizard/participation';
@@ -95,6 +96,7 @@ export function SavedMinimumParticipants() {
   const canChange = !setup.frozen;
   // Null while the minimum just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
+  const savedLine = useSavedLine(policyId);
 
   function noMinimum() {
     if (!canChange) {
@@ -143,7 +145,7 @@ export function SavedMinimumParticipants() {
     }
     return (
       <div className="space-y-1.5">
-        <SavedLine text={minimumSummary(minimum)}>
+        <SavedLine id={policyId}>
           {canChangeIt && (
             <>
               <RuleIconButton
@@ -182,7 +184,10 @@ export function SavedMinimumParticipants() {
         title="Remove the minimum participants?"
         description={
           saved
-            ? `${minimumSummary(saved)}. Without it the auction starts however many have qualified.`
+            ? withSavedLine(
+                savedLine.line,
+                'Without it the auction starts however many have qualified.',
+              )
             : undefined
         }
         confirmLabel="Remove minimum"

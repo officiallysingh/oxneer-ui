@@ -9,14 +9,15 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup, useScheduleScreen } from '../../../_context';
 import { scheduleRowId } from '../../../_hooks/useScheduleForm';
 import { useSavedPolicyRow } from '../../../_hooks/useSavedPolicyRow';
+import { useSavedLine } from '../../../_hooks/useSavedLine';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
+import { withSavedLine } from '../../../_lib/wizard/saved-lines';
 import { useSoftCloseChanges } from '../../../_hooks/useSoftCloseChanges';
 import { AUCTION_OF } from '../../../_lib/wizard/offer-rules';
 import { savedMechanismOf } from '../../../_lib/wizard/saved-price-rules';
 import {
   softCloseFieldProblemsOf,
   softCloseFieldsOf,
-  softCloseSummary,
   type SoftClose,
   type SoftCloseFieldValues,
 } from '../../../_lib/wizard/schedule';
@@ -104,6 +105,7 @@ export function SavedSoftClose() {
   const canChange = !setup.frozen;
   // Null while the soft close just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
+  const savedLine = useSavedLine(policyId);
   const latestClose = setup.auction.latestPossibleClose;
   const removal = leftBehind ? 'Delete' : 'Remove';
 
@@ -163,7 +165,7 @@ export function SavedSoftClose() {
     }
     return (
       <div className="space-y-1.5">
-        <SavedLine text={softCloseSummary(softClose)}>
+        <SavedLine id={policyId}>
           {canEdit && (
             <RuleIconButton
               label="Edit the soft close"
@@ -211,11 +213,12 @@ export function SavedSoftClose() {
         title={`${removal} the soft close?`}
         description={
           saved
-            ? `${softCloseSummary(saved)}. ${
+            ? withSavedLine(
+                savedLine.line,
                 leftBehind
                   ? `It does not apply to ${AUCTION_OF[leftBehind]}.`
-                  : 'Without it, offers in the last moments do not extend the auction.'
-              }`
+                  : 'Without it, offers in the last moments do not extend the auction.',
+              )
             : undefined
         }
         confirmLabel={`${removal} soft close`}

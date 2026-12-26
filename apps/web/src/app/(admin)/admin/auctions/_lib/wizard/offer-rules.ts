@@ -29,7 +29,7 @@ import {
   type ClockFormatName,
   type ThresholdActionName,
 } from './clock';
-import { lengthWords, secondsOf, amountWith } from './rule-words';
+import { secondsOf } from './rule-words';
 import {
   NEW_SEALED_OFFERS,
   revisionsProblem,
@@ -356,38 +356,6 @@ export function priceRulesProblem(rules: readonly PriceWindow[]): string | null 
     if (problem) return `Rule ${index + 1}: ${problem}`;
   }
   return null;
-}
-
-// ---------- a rule in words
-
-/** "1, 2 or 5 steps" */
-function multiplesInWords(steps: readonly number[]): string {
-  const sorted = [...steps].sort((one, other) => one - other);
-  const last = sorted.pop();
-  if (last === undefined) return 'no steps';
-  const unit = sorted.length === 0 && last === 1 ? 'step' : 'steps';
-  return sorted.length === 0 ? `${last} ${unit}` : `${sorted.join(', ')} or ${last} ${unit}`;
-}
-
-function guardInWords(rule: PriceWindow, symbol: string): string {
-  if (!hasGuard(rule)) return '';
-  if (!rule.guardMin) return `, at most ${amountWith(symbol, rule.guardMax ?? '')}`;
-  return `, between ${amountWith(symbol, rule.guardMin)} and ${amountWith(symbol, rule.guardMax ?? '')}`;
-}
-
-function moveInWords(rule: PriceWindow, symbol: string): string {
-  if (rule.type === 'STEP') {
-    return `Steps of ${amountWith(symbol, rule.value)} (${multiplesInWords(rule.steps)})`;
-  }
-  const percentage =
-    rule.type === 'RANGE' ? `${rule.value || 0}% to ${rule.maxValue || 0}%` : `${rule.value || 0}%`;
-  return `${percentage} per offer${guardInWords(rule, symbol)}`;
-}
-
-/** One rule in a line: "Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes". */
-export function priceRuleSummary(rule: PriceWindow, symbol: string, isLast: boolean): string {
-  const length = isLast ? 'until the close' : `for ${lengthWords(ruleMinutes(rule))}`;
-  return `${moveInWords(rule, symbol)}, ${length}`;
 }
 
 const protocolRules = {

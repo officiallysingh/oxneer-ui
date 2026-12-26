@@ -827,6 +827,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the step editor checks the chain itself and says at the head "Cess is itself taken of GST. Choose a head with an amount of its own." (`headProblemsOf`), so such a step is not sent.
 - **status:** open
 
+### BF-20-31
+
+- **found:** 2026-12-26, T20-25. The points of `GET /api/v1/auctions/{id}/setup-summary` write a length of time with capitals inside the sentence: "Each late bid extends the auction by 2 Minutes from the end time, up to 5 times", "At least 4 participants, checked 1 Hour before the start and again at the start", "Accept the terms and conditions, due 1 Day before the start", "Steps of ₹1,000 (1, 2 or 5 steps), for 30 Minutes". Read in the code: `SetupPoints.Format.duration` and `tick` hand the length to `formatDurationToDaysHoursAndMinutes`, which is written for a label that stands alone.
+- **kind:** wording.
+- **change:** lower-case units in the points ("2 minutes", "1 hour", "1 day"), as the rest of each sentence is written.
+- **why:** since T20-25 every saved row of the setup, the wizard's summary and the review show these lines as they are, so the capitals are read in the middle of every sentence that names a time.
+- **meanwhile:** the lines are shown as the platform gives them. No screen rewrites them: a second wording on the screen is what T20-25 removed.
+- **status:** open
+
 ## Track 30
 
 (none yet)

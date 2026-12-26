@@ -20,7 +20,14 @@ import {
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
-import { SAVE_AND_CONTINUE, held, openSetup, platformDescription, setLength } from './20-support';
+import {
+  SAVE_AND_CONTINUE,
+  held,
+  openSetup,
+  platformDescription,
+  platformLineOf,
+  setLength,
+} from './20-support';
 import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
@@ -164,16 +171,19 @@ test('a sealed auction is missing its tie rule; one save posts the tie rule, the
   expect(leadsOf(saved)).toEqual(['PT24H']);
   expect(answerOf(saved)).toBe('AWAIT_DECISION');
 
-  // Read back as saved: in words, and with nothing of the award left to find.
+  // Read back as saved: each rule and step in the platform's line, and nothing of the award left
+  // to find.
   await openSetup(page, draft.id, AWARD);
-  await expect(winnerSection(page).getByText('A tie is broken at random')).toBeVisible();
+  for (const rule of ['RANDOM_TIE_BREAKING_POLICY', 'AWARD_CONFIRMATION_POLICY']) {
+    await expect(
+      winnerSection(page).getByText(await platformLineOf(viewer, draft.id, rule), { exact: true }),
+    ).toBeVisible();
+  }
   await expect(
-    winnerSection(page).getByText(
-      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
+    stepsSection(page).getByText(
+      await platformLineOf(viewer, draft.id, 'POST_AUCTION_PAYMENT_STEP'),
+      { exact: true },
     ),
-  ).toBeVisible();
-  await expect(
-    stepsSection(page).getByText('Mandatory · due 72 hours after the award'),
   ).toBeVisible();
   await expect(missedDeadline(page).getByRole('radio', { name: /^I decide\./ })).toBeChecked();
   await expect(page.getByText(TIE_MISSING)).toHaveCount(0);
@@ -330,14 +340,18 @@ test('on a set phase the tie rule is changed to the other one, the confirmation 
   const winner = winnerSection(page);
 
   // The tie rule: the saved one is deleted and the other one added.
-  await expect(winner.getByText('The earliest offer wins a tie')).toBeVisible();
+  const earliestLine = await platformLineOf(viewer, draft.id, EARLIEST.type);
+  await expect(winner.getByText(earliestLine, { exact: true })).toBeVisible();
   await winner.getByRole('button', { name: 'Change the tie rule' }).click();
   const tieEditor = winner.getByRole('group', { name: 'Tie rule' });
   await expect(tieEditor.getByRole('radio', { name: /^Earliest offer wins a tie/ })).toBeChecked();
   await tieEditor.getByRole('radio', { name: /^Random/ }).click();
   await tieEditor.getByRole('button', { name: 'Save tie rule' }).click();
-  await expect(winner.getByText('A tie is broken at random')).toBeVisible();
   await expect(tieEditor).toHaveCount(0);
+  await expect(
+    winner.getByText(await platformLineOf(viewer, draft.id, RANDOM.type), { exact: true }),
+  ).toBeVisible();
+  await expect(winner.getByText(earliestLine, { exact: true })).toHaveCount(0);
   expect(awardPoliciesOf(await held(viewer, draft.id)).sort()).toEqual([
     'AWARD_CONFIRMATION_POLICY PT24H FAIL',
     'RANDOM_TIE_BREAKING_POLICY',
@@ -348,15 +362,17 @@ test('on a set phase the tie rule is changed to the other one, the confirmation 
   const confirmationEditor = winner.getByRole('group', { name: 'Award confirmation' });
   await setLength(confirmationEditor, 'Confirm within', 48);
   await confirmationEditor.getByRole('radio', { name: 'Award' }).click();
+  const confirmationLine = await platformLineOf(viewer, draft.id, CONFIRMATION.type);
   await confirmationEditor.getByRole('button', { name: 'Save confirmation' }).click();
-  await expect(
-    winner.getByText(
-      'You confirm the award within 48 hours of the close; an undecided award goes to the winner',
-    ),
-  ).toBeVisible();
+  await expect(confirmationEditor).toHaveCount(0);
   expect(awardPoliciesOf(await held(viewer, draft.id))).toContain(
     'AWARD_CONFIRMATION_POLICY PT48H AWARD',
   );
+  // The row says the changed confirmation in the platform's line, never the one of before.
+  const confirmationLineChanged = await platformLineOf(viewer, draft.id, CONFIRMATION.type);
+  expect(confirmationLineChanged).not.toBe(confirmationLine);
+  await expect(winner.getByText(confirmationLineChanged, { exact: true })).toBeVisible();
+  await expect(winner.getByText(confirmationLine, { exact: true })).toHaveCount(0);
 
   // Removed after a question, and added again as it comes.
   await winner.getByRole('button', { name: 'Remove the award confirmation' }).click();
@@ -369,10 +385,9 @@ test('on a set phase the tie rule is changed to the other one, the confirmation 
 
   await winner.getByRole('button', { name: 'Add a confirmation' }).click();
   await confirmationEditor.getByRole('button', { name: 'Add confirmation' }).click();
+  await expect(confirmationEditor).toHaveCount(0);
   await expect(
-    winner.getByText(
-      'You confirm the award within 24 hours of the close; an undecided award ends the auction without a winner',
-    ),
+    winner.getByText(await platformLineOf(viewer, draft.id, CONFIRMATION.type), { exact: true }),
   ).toBeVisible();
   expect(awardPoliciesOf(await held(viewer, draft.id))).toContain(
     'AWARD_CONFIRMATION_POLICY PT24H FAIL',
@@ -459,14 +474,17 @@ test('on a set phase a step of the winner is added, changed whole and deleted on
 
   await openSetup(page, draft.id, AWARD);
   const steps = stepsSection(page);
-  await expect(steps.getByText('Mandatory · due 72 hours after the award')).toBeVisible();
+  const paymentLineOf = () => platformLineOf(viewer, draft.id, 'POST_AUCTION_PAYMENT_STEP');
+  const paymentLine = await paymentLineOf();
+  await expect(steps.getByText(paymentLine, { exact: true })).toBeVisible();
 
   // One more step, on its own: the platform places it before the payment.
   const bank = await startStep(page, 'Bank details');
   await setLength(bank, 'Deadline', 48);
   await bank.getByRole('button', { name: 'Add step' }).click();
   await expect(bank).toHaveCount(0);
-  await expect(steps.getByText('Mandatory · due 48 hours after the award')).toBeVisible();
+  const bankLine = await platformLineOf(viewer, draft.id, 'BANK_DETAIL_FORM_STEP');
+  await expect(steps.getByText(bankLine, { exact: true })).toBeVisible();
   const withBank = await held(viewer, draft.id);
   expect(winnerStepsOf(withBank)).toEqual([
     'BANK_DETAIL_FORM_STEP mandatory PT48H',
@@ -485,7 +503,11 @@ test('on a set phase a step of the winner is added, changed whole and deleted on
   await setLength(editor, 'Deadline', 96);
   await editor.getByRole('button', { name: 'Save step' }).click();
   await expect(editor).toHaveCount(0);
-  await expect(steps.getByText('Mandatory · due 96 hours after the award')).toBeVisible();
+  // The row says the changed payment in the platform's line, never the one of before.
+  const paymentLineChanged = await paymentLineOf();
+  expect(paymentLineChanged).not.toBe(paymentLine);
+  await expect(steps.getByText(paymentLineChanged, { exact: true })).toBeVisible();
+  await expect(steps.getByText(paymentLine, { exact: true })).toHaveCount(0);
   expect(winnerStepsOf(await held(viewer, draft.id))).toEqual([
     'BANK_DETAIL_FORM_STEP mandatory PT48H',
     'POST_AUCTION_PAYMENT_STEP mandatory PT96H',
@@ -499,7 +521,7 @@ test('on a set phase a step of the winner is added, changed whole and deleted on
   // While the question is open the screen behind it is hidden: only once it is gone is the
   // screen read again.
   await expect(question).toHaveCount(0);
-  await expect(steps.getByText('Mandatory · due 48 hours after the award')).toHaveCount(0);
+  await expect(steps.getByText(bankLine, { exact: true })).toHaveCount(0);
   const withoutBank = await held(viewer, draft.id);
   expect(winnerStepsOf(withoutBank)).toEqual(['POST_AUCTION_PAYMENT_STEP mandatory PT96H']);
   expect(answerOf(withoutBank)).toBe('AWAIT_DECISION');
@@ -518,7 +540,8 @@ test('on a set phase a step of the winner is added, changed whole and deleted on
 
   // A mandatory step comes back: the question is asked again, with no answer chosen.
   await addPayment(page, 72);
-  await expect(steps.getByText('Mandatory · due 72 hours after the award')).toBeVisible();
+  await expect(steps.getByRole('listitem')).toHaveCount(1);
+  await expect(steps.getByText(await paymentLineOf(), { exact: true })).toBeVisible();
   await expect(missedDeadline(page).getByRole('radio')).toHaveCount(2);
   await expect(missedDeadline(page).getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(findings(page).getByText(ANSWER_MISSING)).toBeVisible();

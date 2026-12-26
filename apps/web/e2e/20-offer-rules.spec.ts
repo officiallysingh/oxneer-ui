@@ -20,6 +20,7 @@ import {
   openSetup,
   pickListing,
   platformDescription,
+  priceRuleLinesOf,
   railEntry,
   saveNewAuction,
   seedListingWithStock,
@@ -298,13 +299,15 @@ test('the three kinds of price rule, each with its window and its jump guard, ar
     },
   ]);
 
-  // Read back by the screen, each rule in one line.
+  // Read back by the screen, each rule in the platform's line.
   await openSetup(page, auctionId, 2);
-  await expect(savedRules(page)).toHaveText([
-    /Rule 1\s*Steps of ₹1,000 \(1, 2 or 5 steps\), for 30 minutes/,
-    /Rule 2\s*2% per offer, at most ₹2,000, for 1 hour/,
-    /Rule 3\s*2% to 5% per offer, between ₹500 and ₹3,000, until the close/,
+  const lines = await priceRuleLinesOf(auctioneer.session, auctionId);
+  expect(lines).toEqual([
+    expect.stringMatching(/^Steps of ₹1,000 \(1, 2 or 5 steps\)/),
+    expect.stringMatching(/^2% per (bid|ask), at most ₹2,000/),
+    expect.stringMatching(/^2% to 5% per (bid|ask), ₹500 to ₹3,000, until the close$/),
   ]);
+  await expect(savedRules(page)).toHaveText(lines.map((line, place) => `Rule ${place + 1}${line}`));
 });
 
 /** The guide's example: steps for thirty minutes, 2% for an hour, 2 to 5% until the close. */
@@ -373,12 +376,15 @@ test('on a saved auction a price rule is changed, one is added before the last a
   await editor('Rule 1').getByRole('button', { name: 'Save rule' }).click();
   // The editor closes once the rule is saved.
   await expect(editor('Rule 1')).toHaveCount(0);
-  await expect(savedRules(page).first()).toContainText('Steps of ₹750 (1, 2 or 5 steps)');
   expect(await heldRules(viewer, draft.id)).toEqual([
     'STEP 750 PT30M',
     'FIXED 2 PT1H',
     'PERCENTAGE 2-5 PT0S',
   ]);
+  // The row says the changed rule in the platform's line.
+  const changed = await priceRuleLinesOf(viewer, draft.id);
+  expect(changed[0]).toMatch(/^Steps of ₹750 \(1, 2 or 5 steps\)/);
+  await expect(savedRules(page)).toContainText(changed);
 
   // Refused by the backend: said in the editor, in its sentence, with what was typed kept.
   await page.getByRole('button', { name: 'Edit rule 2' }).click();
@@ -411,15 +417,20 @@ test('on a saved auction a price rule is changed, one is added before the last a
   await page.getByRole('button', { name: 'Delete rule 4' }).click();
   const question = page.getByRole('alertdialog');
   await expect(question).toContainText('Delete rule 4?');
-  await expect(question).toContainText('Rule 3 then runs until the close.');
+  // The question says the rule in the platform's line, then what becomes of the others.
+  const beforeDelete = await priceRuleLinesOf(viewer, draft.id);
+  await expect(question).toContainText(`${beforeDelete[3]}. Rule 3 then runs until the close.`);
   await question.getByRole('button', { name: 'Delete rule' }).click();
   await expect(savedRules(page)).toHaveCount(3);
-  await expect(savedRules(page).nth(2)).toContainText('3% per offer, until the close');
   expect(await heldRules(viewer, draft.id)).toEqual([
     'STEP 750 PT30M',
     'FIXED 2 PT1H',
     'FIXED 3 PT0S',
   ]);
+  // The rule that is the last now is said anew: it runs until the close.
+  const afterDelete = await priceRuleLinesOf(viewer, draft.id);
+  expect(afterDelete[2]).toMatch(/^3% per (bid|ask), until the close$/);
+  await expect(savedRules(page)).toContainText(afterDelete);
 
   // The wizard kept the auction's version through all of it: the protocol is saved without a question.
   await choice(page, 'Offer visibility', 'Price').click();

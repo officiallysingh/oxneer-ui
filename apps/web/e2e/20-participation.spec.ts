@@ -12,10 +12,12 @@ import {
   held,
   openSetup,
   platformDescription,
+  platformLineOf,
   seedFormType,
   setLength,
 } from './20-support';
 import { expect, test } from './support/fixtures';
+import type { ApiSession } from './support/session';
 
 const PARTICIPATION = 4;
 const LEADS_MISSING = 'Steps have deadlines: say how long before them participants are reminded';
@@ -50,6 +52,10 @@ function stepsOf(auction: Auction): string[] {
 }
 
 const leadsOf = (auction: Auction) => auction.settings?.reminderLeads?.preAuction ?? [];
+
+/** The saved minimum in the platform's line, which its row shows as it is. */
+const minimumLineOf = (viewer: ApiSession, auctionId: string) =>
+  platformLineOf(viewer, auctionId, 'MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY');
 
 test('the first save posts the minimum and the steps together; a step deadline without a reminder is found, and a reminder added afterwards answers it', async ({
   page,
@@ -129,13 +135,21 @@ test('the first save posts the minimum and the steps together; a step deadline w
 
   // Read back on the screen, with what the platform finds: a deadline and no reminder.
   await openSetup(page, draft.id, PARTICIPATION);
+  // Each saved rule and step is said in the platform's line.
+  const minimumLine = await minimumLineOf(viewer, draft.id);
+  expect(minimumLine).toMatch(/4 participants/);
+  await expect(minimumSection(page).getByText(minimumLine, { exact: true })).toBeVisible();
+  await expect(stepsSection(page).getByText('Terms and conditions', { exact: true })).toBeVisible();
   await expect(
-    minimumSection(page).getByText(
-      'At least 4 participants, checked 1 hour before the start and again at the start',
-    ),
+    stepsSection(page).getByText(await platformLineOf(viewer, draft.id, 'TNC_FORM_STEP'), {
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(stepsSection(page).getByText('Terms and conditions')).toBeVisible();
-  await expect(stepsSection(page).getByText('Optional · by the start')).toBeVisible();
+  await expect(
+    stepsSection(page).getByText(await platformLineOf(viewer, draft.id, 'BANK_DETAIL_FORM_STEP'), {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(findings(page).getByText(LEADS_MISSING)).toBeVisible();
 
   // Two reminders, saved on their own.
@@ -197,8 +211,11 @@ test('the minimum participants of a set phase are changed on their own, removed,
   await setLength(editor, 'Check also before the start', 0, 0);
   await editor.getByRole('button', { name: 'Save minimum' }).click();
   await expect(editor).toHaveCount(0);
-  await expect(minimum.getByText('At least 6 participants, checked at the start')).toBeVisible();
   expect(minimumOf(await held(viewer, draft.id))).toBe('MINIMUM 6 PT0S');
+  // The row says the changed minimum in the platform's line.
+  const changedLine = await minimumLineOf(viewer, draft.id);
+  expect(changedLine).toMatch(/6 participants/);
+  await expect(minimum.getByText(changedLine, { exact: true })).toBeVisible();
 
   // Removed, after a question. The phase still holds its reminder, so it stays set.
   await minimum.getByRole('button', { name: 'Remove the minimum participants' }).click();
@@ -213,12 +230,10 @@ test('the minimum participants of a set phase are changed on their own, removed,
   await setLength(editor, 'Check also before the start', 0, 30);
   await editor.getByRole('button', { name: 'Add minimum' }).click();
   await expect(editor).toHaveCount(0);
-  await expect(
-    minimum.getByText(
-      'At least 3 participants, checked 30 minutes before the start and again at the start',
-    ),
-  ).toBeVisible();
   expect(minimumOf(await held(viewer, draft.id))).toBe('MINIMUM 3 PT30M');
+  const addedLine = await minimumLineOf(viewer, draft.id);
+  expect(addedLine).toMatch(/3 participants/);
+  await expect(minimum.getByText(addedLine, { exact: true })).toBeVisible();
 
   // The last reminder removed and saved: the reminders are off.
   await remindersSection(page).getByRole('button', { name: 'Remove reminder 1' }).click();
@@ -252,9 +267,11 @@ test('the steps of a set phase are changed one at a time: the terms take an uplo
   await openSetup(page, draft.id, PARTICIPATION);
 
   const steps = stepsSection(page);
-  // Only the participant accepts the terms: the line says so.
-  await expect(steps.getByRole('listitem')).toHaveText(
-    /Terms of sale.*Terms and conditions · Mandatory · due 24 hours before the start · Only the participant can complete it/,
+  // The step in the platform's line; only the participant accepts the terms, and the row says so.
+  const termsLine = await platformLineOf(viewer, draft.id, 'TNC_FORM_STEP');
+  await expect(steps.getByRole('listitem')).toContainText('Terms of sale');
+  await expect(steps.getByRole('listitem')).toContainText(
+    `Terms and conditions · ${termsLine} · Only the participant can complete it`,
   );
   // No call moves a step, so nothing offers to.
   await expect(steps.locator('[draggable="true"]')).toHaveCount(0);
@@ -278,7 +295,11 @@ test('the steps of a set phase are changed one at a time: the terms take an uplo
   await setLength(editor, 'Deadline', 48);
   await editor.getByRole('button', { name: 'Save step' }).click();
   await expect(editor).toHaveCount(0);
-  await expect(steps.getByText(/due 48 hours before the start/)).toBeVisible();
+  // The row says the changed step in the platform's line, never the one of before.
+  const termsLineChanged = await platformLineOf(viewer, draft.id, 'TNC_FORM_STEP');
+  expect(termsLineChanged).not.toBe(termsLine);
+  await expect(steps.getByText(termsLineChanged, { exact: true })).toBeVisible();
+  await expect(steps.getByText(termsLine, { exact: true })).toHaveCount(0);
 
   const withDocument = (await held(viewer, draft.id)).workflow?.[0] as {
     tncText?: string | null;
@@ -422,9 +443,11 @@ test('a participation form takes a form made under Metadata with its latest vers
     { name: 'company', label: 'Company', dataType: 'STRING' },
   ]);
   await openSetup(page, draft.id, PARTICIPATION);
-  await expect(steps.getByRole('listitem')).toHaveText(
-    /Participation form.*Mandatory · by the start · approved by the auctioneer/,
-  );
+  // The platform's line says who approves what is filled in.
+  const formLine = await platformLineOf(viewer, draft.id, 'PARTICIPATION_FORM_STEP');
+  expect(formLine).toMatch(/approved by the auctioneer/);
+  await expect(steps.getByRole('listitem')).toContainText('Participation form');
+  await expect(steps.getByRole('listitem')).toContainText(formLine);
   await steps.getByRole('button', { name: 'Edit Participation form' }).click();
   const editor = page.getByRole('group', { name: 'Step: Participation form' });
   await expect(editor.getByRole('combobox', { name: 'Form' })).toHaveText(form.name);
@@ -585,11 +608,11 @@ test('a payment before the auction is saved with its heads (a deposit counted to
     'Participation fee FEE FIXED_AMOUNT 1000 NON_REFUNDABLE/NON_REFUNDABLE/NON_REFUNDABLE',
   ]);
 
-  // Read back: the line says how it is paid, and the editor holds the heads in the screen's order.
+  // Read back: the platform's line of the payment, and the editor holds the heads in the screen's order.
   await openSetup(page, draft.id, PARTICIPATION);
-  await expect(steps.getByRole('listitem')).toHaveText(
-    /Earnest money deposit.*Payment · Mandatory · due 24 hours before the start · paid online/,
-  );
+  const paymentLine = await platformLineOf(viewer, draft.id, 'PRE_AUCTION_PAYMENT_STEP');
+  await expect(steps.getByRole('listitem')).toContainText('Earnest money deposit');
+  await expect(steps.getByRole('listitem')).toContainText(`Payment · ${paymentLine}`);
   await steps.getByRole('button', { name: 'Edit Earnest money deposit' }).click();
   const editor = page.getByRole('group', { name: 'Step: Earnest money deposit' });
   await expect(headOf(editor, 1).getByLabel('Name')).toHaveValue('EMD');
@@ -613,7 +636,10 @@ test('a payment before the auction is saved with its heads (a deposit counted to
     .fill('5');
   await editor.getByRole('button', { name: 'Save step' }).click();
   await expect(editor).toHaveCount(0);
-  await expect(steps.getByRole('listitem')).toHaveText(/paid offline/);
+  // The row says the changed payment in the platform's line, never the one of before.
+  const paymentLineChanged = await platformLineOf(viewer, draft.id, 'PRE_AUCTION_PAYMENT_STEP');
+  expect(paymentLineChanged).not.toBe(paymentLine);
+  await expect(steps.getByRole('listitem')).toContainText(`Payment · ${paymentLineChanged}`);
 
   const changed = (await held(viewer, draft.id)).workflow?.[0] as {
     mode?: Parameters<typeof nameOf>[0];

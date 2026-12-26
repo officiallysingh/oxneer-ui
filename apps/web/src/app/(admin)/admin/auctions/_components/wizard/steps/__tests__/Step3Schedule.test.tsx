@@ -23,6 +23,8 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  savedLineOf,
+  summaryOf,
 } from '../../../../testing/auction-testing';
 import { Step3Schedule } from '../Step3Schedule';
 
@@ -129,7 +131,7 @@ function Screen() {
 function showScreen(auction: Auction = OPEN_DRAFT) {
   const opened = { data: auction, etag: '"1"' };
   jest.mocked(getAuction).mockResolvedValue(opened);
-  jest.mocked(getSetupSummary).mockResolvedValue({} as never);
+  jest.mocked(getSetupSummary).mockResolvedValue(summaryOf(auction));
   renderOnPage(
     newQueryClient(),
     <AuctionSetupProvider opened={opened}>
@@ -391,11 +393,7 @@ describe('a saved schedule', () => {
     expect(chosenIn('End mode')).toHaveAccessibleName('Runs for');
     expect(screen.getByLabelText('Hours')).toHaveValue(2);
     expect(screen.getByText(/^Closes 20 Dec 2099, 12:00 PM IST/)).toBeInTheDocument();
-    expect(
-      within(softCloseSection()).getByText(
-        'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(softCloseSection()).findByText(savedLineOf('sc-1'))).toBeInTheDocument();
     expect(
       within(softCloseSection()).getByText(
         /^At the latest the auction closes 20 Dec 2099, 12:10 PM IST/,
@@ -414,11 +412,7 @@ describe('a saved schedule', () => {
     showScreen(fromLatestOffer);
     await screen.findByLabelText('Start');
 
-    expect(
-      within(softCloseSection()).getByText(
-        'Each late offer extends the auction by 2 minutes from the time of that offer, up to 5 times',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(softCloseSection()).findByText(savedLineOf('sc-1'))).toBeInTheDocument();
     expect(
       within(softCloseSection()).getByText(
         /^At the latest the auction closes 20 Dec 2099, 12:10 PM IST/,
@@ -576,11 +570,7 @@ describe('the saved soft close, on its own', () => {
 
     await user.click(within(editor()).getByRole('button', { name: 'Cancel' }));
 
-    expect(
-      within(softCloseSection()).getByText(
-        'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(softCloseSection()).findByText(savedLineOf('sc-1'))).toBeInTheDocument();
     expect(softCloseChange).not.toHaveBeenCalled();
   });
 
@@ -686,11 +676,7 @@ describe('the saved soft close, on its own', () => {
     } as unknown as Auction);
     await screen.findByLabelText('Start');
 
-    expect(
-      within(softCloseSection()).getByText(
-        'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(softCloseSection()).findByText(savedLineOf('sc-1'))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit the soft close' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove the soft close' })).not.toBeInTheDocument();
   });

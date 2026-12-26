@@ -9,7 +9,6 @@ import {
   awardSettingsChangeOf,
   awardValuesOf,
   canOffersTie,
-  confirmationSummary,
   hasMandatoryStep,
   isAwardSet,
   isTieRuleLeftBehind,
@@ -17,7 +16,6 @@ import {
   savedConfirmationOf,
   savedTieBreakingOf,
   savedWinnerRuleOf,
-  tieBreakingSummary,
   winnerRuleInputOf,
   winnerRuleNameProblemOf,
   winnerRuleWords,
@@ -184,22 +182,6 @@ describe('the words of the screen', () => {
   test('say who wins by the way the auction runs', () => {
     expect(winnerRuleWords('FORWARD')).toBe('The highest bid wins and pays its own price');
     expect(winnerRuleWords('REVERSE')).toBe('The lowest ask wins and is paid its own price');
-  });
-
-  test('say how a tie is broken', () => {
-    expect(tieBreakingSummary('EARLIEST_OFFER_TIE_BREAKING_POLICY')).toBe(
-      'The earliest offer wins a tie',
-    );
-    expect(tieBreakingSummary('RANDOM_TIE_BREAKING_POLICY')).toBe('A tie is broken at random');
-  });
-
-  test('say by when the award is confirmed and what a lapse does', () => {
-    expect(confirmationSummary({ confirmWithin: 'PT24H', onLapse: 'FAIL' })).toBe(
-      'You confirm the award within 24 hours of the close; an undecided award ends the auction without a winner',
-    );
-    expect(confirmationSummary({ confirmWithin: 'PT90M', onLapse: 'AWARD' })).toBe(
-      'You confirm the award within 1 hour 30 minutes of the close; an undecided award goes to the winner',
-    );
   });
 });
 

@@ -16,7 +16,7 @@ import { z } from 'zod';
 
 import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
 import { areSameLeads, reminderLeadsProblemOf } from './reminder-leads';
-import { secondsOf, timeWords, wholeNumberOf } from './rule-words';
+import { secondsOf, wholeNumberOf } from './rule-words';
 import {
   sentStepProblemOf,
   sentStepsRefusalOf,
@@ -126,16 +126,7 @@ export function participationValuesOf(auction: Auction): ParticipationValues {
   };
 }
 
-// ---------- words
-
 const isCheckedBeforeStart = (check: string): boolean => secondsOf(check) > 0;
-
-/** "At least 4 participants, checked 1 hour before the start and again at the start". */
-export function minimumSummary({ count, check }: Minimum): string {
-  const participants = `At least ${count} participant${count === 1 ? '' : 's'}`;
-  if (!isCheckedBeforeStart(check)) return `${participants}, checked at the start`;
-  return `${participants}, checked ${timeWords(secondsOf(check))} before the start and again at the start`;
-}
 
 // ---------- rules
 

@@ -77,22 +77,6 @@ export function savedSealedOffersOf(auction: Auction): SavedSealedOffers | null 
 export const betterOfferOf = (direction: 'FORWARD' | 'REVERSE'): 'higher' | 'lower' =>
   direction === 'REVERSE' ? 'lower' : 'higher';
 
-/** The policy in a line: "One sealed offer each; it may be replaced once, by a higher offer". */
-export function sealedOffersSummary(
-  values: SealedOfferValues,
-  direction: 'FORWARD' | 'REVERSE',
-): string {
-  const start = 'One sealed offer each';
-  if (revisionsProblem(values.revisions)) return start;
-  const times = Number(values.revisions);
-  if (times === 0) return `${start}; it is final`;
-  const better = `by a ${betterOfferOf(direction)} offer`;
-  if (times === 1) {
-    return `${start}; it may be replaced once${values.improvingOnly ? `, ${better}` : ''}`;
-  }
-  return `${start}; it may be replaced ${times} times${values.improvingOnly ? `, each time ${better}` : ''}`;
-}
-
 // ---------- refusals of a change
 
 const SEALED_REFUSALS: PolicyRefusals = {

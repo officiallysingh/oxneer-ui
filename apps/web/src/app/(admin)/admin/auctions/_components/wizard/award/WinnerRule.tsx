@@ -15,7 +15,7 @@ import {
 } from '../../../_lib/wizard/award';
 import { directionOfAuction } from '../../../_lib/wizard/clock';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
-import { InlineEditor } from '../ui/InlineEditor';
+import { InlineEditor, SavedLineText } from '../ui/InlineEditor';
 import { Field, MutedNote, WizardRow } from '../ui/wizard-ui';
 
 /** The rule's name edited on its own. */
@@ -114,9 +114,14 @@ export function WinnerRule() {
   return (
     <WizardRow label="Winner rule" description="Every auction has it. It is not chosen.">
       <div className="space-y-2">
-        <p className="text-xs leading-snug text-foreground">
-          {winnerRuleWords(directionOfAuction(setup.auction))}
-        </p>
+        <div className="text-xs leading-snug text-foreground">
+          {/* Saved, the rule is said in the platform's line; an auction always has it saved. */}
+          {saved ? (
+            <SavedLineText id={saved.id} />
+          ) : (
+            winnerRuleWords(directionOfAuction(setup.auction))
+          )}
+        </div>
         {saved && nameOfRule(saved.name)}
         <MutedNote>{SECOND_PRICE_NOT_YET}</MutedNote>
       </div>

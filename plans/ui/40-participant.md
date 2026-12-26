@@ -16,7 +16,7 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-05, once lane 30's invitation seed (`apps/web/e2e/support/seed/invitations.ts`) is merged into this branch; then T40-06, then T40-13 (T40-04 waits on BF-40-04 for the rules in words).
+- **Next task:** T40-05, once lane 30's invitation seed (`apps/web/e2e/support/seed/invitations.ts`, question 1) is merged into this branch; then T40-06, then the invitation journey of T40-13, whose join journey is done (T40-04 waits on BF-40-04 for the rules in words).
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
 - **State:** T40-01, T40-02, T40-03, T40-12 and T40-07 to T40-11 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
 - **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
@@ -25,7 +25,7 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Questions for the user
 
-(none yet)
+- **1 (2026-12-26, open). Checkpoint 1 is not merged into this lane.** Lane 30 committed T30-07 with the invitation seed (`38efb89` on `ui/30-auction-running`: `apps/web/e2e/support/seed/invitations.ts`), and `ui/40-participant` does not have it. T40-05 (accept and decline), the invitation link of T40-06 and `40-invitation.spec.ts` of T40-13 wait for the coordinator's merge; this lane writes no second seed and merges nothing itself. Meanwhile it went on with what does not need the seed.
 
 ## Shared changes needed
 
@@ -430,7 +430,9 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-13 Journeys
 
-- **Status:** todo
+- **Status:** doing: `40-join.spec.ts` done (2026-12-26); `40-invitation.spec.ts` waits for checkpoint 1 (question 1), with T40-05
 - **Sources:** T40-01 to T40-12.
 - **Files:** `apps/web/e2e/40-join.spec.ts`, `40-invitation.spec.ts`.
 - **Done when:** two specs pass against the real backend: a participant finds a public auction, joins and completes its steps; an invited person follows the link from the mail sink and accepts.
+- **`40-join.spec.ts`** (1 journey, 1.1 min on the real backend): a signed-in participant searches the home page's grid for a public auction, opens it, joins with "Join auction", and goes through the step dialog from "Complete the steps": accepts the terms, sends the form the auctioneer checks, and is led on by "Next" to what can be done now (the optional form, then the bank account, added inside its step), while the deposit waits for the form's confirmation and says so. The auctioneer confirms the form and enters the deposit through the API (those screens are the admin's); the page reads the record again by itself each time, opens the deposit ("To pay ₹500.00", and that reporting it is not on this page yet), and ends with "You’re ready to bid." and the deposit read as paid with the auctioneer's reference.
+- **Found on the way:** a payment outside the platform that is done offers "Change" on its row (the checklist: it can be corrected with `PATCH`), and the read-only payment step had nothing to say to it. It now says "Correcting a payment on this page is not available yet. Contact the auctioneer if something is wrong with it." (`CorrectionNotHere` in `PaymentStep.tsx`, for track 60 to replace with the report).

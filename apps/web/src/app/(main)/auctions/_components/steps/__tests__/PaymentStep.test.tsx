@@ -262,6 +262,43 @@ describe('a payment that is made', () => {
     );
   });
 
+  test('a payment outside the platform that could be corrected says that correcting is not here yet', async () => {
+    readDue.mockResolvedValue(OFFLINE_DUE);
+    const record = recordWith('NA', {
+      [TERMS]: 'COMPLETED',
+      [ONLINE]: 'COMPLETED',
+      [OFFLINE]: 'COMPLETED',
+    });
+    const paid = withEvidence(record, OFFLINE, {
+      type: 'OFFLINE_PAYMENT',
+      reference: 'Receipt 0042',
+      paidAt: PAID_AT,
+    });
+
+    show({ record: paid, stepId: OFFLINE });
+    await read();
+
+    expect(slot('payment-change-not-here')).toHaveTextContent(
+      'Correcting a payment on this page is not available yet. Contact the auctioneer if something is wrong with it.',
+    );
+    expect(slot('payment-not-here')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('a payment made online stays as it is: nothing is said of correcting it', async () => {
+    const paid = withEvidence(steps('COMPLETED'), ONLINE, {
+      type: 'ONLINE_PAYMENT',
+      amount: 818,
+      paidAt: PAID_AT,
+      paymentId: 'pay1',
+    });
+
+    show({ record: paid });
+    await read();
+
+    expect(slot('payment-change-not-here')).not.toBeInTheDocument();
+  });
+
   test('reported and not yet confirmed: the sum is what was reported', async () => {
     const reported = withEvidence(steps('SUBMITTED'), ONLINE, {
       type: 'OFFLINE_PAYMENT',

@@ -420,6 +420,18 @@ export async function join(participant: ApiSession, auctionId: string): Promise<
   return data.id;
 }
 
+/** The id of the person's own record in an auction they joined, which the auctioneer's calls name. */
+export async function ownParticipantIdOf(
+  participant: ApiSession,
+  auctionId: string,
+): Promise<string> {
+  const { data } = await participant.api.GET('/api/v1/auctions/{id}/participants/me', {
+    params: { path: { id: auctionId } },
+  });
+  if (!data?.id) throw new Error(`No record in the auction ${auctionId}: did the person join?`);
+  return data.id;
+}
+
 // ---------- an auction that asks for a step of every kind
 
 /** The steps of `publishedAuctionWithSteps`, by the names a participant reads. */

@@ -62,6 +62,7 @@ export function PaymentStep({ auction, entry }: PaymentStepProps) {
         </StepNote>
       )}
       {entry.work.how === 'COMPLETE' && <PaymentNotHere isOffline={payment.payOffline} />}
+      {entry.work.how === 'CHANGE' && <CorrectionNotHere />}
     </div>
   );
 }
@@ -179,6 +180,19 @@ function PaymentNotHere({ isOffline }: { isOffline: boolean }) {
       {isOffline
         ? 'Reporting a payment on this page is not available yet. Pay the auctioneer as they tell you: they can record your payment, which completes this step.'
         : 'Paying on this page is not available yet. Ask the auctioneer how to pay meanwhile: they can record a payment made outside the platform, which completes this step.'}
+    </p>
+  );
+}
+
+/**
+ * A payment outside the platform can be corrected once it is reported or entered (the checklist
+ * offers "Change"). That comes with the report itself (track 60); until then the page says so.
+ */
+function CorrectionNotHere() {
+  return (
+    <p data-slot="payment-change-not-here" className="text-sm text-foreground">
+      Correcting a payment on this page is not available yet. Contact the auctioneer if something is
+      wrong with it.
     </p>
   );
 }

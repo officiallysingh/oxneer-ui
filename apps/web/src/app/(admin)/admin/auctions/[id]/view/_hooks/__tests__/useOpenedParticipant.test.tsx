@@ -73,4 +73,13 @@ describe('useOpenedParticipant', () => {
 
     expect(lastAddressAsked()).toBe('tab=people&phrases=asha');
   });
+
+  it('stays on the participants when a detail opened by an email’s link, which names no tab, is closed', () => {
+    address = 'participant=p1&step=s1';
+    const { result } = renderHook(() => useOpenedParticipant());
+
+    act(() => result.current.close());
+
+    expect(lastAddressAsked()).toBe('tab=people');
+  });
 });

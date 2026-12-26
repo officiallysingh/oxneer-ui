@@ -9,7 +9,7 @@ import { useSession } from '@/hooks/useSession';
 import { useAuctionViewActions } from '../_hooks/useAuctionViewActions';
 import { useViewTab } from '../_hooks/useViewTab';
 import { auctionViewActions } from '../_lib/auction-view-actions';
-import { offeredTabs, type ViewTab } from '../_lib/stage';
+import { offeredTabs, whyNoLinkedStep, type ViewTab } from '../_lib/stage';
 import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
@@ -52,7 +52,8 @@ function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
 export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewContentProps) {
   const { viewer } = useSession();
   const tabs = offeredTabs(auction, viewer);
-  const { tab, setTab } = useViewTab(tabs);
+  const { tab, setTab, namesParticipant } = useViewTab(tabs);
+  const whyNoStep = namesParticipant ? whyNoLinkedStep(auction, viewer) : null;
   const actions = useAuctionViewActions(auction, onDeleted);
   const offeredActions = auctionViewActions(auction, viewer);
   const canCancel = offeredActions.some((state) => state.action === 'cancel' && state.enabled);
@@ -75,6 +76,16 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
 
       {isStale && (
         <ErrorAlert message="The auction could not be read again. It shows what was read last." />
+      )}
+
+      {whyNoStep && (
+        <p
+          role="status"
+          data-slot="linked-step-not-shown"
+          className="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
+        >
+          {whyNoStep}
+        </p>
       )}
 
       <MissedStepsNotice auction={auction} canOpenStep={tabs.includes('people')} />

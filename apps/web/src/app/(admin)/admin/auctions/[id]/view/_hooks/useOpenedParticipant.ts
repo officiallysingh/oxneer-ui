@@ -61,6 +61,9 @@ export function useOpenedParticipant() {
       goTo((params) => {
         params.delete(PARTICIPANT_PARAM);
         params.delete(STEP_PARAM);
+        // An email's link names no tab: the participant named it. Closing stays where the
+        // detail was, on the participants.
+        params.set('tab', 'people');
       }),
     [goTo],
   );

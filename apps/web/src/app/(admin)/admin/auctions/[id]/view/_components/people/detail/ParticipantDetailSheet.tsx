@@ -18,6 +18,7 @@ import { useNow } from '@/hooks/useNow';
 import { useActForParticipant } from '../../../_hooks/useActForParticipant';
 import { useParticipantDetail } from '../../../_hooks/useParticipantDetail';
 import { useStepReview } from '../../../_hooks/useStepReview';
+import { namedStepNotFoundText } from '../../../_lib/participant-detail';
 import { displayNameOf, whyNotTakingPart } from '../../../_lib/people';
 import { ParticipantIdentity } from '../ParticipantIdentity';
 import { ActForParticipantDialogs } from './ActForParticipantDialogs';
@@ -98,6 +99,7 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
   }
 
   const whyNot = whyNotTakingPart(participant);
+  const stepNotFound = namedStepNotFoundText(detail.steps, stepId, displayNameOf(participant));
   return (
     <>
       <SheetHeader className="border-b border-border px-5 py-4 pr-12 text-left">
@@ -126,6 +128,15 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
           {detail.steps.length === 0 && !whyNot && (
             <p className="text-sm text-muted-foreground">
               This auction asks nothing of its participants before it starts.
+            </p>
+          )}
+          {stepNotFound && (
+            <p
+              role="status"
+              data-slot="named-step-not-found"
+              className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground"
+            >
+              {stepNotFound}
             </p>
           )}
           {detail.steps.map((step) => (

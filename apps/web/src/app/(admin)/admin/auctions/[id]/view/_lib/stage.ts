@@ -81,10 +81,29 @@ export function offeredTabs(auction: AuctionOnView, viewer: Viewer): ViewTab[] {
 /**
  * The tab to open for what the address asks (`?tab=`): that tab when it is offered, else the
  * overview. A link to a tab the auction has left behind, or one the viewer may not read, opens
- * the view and not an empty page.
+ * the view and not an empty page. An address that names a participant opens the participants,
+ * whose detail it asks for: the links of the auctioneers' emails name no tab.
  */
-export function openTab(asked: string | null, offered: readonly ViewTab[]): ViewTab {
+export function openTab(
+  asked: string | null,
+  offered: readonly ViewTab[],
+  namesParticipant = false,
+): ViewTab {
+  if (namesParticipant && offered.includes('people')) return 'people';
   return offered.find((tab) => tab === asked) ?? 'overview';
+}
+
+/**
+ * Why the step an address leads to is not shown, for an address that names a participant; null
+ * where the participants are shown. Being named an auctioneer gives no right, so an email's link
+ * can reach someone who may not read the participants.
+ */
+export function whyNoLinkedStep(auction: AuctionOnView, viewer: Viewer): string | null {
+  if (offeredTabs(auction, viewer).includes('people')) return null;
+  if (!oncePublished(statusNameOf(auction.status))) {
+    return 'This address leads to a participant’s step, but this auction has no participants: it is not published.';
+  }
+  return 'This address leads to a participant’s step. You don’t have the permission to read the participants of this auction.';
 }
 
 export interface HeaderCountdown {

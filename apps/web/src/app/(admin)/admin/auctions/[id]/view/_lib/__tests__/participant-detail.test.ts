@@ -18,6 +18,7 @@ import {
   historyLinesOf,
   idsNamedIn,
   missedStepsOf,
+  namedStepNotFoundText,
   settlementReadInterval,
   settlementStepsOf,
   stepDetailsOf,
@@ -257,6 +258,21 @@ describe('a winner’s steps, by the result', () => {
     it('is slowly for a deadline that passed without the backend calling the step missed', () => {
       expect(settlementReadInterval(asResult(resultAwarded), DUE + 60_000, SLOWLY)).toBe(SLOWLY);
     });
+  });
+});
+
+describe('namedStepNotFoundText', () => {
+  const steps = [{ stepId: 's1' }, { stepId: 's2' }] as StepDetail[];
+
+  it('is nothing for a step of the participant, and where the address names none', () => {
+    expect(namedStepNotFoundText(steps, 's2', 'Asha Rao')).toBeNull();
+    expect(namedStepNotFoundText(steps, null, 'Asha Rao')).toBeNull();
+  });
+
+  it('says that the step the address names is not one of theirs', () => {
+    expect(namedStepNotFoundText(steps, 'gone', 'Asha Rao')).toBe(
+      'The step this address names is not one of Asha Rao’s steps. Their steps are shown as they stand.',
+    );
   });
 });
 

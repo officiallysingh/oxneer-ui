@@ -159,7 +159,13 @@ async function completeOwnStep(
   });
 }
 
-async function answerForm(person: SeededUser, auctionId: string, stepId: string, company: string) {
+/** Answers the participation form as the participant: it then waits for the auctioneer. */
+export async function answerForm(
+  person: SeededUser,
+  auctionId: string,
+  stepId: string,
+  company: string,
+) {
   const certificate = await uploadForOwnStep(person.session, auctionId, stepId, CERTIFICATE_NAME);
   await completeOwnStep(person.session, auctionId, {
     id: stepId,

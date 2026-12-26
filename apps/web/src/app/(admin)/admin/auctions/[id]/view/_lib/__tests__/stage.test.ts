@@ -11,6 +11,7 @@ import {
   openTab,
   tabsOf,
   whoChanged,
+  whyNoLinkedStep,
   type ViewTab,
 } from '../stage';
 
@@ -146,6 +147,43 @@ describe('openTab', () => {
     'is the overview for “%s”: nothing, no tab at all, or one that is not offered',
     (asked) => {
       expect(openTab(asked, offered)).toBe('overview');
+    },
+  );
+});
+
+describe('openTab for an address that names a participant', () => {
+  const offered: ViewTab[] = ['overview', 'rules', 'people'];
+
+  it('is the participants, whatever tab the address names: an email’s link names none', () => {
+    expect(openTab(null, offered, true)).toBe('people');
+    expect(openTab('rules', offered, true)).toBe('people');
+  });
+
+  it('is the tab asked for where the participants are not offered', () => {
+    expect(openTab(null, ['overview', 'rules'], true)).toBe('overview');
+    expect(openTab('rules', ['overview', 'rules'], true)).toBe('rules');
+  });
+});
+
+describe('whyNoLinkedStep', () => {
+  it('is nothing where the participants are shown', () => {
+    const viewer = viewerWith([P.auctions.read, P.participants.read]);
+
+    expect(whyNoLinkedStep(auctionIn('PUBLISHED'), viewer)).toBeNull();
+  });
+
+  it('says that the viewer may not read the participants', () => {
+    expect(whyNoLinkedStep(auctionIn('AWARDED'), READER)).toBe(
+      'This address leads to a participant’s step. You don’t have the permission to read the participants of this auction.',
+    );
+  });
+
+  it.each(['DRAFT', 'SCHEDULED'] as const)(
+    'says that a %s auction has no participants yet',
+    (status) => {
+      expect(whyNoLinkedStep(auctionIn(status), SUPERADMIN)).toBe(
+        'This address leads to a participant’s step, but this auction has no participants: it is not published.',
+      );
     },
   );
 });

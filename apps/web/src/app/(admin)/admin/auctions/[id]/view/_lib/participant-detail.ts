@@ -180,6 +180,19 @@ export function stepDetailsOf(
   );
 }
 
+/**
+ * What to say when the address names a step that is not among the participant's: a step taken
+ * out of the auction since the link was written, or a mistyped address. Null where it is there.
+ */
+export function namedStepNotFoundText(
+  steps: readonly Pick<StepDetail, 'stepId'>[],
+  namedStepId: string | null,
+  who: string,
+): string | null {
+  if (!namedStepId || steps.some((step) => step.stepId === namedStepId)) return null;
+  return `The step this address names is not one of ${who}’s steps. Their steps are shown as they stand.`;
+}
+
 /** The steps the result holds for this participant's awards; none for who won nothing. */
 export function settlementStepsOf(
   result: Pick<AuctionResult, 'settlements'> | undefined,

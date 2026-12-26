@@ -938,6 +938,15 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** a reader who has not joined reads each head as it is defined: a fixed amount in money, "2% of the opening price", "18% of Participation fee", with the refund terms in the backend's own sentences (written again in `termsAsDefined`, since only the payment-due answer carries them), and no sum. The page works nothing out itself.
 - **status:** open
 
+### BF-40-12
+
+- **found:** 2026-12-26, T40-06, reading the mail sink. The auctioneer told a registered user about a public auction (`POST /api/v1/auctions/{id}/invitations` with their `loginName`). The mail "You're invited to an auction on Oxneer" says "No code needed: you can join this auction directly", lists the steps "on the auction page", and carries no link to that page: its only links lead to the site's front page. Its first sentence still reads "Review the details, then accept or decline the invitation", though there is nothing to accept or decline. The same mail for a private auction carries both its links (`/auctions/invitations/{auctionId}/{code}/accept` and `…/{emailId}/{code}/decline`).
+- **kind:** the backend looks wrong (a mail).
+- **change:** give the mail about a public auction the link every other auction mail has (`/auctions/{auctionId}`, as Base64), on a button "View the auction", and drop "accept or decline" from its text.
+- **why:** the mail invites a person to an auction and gives them no way to it; they would have to search the site for its title.
+- **meanwhile:** nothing on the UI's side: the landing route follows `/auctions/{auctionId}` as soon as a mail carries it.
+- **status:** open
+
 ## Track 50
 
 (none yet)

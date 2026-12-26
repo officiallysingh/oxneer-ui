@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/banks",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/master/banks",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "A bank with this name already exists",
+    "timestamp": "2026-12-26T13:26:12.570029+05:30",
+    "traceId": "fd1f253e4fa3644e36b6dcff6b95f67a"
+  }
+}

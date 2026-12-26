@@ -11,8 +11,8 @@ import Tip from '@/components/common/admin/Tip';
 
 const LIST_FRAME = 'overflow-hidden rounded-xl border border-border bg-card';
 
-/** The rows of a list of states, cities or areas, in one card. */
-export function LocationList({ label, children }: { label: string; children: ReactNode }) {
+/** The rows of a list of the master data, in one card. */
+export function RecordList({ label, children }: { label: string; children: ReactNode }) {
   return (
     <ul aria-label={label} className={cn(LIST_FRAME, 'divide-y divide-border')}>
       {children}
@@ -21,7 +21,7 @@ export function LocationList({ label, children }: { label: string; children: Rea
 }
 
 /** Placeholder rows while a list loads. */
-export function LocationListSkeleton({ what }: { what: string }) {
+export function RecordListSkeleton({ what }: { what: string }) {
   return (
     <div
       aria-busy="true"
@@ -39,7 +39,7 @@ export function LocationListSkeleton({ what }: { what: string }) {
   );
 }
 
-interface LocationHeaderActionsProps {
+interface ListHeaderActionsProps {
   onRefresh: () => void;
   isReading: boolean;
   /** The screen's "add" button; none for who may not add. */
@@ -47,7 +47,7 @@ interface LocationHeaderActionsProps {
 }
 
 /** What stands beside a screen's title: read again, and add. */
-export function LocationHeaderActions({ onRefresh, isReading, add }: LocationHeaderActionsProps) {
+export function ListHeaderActions({ onRefresh, isReading, add }: ListHeaderActionsProps) {
   return (
     <div className="flex items-center gap-2">
       <Tip label="Refresh">
@@ -71,7 +71,7 @@ export function LocationHeaderActions({ onRefresh, isReading, add }: LocationHea
   );
 }
 
-interface LocationsBodyProps {
+interface ListBodyProps {
   /** What the list hook answers about its read. */
   list: { problem: unknown; hasRowsReadBefore: boolean; isLoading: boolean; refresh: () => void };
   /** "list of states": what could not be read, and what loads. */
@@ -80,11 +80,11 @@ interface LocationsBodyProps {
 }
 
 /** The list, or what stands for it: a problem with nothing read, or the skeleton. A later read that failed is said above the rows. */
-export function LocationsBody({ list, what, children }: LocationsBodyProps) {
+export function ListBody({ list, what, children }: ListBodyProps) {
   if (list.problem && !list.hasRowsReadBefore) {
     return <ProblemState problem={list.problem} what={what} onRetry={list.refresh} />;
   }
-  if (list.isLoading) return <LocationListSkeleton what={what} />;
+  if (list.isLoading) return <RecordListSkeleton what={what} />;
   return (
     <>
       {Boolean(list.problem) && (
@@ -95,10 +95,12 @@ export function LocationsBody({ list, what, children }: LocationsBodyProps) {
   );
 }
 
-interface LocationsEmptyStateProps {
+interface RecordsEmptyStateProps {
   icon: LucideIcon;
-  /** "states", "cities", "areas". */
+  /** "states", "cities", "banks". */
   noun: string;
+  /** What the records are for, said when there is none yet. */
+  hint: string;
   /** What was searched for; empty when there is nothing at all. */
   searched: string;
   /** What the search looks at: "the name and the code". */
@@ -108,14 +110,15 @@ interface LocationsEmptyStateProps {
   add: { label: string; onClick: () => void } | null;
 }
 
-export function LocationsEmptyState({
+export function RecordsEmptyState({
   icon,
   noun,
+  hint,
   searched,
   searchLooksAt,
   onClearSearch,
   add,
-}: LocationsEmptyStateProps) {
+}: RecordsEmptyStateProps) {
   return (
     <div className={LIST_FRAME}>
       {searched ? (
@@ -133,7 +136,7 @@ export function LocationsEmptyState({
         <ListEmptyState
           icon={icon}
           title={`No ${noun} yet`}
-          hint="An address is picked from states, their cities and the cities' areas."
+          hint={hint}
           action={
             add && (
               <Button size="sm" onClick={add.onClick}>

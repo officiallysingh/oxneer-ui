@@ -13,7 +13,7 @@ import {
 
 import { SaveButton } from '@/components/common/admin/SaveButton';
 
-interface LocationFormDialogProps {
+interface RecordFormDialogProps {
   open: boolean;
   title: string;
   description: string;
@@ -22,14 +22,14 @@ interface LocationFormDialogProps {
   children: ReactNode;
 }
 
-/** The dialog a state, a city or an area is added or changed in. */
-export function LocationFormDialog({
+/** The dialog a record of the master data is added or changed in. */
+export function RecordFormDialog({
   open,
   title,
   description,
   onClose,
   children,
-}: LocationFormDialogProps) {
+}: RecordFormDialogProps) {
   return (
     <Dialog
       open={open}
@@ -48,7 +48,7 @@ export function LocationFormDialog({
   );
 }
 
-interface LocationFormBodyProps {
+interface RecordFormBodyProps {
   onSubmit: () => void;
   onCancel: () => void;
   isSaving: boolean;
@@ -57,13 +57,13 @@ interface LocationFormBodyProps {
 }
 
 /** The fields of a form in the dialog, with its two buttons. */
-export function LocationFormBody({
+export function RecordFormBody({
   onSubmit,
   onCancel,
   isSaving,
   saveLabel,
   children,
-}: LocationFormBodyProps) {
+}: RecordFormBodyProps) {
   return (
     <form
       noValidate

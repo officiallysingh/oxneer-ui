@@ -7,11 +7,11 @@ import PageHeader from '@/components/common/admin/PageHeader';
 import { QuickSearchInput } from '@/components/common/admin/QuickSearchInput';
 
 import {
-  LocationHeaderActions,
-  LocationList,
-  LocationsBody,
-  LocationsEmptyState,
-} from '../../_locations/_components/LocationListParts';
+  ListHeaderActions,
+  RecordList,
+  ListBody,
+  RecordsEmptyState,
+} from '../../_components/ListParts';
 import { StateBranch } from '../../_locations/_components/StateBranch';
 import { useLocationScreen } from '../../_locations/_context';
 import { useStatesList } from '../../_locations/_hooks/useStatesList';
@@ -38,7 +38,7 @@ export function StatesScreen() {
           list.isLoading ? ABOUT : `${ABOUT} · ${countOf(list.states.length, 'state', 'states')}`
         }
         actions={
-          <LocationHeaderActions onRefresh={list.refresh} isReading={list.isReading} add={add} />
+          <ListHeaderActions onRefresh={list.refresh} isReading={list.isReading} add={add} />
         }
       />
 
@@ -51,24 +51,25 @@ export function StatesScreen() {
         className="max-w-[520px]"
       />
 
-      <LocationsBody list={list} what="list of states">
+      <ListBody list={list} what="list of states">
         {shown.length === 0 ? (
-          <LocationsEmptyState
+          <RecordsEmptyState
             icon={MapPin}
             noun="states"
+            hint="An address is picked from states, their cities and the cities' areas."
             searched={query.trim()}
             searchLooksAt="the name and the code of a state"
             onClearSearch={() => setQuery('')}
             add={add}
           />
         ) : (
-          <LocationList label="States">
+          <RecordList label="States">
             {shown.map((state) => (
               <StateBranch key={state.id} state={state} />
             ))}
-          </LocationList>
+          </RecordList>
         )}
-      </LocationsBody>
+      </ListBody>
     </div>
   );
 }

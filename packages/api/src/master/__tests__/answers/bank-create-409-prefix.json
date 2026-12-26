@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/banks",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/master/banks",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "A bank with this IFSC prefix already exists",
+    "timestamp": "2026-12-26T13:26:12.680317+05:30",
+    "traceId": "34b15ba764e5a98ccf0343b74c8c037e"
+  }
+}

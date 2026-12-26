@@ -6,7 +6,7 @@ import { useLocationScreen } from '../_context';
 import { useCityForm } from '../_hooks/useCityForm';
 import { useStatesList } from '../_hooks/useStatesList';
 import type { CityTarget } from '../_lib/location-forms';
-import { LocationFormBody, LocationFormDialog } from './LocationFormDialog';
+import { RecordFormBody, RecordFormDialog } from '../../_components/RecordFormDialog';
 import { PlaceSelectField } from './PlaceSelectField';
 
 /** Adds a city to a state, or changes one: its name, and the state it lies in. */
@@ -22,7 +22,7 @@ export function CityFormDialog() {
   };
 
   return (
-    <LocationFormDialog
+    <RecordFormDialog
       open={cityForm.isOpen}
       title={saved ? `Edit ${saved.name}` : 'Add city'}
       description={
@@ -33,7 +33,7 @@ export function CityFormDialog() {
       onClose={cityForm.close}
     >
       {target && <CityForm key={cityForm.opening} target={target} onDone={done} />}
-    </LocationFormDialog>
+    </RecordFormDialog>
   );
 }
 
@@ -48,7 +48,7 @@ function CityForm({ target, onDone }: CityFormProps) {
   const editing = target.kind === 'saved';
 
   return (
-    <LocationFormBody
+    <RecordFormBody
       onSubmit={submit}
       onCancel={() => onDone(null)}
       isSaving={isSaving}
@@ -75,6 +75,6 @@ function CityForm({ target, onDone }: CityFormProps) {
         placeholder="Pune"
         autoComplete="off"
       />
-    </LocationFormBody>
+    </RecordFormBody>
   );
 }

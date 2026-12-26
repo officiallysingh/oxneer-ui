@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { locationQueries } from '../_hooks/locationQueries';
 import { areaRowOf, countOf, searchedAreas, type CityRow } from '../_lib/location-rows';
 import { AreaLine } from './AreaLine';
-import { BranchNote, BranchProblem, BranchSkeleton } from './LocationRowParts';
+import { BranchNote, BranchProblem, BranchSkeleton } from '../../_components/RowParts';
 
 /** A large city has some hundreds of areas: they come in steps, and can be narrowed. */
 const STEP = 50;

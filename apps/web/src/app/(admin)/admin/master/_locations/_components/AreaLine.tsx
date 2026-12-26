@@ -3,7 +3,7 @@
 import { useLocationScreen } from '../_context';
 import { isOffered } from '../_lib/location-actions';
 import { placeOf, type AreaRow } from '../_lib/location-rows';
-import { DeleteRowButton, EditRowButton } from './LocationRowParts';
+import { DeleteRowButton, EditRowButton } from '../../_components/RowParts';
 
 interface AreaLineProps {
   area: AreaRow;

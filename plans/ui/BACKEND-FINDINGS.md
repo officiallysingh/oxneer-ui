@@ -902,6 +902,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the form refuses a point off the globe and one coordinate alone, says "Coordinates can be replaced, not removed", and sends the PIN code with every change (`areaRules`, `areaChangeOf` in `apps/web/src/app/(admin)/admin/master/_locations/_lib/location-forms.ts`).
 - **status:** open
 
+### BF-50-08
+
+- **found:** 2026-12-26, T50-05. `DELETE /api/v1/master/banks/{id}` deletes a bank that saved bank accounts are at (`BankService.deleteBank` deletes without asking; `BankDetail.bank` is a `@DocumentReference`). After it `GET /api/v1/users/me/bank-details` and `GET /api/v1/users/{username}/bank-details` answer the account with `"bank": null`, though `BankDetailVM.bank` is required in the document. Seen with a bank and a participant of this lane's own: account saved at the bank, bank deleted (200), the account answered with `bank: null`. No call says whether a bank is used. Two smaller things of the same calls: (2) `BankUpdationRQ` marks `name` and `ifscPrefix` as required in the document, and the backend takes a change of one (`{"name": …}` → 200); (3) a refused prefix answers the message `must match "^[A-Z]^[A-Z]{4}$$"`: the `{4}` of the pattern is filled in a second time (`packages/api/src/master/__tests__/answers/bank-create-400.json`).
+- **kind:** a bug (1, 3), a document that disagrees with the backend (2).
+- **change:** refuse the delete of a bank that an account is at (409 with a code of its own, as a category in use would be), or keep the bank's name and prefix on the account; mark the two fields of `BankUpdationRQ` optional; quote the pattern in the message.
+- **why:** `bankOf` in `packages/api/src/account/bank-details.ts` reads `bank.id` and throws on `null`, so a person with an account at a deleted bank can open none of their bank accounts (Profile, the bank step of an auction), and an administrator none of that person's.
+- **meanwhile:** the delete asks for the bank's name to be typed and says "Delete only a bank that no saved account is at: nothing checks it, and a person with an account at a deleted bank can no longer open their bank accounts" (`deleteWarning` in `apps/web/src/app/(admin)/admin/master/banks/_lib/bank-actions.ts`). The screen cannot check it itself. `updateBank` sends one field against the document's type.
+- **status:** open
+
 ## Track 60
 
 (none yet)

@@ -7,7 +7,7 @@ import { useLocationScreen } from '../_context';
 import { useStateForm } from '../_hooks/useStateForm';
 import { useStatesList } from '../_hooks/useStatesList';
 import type { StateTarget } from '../_lib/location-forms';
-import { LocationFormBody, LocationFormDialog } from './LocationFormDialog';
+import { RecordFormBody, RecordFormDialog } from '../../_components/RecordFormDialog';
 
 /** Adds a state, or changes one. */
 export function StateFormDialog() {
@@ -16,7 +16,7 @@ export function StateFormDialog() {
   const saved = target?.kind === 'saved' ? target.saved : null;
 
   return (
-    <LocationFormDialog
+    <RecordFormDialog
       open={stateForm.isOpen}
       title={saved ? `Edit ${saved.name}` : 'Add state'}
       description={
@@ -27,7 +27,7 @@ export function StateFormDialog() {
       onClose={stateForm.close}
     >
       {target && <StateForm key={stateForm.opening} target={target} onDone={stateForm.close} />}
-    </LocationFormDialog>
+    </RecordFormDialog>
   );
 }
 
@@ -37,7 +37,7 @@ function StateForm({ target, onDone }: { target: StateTarget; onDone: () => void
   const editing = target.kind === 'saved';
 
   return (
-    <LocationFormBody
+    <RecordFormBody
       onSubmit={submit}
       onCancel={onDone}
       isSaving={isSaving}
@@ -74,6 +74,6 @@ function StateForm({ target, onDone }: { target: StateTarget; onDone: () => void
         description="Governed by the union, as Delhi and Chandigarh are."
         marksChange={editing}
       />
-    </LocationFormBody>
+    </RecordFormBody>
   );
 }

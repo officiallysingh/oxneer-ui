@@ -5,6 +5,7 @@ import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/reac
 import { api } from '@/lib/api';
 import { POLL } from '@/lib/polling';
 
+import { readAgain } from '../../_hooks/readAgain';
 import type { LocationPageQuery } from '../_lib/location-search';
 
 export const locationQueries = {
@@ -47,12 +48,7 @@ export const locationQueries = {
     }),
 };
 
-/**
- * Reads everything about locations again, after a change or when the person asks for it. What is
- * being read at that moment is dropped first: an invalidation alone lets a list's first read run
- * on, and one begun before the change would put the rows of before it on the screen.
- */
+/** Reads everything about locations again, after a change or when the person asks for it. */
 export async function readLocationsAgain(queryClient: QueryClient): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: locationQueries.all });
-  await queryClient.invalidateQueries({ queryKey: locationQueries.all });
+  await readAgain(queryClient, locationQueries.all);
 }

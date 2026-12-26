@@ -3,7 +3,7 @@
 import { createContext, use, type ReactNode } from 'react';
 
 import { useOpenRows, type OpenRows } from '../../_hooks/useOpenRows';
-import { useDialogTarget, type DialogTarget } from '../_hooks/useDialogTarget';
+import { useDialogTarget, type DialogTarget } from '../../_hooks/useDialogTarget';
 import {
   useLocationActionStates,
   type LocationActionStates,

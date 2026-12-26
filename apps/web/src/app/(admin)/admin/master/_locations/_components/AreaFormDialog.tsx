@@ -15,7 +15,7 @@ import { useAreaForm } from '../_hooks/useAreaForm';
 import { useStatesList } from '../_hooks/useStatesList';
 import type { AreaFormValues, AreaTarget } from '../_lib/location-forms';
 import { cityRowOf } from '../_lib/location-rows';
-import { LocationFormBody, LocationFormDialog } from './LocationFormDialog';
+import { RecordFormBody, RecordFormDialog } from '../../_components/RecordFormDialog';
 import { PlaceSelectField } from './PlaceSelectField';
 
 /** Adds an area to a city, or changes one: its name, its PIN code, where it is, and the city it lies in. */
@@ -31,14 +31,14 @@ export function AreaFormDialog() {
   };
 
   return (
-    <LocationFormDialog
+    <RecordFormDialog
       open={areaForm.isOpen}
       title={saved ? `Edit ${saved.name}` : 'Add area'}
       description="A part of a city that an address names, with its PIN code."
       onClose={areaForm.close}
     >
       {target && <AreaForm key={areaForm.opening} target={target} onDone={done} />}
-    </LocationFormDialog>
+    </RecordFormDialog>
   );
 }
 
@@ -62,7 +62,7 @@ function AreaForm({ target, onDone }: AreaFormProps) {
   );
 
   return (
-    <LocationFormBody
+    <RecordFormBody
       onSubmit={submit}
       onCancel={() => onDone(null)}
       isSaving={isSaving}
@@ -115,7 +115,7 @@ function AreaForm({ target, onDone }: AreaFormProps) {
         inputClassName="font-mono"
       />
       <CoordinatesField control={form.control} marksChange={editing} />
-    </LocationFormBody>
+    </RecordFormBody>
   );
 }
 

@@ -9,11 +9,11 @@ import { QuickSearchInput } from '@/components/common/admin/QuickSearchInput';
 
 import type { AreasPage, CitiesPage } from '../_hooks/useLocationPage';
 import {
-  LocationHeaderActions,
-  LocationList,
-  LocationsBody,
-  LocationsEmptyState,
-} from './LocationListParts';
+  ListHeaderActions,
+  RecordList,
+  ListBody,
+  RecordsEmptyState,
+} from '../../_components/ListParts';
 
 interface LocationPageScreenProps<Row extends { id: string }> {
   title: string;
@@ -48,7 +48,7 @@ export function LocationPageScreen<Row extends { id: string }>({
         title={title}
         description={description}
         actions={
-          <LocationHeaderActions onRefresh={list.refresh} isReading={list.isReading} add={add} />
+          <ListHeaderActions onRefresh={list.refresh} isReading={list.isReading} add={add} />
         }
       />
 
@@ -61,20 +61,21 @@ export function LocationPageScreen<Row extends { id: string }>({
         className="max-w-[520px]"
       />
 
-      <LocationsBody list={list} what={`list of ${noun}`}>
+      <ListBody list={list} what={`list of ${noun}`}>
         {list.rows.length === 0 ? (
-          <LocationsEmptyState
+          <RecordsEmptyState
             icon={icon}
             noun={noun}
+            hint="An address is picked from states, their cities and the cities' areas."
             searched={list.searched}
             searchLooksAt={searchLooksAt}
             onClearSearch={() => list.setSearch('')}
             add={add}
           />
         ) : (
-          <LocationList label={title}>{list.rows.map((row) => renderRow(row))}</LocationList>
+          <RecordList label={title}>{list.rows.map((row) => renderRow(row))}</RecordList>
         )}
-      </LocationsBody>
+      </ListBody>
 
       <PaginationBar
         pageIndex={list.pageIndex}

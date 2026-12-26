@@ -18,7 +18,7 @@ import {
   DeleteRowButton,
   EditRowButton,
   RowToggle,
-} from './LocationRowParts';
+} from '../../_components/RowParts';
 
 /** A state, which opens onto its cities. */
 export function StateBranch({ state }: { state: StateRow }) {

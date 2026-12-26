@@ -17,7 +17,8 @@ import {
 } from '../_lib/location-forms';
 import { cityRowOf } from '../_lib/location-rows';
 import { locationQueries } from './locationQueries';
-import { useLocationForm, type FieldRefusal } from './useLocationForm';
+import type { FieldRefusal } from '../../_hooks/useRecordForm';
+import { useLocationForm } from './useLocationForm';
 
 const TAKEN: FieldRefusal<CityFormValues> = {
   field: 'name',

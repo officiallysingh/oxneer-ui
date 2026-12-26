@@ -7,7 +7,12 @@ import { locationQueries } from '../_hooks/locationQueries';
 import { isOffered } from '../_lib/location-actions';
 import { countOf, type CityRow } from '../_lib/location-rows';
 import { AreasOfCity } from './AreasOfCity';
-import { AddUnderRowButton, DeleteRowButton, EditRowButton, RowToggle } from './LocationRowParts';
+import {
+  AddUnderRowButton,
+  DeleteRowButton,
+  EditRowButton,
+  RowToggle,
+} from '../../_components/RowParts';
 
 interface CityBranchProps {
   city: CityRow;

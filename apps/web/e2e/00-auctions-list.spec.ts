@@ -79,6 +79,35 @@ function sidewaysScrollNeededFor(row: Locator): Promise<number> {
   });
 }
 
+/**
+ * How much of an item's width shows inside the box around it that scrolls sideways: 1 when all
+ * of it does. How far down the page the strip stands is no part of it.
+ */
+function shareShownInItsStrip(item: Locator): Promise<number> {
+  return item.evaluate((element) => {
+    let strip = element.parentElement;
+    while (strip && !['auto', 'scroll'].includes(getComputedStyle(strip).overflowX)) {
+      strip = strip.parentElement;
+    }
+    if (!strip) return 1;
+    const shown = strip.getBoundingClientRect();
+    const whole = element.getBoundingClientRect();
+    const overlap = Math.min(whole.right, shown.right) - Math.max(whole.left, shown.left);
+    return Math.max(0, overlap) / whole.width;
+  });
+}
+
+/** How far down the page, or any box around an item, has been scrolled: 0 at the top. */
+function scrolledDownAround(item: Locator): Promise<number> {
+  return item.evaluate((element) => {
+    let furthest = window.scrollY;
+    for (let box = element.parentElement; box; box = box.parentElement) {
+      furthest = Math.max(furthest, box.scrollTop);
+    }
+    return furthest;
+  });
+}
+
 test('an auction about to start goes to Live and then to Failed on the list, without a reload', async ({
   page,
   browseAs,
@@ -325,7 +354,10 @@ test.describe('on a phone', () => {
     // looked at once every count is shown, because each count pushes the tabs after it. The
     // browser scrolls by whole pixels, so a fraction of one may stay cut off.
     await expect(page.getByRole('tab').filter({ hasText: /\d$/ })).toHaveCount(7);
-    await expect(page.getByRole('tab', { name: /^Live/ })).toBeInViewport({ ratio: 0.95 });
+    // Only the strip is moved: the page stays at its top, whatever "Needs attention" holds above.
+    const liveTab = page.getByRole('tab', { name: /^Live/ });
+    await expect.poll(() => shareShownInItsStrip(liveTab)).toBeGreaterThan(0.95);
+    expect(await scrolledDownAround(liveTab)).toBe(0);
     const card = page.getByRole('article').filter({ hasText: live.title });
     await expect(card).toHaveCount(1);
     await expect(page.getByRole('table')).toBeHidden();

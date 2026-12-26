@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** none. T20-27 and T20-28, made at the merge of lane 30 with answers 2 and 4, are done; what is left is the delete of shared changes 10 and 11, after lane 40. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
+- **Next task:** none. T20-27 to T20-29, made at the merge of lane 30 (answers 2 and 4, and what the list's journeys showed), are done; what is left is the delete of shared changes 10 and 11, after lane 40. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -605,6 +605,20 @@ Added on 2026-12-26 from answer 4, made at the merge of lane 30, whose view has 
   - Deleted: `wizard/steps/Step7Invite.tsx`, `wizard/invite/**` (six files), `_context/InviteAuctionContext.tsx`, `InviteStats`, the frame's `inviteStats` and `finish`: 1,800 lines, all of them on `@oxneer/api/legacy`.
 - **Left for the delete after lane 40** (shared changes 10 and 11): `savedShapesOf` still works out the minimum of participants and the start for the screen that is gone; only its schedule is read (the price rules' time track).
 - **Checked:** unit tests of the way on, the publish (public, by invitation, refused), the frozen review, the status card and the six steps; jest of the auctions feature (97 suites, 1,731 tests); `npm run typecheck`, `npm run lint` (no errors), the UI rules (0 in 93 files). On the real backend: the journeys that publish or read a frozen setup (`20-review`, `20-setup-open`, `20-setup-clock`, `20-setup-sealed`, `20-list-actions`, `20-setup-frame`, `20-clock`, `20-sealed`: 33 pass), which now expect the auction's page after a publish. In the browser, dark at 1440 and light at 390: a private auction published from the review opened its page with "Invite people" open and focused; its setup opened again shows six steps, the frozen notice and the card with "Invite people"; no page wider than its window, no console error.
+
+### T20-29 The list waits for "Needs attention", and only the tab strip moves
+
+Added on 2026-12-26: two phone journeys of the list failed about one run in three after the merge of lane 30, and both showed a defect of the screen.
+
+- **Status:** done (2026-12-26)
+- **Found:**
+  - **The block arrived after the tabs and the filters.** It is read by its own call. Someone who opened the sort menu at once had the block arrive a moment later and push the menu down with its button: on a phone from 345 px to 883 px in a window of 844, where the open menu cannot be reached or scrolled to (measured on the real backend, three runs of four).
+  - **The tab strip moved the page.** `scrollIntoView` on the chosen tab also scrolls the page until the strip is on the screen: with the block above the tabs the page jumped down past the block when it opened on a phone, although the comment said "only the strip moves".
+- **Done:**
+  - `useAuctionAttention` says whether its first read has answered (`isRead`, also true after a problem). Until then the page shows its header and a skeleton of what stands below (`AuctionsPageSkeleton`); the block, the tabs, the filters and the list then appear together, each in its place.
+  - `AuctionsStatusTabs` sets the strip's own `scrollLeft` (`_lib/strip-scroll.ts`, `scrollLeftShowing`, with unit tests); the page is not scrolled.
+- **Files:** `page.tsx`, `_hooks/useAuctionAttention.ts`, `_components/list/{AuctionsListStates,AuctionsStatusTabs}.tsx`, `_lib/strip-scroll.ts` and its test, `e2e/00-auctions-list.spec.ts` (the phone test asks that the chosen tab shows in its strip and that the page stands at its top).
+- **Checked:** on the real backend at 390 wide the open sort menu stays where it opened (four runs of four); `20-list-filters`' phone test and `00-auctions-list`'s phone test pass six times of six each, where each failed about one run in three; `npm run typecheck`, `npm run lint` (no errors), the UI rules, jest of the auctions feature.
 
 ## End-of-track review
 

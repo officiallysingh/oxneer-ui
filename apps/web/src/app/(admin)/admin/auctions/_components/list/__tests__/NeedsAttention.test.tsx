@@ -59,7 +59,13 @@ function signedInWith(...permissions: (Permission | 'platform.superadmin')[]) {
 }
 
 function attentionOf(entries: AuctionAttention[], problem: unknown = null): AuctionsAttention {
-  return { entries, byAuction: attentionByAuction(entries), problem, readAgain: jest.fn() };
+  return {
+    entries,
+    byAuction: attentionByAuction(entries),
+    problem,
+    isRead: true,
+    readAgain: jest.fn(),
+  };
 }
 
 function renderBlock(attention: AuctionsAttention) {

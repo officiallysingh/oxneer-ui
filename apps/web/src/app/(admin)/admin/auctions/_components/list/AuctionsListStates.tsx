@@ -24,6 +24,23 @@ export function AuctionsListSkeleton() {
   );
 }
 
+/**
+ * The page below its header, until it is known whether an auction needs attention. The block that
+ * says so stands above the tabs: arriving after them it would push the tabs, the filters and a
+ * menu someone had just opened down the page, on a phone off the screen.
+ */
+export function AuctionsPageSkeleton() {
+  return (
+    <div className="space-y-4" data-slot="auctions-page-skeleton">
+      <Skeleton className="h-10 w-full max-w-xl" />
+      <Skeleton className="h-10 w-full" />
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <AuctionsListSkeleton />
+      </div>
+    </div>
+  );
+}
+
 /** Empty list: no auctions at all, or none matching the filters. */
 export function AuctionsEmptyState({
   filtered,

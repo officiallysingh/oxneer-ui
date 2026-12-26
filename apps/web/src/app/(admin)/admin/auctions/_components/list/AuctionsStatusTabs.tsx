@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from '@oxneer/ui';
 import { TabCount } from '@/components/common/admin/TabCount';
 
 import { STATUS_TABS, type StatusTabId } from '../../_lib/auctions-filters';
+import { scrollLeftShowing } from '../../_lib/strip-scroll';
 import type { StatusCounts } from '../../_hooks/useAuctionStatusCounts';
 
 interface AuctionsStatusTabsProps {
@@ -23,10 +24,16 @@ export function AuctionsStatusTabs({ value, counts, onChange }: AuctionsStatusTa
   // The tabs are wider than a phone. The strip is moved to the chosen tab, which the address
   // can name before any tab was pressed: when it is chosen and as the counts come in, not at
   // every later read of them, which would undo the viewer's own scrolling. Only the strip
-  // moves, not the page.
+  // moves, never the page, whatever stands above the tabs.
   useEffect(() => {
-    const chosen = strip.current?.querySelector<HTMLElement>('[data-state="active"]');
-    chosen?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const box = strip.current;
+    const chosen = box?.querySelector<HTMLElement>('[data-state="active"]');
+    if (!box || !chosen) return;
+    box.scrollLeft = scrollLeftShowing(
+      box.scrollLeft,
+      box.getBoundingClientRect(),
+      chosen.getBoundingClientRect(),
+    );
   }, [value, countsShown]);
 
   return (

@@ -16,6 +16,11 @@ export interface AuctionsAttention {
   byAuction: AttentionByAuction;
   /** Why the read failed. Then nothing is known to wait, which is not the same as nothing waiting. */
   problem: unknown;
+  /**
+   * Whether the first read has answered, with entries or with a problem. Until then the page does
+   * not know how much room the block above the list takes.
+   */
+  isRead: boolean;
   readAgain: () => void;
 }
 
@@ -29,6 +34,7 @@ export function useAuctionAttention(): AuctionsAttention {
     entries,
     byAuction,
     problem: attention.data === undefined ? attention.error : null,
+    isRead: !attention.isPending,
     readAgain: () => void attention.refetch(),
   };
 }

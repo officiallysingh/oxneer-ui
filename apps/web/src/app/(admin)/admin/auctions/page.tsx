@@ -17,7 +17,11 @@ import type { AuctionRowHandlers } from './_components/list/AuctionActionsMenu';
 import { AuctionCard } from './_components/list/AuctionCard';
 import { AuctionsActiveFilterChips } from './_components/list/AuctionsActiveFilterChips';
 import { AuctionsFilterBar } from './_components/list/AuctionsFilterBar';
-import { AuctionsEmptyState, AuctionsListSkeleton } from './_components/list/AuctionsListStates';
+import {
+  AuctionsEmptyState,
+  AuctionsListSkeleton,
+  AuctionsPageSkeleton,
+} from './_components/list/AuctionsListStates';
 import { AuctionsStatusTabs } from './_components/list/AuctionsStatusTabs';
 import { NeedsAttention, type AttentionEntry } from './_components/list/NeedsAttention';
 import { buildAuctionListColumns } from './_components/list/auctionListColumns';
@@ -111,97 +115,103 @@ export default function AuctionsPage() {
         }
       />
 
-      <NeedsAttention
-        attention={attention}
-        busyIds={actions.busyIds}
-        onRun={(entry) =>
-          setPending({ kind: 'run', auction: auctionOf(entry), message: entry.message ?? '' })
-        }
-        onCancel={(entry) => setPending({ kind: 'cancel', auction: auctionOf(entry) })}
-      />
-
-      <AuctionsStatusTabs
-        value={filters.status}
-        counts={counts}
-        onChange={(status) => updateFilters({ status })}
-      />
-
-      <AuctionsFilterBar
-        filters={filters}
-        onChange={updateFilters}
-        onCategoriesChange={setCategories}
-        categoryOptions={categoryOptions}
-        subCategoryOptions={subCategoryOptions}
-        listingNames={listingNames}
-        sort={list.sort}
-        onSortChange={list.setSort}
-      />
-
-      <AuctionsActiveFilterChips
-        filters={filters}
-        onChange={updateFilters}
-        onCategoriesChange={setCategories}
-        onClearAll={resetFilters}
-        categoryOptions={categoryOptions}
-        subCategoryOptions={subCategoryOptions}
-        listingNames={listingNames}
-      />
-
-      {list.problem && list.hasRowsReadBefore && (
-        <ErrorAlert message="The list could not be read again. It shows what was read last." />
-      )}
-
-      {list.problem && !list.hasRowsReadBefore ? (
-        <ProblemState problem={list.problem} what="list of auctions" onRetry={list.refresh} />
+      {!attention.isRead ? (
+        <AuctionsPageSkeleton />
       ) : (
-        <DataTable
-          data={list.auctions}
-          columns={buildAuctionListColumns(handlers, attention.byAuction)}
-          isLoading={list.isLoading}
-          manualSorting
-          sorting={tableSortOf(list.sort)}
-          onSortingChange={(sorting) => list.setSort(sortOfTable(sorting))}
-          hideSearch
-          getRowId={(a) => a.id}
-          onRowClick={handlers.onView}
-          manualPagination
-          pageIndex={list.pageIndex}
-          pageCount={list.totalPages}
-          rowCount={list.totalRecords}
-          pageSize={list.pageSize}
-          onPageChange={list.setPageIndex}
-          pageSizeOptions={PAGE_SIZE_OPTIONS}
-          onPageSizeChange={list.setPageSize}
-          itemLabel="auctions"
-          loadingState={<AuctionsListSkeleton />}
-          emptyState={
-            <AuctionsEmptyState
-              filtered={hasAnyFilter(filters)}
-              onClearFilters={resetFilters}
-              onCreate={createAuction}
-            />
-          }
-          mobileFooter={
-            <ListMobileFooter
-              action={
-                <Button className="h-11" onClick={createAuction}>
-                  <Plus />
-                  New auction
-                </Button>
-              }
+        <>
+          <NeedsAttention
+            attention={attention}
+            busyIds={actions.busyIds}
+            onRun={(entry) =>
+              setPending({ kind: 'run', auction: auctionOf(entry), message: entry.message ?? '' })
+            }
+            onCancel={(entry) => setPending({ kind: 'cancel', auction: auctionOf(entry) })}
+          />
+
+          <AuctionsStatusTabs
+            value={filters.status}
+            counts={counts}
+            onChange={(status) => updateFilters({ status })}
+          />
+
+          <AuctionsFilterBar
+            filters={filters}
+            onChange={updateFilters}
+            onCategoriesChange={setCategories}
+            categoryOptions={categoryOptions}
+            subCategoryOptions={subCategoryOptions}
+            listingNames={listingNames}
+            sort={list.sort}
+            onSortChange={list.setSort}
+          />
+
+          <AuctionsActiveFilterChips
+            filters={filters}
+            onChange={updateFilters}
+            onCategoriesChange={setCategories}
+            onClearAll={resetFilters}
+            categoryOptions={categoryOptions}
+            subCategoryOptions={subCategoryOptions}
+            listingNames={listingNames}
+          />
+
+          {list.problem && list.hasRowsReadBefore && (
+            <ErrorAlert message="The list could not be read again. It shows what was read last." />
+          )}
+
+          {list.problem && !list.hasRowsReadBefore ? (
+            <ProblemState problem={list.problem} what="list of auctions" onRetry={list.refresh} />
+          ) : (
+            <DataTable
+              data={list.auctions}
+              columns={buildAuctionListColumns(handlers, attention.byAuction)}
+              isLoading={list.isLoading}
+              manualSorting
+              sorting={tableSortOf(list.sort)}
+              onSortingChange={(sorting) => list.setSort(sortOfTable(sorting))}
+              hideSearch
+              getRowId={(a) => a.id}
+              onRowClick={handlers.onView}
+              manualPagination
               pageIndex={list.pageIndex}
               pageCount={list.totalPages}
+              rowCount={list.totalRecords}
               pageSize={list.pageSize}
-              itemCount={list.auctions.length}
-              totalRecords={list.totalRecords}
               onPageChange={list.setPageIndex}
-              isLoading={list.isLoading}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              onPageSizeChange={list.setPageSize}
+              itemLabel="auctions"
+              loadingState={<AuctionsListSkeleton />}
+              emptyState={
+                <AuctionsEmptyState
+                  filtered={hasAnyFilter(filters)}
+                  onClearFilters={resetFilters}
+                  onCreate={createAuction}
+                />
+              }
+              mobileFooter={
+                <ListMobileFooter
+                  action={
+                    <Button className="h-11" onClick={createAuction}>
+                      <Plus />
+                      New auction
+                    </Button>
+                  }
+                  pageIndex={list.pageIndex}
+                  pageCount={list.totalPages}
+                  pageSize={list.pageSize}
+                  itemCount={list.auctions.length}
+                  totalRecords={list.totalRecords}
+                  onPageChange={list.setPageIndex}
+                  isLoading={list.isLoading}
+                />
+              }
+              renderMobileCard={(a) => (
+                <AuctionCard auction={a} handlers={handlers} attention={attention.byAuction} />
+              )}
             />
-          }
-          renderMobileCard={(a) => (
-            <AuctionCard auction={a} handlers={handlers} attention={attention.byAuction} />
           )}
-        />
+        </>
       )}
 
       <ConfirmDialog

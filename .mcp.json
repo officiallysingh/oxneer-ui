@@ -1,16 +1,29 @@
 {
   "mcpServers": {
     "playwright": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "@playwright/mcp@0.0.84"]
+      "command": "node",
+      "args": [
+        "-e",
+        "require('child_process').spawn('npx -y ' + process.argv.slice(1).join(' '), { stdio: 'inherit', shell: true })",
+        "@playwright/mcp@0.0.84"
+      ]
     },
     "shadcn": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "shadcn@4.23.0", "mcp"]
+      "command": "node",
+      "args": [
+        "-e",
+        "require('child_process').spawn('npx -y ' + process.argv.slice(1).join(' '), { stdio: 'inherit', shell: true })",
+        "shadcn@4.23.0",
+        "mcp"
+      ]
     },
     "context7": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "@upstash/context7-mcp@4.5.1"]
+      "command": "node",
+      "args": [
+        "-e",
+        "require('child_process').spawn('npx -y ' + process.argv.slice(1).join(' '), { stdio: 'inherit', shell: true })",
+        "@upstash/context7-mcp@4.5.1"
+      ]
     }
   }
 }

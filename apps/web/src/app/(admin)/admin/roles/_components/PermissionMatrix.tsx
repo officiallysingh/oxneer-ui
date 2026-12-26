@@ -56,7 +56,7 @@ export function PermissionMatrix({
 
   if (rows.length === 0 && other.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
         {q ? `No permissions match “${query.trim()}”.` : 'No permissions exist yet.'}
       </p>
     );
@@ -65,7 +65,7 @@ export function PermissionMatrix({
   return (
     <div className="space-y-4">
       {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="overflow-x-auto rounded-md border border-border">
           <table className="w-full min-w-[420px] text-sm">
             <thead className="bg-muted/50">
               <tr className="h-10">
@@ -108,7 +108,7 @@ export function PermissionMatrix({
       {other.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-sm font-semibold text-foreground">Other</h4>
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="divide-y divide-border rounded-md border border-border">
             {other.map((p) => {
               const changed = differs([p.id], selected, original);
               return (

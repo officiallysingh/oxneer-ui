@@ -24,7 +24,7 @@ export function ListingPicture({ listing, className }: ListingPictureProps) {
     <div
       data-slot="listing-picture"
       className={cn(
-        'grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted',
+        'grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted',
         className,
       )}
     >

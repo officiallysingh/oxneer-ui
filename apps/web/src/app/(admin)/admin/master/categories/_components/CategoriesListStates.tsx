@@ -16,7 +16,7 @@ export function CategoriesListSkeleton() {
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="flex items-center gap-3 p-4">
-            <Skeleton className="h-12 w-12 rounded-lg" />
+            <Skeleton className="h-12 w-12 rounded-md" />
             <Skeleton className="h-4 w-2/5" />
           </div>
           <div className="border-t border-border bg-muted/20 px-4 py-3.5">

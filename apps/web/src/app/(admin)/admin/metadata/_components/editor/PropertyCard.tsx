@@ -59,7 +59,7 @@ export function PropertyCard({
   const Chevron = isOpen ? ChevronDown : ChevronRight;
 
   return (
-    <li className="rounded-lg border border-border bg-card">
+    <li className="rounded-md border border-border bg-card">
       <div className="flex items-center gap-1 py-1 pl-1 pr-1.5">
         <Button
           type="button"
@@ -257,7 +257,7 @@ function ListEntrySettings({ path, item, onChange }: ListEntrySettingsProps) {
   const entryTypes = dataTypes.filter((type) => type.name !== 'LIST');
 
   return (
-    <div className="space-y-4 rounded-lg border border-dashed border-border p-3 sm:p-4">
+    <div className="space-y-4 rounded-md border border-dashed border-border p-3 sm:p-4">
       <div className="md:max-w-[50%] md:pr-2">
         <SelectField<DataTypeName>
           id={fieldIdOf(`${path}.dataType`)}

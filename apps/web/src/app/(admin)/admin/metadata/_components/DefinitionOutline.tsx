@@ -11,7 +11,7 @@ interface DefinitionOutlineProps {
 /** The fields of a definition, read-only: each with its name and its type, a group's fields under it. */
 export function DefinitionOutline({ definitions }: DefinitionOutlineProps) {
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
+    <ul className="divide-y divide-border rounded-md border border-border">
       {definitions.map((definition) => (
         <OutlineRow key={definition.name} definition={definition} />
       ))}

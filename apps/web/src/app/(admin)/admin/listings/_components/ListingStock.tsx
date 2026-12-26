@@ -61,7 +61,7 @@ interface StockFigureProps {
 
 function StockFigure({ label, quantity, meaning }: StockFigureProps) {
   return (
-    <div className="rounded-lg border border-border px-3 py-2.5">
+    <div className="rounded-md border border-border px-3 py-2.5">
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className="font-display text-xl font-semibold tabular-nums text-foreground">
         {quantity}

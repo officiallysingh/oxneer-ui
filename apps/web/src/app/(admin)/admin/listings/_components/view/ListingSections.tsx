@@ -113,8 +113,8 @@ export function FilesSections({ listing }: { listing: Listing }) {
               aria-label="Loading pictures"
               className="grid grid-cols-2 gap-3 sm:grid-cols-4"
             >
-              <Skeleton className="aspect-square w-full rounded-lg" />
-              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="aspect-square w-full rounded-md" />
+              <Skeleton className="aspect-square w-full rounded-md" />
             </div>
           )}
         </div>

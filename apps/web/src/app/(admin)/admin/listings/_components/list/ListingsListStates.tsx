@@ -18,7 +18,7 @@ export function ListingsListSkeleton() {
     <div aria-busy="true" aria-label="Loading listings" className="divide-y divide-border">
       {SKELETON_WIDTHS.map(([name, description], index) => (
         <div key={index} className="flex h-16 items-center gap-3 px-4">
-          <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+          <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
           <div className="flex flex-1 flex-col gap-1.5">
             <Skeleton className="h-2.5" style={{ width: name }} />
             <Skeleton className="h-2.5" style={{ width: description }} />

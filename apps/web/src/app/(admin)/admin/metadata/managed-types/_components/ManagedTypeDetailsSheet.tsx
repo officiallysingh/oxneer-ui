@@ -65,7 +65,7 @@ function ManagedTypeDetails({ row, onDelete }: ManagedTypeDetailsProps) {
         {earlier !== null && earlier !== type.latestRevision && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[13px] text-foreground"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-[13px] text-foreground"
           >
             Showing the fields of {revisionLabel(earlier).toLowerCase()}, an earlier one.
             <Button variant="outline" size="sm" onClick={() => setEarlier(null)}>

@@ -106,7 +106,7 @@ function RuleRow({ path, rule, dataType, onChange, onRemove }: RuleRowProps) {
   const bounds = boundLabels(rule.type, dataType);
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-background p-3">
+    <div className="space-y-3 rounded-md border border-border bg-background p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-foreground">{label}</p>
         <IconAction

@@ -41,7 +41,7 @@ export function RevisionsList({ typeId, latest, shown, onShow }: RevisionsListPr
   }
 
   return (
-    <ol aria-label="Revisions" className="divide-y divide-border rounded-lg border border-border">
+    <ol aria-label="Revisions" className="divide-y divide-border rounded-md border border-border">
       {revisionsNewestFirst(read.data).map((revision) => {
         const number = revision.revision ?? 1;
         return (

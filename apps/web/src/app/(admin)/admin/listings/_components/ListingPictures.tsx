@@ -35,7 +35,7 @@ export function ListingPictures({
     <ul aria-label="Pictures" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {pictures.map((picture) => (
         <li key={picture.id} className="min-w-0 space-y-1.5">
-          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-muted">
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-md border border-border bg-muted">
             <Picture
               address={picture.id ? fileContentAddress(place, picture.id) : null}
               alt={picture.fileName ?? 'Picture of the listing'}

@@ -49,7 +49,7 @@ export function CategoryCard({
       className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-start gap-3 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-2xl">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-2xl">
           <CategoryIcon value={category.icon} size={22} />
         </div>
         <h3 className="min-w-0 flex-1 self-center break-words font-semibold text-foreground">

@@ -866,6 +866,24 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the form says each rule in a sentence before anything is sent (`permissionRules` in `apps/web/src/app/(admin)/admin/permissions/_lib/permission-form.ts`) and asks for a description.
 - **status:** open
 
+### BF-50-04
+
+- **found:** 2026-12-26, T50-03. The `icon` of a category and of a sub-category (`CategoryCreationRQ`, `CategoryUpdationRQ`, `SubCategoryCreationRQ`, `SubCategoryUpdationRQ`: `@Size(min = 2, max = 255)`). (1) An icon cannot be taken away: `PATCH` with `icon: null` changes nothing (200, the icon stays), with `icon: ""` it answers 400 "size must be between 2 and 255". (2) An emoji that is one UTF-16 character is refused with the same sentence (`packages/api/src/master/__tests__/answers/category-create-400.json`, sent `"icon": "⌚"`). The UI's picker offers seven such: ⭐ ✨ ⌚ ⛵ ⚽ ⚾ ☕, the star first of all.
+- **kind:** a bug (2), and a change no call makes (1).
+- **change:** take an icon of one character (`min = 1`), and let an empty `icon` on `PATCH` remove it.
+- **why:** a person picks the star and is told a size; a person who picked a wrong icon can replace it and never have none.
+- **meanwhile:** the form refuses both with a sentence before anything is sent ("This icon can’t be saved. Pick another.", "An icon can be replaced, not removed"; `categoryRules` in `apps/web/src/app/(admin)/admin/master/categories/_lib/category-form.ts`).
+- **status:** open
+
+### BF-50-05
+
+- **found:** 2026-12-26, T50-03. `DELETE /api/v1/master/sub-categories/{id}` and `DELETE /api/v1/master/categories/{id}` (which deletes the category's sub-categories with it, `CategoryService.deleteCategory`) answer 200 also when listings use the sub-category. Seen with a listing made for it: after the delete of its sub-category and of its category the listing is read as before, with `category` and `subCategory` by the names it was saved with, both ids pointing at nothing. Nothing tells the person who deletes that anything used it, and no call says how many listings or auctions use a sub-category.
+- **kind:** a question of design, and a call the screen needs.
+- **change:** refuse the delete of a sub-category that listings or auctions use (409 with the count), or answer the count so that the screen can say it before the delete.
+- **why:** such a listing cannot be found by its sub-category any more (the filter offers only the ones that exist), and an edit of it has no sub-category to keep.
+- **meanwhile:** the confirmation says what is true in every case: the sub-categories go with their category, and "Listings and auctions that use it keep the name they were saved with" (`_lib/category-actions.ts`).
+- **status:** open
+
 ## Track 60
 
 (none yet)

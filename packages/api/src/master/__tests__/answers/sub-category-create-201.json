@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/categories/6b2f6920847646b18de4bcaa/sub-categories",
+  "status": 201,
+  "etag": null,
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f6921847646b18de4bcae"
+  },
+  "location": "http://localhost:8090/api/v1/master/sub-categories/6b2f6921847646b18de4bcae"
+}

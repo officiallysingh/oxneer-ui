@@ -1,144 +1,179 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { CategoryVM, SubCategoryVM } from '@oxneer/api/legacy';
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@oxneer/ui';
+
 import Tip from '@/components/common/admin/Tip';
 import { CategoryIcon } from '@/components/common/CategoryIcon';
-import { NestedState } from '@/components/common/master';
+
+import type { CategoryActionStates } from '../_hooks/useCategoryActionStates';
+import { categoryHref, isOffered } from '../_lib/category-actions';
+import type { CategoryRow, SubCategoryRow } from '../_lib/category-tree';
+
+/** What a card can do. Built once by the page. */
+export interface CategoryCardHandlers {
+  onDelete: (category: CategoryRow) => void;
+  onDeleteSubCategory: (subCategory: SubCategoryRow) => void;
+}
 
 interface CategoryCardProps {
-  category: CategoryVM;
+  category: CategoryRow;
   expanded: boolean;
-  loadingSubs: boolean;
-  /** `undefined` until the card has been opened once. */
-  subCategories?: SubCategoryVM[];
   onToggle: () => void;
-  onDelete: () => void;
-  onDeleteSubCategory: (sub: SubCategoryVM) => void;
+  /** What the signed-in user may do; a reader gets the card with no button but the toggle. */
+  actions: CategoryActionStates;
+  handlers: CategoryCardHandlers;
 }
 
-function SubCategoryChips({
-  subCategories,
-  onDelete,
-}: {
-  subCategories: SubCategoryVM[];
-  onDelete: (sub: SubCategoryVM) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {subCategories.map((sub) => (
-        <div
-          key={sub.id}
-          className="group flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs"
-        >
-          {sub.icon && <CategoryIcon value={sub.icon} size={14} />}
-          <span className="text-foreground font-medium">{sub.name}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onDelete(sub)}
-            className="ml-0.5 h-5 w-5 text-muted-foreground hover:text-destructive"
-            aria-label={`Delete ${sub.name}`}
-          >
-            <Trash2 className="h-3 w-3" />
-          </Button>
-        </div>
-      ))}
-    </div>
-  );
-}
+const ICON_BUTTON = 'h-11 w-11 text-muted-foreground hover:text-foreground md:h-9 md:w-9';
+const DELETE_BUTTON =
+  'h-11 w-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:h-9 md:w-9';
 
+const plural = (count: number) => `${count} ${count === 1 ? 'sub-category' : 'sub-categories'}`;
+
+/** A category with its sub-categories, which open under it. */
 export function CategoryCard({
   category,
   expanded,
-  loadingSubs,
-  subCategories,
   onToggle,
-  onDelete,
-  onDeleteSubCategory,
+  actions,
+  handlers,
 }: CategoryCardProps) {
-  const ToggleIcon = expanded ? ChevronUp : ChevronDown;
-  const countSuffix = subCategories ? ` (${subCategories.length})` : '';
-  const newSubHref = `/admin/master/categories/${category.id}/subcategories/new`;
+  const ToggleIcon = expanded ? ChevronDown : ChevronRight;
+  const panelId = `sub-categories-of-${category.id}`;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col transition-shadow hover:shadow-admin-md">
-      <div className="p-4 flex items-start gap-3">
-        <div className="shrink-0 h-12 w-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl">
+    <article
+      aria-label={category.name}
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+    >
+      <div className="flex items-start gap-3 p-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-2xl">
           <CategoryIcon value={category.icon} size={22} />
         </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground truncate" title={category.name}>
-            {category.name}
-          </h3>
-          {category.code && (
-            <span className="font-mono text-xs text-muted-foreground">{category.code}</span>
+        <h3 className="min-w-0 flex-1 self-center break-words font-semibold text-foreground">
+          {category.name}
+        </h3>
+        <div className="flex shrink-0 items-center">
+          {isOffered(actions.ofCategory, 'edit') && (
+            <Tip label="Edit category">
+              <Button asChild variant="ghost" size="icon" className={ICON_BUTTON}>
+                <Link href={categoryHref.edit(category)} aria-label={`Edit ${category.name}`}>
+                  <Pencil />
+                </Link>
+              </Button>
+            </Tip>
           )}
-        </div>
-        <div className="flex items-center gap-0.5 shrink-0">
-          <Tip label="Edit category">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              <Link
-                href={`/admin/master/categories/${category.id}/edit`}
-                aria-label="Edit category"
+          {isOffered(actions.ofCategory, 'delete') && (
+            <Tip label="Delete category">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={DELETE_BUTTON}
+                onClick={() => handlers.onDelete(category)}
+                aria-label={`Delete ${category.name}`}
               >
-                <Pencil className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </Tip>
-          <Tip label="Delete category">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={onDelete}
-              aria-label="Delete category"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </Tip>
+                <Trash2 />
+              </Button>
+            </Tip>
+          )}
         </div>
       </div>
 
-      <div className="mt-auto border-t border-border px-4 py-2.5 flex items-center justify-between bg-muted/20">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-muted/20 px-2 py-1">
         <Button
           type="button"
           variant="ghost"
+          size="sm"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="h-auto gap-1.5 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+          aria-controls={panelId}
+          className="h-11 gap-1.5 px-2 text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground md:h-9"
         >
-          <ToggleIcon className="h-3.5 w-3.5" />
-          {expanded ? 'Hide' : 'Show'} sub-categories{countSuffix}
+          <ToggleIcon aria-hidden />
+          {plural(category.subCategories.length)}
         </Button>
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="h-6 px-2 text-xs text-primary hover:text-primary hover:bg-primary/10 gap-1"
-        >
-          <Link href={newSubHref}>
-            <Plus className="h-3 w-3" />
-            Add sub
-          </Link>
-        </Button>
+        {isOffered(actions.ofCategory, 'addSubCategory') && (
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-11 gap-1 px-2 text-primary hover:bg-primary/10 hover:text-primary md:h-9"
+          >
+            <Link
+              href={categoryHref.newSubCategory(category)}
+              aria-label={`Add a sub-category to ${category.name}`}
+            >
+              <Plus aria-hidden />
+              Add sub-category
+            </Link>
+          </Button>
+        )}
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4 pt-3 border-t border-border bg-muted/10">
-          <NestedState loading={loadingSubs} isEmpty={!subCategories?.length} noun="sub-categories">
-            <SubCategoryChips subCategories={subCategories ?? []} onDelete={onDeleteSubCategory} />
-          </NestedState>
+        <div id={panelId} className="border-t border-border">
+          {category.subCategories.length === 0 ? (
+            <p className="px-4 py-3 text-[13px] text-muted-foreground">No sub-categories yet.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {category.subCategories.map((subCategory) => (
+                <SubCategoryLine
+                  key={subCategory.id}
+                  subCategory={subCategory}
+                  actions={actions}
+                  onDelete={() => handlers.onDeleteSubCategory(subCategory)}
+                />
+              ))}
+            </ul>
+          )}
         </div>
       )}
-    </div>
+    </article>
+  );
+}
+
+interface SubCategoryLineProps {
+  subCategory: SubCategoryRow;
+  actions: CategoryActionStates;
+  onDelete: () => void;
+}
+
+function SubCategoryLine({ subCategory, actions, onDelete }: SubCategoryLineProps) {
+  return (
+    <li className="flex min-h-11 items-center gap-2.5 py-0.5 pl-4 pr-2">
+      <span className="flex w-5 shrink-0 justify-center text-muted-foreground">
+        <CategoryIcon value={subCategory.icon} size={16} />
+      </span>
+      <span className="min-w-0 flex-1 break-words py-2 text-sm text-foreground">
+        {subCategory.name}
+      </span>
+      {isOffered(actions.ofSubCategory, 'edit') && (
+        <Tip label="Edit sub-category">
+          <Button asChild variant="ghost" size="icon" className={ICON_BUTTON}>
+            <Link
+              href={categoryHref.editSubCategory(subCategory)}
+              aria-label={`Edit ${subCategory.name}`}
+            >
+              <Pencil />
+            </Link>
+          </Button>
+        </Tip>
+      )}
+      {isOffered(actions.ofSubCategory, 'delete') && (
+        <Tip label="Delete sub-category">
+          <Button
+            variant="ghost"
+            size="icon"
+            className={DELETE_BUTTON}
+            onClick={onDelete}
+            aria-label={`Delete ${subCategory.name}`}
+          >
+            <Trash2 />
+          </Button>
+        </Tip>
+      )}
+    </li>
   );
 }

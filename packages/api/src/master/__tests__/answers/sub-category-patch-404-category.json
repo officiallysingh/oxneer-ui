@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/master/sub-categories/6b2f6921847646b18de4bcae",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#category-not-found",
+    "status": 404,
+    "instance": "/api/v1/master/sub-categories/6b2f6921847646b18de4bcae",
+    "method": "PATCH",
+    "code": "category-not-found",
+    "title": "Not Found",
+    "detail": "Category not found",
+    "timestamp": "2026-12-26T12:43:37.431977+05:30",
+    "traceId": "0002dfa1aef8c8b25be1607897fadfc4"
+  }
+}

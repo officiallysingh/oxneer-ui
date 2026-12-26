@@ -20,6 +20,7 @@ import {
   fieldsValuesOf,
   propertiesOf,
 } from '../_lib/managed-type-form';
+import { draftsKeptOver, type PropertyDraft } from '../../_lib/property-draft';
 import { writtenRevisionOf, type WrittenRevision } from '../_lib/revisions';
 import { managedTypeQueries } from './managedTypeQueries';
 import { namingTheTakenField } from './managedTypeRefusals';
@@ -43,6 +44,9 @@ export function useManagedTypeEdit(id: string, opened: Versioned<ManagedTypeDeta
   const [note, setNote] = useState('');
   const [written, setWritten] = useState<WrittenRevision | null>(null);
 
+  // What the fields form shows now, asked when a read arrives. Set below: the form comes of the hook it is given to.
+  const shownFields = useRef<(() => PropertyDraft[]) | null>(null);
+
   const details = useVersionedEdit({
     opened,
     latest,
@@ -65,7 +69,9 @@ export function useManagedTypeEdit(id: string, opened: Versioned<ManagedTypeDeta
   const fields = useVersionedEdit({
     opened,
     latest,
-    toValues: fieldsValuesOf,
+    toValues: (read) => ({
+      properties: draftsKeptOver(shownFields.current?.(), fieldsValuesOf(read).properties),
+    }),
     schema: fieldsRules,
     save: async (values, _changed, ifMatch) => {
       const latestBefore = type.latestRevision;
@@ -82,6 +88,7 @@ export function useManagedTypeEdit(id: string, opened: Versioned<ManagedTypeDeta
   // The two parts name each other, and a save runs long after the render that began it.
   useEffect(() => {
     other.current = { details: details.reloadKeepingTyped, fields: fields.reloadKeepingTyped };
+    shownFields.current = () => fields.form.getValues('properties');
   });
 
   return {

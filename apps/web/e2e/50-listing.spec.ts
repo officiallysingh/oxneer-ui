@@ -49,16 +49,31 @@ async function remove(
   made: { listing: string; catalogue: string; category: string },
 ): Promise<void> {
   const { api } = administrator;
-  const listings = await searchAuctionListings(api, { phrase: made.listing });
-  for (const listing of listings.content ?? []) {
-    if (listing.name === made.listing && listing.id) await deleteListing(api, listing.id);
-  }
-  const catalogues = await listManagedTypes(api, { type: 'CATALOGUE', phrases: [made.catalogue] });
-  for (const catalogue of catalogues.content) {
-    if (catalogue.name === made.catalogue) await deleteManagedType(api, catalogue.id);
-  }
-  for (const category of await listCategories(api)) {
-    if (category.name === made.category && category.id) await deleteCategory(api, category.id);
+  // Each in its turn, and each whatever became of the one before: the listing holds the catalogue
+  // and the sub-category, and a delete that fails must not leave the rest in everybody's database.
+  const removals = [
+    async () => {
+      const listings = await searchAuctionListings(api, { phrase: made.listing });
+      for (const listing of listings.content ?? []) {
+        if (listing.name === made.listing && listing.id) await deleteListing(api, listing.id);
+      }
+    },
+    async () => {
+      const found = await listManagedTypes(api, { type: 'CATALOGUE', phrases: [made.catalogue] });
+      for (const catalogue of found.content) {
+        if (catalogue.name === made.catalogue) await deleteManagedType(api, catalogue.id);
+      }
+    },
+    async () => {
+      for (const category of await listCategories(api)) {
+        if (category.name === made.category && category.id) await deleteCategory(api, category.id);
+      }
+    },
+  ];
+  for (const removal of removals) {
+    await removal().catch((problem: unknown) =>
+      console.warn('Left behind by the journey:', problem),
+    );
   }
 }
 
@@ -150,9 +165,11 @@ test('a category, a catalogue and a listing with a picture and its catalogue val
     });
 
     // 4. The list shows it with its picture and its stock.
-    await page.goto(`${LISTINGS}?q=${encodeURIComponent(made.listing)}`);
+    await page.goto(`${LISTINGS}?phrases=${encodeURIComponent(made.listing)}`);
     const row = page.getByRole('row', { name: new RegExp(made.listing) });
     await expect(row).toContainText('5 available');
+    // Found by the search, not by its place among all listings: it is the only row.
+    await expect(page.locator('tbody tr')).toHaveCount(1);
     await expect(row.locator('img[data-slot="picture"]')).toBeVisible();
 
     // 5. The auction wizard's picker asks for listings with free stock by a part of the name.

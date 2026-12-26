@@ -1,6 +1,6 @@
 import type { PropertyDefinition } from '@oxneer/api';
 
-import { withFieldsOf } from '../insertion';
+import { withFieldsOf, chosenAmong } from '../insertion';
 import { draftsOf } from '../property-draft';
 
 const text = (name: string, label: string): PropertyDefinition => ({
@@ -49,4 +49,19 @@ test('a group comes with its fields', () => {
   const now = withFieldsOf([], [size]);
 
   expect(namesOf(now[0]?.properties ?? [])).toEqual(['length']);
+});
+
+describe('the component that is inserted', () => {
+  const address = { id: 'c1', name: 'Address' };
+  const size = { id: 'c2', name: 'Size' };
+
+  test('is the chosen one while the list shows it', () => {
+    expect(chosenAmong(address, [size, address])).toBe(address);
+  });
+
+  test('is none once a search no longer shows it: nothing is inserted that is not on the screen', () => {
+    expect(chosenAmong(address, [size])).toBeNull();
+    expect(chosenAmong(address, undefined)).toBeNull();
+    expect(chosenAmong(null, [size])).toBeNull();
+  });
 });

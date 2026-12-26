@@ -8,6 +8,7 @@
  */
 import {
   createRole,
+  deleteRole,
   getRole,
   listPermissions,
   listRoles,
@@ -33,10 +34,28 @@ const description = (page: Page) => page.getByLabel(/^Description/);
 const sheet = (page: Page) => page.getByRole('dialog');
 const save = (page: Page) => page.getByRole('button', { name: 'Save changes' });
 
+/**
+ * The names of the roles the test under way made: each is deleted when the test has ended,
+ * however it ended. The roles are read whole by every list and picker, in everybody's database.
+ */
+const namesOfMadeRoles: string[] = [];
+
+test.afterEach(async ({ seededAdministrator }) => {
+  const names = namesOfMadeRoles.splice(0);
+  if (names.length === 0) return;
+  const { api } = seededAdministrator;
+  for (const role of await listRoles(api)) {
+    if (!names.includes(role.name)) continue;
+    // Gone already where the test deleted it itself.
+    await deleteRole(api, role.id).catch(() => undefined);
+  }
+});
+
 /** What a new role of a test is called: each of the three must be unique among all roles. */
 function newRoleTexts(purpose: string) {
   // A role's name takes letters, dots, hyphens and underscores, and no digit.
   const roleName = uniqueName('journey.roles');
+  namesOfMadeRoles.push(roleName);
   const letters = roleName.split('.').at(-1);
   return {
     name: roleName,
@@ -216,10 +235,17 @@ test('a label another role has is refused at its field, before anything is sent'
   await page.goto(`${ROLES}?edit=${role.id}`);
   await expect(label(page)).toHaveValue(role.label);
 
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (isWrite('PATCH', `/api/v1/roles/${role.id}`)(request)) sent.push(request.url());
+  });
+
   await label(page).fill(other.label);
   await save(page).click();
 
   await expect(sheet(page).getByText('Another role has this label').first()).toBeVisible();
+  // The form knows the other roles: the backend, which would refuse it too, is not asked.
+  expect(sent).toEqual([]);
   expect((await savedRole(seededAdministrator, role.id)).label).toBe(role.label);
 });
 

@@ -3,7 +3,13 @@
  * values by property name. The values are the backend's to judge: it knows the rules of every
  * field of the revision, and names what it refuses by the property's path.
  */
-import type { CatalogueValues, Listing, ManagedTypeSummary, PropertyDefinition } from '@oxneer/api';
+import {
+  ApiProblem,
+  type CatalogueValues,
+  type Listing,
+  type ManagedTypeSummary,
+  type PropertyDefinition,
+} from '@oxneer/api';
 import { z } from 'zod';
 
 import {
@@ -125,4 +131,32 @@ function propertyOf(path: string): string {
 /** Values are plain data, so their JSON tells them apart. */
 function isSame(one: unknown, other: unknown): boolean {
   return JSON.stringify(one) === JSON.stringify(other);
+}
+
+/** The form's field that holds every value of the catalogue. */
+const VALUES_FIELD: keyof CatalogueFormValues = 'values';
+
+/**
+ * The backend's refusal as the form is told it. The backend names a refused value by its
+ * property, and the form knows the values only as one field: so what is refused of a field the
+ * form shows is put at that one field. The field itself says the sentence (`PropertyErrors`), and
+ * the form does not say the refusal a second time in a message. What is refused of a property no
+ * field shows keeps its name, and is said in a message.
+ */
+export function refusalAtTheValues(
+  refusal: ApiProblem,
+  fields: readonly PropertyDefinition[],
+): ApiProblem {
+  const shown = new Set(fields.map((field) => field.name));
+  return new ApiProblem({
+    status: refusal.status,
+    code: refusal.code,
+    title: refusal.title,
+    detail: refusal.detail,
+    violations: refusal.violations.map((violation) =>
+      violation.field !== null && shown.has(propertyOf(violation.field))
+        ? { ...violation, field: VALUES_FIELD }
+        : violation,
+    ),
+  });
 }

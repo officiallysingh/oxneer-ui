@@ -67,14 +67,26 @@ export function useListingFiles(listingId: string, actBeside: ActBeside) {
     },
   });
 
+  /**
+   * Whether the delete of the file moves the listing's version: only the delete of the picture
+   * chosen as its thumbnail does (the listing names it). The forms take a new version only then.
+   * After any other delete they stay on the one they hold: had someone else changed the listing
+   * meanwhile, a new version taken here would let the next save pass over their change unasked.
+   */
+  const isChosenThumbnail = (file: StoredFile) => {
+    const listing = queryClient.getQueryData(listingQueries.detail(listingId).queryKey);
+    return listing?.data.thumbnailId === file.id;
+  };
+
   const remove = (file: StoredFile) =>
     actBeside(async () => {
+      const movesTheVersion = isChosenThumbnail(file);
       try {
         await removal.mutateAsync(file);
-        return true;
+        return movesTheVersion;
       } catch (refusal) {
         // Somebody else deleted it first: the list is read again and no longer shows it.
-        if (isApiProblem(refusal) && refusal.is('blob-not-found')) return true;
+        if (isApiProblem(refusal) && refusal.is('blob-not-found')) return movesTheVersion;
         tellProblem(refusal);
         return false;
       } finally {

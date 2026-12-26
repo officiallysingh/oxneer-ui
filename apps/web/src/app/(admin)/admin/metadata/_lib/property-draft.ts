@@ -254,6 +254,21 @@ function ruleOf(draft: RuleDraft): PropertyRule {
   return rule as unknown as PropertyRule;
 }
 
+/**
+ * The drafts a form takes from a later read: the ones it shows, where both hold the same fields.
+ * A draft read anew has a new key, and a card with a new key begins anew: closed, the cursor out
+ * of it. So a read that brings nothing new for the fields (the type's details were saved, and the
+ * fields take its new version) leaves them as they are.
+ */
+export function draftsKeptOver(
+  shown: PropertyDraft[] | undefined,
+  read: PropertyDraft[],
+): PropertyDraft[] {
+  if (!shown) return read;
+  const holdTheSame = JSON.stringify(definitionsOf(shown)) === JSON.stringify(definitionsOf(read));
+  return holdTheSame ? shown : read;
+}
+
 /** The number a text stands for, or null when it is empty or no number. */
 export function numberOf(typed: string): number | null {
   const text = typed.trim();

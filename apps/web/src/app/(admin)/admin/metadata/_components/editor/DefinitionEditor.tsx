@@ -7,6 +7,7 @@ import type { FieldErrors } from 'react-hook-form';
 import { DefinitionEditorProvider } from '../../_context';
 import { modelQueries } from '../../_hooks/modelQueries';
 import type { PropertyDraft } from '../../_lib/property-draft';
+import { ReadProblem } from './EditorParts';
 import { PropertyList } from './PropertyList';
 
 interface DefinitionEditorProps {
@@ -33,7 +34,8 @@ export function DefinitionEditor({
   disabled = false,
   besideAdd,
 }: DefinitionEditorProps) {
-  const dataTypes = useQuery(modelQueries.dataTypes()).data;
+  const read = useQuery(modelQueries.dataTypes());
+  const dataTypes = read.data;
   const state = useMemo(
     () => ({ errors, disabled, dataTypes: dataTypes ?? [] }),
     [errors, disabled, dataTypes],
@@ -41,6 +43,13 @@ export function DefinitionEditor({
 
   return (
     <DefinitionEditorProvider value={state}>
+      {read.isError && (
+        <ReadProblem
+          message="The types of value could not be read. Until they are, a field’s type cannot be chosen."
+          onRetry={() => void read.refetch()}
+          isReading={read.isFetching}
+        />
+      )}
       <PropertyList path={path} drafts={drafts} onChange={onChange} besideAdd={besideAdd} />
     </DefinitionEditorProvider>
   );

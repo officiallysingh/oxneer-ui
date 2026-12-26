@@ -16,6 +16,7 @@ import { FieldsSummary } from './_components/ComponentSummary';
 import { useComponentActionStates } from './_hooks/useComponentActionStates';
 import { useComponentDeletion } from './_hooks/useComponentDeletion';
 import { useComponentsList } from './_hooks/useComponentsList';
+import { shownAfterDeleteOf } from '../_lib/shown-template';
 import { componentHref, DELETE_KEEPS_COPIES } from './_lib/component-actions';
 
 const ADD_COMPONENT = { href: componentHref.new, label: 'New component' };
@@ -31,7 +32,8 @@ export default function ComponentsPage() {
   const confirmDelete = async () => {
     const component = deleting;
     setDeleting(null);
-    if (component && (await deleteComponent(component))) setViewing(null);
+    if (!component || !(await deleteComponent(component))) return;
+    setViewing((shown) => shownAfterDeleteOf(component, shown));
   };
 
   return (

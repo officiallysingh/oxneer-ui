@@ -28,3 +28,15 @@ function freeNameFor(name: string, taken: ReadonlySet<string>): string {
   while (taken.has(`${name}_${number}`)) number += 1;
   return `${name}_${number}`;
 }
+
+/**
+ * The component the dialog inserts: the chosen one while the list shows it. A search for other
+ * words takes it off the screen, and what is not on the screen is not inserted.
+ */
+export function chosenAmong<Found extends { id: string }>(
+  chosen: Found | null,
+  shown: readonly Found[] | undefined,
+): Found | null {
+  if (!chosen) return null;
+  return shown?.find((candidate) => candidate.id === chosen.id) ?? null;
+}

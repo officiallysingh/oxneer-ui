@@ -28,7 +28,8 @@ test('a name another listing has, in other letters, is named at the name', async
     description: 'Open box',
   });
 
-  expect(search).toHaveBeenCalledWith({}, { phrases: ['iphone'], size: 50 });
+  // Short words are looked up too: a name can be made of them alone ("TV 4K").
+  expect(search).toHaveBeenCalledWith({}, { phrases: ['iphone', '14'], size: 50 });
   expect(violationsOf(answer)).toEqual([
     { field: 'name', message: 'Another listing has this name' },
   ]);

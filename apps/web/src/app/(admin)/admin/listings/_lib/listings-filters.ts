@@ -35,9 +35,17 @@ function stockOf(value: string | null): StockTabId {
   return value === 'free' || value === 'none' ? value : 'all';
 }
 
+/** An address can be written by hand: what the backend would refuse is cut before it is sent. */
+function phrasesToSend(written: string[]): string[] {
+  return written
+    .map((phrase) => phrase.trim().slice(0, MAX_PHRASE_LENGTH))
+    .filter(Boolean)
+    .slice(0, MAX_PHRASES);
+}
+
 export function parseListingsFilters(params: ReadableParams): ListingsFilters {
   return {
-    phrases: params.getAll('phrases').slice(0, MAX_PHRASES),
+    phrases: phrasesToSend(params.getAll('phrases')),
     stock: stockOf(params.get('stock')),
     categories: params.getAll('categories'),
     subCategories: params.getAll('subCategories'),

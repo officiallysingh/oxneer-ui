@@ -103,10 +103,16 @@ test('another refusal is left as it is, and nothing is asked', async () => {
   expect(find).not.toHaveBeenCalled();
 });
 
-test('a text is looked up by its words of letters and digits, each once', () => {
-  expect(searchWordsOf('What is said of a phone: Lane read k3x9')).toBe(
-    'What said phone Lane read k3x9',
+test('a text is looked up by its five longest words, each once: the backend takes no more phrases', () => {
+  expect(searchWordsOf('Length, width and height of a packed item')).toBe(
+    'Length width height packed item',
   );
   expect(searchWordsOf('the box, the lid and the box again')).toBe('the box lid and again');
-  expect(searchWordsOf('a b')).toBe('');
+  expect(searchWordsOf('one two three four five six seven').split(' ')).toHaveLength(5);
+});
+
+test('short words and words of any script are looked up too', () => {
+  expect(searchWordsOf('TV 4K')).toBe('TV 4K');
+  expect(searchWordsOf('मोबाइल फ़ोन')).toBe('मोबाइल फ़ोन');
+  expect(searchWordsOf(' – , ')).toBe('');
 });

@@ -26,7 +26,7 @@ export function PermissionEditorSheet({
   roles,
   onClose,
 }: PermissionEditorSheetProps) {
-  const mayEdit = isOffered(usePermissionActionStates(), 'edit');
+  const mayEdit = isOffered(usePermissionActionStates(permission), 'edit');
   const implied = permission ? impliedBy(permission, all) : [];
 
   // Left to itself the sheet puts the cursor into its first field, the name, which nobody can

@@ -7,7 +7,7 @@
  *
  * A test works on a listing of its own and deletes it.
  */
-import { deleteListing, filesOfListing, getListing, listFiles } from '@oxneer/api';
+import { deleteListing, filesOfListing, getListing, listFiles, updateListing } from '@oxneer/api';
 import type { Page } from '@playwright/test';
 
 import { ROUTES } from '@/lib/routes';
@@ -172,6 +172,48 @@ test('pictures and a document are uploaded, the thumbnail is chosen and given ba
     await page.goto(`${LISTINGS}/${listing.id}/view`);
     await expect(pictures(page)).toHaveCount(1);
     await expect(pictures(page)).toContainText('Thumbnail');
+  } finally {
+    await deleteListing(seededAdministrator.api, listing.id);
+  }
+});
+
+test('a file deleted after someone else changed the listing leaves the forms on the version they hold: the save is refused, as it would be without the delete', async ({
+  page,
+  browseAs,
+  seededAdministrator,
+  seed,
+}) => {
+  const listing = await seed.listing('Lane guarded lot');
+  const elsewhere = `${listing.name}, as someone else describes it`;
+  await browseAs(seededAdministrator);
+
+  try {
+    await page.goto(`${LISTINGS}/${listing.id}/edit`);
+    await page.getByRole('checkbox', { name: 'Keep pictures as documents' }).check();
+    await fileInput(page).setInputFiles(png('certificate.png'));
+    await expect(page.getByText('1 of 50 files.')).toBeVisible();
+
+    // The person types, and someone else changes the listing meanwhile.
+    await page.locator('#listing-description').fill(`${listing.name}, as I describe it`);
+    const held = await getListing(seededAdministrator.api, listing.id);
+    await updateListing(seededAdministrator.api, listing.id, { description: elsewhere }, held.etag);
+
+    // The delete of a document does not move the listing's version, and is no reason to take a new one.
+    const documents = page.locator('[data-slot="file-list"]').getByRole('listitem');
+    await documents.getByRole('button', { name: 'Delete certificate.png' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Delete certificate.png?' })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
+    await expect(page.getByText('0 of 50 files.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(
+      page.getByRole('alertdialog', { name: 'Someone else changed this listing' }),
+    ).toBeVisible();
+    expect((await getListing(seededAdministrator.api, listing.id)).data.description).toBe(
+      elsewhere,
+    );
   } finally {
     await deleteListing(seededAdministrator.api, listing.id);
   }

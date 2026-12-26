@@ -7,6 +7,7 @@ import { TextareaField } from '@/components/common/admin/TextareaField';
 import { FIELD_LABELS, fieldId } from '../_lib/permission-form';
 import { PermissionFacts } from './PermissionFacts';
 import { PermissionNameField } from './PermissionNameField';
+import { isNeverChanged } from '../_lib/permission-actions';
 import { PermissionSheetFrame } from './PermissionSheetFrame';
 
 interface PermissionDetailsProps {
@@ -15,13 +16,18 @@ interface PermissionDetailsProps {
   roles: Role[] | null;
 }
 
-/** A permission as a viewer sees it who may not change permissions. */
+const NEEDS_A_PERMISSION =
+  'You can look at this permission. Changing its label needs another permission.';
+const NOBODY_CHANGES_IT =
+  'You can look at this permission. It is the platform’s own: nobody can change how it is called or described.';
+
+/** A permission as a viewer sees it who may not change it. */
 export function PermissionDetails({ permission, implied, roles }: PermissionDetailsProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PermissionSheetFrame
         title={permission.label}
-        description="You can look at this permission. Changing its label needs another permission."
+        description={isNeverChanged(permission) ? NOBODY_CHANGES_IT : NEEDS_A_PERMISSION}
       >
         <PermissionNameField permission={permission} />
         <FormField

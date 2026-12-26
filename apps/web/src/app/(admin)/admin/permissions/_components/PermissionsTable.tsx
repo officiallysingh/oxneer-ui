@@ -115,7 +115,7 @@ interface PermissionRowProps {
 }
 
 function PermissionRow({ grid, permission, implied, roles, handlers }: PermissionRowProps) {
-  const states = usePermissionActionStates();
+  const states = usePermissionActionStates(permission);
 
   return (
     <div

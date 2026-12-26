@@ -2,6 +2,7 @@ import { propertyToSend, type PropertyDefinition } from '@oxneer/api';
 
 import {
   definitionsOf,
+  draftsKeptOver,
   draftsOf,
   emptyProperty,
   itemWithDataType,
@@ -183,5 +184,23 @@ describe('another data type', () => {
       dataType: 'LOCAL_DATE',
       properties: [],
     });
+  });
+});
+
+describe('the drafts of a later read', () => {
+  test('are the ones shown where both hold the same fields: a card keeps its key, and so stays open', () => {
+    const shown = draftsOf(answered);
+
+    expect(draftsKeptOver(shown, draftsOf(answered))).toBe(shown);
+  });
+
+  test('are the ones read where a field differs, and where nothing is shown yet', () => {
+    const shown = draftsOf(answered);
+    const read = draftsOf(
+      answered.map((field, index) => (index ? field : { ...field, label: 'Maker' })),
+    );
+
+    expect(draftsKeptOver(shown, read)).toBe(read);
+    expect(draftsKeptOver(undefined, read)).toBe(read);
   });
 });

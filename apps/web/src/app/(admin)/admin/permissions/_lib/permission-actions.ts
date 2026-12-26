@@ -1,4 +1,6 @@
 /** What the screen offers to do to a permission, by who is looking: the feature's table of actions. */
+import type { Permission } from '@oxneer/api';
+
 import { P, type ActionState, type Viewer } from '@/lib/permissions';
 
 /**
@@ -7,9 +9,21 @@ import { P, type ActionState, type Viewer } from '@/lib/permissions';
  */
 export type PermissionAction = 'edit' | 'view' | 'copyName';
 
+/** The two permissions the backend lets nobody change: 409 `platform-permission-update-not-allowed`. */
+const NEVER_CHANGED: readonly string[] = ['platform.superadmin', 'platform.system'];
+
+/** Whether the permission is one of the platform's own two, which nobody changes. */
+export function isNeverChanged(permission: Pick<Permission, 'name'>): boolean {
+  return NEVER_CHANGED.includes(permission.name);
+}
+
 /** The actions to show for a permission, in the order of the menu. */
-export function permissionActions(viewer: Viewer): ActionState<PermissionAction>[] {
-  const open: PermissionAction = viewer.can(P.permissions.update) ? 'edit' : 'view';
+export function permissionActions(
+  permission: Pick<Permission, 'name'>,
+  viewer: Viewer,
+): ActionState<PermissionAction>[] {
+  const mayChange = viewer.can(P.permissions.update) && !isNeverChanged(permission);
+  const open: PermissionAction = mayChange ? 'edit' : 'view';
   return [
     { action: open, enabled: true },
     { action: 'copyName', enabled: true },

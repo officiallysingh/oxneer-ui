@@ -37,6 +37,12 @@ describe('the filters in the address', () => {
 
     expect(parseListingsFilters(params).phrases).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
+
+  test('a phrase longer than the backend takes is cut, and an empty one is left out', () => {
+    const params = new URLSearchParams(`phrases=${'x'.repeat(101)}&phrases=&phrases=red`);
+
+    expect(parseListingsFilters(params).phrases).toEqual(['x'.repeat(100), 'red']);
+  });
 });
 
 describe('what the backend is asked', () => {

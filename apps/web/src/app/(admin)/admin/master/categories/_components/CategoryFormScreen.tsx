@@ -8,6 +8,7 @@ import { ListEmptyState } from '@/components/common/admin/ListEmptyState';
 import { ProblemState } from '@/components/common/admin/ProblemState';
 
 import { useCategoriesList } from '../_hooks/useCategoriesList';
+import { useOpenedTarget } from '../_hooks/useCategoryForm';
 import { CATEGORIES } from '../_lib/category-actions';
 import { targetOf, type CategoryFormRoute, type CategoryFormTarget } from '../_lib/category-tree';
 import { CategoriesBreadcrumb } from './CategoriesBreadcrumb';
@@ -47,7 +48,13 @@ const WAITING_TITLE: Record<CategoryFormRoute['kind'], string> = {
  * taken, and an edit its record), and shows the form, or what stands for it.
  */
 export function CategoryFormScreen({ route }: { route: CategoryFormRoute }) {
+  // Keyed so that another record opens with a form of its own.
+  return <CategoryFormOf key={JSON.stringify(route)} route={route} />;
+}
+
+function CategoryFormOf({ route }: { route: CategoryFormRoute }) {
   const list = useCategoriesList();
+  const target = useOpenedTarget(list.isLoading ? null : targetOf(route, list.tree));
 
   if (list.problem && !list.hasRowsReadBefore) {
     return (
@@ -56,14 +63,12 @@ export function CategoryFormScreen({ route }: { route: CategoryFormRoute }) {
   }
   if (list.isLoading) return <CategoryFormSkeleton title={WAITING_TITLE[route.kind]} />;
 
-  const target = targetOf(route, list.tree);
   if (!target) return <NotThere />;
 
   const heading = headingOf(target);
   return (
     <FormPage title={heading.title} description={heading.description}>
-      {/* Keyed so that another record opens with a form of its own. */}
-      <CategoryForm key={JSON.stringify(route)} target={target} tree={list.tree} />
+      <CategoryForm target={target} tree={list.tree} />
     </FormPage>
   );
 }

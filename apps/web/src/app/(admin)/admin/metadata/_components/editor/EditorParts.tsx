@@ -121,3 +121,32 @@ export function EditorSection({ title, children }: { title: string; children: Re
     </div>
   );
 }
+
+interface ReadProblemProps {
+  /** What could not be read, as a sentence: "The types of value could not be read." */
+  message: string;
+  onRetry: () => void;
+  /** The read is under way again. */
+  isReading: boolean;
+}
+
+/**
+ * Something the editor is built from could not be read. Without it a list of choices is empty,
+ * which must not look like "there is nothing to choose": it is said, with a way to read again.
+ */
+export function ReadProblem({ message, onRetry, isReading }: ReadProblemProps) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+        {message}
+      </span>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={isReading}>
+        Try again
+      </Button>
+    </div>
+  );
+}

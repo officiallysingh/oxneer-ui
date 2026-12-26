@@ -23,6 +23,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import { FieldsSummary } from '../../components/_components/ComponentSummary';
 import { componentQueries } from '../../components/_hooks/componentQueries';
+import { chosenAmong } from '../../_lib/insertion';
 import { componentsQuery } from '../../components/_lib/components-list';
 
 interface ComponentInsertDialogProps {
@@ -60,10 +61,11 @@ type ComponentChoiceProps = Pick<ComponentInsertDialogProps, 'onClose' | 'onInse
 
 function ComponentChoice({ onClose, onInsert }: ComponentChoiceProps) {
   const [typed, setTyped] = useState('');
-  const [chosen, setChosen] = useState<Component | null>(null);
+  const [picked, setPicked] = useState<Component | null>(null);
   const words = useDebouncedValue(typed);
   // The first page of what the words find, by name: more words find fewer.
   const read = useQuery(componentQueries.list(componentsQuery(words, 0)));
+  const chosen = chosenAmong(picked, read.data?.content);
   const fieldCount = chosen?.properties.length ?? 0;
 
   const insert = () => {
@@ -87,7 +89,7 @@ function ComponentChoice({ onClose, onInsert }: ComponentChoiceProps) {
         onRetry={() => void read.refetch()}
         searched={words.trim() !== ''}
         chosenId={chosen?.id}
-        onChoose={setChosen}
+        onChoose={setPicked}
       />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>

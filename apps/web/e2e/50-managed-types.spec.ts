@@ -108,13 +108,16 @@ test('catalogues and forms are listed each under its own entry by the backend’
 }) => {
   const catalogue = uniqueName('Lane catalogue');
   const form = uniqueName('Lane form');
-  const catalogueId = await madeType(seededAdministrator, 'CATALOGUE', catalogue);
-  const formId = await madeType(seededAdministrator, 'FORM', form);
   const kinds = kindsAskedBy(page);
   const writes = writesOf(page);
-  await browseAs(seededAdministrator);
+  const made: string[] = [];
 
   try {
+    const catalogueId = await madeType(seededAdministrator, 'CATALOGUE', catalogue);
+    made.push(catalogueId);
+    const formId = await madeType(seededAdministrator, 'FORM', form);
+    made.push(formId);
+    await browseAs(seededAdministrator);
     // The forms: the list asks for FORM, finds the form and not the catalogue.
     await page.goto(FORMS);
     await expect(page.getByRole('heading', { level: 1, name: 'Custom forms' })).toBeVisible();
@@ -163,7 +166,7 @@ test('catalogues and forms are listed each under its own entry by the backend’
     expect(await savedType(seededAdministrator, catalogue)).toBeUndefined();
     expect(await savedType(seededAdministrator, form)).toMatchObject({ type: 'FORM' });
   } finally {
-    await removeTypes(seededAdministrator, [catalogueId, formId]);
+    await removeTypes(seededAdministrator, made);
   }
 });
 

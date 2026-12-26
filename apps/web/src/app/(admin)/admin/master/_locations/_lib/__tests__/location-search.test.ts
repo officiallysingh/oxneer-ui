@@ -18,3 +18,8 @@ test('a page is asked for by name; a search that is empty sends no phrases', () 
     sort: ['name,asc'],
   });
 });
+
+test('no more phrases and no longer ones are sent than the backend takes: more is answered 400', () => {
+  expect(phrasesOf('sector 12 near old bus stand')).toEqual(['sector', '12', 'near', 'old', 'bus']);
+  expect(phrasesOf('x'.repeat(101))).toEqual(['x'.repeat(100)]);
+});

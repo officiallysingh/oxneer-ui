@@ -136,6 +136,12 @@ test('a catalogue is chosen and its values are saved for its latest revision, a 
     await saveValues(page).click();
     await expect(section(page).getByText('Enter the brand')).toBeVisible();
     await expect(brand).toHaveAttribute('aria-invalid', 'true');
+    // Said once, where it belongs: once the save has ended, no message stands beside the one at the field.
+    // A message would come a moment after the save has ended: it is waited for before it is said not to be there.
+    await expect(saveValues(page)).toBeEnabled();
+    await page.waitForTimeout(500);
+    // Counted at this moment: an assertion that waits would wait until a message has gone again.
+    expect(await page.getByText('Some details are missing or invalid').count()).toBe(0);
     expect(writes[0]).toEqual({
       method: 'PATCH',
       path: address,

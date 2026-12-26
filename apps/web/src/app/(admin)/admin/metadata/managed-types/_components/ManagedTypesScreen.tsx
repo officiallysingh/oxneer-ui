@@ -12,6 +12,7 @@ import { TemplateListFrame } from '../../_components/list/TemplateListFrame';
 import { useManagedTypeActionStates } from '../_hooks/useManagedTypeActionStates';
 import { useManagedTypeDeletion } from '../_hooks/useManagedTypeDeletion';
 import { useManagedTypesList } from '../_hooks/useManagedTypesList';
+import { shownAfterDeleteOf } from '../../_lib/shown-template';
 import { deleteConsequence, KINDS, managedTypeHref } from '../_lib/kinds';
 import { buildManagedTypeColumns, LatestRevision } from './managedTypeColumns';
 import { ManagedTypeDetailsSheet } from './ManagedTypeDetailsSheet';
@@ -33,7 +34,8 @@ export function ManagedTypesScreen({ kind }: { kind: ManagedTypeKind }) {
   const confirmDelete = async () => {
     const type = deleting;
     setDeleting(null);
-    if (type && (await deleteType(type))) setViewing(null);
+    if (!type || !(await deleteType(type))) return;
+    setViewing((shown) => shownAfterDeleteOf(type, shown));
   };
 
   return (

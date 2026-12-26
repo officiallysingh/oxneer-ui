@@ -165,6 +165,25 @@ test('a label the backend would refuse is refused at its field, and nothing is s
   await expect(save(page)).toBeDisabled();
 });
 
+test('the permission of the system, which the backend lets nobody change, is offered to look at and not to edit', async ({
+  page,
+  browseAs,
+  seededAdministrator,
+}) => {
+  await browseAs(seededAdministrator);
+  const row = await findInList(page, 'platform.system');
+
+  // The administrator edits every other permission; this one has no edit, in the row or its menu.
+  await expect(row.getByRole('button', { name: /^Edit / })).toHaveCount(0);
+  await row.getByRole('button', { name: /^More actions for / }).click();
+  await expect(page.getByRole('menuitem', { name: /Edit/ })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: /View/ }).click();
+
+  await expect(name(page)).toHaveValue('platform.system');
+  await expect(sheet(page)).toContainText('nobody can change how it is called or described');
+  await expect(save(page)).toHaveCount(0);
+});
+
 test('an auctioneer, who may only read permissions, gets the list and a permission to look at', async ({
   page,
   browseAs,

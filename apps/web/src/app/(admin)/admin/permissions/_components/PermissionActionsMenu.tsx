@@ -35,7 +35,7 @@ interface PermissionActionsMenuProps {
 
 /** "⋮" menu with what the signed-in user may do to this permission. There is no delete. */
 export function PermissionActionsMenu({ permission, handlers }: PermissionActionsMenuProps) {
-  const states = usePermissionActionStates();
+  const states = usePermissionActionStates(permission);
 
   return (
     <DropdownMenu>

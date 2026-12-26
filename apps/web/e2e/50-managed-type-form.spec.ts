@@ -300,12 +300,14 @@ test('once a listing was saved with a catalogue’s revision, a field added make
   seed,
 }) => {
   const name = uniqueName('Lane revised');
-  const id = await madeType(seededAdministrator, 'CATALOGUE', name);
-  const listing = await seed.listing('Lane revision lot');
-  await listingSavedWith(seededAdministrator, listing.id, id);
-  await browseAs(seededAdministrator);
+  let listingId: string | undefined;
 
   try {
+    const id = await madeType(seededAdministrator, 'CATALOGUE', name);
+    const listing = await seed.listing('Lane revision lot');
+    listingId = listing.id;
+    await listingSavedWith(seededAdministrator, listing.id, id);
+    await browseAs(seededAdministrator);
     await page.goto(`${CATALOGUES}/${id}/edit`);
     await expect(page.getByRole('heading', { level: 1, name: `Edit ${name}` })).toBeVisible();
     await expect(
@@ -349,9 +351,11 @@ test('once a listing was saved with a catalogue’s revision, a field added make
     await expect(earlier.getByRole('region', { name: 'Fields' })).toContainText('Brand');
     await expect(earlier.getByRole('region', { name: 'Fields' })).not.toContainText('Warranty');
   } finally {
-    await seededAdministrator.api.DELETE('/api/v1/listings/{id}', {
-      params: { path: { id: listing.id } },
-    });
+    if (listingId) {
+      await seededAdministrator.api.DELETE('/api/v1/listings/{id}', {
+        params: { path: { id: listingId } },
+      });
+    }
     // A listing was saved with it: the backend only marks it deleted (BF-50-10).
     await removeTypes(seededAdministrator, [name]);
   }
@@ -369,10 +373,10 @@ test('a save on a version that is no longer the latest opens the conflict dialog
   seededAdministrator,
 }) => {
   const name = uniqueName('Lane stale type');
-  const id = await madeType(seededAdministrator, 'FORM', name);
-  await browseAs(seededAdministrator);
 
   try {
+    const id = await madeType(seededAdministrator, 'FORM', name);
+    await browseAs(seededAdministrator);
     await page.goto(`${FORMS}/${id}/edit`);
     await expect(page.getByRole('heading', { level: 1, name: `Edit ${name}` })).toBeVisible();
 
@@ -394,6 +398,35 @@ test('a save on a version that is no longer the latest opens the conflict dialog
     const saved = await getManagedType(seededAdministrator.api, id);
     expect(saved.data.tags).toEqual(['changed']);
     expect(saved.data.properties[0]).toMatchObject({ name: 'brand', label: 'Maker' });
+  } finally {
+    await removeTypes(seededAdministrator, [name]);
+  }
+});
+
+test('saving the details leaves a field that was opened open: the fields take the type’s new version, they do not begin anew', async ({
+  page,
+  browseAs,
+  seededAdministrator,
+}) => {
+  const name = uniqueName('Lane kept open');
+
+  try {
+    const id = await madeType(seededAdministrator, 'FORM', name);
+    await browseAs(seededAdministrator);
+    await page.goto(`${FORMS}/${id}/edit`);
+    await expect(page.getByRole('heading', { level: 1, name: `Edit ${name}` })).toBeVisible();
+
+    const brand = page.getByRole('button', { name: /^Brand/ });
+    await brand.click();
+    await expect(brand).toHaveAttribute('aria-expanded', 'true');
+
+    await page.locator('#template-description').fill(`Described anew: ${name}`);
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.getByText('Details saved')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save details' })).toBeDisabled();
+
+    await expect(brand).toHaveAttribute('aria-expanded', 'true');
+    await expect(at(page, 'properties.0.label')).toHaveValue('Brand');
   } finally {
     await removeTypes(seededAdministrator, [name]);
   }

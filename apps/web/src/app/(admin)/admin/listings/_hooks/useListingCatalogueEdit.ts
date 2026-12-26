@@ -27,6 +27,7 @@ import {
   valuesForRevision,
   withoutErrorsOfChanged,
   type CatalogueChoice,
+  refusalAtTheValues,
 } from '../_lib/catalogue-form';
 import { listingQueries } from './listingQueries';
 
@@ -72,8 +73,9 @@ export function useListingCatalogueEdit(
         await afterSave();
         return saved;
       } catch (refusal) {
-        if (isApiProblem(refusal)) setRefused(propertyErrorsOf(refusal.violations).errors);
-        throw refusal;
+        if (!isApiProblem(refusal)) throw refusal;
+        setRefused(propertyErrorsOf(refusal.violations).errors);
+        throw refusalAtTheValues(refusal, fields);
       }
     },
     invalidates: listingQueries.all,

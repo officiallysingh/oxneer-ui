@@ -1,4 +1,4 @@
-import type { Listing, PropertyDefinition } from '@oxneer/api';
+import { ApiProblem, type Listing, type PropertyDefinition } from '@oxneer/api';
 
 import {
   catalogueChoicesOf,
@@ -6,6 +6,7 @@ import {
   catalogueToSend,
   catalogueValuesOf,
   NO_CATALOGUE,
+  refusalAtTheValues,
   valuesForRevision,
   withoutErrorsOfChanged,
 } from '../catalogue-form';
@@ -141,5 +142,41 @@ describe('a refusal goes when its value is changed', () => {
     const values = { brand: '' };
 
     expect(withoutErrorsOfChanged(refused, values, { ...values })).toEqual(refused);
+  });
+});
+
+describe('a refusal of the values, as the form is told it', () => {
+  const refusalOf = (...fields: (string | null)[]) =>
+    new ApiProblem({
+      status: 400,
+      code: 'validation-exception',
+      title: 'Bad Request',
+      detail: 'Some details are missing or invalid: check the highlighted fields',
+      violations: fields.map((field) => ({ field, message: `Refused: ${field}` })),
+    });
+
+  test('what is refused of a field the form shows stands at the form’s values: the field says it, and no message beside it', () => {
+    const told = refusalAtTheValues(refusalOf('brand', 'specs.weight', 'colours[1]'), [
+      BRAND,
+      { name: 'specs', label: 'Specs', dataType: { GROUP: 'Group' } },
+      { name: 'colours', label: 'Colours', dataType: { LIST: 'List' } },
+    ]);
+
+    expect(told.violations.map((violation) => violation.field)).toEqual([
+      'values',
+      'values',
+      'values',
+    ]);
+    expect(told).toMatchObject({ status: 400, code: 'validation-exception' });
+  });
+
+  test('what is refused of a property no field shows, or of none, is left to be said in a message', () => {
+    const told = refusalAtTheValues(refusalOf('brand', 'unknown', null), [BRAND]);
+
+    expect(told.violations.map((violation) => violation.field)).toEqual([
+      'values',
+      'unknown',
+      null,
+    ]);
   });
 });

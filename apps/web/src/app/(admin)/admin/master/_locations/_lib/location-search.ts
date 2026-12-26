@@ -12,9 +12,20 @@ export interface LocationPageQuery {
   sort: string[];
 }
 
-/** Each word is a phrase of its own: the backend finds what holds all of them, "airport pune" as one finds nothing. */
+/** The search limits of the backend: more phrases or a longer one is a 400. */
+const MAX_PHRASES = 5;
+const MAX_PHRASE_LENGTH = 100;
+
+/**
+ * Each word is a phrase of its own: the backend finds what holds all of them, "airport pune" as one finds nothing.
+ * What is typed beyond the backend's limits is not sent: the list would show an error instead.
+ */
 export function phrasesOf(typed: string): string[] {
-  return typed.split(/\s+/).filter(Boolean);
+  return typed
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, MAX_PHRASES)
+    .map((word) => word.slice(0, MAX_PHRASE_LENGTH));
 }
 
 export function locationPageQuery(typed: string, pageIndex: number): LocationPageQuery {

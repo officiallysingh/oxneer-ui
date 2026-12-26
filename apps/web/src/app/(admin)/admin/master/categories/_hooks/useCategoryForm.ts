@@ -11,6 +11,7 @@ import {
 import { toast } from '@oxneer/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { api } from '@/lib/api';
@@ -35,6 +36,20 @@ export interface CategoryForm {
   isSaving: boolean;
 }
 
+/**
+ * The record a form page is open for: the one the list had first. The list is read again every
+ * half minute, and a form is not filled again while someone types in it. So the record of a later
+ * read is not the form's: compared with it, a field would be sent as "changed" where it only shows
+ * what someone else has changed since. And a record someone else deleted would take the form away
+ * with what was typed; the save says that it is gone.
+ */
+export function useOpenedTarget(found: CategoryFormTarget | null): CategoryFormTarget | null {
+  const [opened, setOpened] = useState(found);
+  // A record made a moment ago is not in the list yet: it is the form's once a read has it.
+  if (!opened && found) setOpened(found);
+  return opened ?? found;
+}
+
 /** Sends what the form holds: a creation, or the change of what differs from the saved record. */
 async function save(target: CategoryFormTarget, values: CategoryFormValues): Promise<void> {
   const saved = formValuesOf(target);
@@ -55,9 +70,11 @@ async function save(target: CategoryFormTarget, values: CategoryFormValues): Pro
  * so the last change wins. After a save the person is back on the list.
  */
 export function useCategoryForm(
-  target: CategoryFormTarget,
+  current: CategoryFormTarget,
   tree: readonly CategoryRow[],
 ): CategoryForm {
+  // What the form was filled from: a later read of the list does not move it (`useOpenedTarget`).
+  const [target] = useState(current);
   const router = useRouter();
   const queryClient = useQueryClient();
   const saved = formValuesOf(target);

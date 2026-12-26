@@ -18,7 +18,7 @@ import { modelQueries } from '../../_hooks/modelQueries';
 import { removedAt, replacedAt } from '../../_lib/list-edits';
 import { carriedBy, ruleOfType, type RuleDraft } from '../../_lib/property-draft';
 import { boundLabels, ruleLabel } from '../../_lib/rule-labels';
-import { EditorSection, IconAction } from './EditorParts';
+import { EditorSection, IconAction, ReadProblem } from './EditorParts';
 import { OptionsEditor } from './OptionsEditor';
 
 interface RulesEditorProps {
@@ -35,7 +35,8 @@ interface RulesEditorProps {
 /** The rules a value must meet. The backend says which rules a data type takes. */
 export function RulesEditor({ path, dataType, title, rules, onChange }: RulesEditorProps) {
   const { disabled } = useDefinitionEditor();
-  const offered = useQuery(modelQueries.rulesOf(dataType)).data ?? [];
+  const read = useQuery(modelQueries.rulesOf(dataType));
+  const offered = read.data ?? [];
   const addable = offered.filter((rule) => !rules.some((held) => held.type === rule.name));
 
   return (
@@ -50,6 +51,13 @@ export function RulesEditor({ path, dataType, title, rules, onChange }: RulesEdi
           onRemove={() => onChange(removedAt(rules, index))}
         />
       ))}
+      {read.isError && (
+        <ReadProblem
+          message="The rules of this type could not be read."
+          onRetry={() => void read.refetch()}
+          isReading={read.isFetching}
+        />
+      )}
       <AddRuleMenu
         rules={addable}
         dataType={dataType}

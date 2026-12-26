@@ -16,13 +16,18 @@ export interface FoundTemplate {
 /** The templates the backend finds for some words: those that hold all of them. */
 export type FindTemplates = (words: string) => Promise<FoundTemplate[]>;
 
-/** More words find fewer templates; a handful is enough to find the one text that holds them all. */
-const WORDS_SEARCHED = 8;
+/** The backend takes five phrases in a search; a sixth is answered 400. */
+const WORDS_SEARCHED = 5;
 
-/** The words to look a text up by: its first words of letters and digits, each once. */
+/**
+ * The words to look a text up by: its longest words of letters and digits in any script, each
+ * once, in the order of the text. The longest, since a long word is held by fewer templates.
+ */
 export function searchWordsOf(text: string): string {
-  const words = text.match(/[a-zA-Z0-9]{3,}/g) ?? [];
-  return [...new Set(words)].slice(0, WORDS_SEARCHED).join(' ');
+  const words = [...new Set(text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])];
+  const longestFirst = [...words].sort((word, other) => other.length - word.length);
+  const searched = new Set(longestFirst.slice(0, WORDS_SEARCHED));
+  return words.filter((word) => searched.has(word)).join(' ');
 }
 
 /**

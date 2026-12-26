@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { updatePermission, type Permission } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { api } from '@/lib/api';
@@ -26,7 +27,7 @@ export interface PermissionEdit {
 }
 
 interface PermissionEditOptions {
-  /** The permission as the list read it. The form is filled from it once. */
+  /** The permission as the list read it when the form opened. The form is filled from it once. */
   permission: Permission;
   onSaved: () => void;
 }
@@ -34,10 +35,14 @@ interface PermissionEditOptions {
 /**
  * The form that changes a permission's label and description. A permission has no version, so
  * nothing is sent with the change, and the last one wins.
+ *
+ * What is sent is what differs from the values the form was filled from. The list is read again
+ * while the form is open, and a field compared with a later read would be sent as "changed" where
+ * it only shows what someone else has changed since: their change would be undone without a word.
  */
 export function usePermissionEdit({ permission, onSaved }: PermissionEditOptions): PermissionEdit {
   const queryClient = useQueryClient();
-  const saved = permissionToFormValues(permission);
+  const [saved] = useState(() => permissionToFormValues(permission));
   const form = useForm<PermissionFormValues>({
     resolver: zodResolver(permissionRules),
     defaultValues: saved,

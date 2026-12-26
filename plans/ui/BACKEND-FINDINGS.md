@@ -965,6 +965,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the catalogue form of a listing offers no "no catalogue": a chosen one can be replaced by another, and before the first save the choice is dropped with "Discard". The form only ever sends the revision the listing has or the latest one.
 - **status:** open
 
+### BF-50-15
+
+- **found:** 2026-12-26, the code review at the end of track 50. `GET /api/v1/permissions` lists `platform.system` to the superadmin, and `PATCH /api/v1/permissions/{id}` refuses every change of it and of `platform.superadmin` with 409 `platform-permission-update-not-allowed` ("The platform permission platform.system can't be changed"; `UserService.updatePermission`). Nothing in `PermissionVM` says so.
+- **kind:** something a screen needs that no call gives.
+- **change:** a flag on `PermissionVM` (`editable`, as a listing has), or the two left out of what is listed for editing.
+- **why:** a screen cannot know which permissions it may offer to edit; it would offer a form whose save can only fail.
+- **meanwhile:** the Permissions screen knows the two names (`permissions/_lib/permission-actions.ts`, `NEVER_CHANGED`) and offers them to look at, with a sentence that nobody can change them.
+- **status:** open
+
 ## Track 60
 
 (none yet)

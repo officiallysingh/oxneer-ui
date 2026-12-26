@@ -10,11 +10,12 @@ import { auctionTitle } from '../../../_lib/auction-display';
 import { useAuctionViewActions } from '../_hooks/useAuctionViewActions';
 import { useViewTab } from '../_hooks/useViewTab';
 import { auctionViewActions } from '../_lib/auction-view-actions';
-import { offeredTabs } from '../_lib/stage';
+import { offeredTabs, type ViewTab } from '../_lib/stage';
 import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
+import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
 import { TabToCome } from './TabToCome';
 
@@ -24,6 +25,13 @@ interface AuctionViewContentProps {
   isStale: boolean;
   /** The viewer deleted the auction: there is nothing left to show. */
   onDeleted: () => void;
+}
+
+/** What a tab holds. A tab not rebuilt on the current API yet says so. */
+function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
+  if (tab === 'overview') return <OverviewTab auction={auction} />;
+  if (tab === 'people') return <PeopleTab auction={auction} />;
+  return <TabToCome tab={tab} />;
 }
 
 /** The view of an auction that was read: its header, its tabs and what each tab holds. */
@@ -55,7 +63,7 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
 
       {tabs.map((offered) => (
         <TabsContent key={offered} value={offered} className="mt-0">
-          {offered === 'people' ? <PeopleTab auction={auction} /> : <TabToCome tab={offered} />}
+          <TabContent tab={offered} auction={auction} />
         </TabsContent>
       ))}
 

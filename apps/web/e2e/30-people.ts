@@ -65,7 +65,8 @@ export async function joinAuction(participant: ApiSession, auctionId: string): P
   if (error) throw new Error(`Joining ${auctionId} was refused: ${JSON.stringify(error)}`);
 }
 
-async function acceptTerms(
+/** Accepts the terms, the one step every seeded auction has before it starts. */
+export async function acceptTerms(
   participant: ApiSession,
   auctionId: string,
   termsStepId: string,

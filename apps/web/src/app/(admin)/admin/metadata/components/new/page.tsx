@@ -5,17 +5,19 @@ import { NoAccess } from '@/components/common/admin/NoAccess';
 import { P } from '@/lib/permissions';
 
 import { ComponentCreateForm } from '../_components/component-form/ComponentCreateForm';
-import { ComponentFormPage } from '../_components/component-form/ComponentFormPage';
+import { TemplateFormPage } from '../../_components/form/TemplateFormPage';
+import { COMPONENTS_LIST } from '../_lib/component-actions';
 
 export default function NewComponentPage() {
   return (
     <Can permission={P.components.create} fallback={<NoAccess />}>
-      <ComponentFormPage
+      <TemplateFormPage
+        list={COMPONENTS_LIST}
         title="New component"
         description="Fields kept under one name, to be put into catalogues and forms."
       >
         <ComponentCreateForm />
-      </ComponentFormPage>
+      </TemplateFormPage>
     </Can>
   );
 }

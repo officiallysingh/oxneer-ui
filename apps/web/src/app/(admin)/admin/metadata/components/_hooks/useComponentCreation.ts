@@ -16,7 +16,7 @@ import {
   type ComponentFormValues,
 } from '../_lib/component-form';
 import { readComponentsAgain } from './componentQueries';
-import { namingWhatIsTaken } from './componentRefusals';
+import { namingTheTakenField } from './componentRefusals';
 
 /** The form that creates a component: its rules, and what the backend refuses at its field. */
 export function useComponentCreation(onCreated: () => void) {
@@ -32,7 +32,7 @@ export function useComponentCreation(onCreated: () => void) {
       try {
         return await createComponent(api, component);
       } catch (refusal) {
-        throw await namingWhatIsTaken(refusal, component);
+        throw await namingTheTakenField(refusal, component);
       }
     },
     onSuccess: (_created, values) => {

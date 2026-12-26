@@ -21,11 +21,13 @@ interface ManagedTypeRowActionsProps {
 /** The buttons of a type's row and card, by what the viewer may do. */
 export function ManagedTypeRowActions({ type, handlers }: ManagedTypeRowActionsProps) {
   const { ofType } = useManagedTypeActionStates();
+  const href = managedTypeHref(type.type);
 
   return (
     <TemplateRowActions
       name={type.name}
-      editHref={isOffered(ofType, 'edit') ? managedTypeHref(type.type).edit(type.id) : undefined}
+      editHref={isOffered(ofType, 'edit') ? href.edit(type.id) : undefined}
+      duplicateHref={isOffered(ofType, 'duplicate') ? href.duplicate(type.id) : undefined}
       onDelete={isOffered(ofType, 'delete') ? () => handlers.onDelete(type) : undefined}
     />
   );

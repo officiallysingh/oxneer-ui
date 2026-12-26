@@ -12,15 +12,13 @@ import { StickyActionBar } from '@/components/common/admin/StickyActionBar';
 import { useVersionedEdit } from '@/hooks/useVersionedEdit';
 import { api } from '@/lib/api';
 
+import { TemplateDetailsSection } from '../../../_components/form/TemplateDetailsSection';
+import { TemplateFieldsSection } from '../../../_components/form/TemplateFieldsSection';
+import { templateErrorItems } from '../../../_lib/template-form';
+
 import { componentQueries } from '../../_hooks/componentQueries';
-import { namingWhatIsTaken } from '../../_hooks/componentRefusals';
-import {
-  componentChangeOf,
-  componentErrorItems,
-  componentRules,
-  componentValuesOf,
-} from '../../_lib/component-form';
-import { ComponentFormFields } from './ComponentFormFields';
+import { namingTheTakenField } from '../../_hooks/componentRefusals';
+import { componentChangeOf, componentRules, componentValuesOf } from '../../_lib/component-form';
 
 interface ComponentEditFormProps {
   id: string;
@@ -40,7 +38,7 @@ export function ComponentEditForm({ id, opened }: ComponentEditFormProps) {
       try {
         return await updateComponent(api, id, change, ifMatch);
       } catch (refusal) {
-        throw await namingWhatIsTaken(refusal, change, undefined, id);
+        throw await namingTheTakenField(refusal, change, id);
       }
     },
     invalidates: componentQueries.all,
@@ -60,10 +58,19 @@ export function ComponentEditForm({ id, opened }: ComponentEditFormProps) {
         />
       )}
       <FormErrorSummary
-        errors={isSubmitted ? componentErrorItems(errors, properties) : []}
+        errors={isSubmitted ? templateErrorItems(errors, properties) : []}
         action="to save your changes"
       />
-      <ComponentFormFields form={form} marksChange disabled={edit.isSaving} />
+      <TemplateDetailsSection
+        control={form.control}
+        about="A component is a set of fields kept to be put into catalogues and forms."
+        one="component"
+        marksChange={true}
+        namePlaceholder="Dimensions"
+        descriptionPlaceholder="Length, width and height of a packed item"
+        disabled={edit.isSaving}
+      />
+      <TemplateFieldsSection control={form.control} disabled={edit.isSaving} />
       <StickyActionBar status={edit.isDirty ? 'Unsaved changes' : 'No unsaved changes'}>
         <Button
           type="button"

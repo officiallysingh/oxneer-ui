@@ -1,5 +1,11 @@
 /** What the screens of managed types read from the backend. Every key starts with `managed-types`. */
-import { getManagedType, listManagedTypes, type ManagedTypeQuery } from '@oxneer/api';
+import {
+  getDefinitionRevision,
+  getManagedType,
+  listManagedTypeRevisions,
+  listManagedTypes,
+  type ManagedTypeQuery,
+} from '@oxneer/api';
 import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { readAgain } from '@/app/(admin)/admin/master/_hooks/readAgain';
@@ -22,6 +28,18 @@ export const managedTypeQueries = {
     queryOptions({
       queryKey: ['managed-types', 'detail', id] as const,
       queryFn: () => getManagedType(api, id),
+    }),
+  /** The revisions of one type, oldest first, each with its note and what it changed. */
+  revisions: (id: string) =>
+    queryOptions({
+      queryKey: ['managed-types', 'revisions', id] as const,
+      queryFn: () => listManagedTypeRevisions(api, id),
+    }),
+  /** The fields of one revision. A label of it can change in place, so it is read again like the rest. */
+  revision: (id: string, revision: number) =>
+    queryOptions({
+      queryKey: ['managed-types', 'revision', id, revision] as const,
+      queryFn: () => getDefinitionRevision(api, id, revision),
     }),
 };
 

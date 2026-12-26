@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { Button, cn } from '@oxneer/ui';
 
@@ -16,10 +17,18 @@ interface PropertyListProps {
   onChange: (drafts: PropertyDraft[]) => void;
   /** The fields of a group, drawn inside the group's own card. */
   nested?: boolean;
+  /** Another way to add fields, beside the button that adds one. */
+  besideAdd?: ReactNode;
 }
 
 /** Fields in their order, each a card, and the button that adds one. */
-export function PropertyList({ path, drafts, onChange, nested = false }: PropertyListProps) {
+export function PropertyList({
+  path,
+  drafts,
+  onChange,
+  nested = false,
+  besideAdd,
+}: PropertyListProps) {
   const { disabled } = useDefinitionEditor();
   const problem = useErrorAt(path);
 
@@ -50,16 +59,19 @@ export function PropertyList({ path, drafts, onChange, nested = false }: Propert
         </ol>
       )}
       <EditorError message={problem} />
-      <Button
-        type="button"
-        variant="outline"
-        size={nested ? 'sm' : 'default'}
-        disabled={disabled}
-        onClick={() => onChange([...drafts, emptyProperty()])}
-      >
-        <Plus />
-        {nested ? 'Add field to the group' : 'Add field'}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size={nested ? 'sm' : 'default'}
+          disabled={disabled}
+          onClick={() => onChange([...drafts, emptyProperty()])}
+        >
+          <Plus />
+          {nested ? 'Add field to the group' : 'Add field'}
+        </Button>
+        {besideAdd}
+      </div>
     </div>
   );
 }

@@ -9,10 +9,12 @@ import { FormErrorSummary } from '@/components/common/admin/FormErrorSummary';
 import { SaveButton } from '@/components/common/admin/SaveButton';
 import { StickyActionBar } from '@/components/common/admin/StickyActionBar';
 
+import { TemplateDetailsSection } from '../../../_components/form/TemplateDetailsSection';
+import { TemplateFieldsSection } from '../../../_components/form/TemplateFieldsSection';
+import { templateErrorItems } from '../../../_lib/template-form';
+
 import { useComponentCreation } from '../../_hooks/useComponentCreation';
 import { COMPONENTS } from '../../_lib/component-actions';
-import { componentErrorItems } from '../../_lib/component-form';
-import { ComponentFormFields } from './ComponentFormFields';
 
 /** The form that creates a component. When it is created the list opens. */
 export function ComponentCreateForm() {
@@ -24,10 +26,19 @@ export function ComponentCreateForm() {
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-6">
       <FormErrorSummary
-        errors={isSubmitted ? componentErrorItems(errors, properties) : []}
+        errors={isSubmitted ? templateErrorItems(errors, properties) : []}
         action="to create this component"
       />
-      <ComponentFormFields form={form} marksChange={false} disabled={isCreating} />
+      <TemplateDetailsSection
+        control={form.control}
+        about="A component is a set of fields kept to be put into catalogues and forms."
+        one="component"
+        marksChange={false}
+        namePlaceholder="Dimensions"
+        descriptionPlaceholder="Length, width and height of a packed item"
+        disabled={isCreating}
+      />
+      <TemplateFieldsSection control={form.control} disabled={isCreating} />
       <StickyActionBar>
         <Button asChild variant="ghost">
           <Link href={COMPONENTS}>Cancel</Link>

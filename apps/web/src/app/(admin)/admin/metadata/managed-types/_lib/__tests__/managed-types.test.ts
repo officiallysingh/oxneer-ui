@@ -22,6 +22,14 @@ describe('the actions on a managed type', () => {
     expect(isOffered(managedTypeActions(viewerWith(P.managedTypes.update)), 'delete')).toBe(false);
     expect(isOffered(managedTypeActions(viewerWith(P.managedTypes.delete)), 'delete')).toBe(true);
   });
+
+  test('a duplicate is a new type: it takes the permission to create, not the one to change', () => {
+    const offered = (permission: Permission) =>
+      isOffered(managedTypeActions(viewerWith(permission)), 'duplicate');
+
+    expect(offered(P.managedTypes.create)).toBe(true);
+    expect(offered(P.managedTypes.update)).toBe(false);
+  });
 });
 
 describe('the list of a kind', () => {
@@ -54,9 +62,17 @@ describe('the words of a kind', () => {
 
   test('a delete says what happens to a type that is used', () => {
     expect(deleteConsequence('CATALOGUE')).toBe(
-      'A catalogue that a listing uses is not removed: it is marked deleted, the listings that use it keep working, and nothing new can choose it. One that nothing uses is deleted for good.',
+      'A catalogue that a listing was saved with is not removed: it is marked deleted, the listings that use it keep working, nothing new can choose it, and its name stays taken. One that was never used is deleted for good.',
     );
-    expect(deleteConsequence('FORM')).toContain('A form that an auction step uses is not removed');
+    expect(deleteConsequence('FORM')).toContain(
+      'A form that an auction step was saved with is not removed',
+    );
+  });
+
+  test('a duplicate opens the form that creates, naming the type it begins from', () => {
+    expect(managedTypeHref('FORM').duplicate('t1')).toBe(
+      '/admin/metadata/custom-forms/new?from=t1',
+    );
   });
 
   test('a revision is called by its number', () => {

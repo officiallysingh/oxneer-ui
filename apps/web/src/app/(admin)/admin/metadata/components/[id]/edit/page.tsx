@@ -9,12 +9,9 @@ import { ProblemState } from '@/components/common/admin/ProblemState';
 import { P } from '@/lib/permissions';
 
 import { ComponentEditForm } from '../../_components/component-form/ComponentEditForm';
-import {
-  ComponentFormPage,
-  ComponentFormSkeleton,
-} from '../../_components/component-form/ComponentFormPage';
+import { TemplateFormPage, TemplateFormSkeleton } from '../../../_components/form/TemplateFormPage';
 import { componentQueries } from '../../_hooks/componentQueries';
-import { COMPONENTS } from '../../_lib/component-actions';
+import { COMPONENTS, COMPONENTS_LIST } from '../../_lib/component-actions';
 
 const BACK_TO_COMPONENTS = { href: COMPONENTS, label: 'Back to components' };
 const ABOUT = 'Catalogues and forms built with it earlier keep their copy of its fields.';
@@ -44,15 +41,19 @@ function EditComponent() {
       );
     }
     return (
-      <ComponentFormPage title="Edit component" description={ABOUT}>
-        <ComponentFormSkeleton />
-      </ComponentFormPage>
+      <TemplateFormPage list={COMPONENTS_LIST} title="Edit component" description={ABOUT}>
+        <TemplateFormSkeleton what="component" />
+      </TemplateFormPage>
     );
   }
 
   return (
-    <ComponentFormPage title={`Edit ${read.data.data.name}`} description={ABOUT}>
+    <TemplateFormPage
+      list={COMPONENTS_LIST}
+      title={`Edit ${read.data.data.name}`}
+      description={ABOUT}
+    >
       <ComponentEditForm key={id} id={id} opened={read.data} />
-    </ComponentFormPage>
+    </TemplateFormPage>
   );
 }

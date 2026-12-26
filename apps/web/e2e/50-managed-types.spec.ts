@@ -143,7 +143,9 @@ test('catalogues and forms are listed each under its own entry by the backend’
     // A row opens the type: its latest revision and the fields of it, read by its id.
     await rowOf(page, catalogue).click();
     const view = page.getByRole('dialog', { name: catalogue });
-    await expect(view).toContainText('Revision 1. A listing keeps the revision it was saved with.');
+    await expect(view).toContainText(
+      'Revision 1 is the latest. A listing keeps the revision it was saved with.',
+    );
     const fields = view.getByRole('region', { name: 'Fields' });
     await expect(fields).toContainText('Brand');
     await expect(fields).toContainText('Group of Properties');
@@ -153,7 +155,7 @@ test('catalogues and forms are listed each under its own entry by the backend’
     // Deleted from its view, after the dialog said what a delete does to a type that is used.
     await view.getByRole('button', { name: 'Delete' }).click();
     const confirm = page.getByRole('alertdialog', { name: `Delete ${catalogue}?` });
-    await expect(confirm).toContainText('A catalogue that a listing uses is not removed');
+    await expect(confirm).toContainText('A catalogue that a listing was saved with is not removed');
     await confirm.getByRole('button', { name: 'Delete catalogue' }).click();
     await expect(page.getByText(`${catalogue} deleted`)).toBeVisible();
     await expect(view).toBeHidden();

@@ -73,6 +73,33 @@ export interface ManagedTypeCreation {
   properties: PropertyDefinitionToSend[];
 }
 
+/**
+ * Only what is sent changes; the kind and the properties are not changed here. `tags: []` alone
+ * is refused as a change of nothing: it removes the tags only when something else is sent with
+ * it (BF-50-09).
+ */
+export interface ManagedTypeChange {
+  name?: string;
+  description?: string;
+  tags?: string[];
+}
+
+/** The properties of a type as they are to be, whole, and what changed in the person's words. */
+export interface ManagedTypeProperties {
+  properties: PropertyDefinitionToSend[];
+  /** At most 255 characters. Kept with the revision written; replaces the note it had. */
+  note?: string;
+}
+
+/** What a save of the properties leaves behind. */
+export interface PropertiesWritten extends Written {
+  /**
+   * The revision that was written: the latest as it was, changed in place, or a new one. Null
+   * when the answer does not say.
+   */
+  revision: number | null;
+}
+
 function managedTypeOf(answered: Schemas['ManagedTypeVM']): ManagedType {
   return {
     id: answered.id ?? '',
@@ -148,8 +175,55 @@ export async function createManagedType(api: Api, type: ManagedTypeCreation): Pr
 }
 
 /**
- * Deletes a type no record uses. One a record uses is only marked deleted: its records keep
- * reading it and nothing new may choose it. 404 `managed-type-not-found` for an unknown one.
+ * Changes the name, the description or the tags. `ifMatch` is the `ETag` the type was read at:
+ * 409 `resource-changed` when the type or its properties were changed since. A type that was
+ * deleted is refused 409 `managed-type-deleted`.
+ */
+export async function updateManagedType(
+  api: Api,
+  id: string,
+  change: ManagedTypeChange,
+  ifMatch: string,
+): Promise<Written> {
+  const answer = await api.PATCH('/api/v1/meta-data/managed-types/{id}', {
+    params: { path: { id }, header: { 'If-Match': ifMatch } },
+    body: change,
+  });
+  return written(answer);
+}
+
+/**
+ * Saves the properties, and the backend decides where. A change that cannot make a saved value
+ * wrong (a label, a rule's sentence, the look, the order, a default, a looser rule) is made in
+ * the latest revision, and so is any change while no record was saved with it. Any other change
+ * (a property added, removed or renamed, another data type, a stricter rule) makes the next
+ * revision. `ifMatch` is the `ETag` of the type, not of a revision.
+ */
+export async function saveManagedTypeProperties(
+  api: Api,
+  id: string,
+  properties: ManagedTypeProperties,
+  ifMatch: string,
+): Promise<PropertiesWritten> {
+  const answer = await api.PUT('/api/v1/meta-data/managed-types/{id}/properties', {
+    params: { path: { id }, header: { 'If-Match': ifMatch } },
+    // The generated type asks for more than the backend does (see `definition-requests.ts`).
+    body: properties as unknown as Schemas['ManagedTypePropertiesRQ'],
+  });
+  return { ...written(answer), revision: revisionNamedBy(answer.response.headers.get('Location')) };
+}
+
+/** The number at the end of `…/managed-types/{id}/revisions/2`. */
+function revisionNamedBy(location: string | null): number | null {
+  const number = location?.match(/\/revisions\/(\d+)$/)?.[1];
+  return number ? Number(number) : null;
+}
+
+/**
+ * Deletes a type no record was ever saved with. Any other is only marked deleted: its records
+ * keep reading it, nothing new may choose it, no list shows it, and its name and description
+ * stay taken (BF-50-10). 404 `managed-type-not-found` for an unknown one, 409
+ * `managed-type-deleted` for one that is marked already.
  */
 export async function deleteManagedType(api: Api, id: string): Promise<Written> {
   const answer = await api.DELETE('/api/v1/meta-data/managed-types/{id}', {

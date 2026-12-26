@@ -48,6 +48,9 @@ export const KINDS: Record<ManagedTypeKind, KindWords> = {
   },
 };
 
+/** Names the type a new one is begun from, in the address of the form that creates. */
+export const COPY_PARAM = 'from';
+
 /** The pages of a kind. The form pages show "no access" to who lacks the permission of their action. */
 export function managedTypeHref(kind: ManagedTypeKind) {
   const { path } = KINDS[kind];
@@ -55,6 +58,8 @@ export function managedTypeHref(kind: ManagedTypeKind) {
     list: path,
     new: `${path}/new`,
     edit: (id: string) => `${path}/${id}/edit`,
+    /** The form that creates, begun from another type's fields. */
+    duplicate: (id: string) => `${path}/new?${COPY_PARAM}=${id}`,
   };
 }
 
@@ -64,13 +69,14 @@ export function revisionLabel(revision: number): string {
 }
 
 /**
- * What a delete does, for the dialog that asks: the backend removes a type nothing uses, and
- * only marks one that is used.
+ * What a delete does, for the dialog that asks: the backend removes a type nothing was ever
+ * saved with, and only marks any other (BF-50-10: its name and description then stay taken).
  */
 export function deleteConsequence(kind: ManagedTypeKind): string {
   const { one, takenBy, takers } = KINDS[kind];
   return (
-    `A ${one} that ${takenBy} uses is not removed: it is marked deleted, the ${takers} that ` +
-    `use it keep working, and nothing new can choose it. One that nothing uses is deleted for good.`
+    `A ${one} that ${takenBy} was saved with is not removed: it is marked deleted, the ${takers} ` +
+    `that use it keep working, nothing new can choose it, and its name stays taken. ` +
+    `One that was never used is deleted for good.`
   );
 }

@@ -5,6 +5,9 @@ export type ComponentAction = 'edit' | 'delete';
 
 export const COMPONENTS = '/admin/metadata/components';
 
+/** The list, as the form pages link back to it. */
+export const COMPONENTS_LIST = { href: COMPONENTS, label: 'Components' };
+
 /** The pages of the forms. Each shows "no access" to who lacks the permission of its action. */
 export const componentHref = {
   new: `${COMPONENTS}/new`,

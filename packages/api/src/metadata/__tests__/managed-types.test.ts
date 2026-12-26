@@ -1,6 +1,7 @@
 /** The managed types: against the answers recorded from the backend. */
 import { nameOf } from '../../wire';
 import { ApiProblem } from '../../problem';
+import type { PropertyDefinitionToSend } from '../definition-requests';
 import {
   createManagedType,
   deleteManagedType,
@@ -8,7 +9,10 @@ import {
   listManagedTypeRevisions,
   listManagedTypes,
   listManagedTypeSummaries,
+  saveManagedTypeProperties,
+  updateManagedType,
   type ManagedTypeCreation,
+  type ManagedTypeProperties,
 } from '../managed-types';
 import { listManagedTypeKinds } from '../model';
 import { metadataClientAnswering } from './recorded';
@@ -202,4 +206,120 @@ describe('a creation', () => {
       'tags[]',
     ]);
   });
+});
+
+describe('a change of the name, the description or the tags', () => {
+  test('sends only what changes, with the version the type was read at', async () => {
+    const { api, backend } = metadataClientAnswering('managed-type-patch-200.json');
+
+    const changed = await updateManagedType(
+      api,
+      ID,
+      { name: 'Lane fifty tablets', tags: ['tablet', 'lane50'] },
+      '"0"',
+    );
+
+    expect(backend.onlyCall.method).toBe('PATCH');
+    expect(backend.onlyCall.path).toBe(`/api/v1/meta-data/managed-types/${ID}`);
+    expect(backend.onlyCall.headers.get('If-Match')).toBe('"0"');
+    expect(JSON.parse(backend.onlyCall.body)).toEqual({
+      name: 'Lane fifty tablets',
+      tags: ['tablet', 'lane50'],
+    });
+    expect(changed.etag).toBe('"1"');
+  });
+
+  test('on a version that is no longer the latest is refused as changed', async () => {
+    const { api } = metadataClientAnswering('managed-type-patch-409-changed.json');
+
+    const refusal = await refusalOf(updateManagedType(api, ID, { name: 'Again' }, '"0"'));
+
+    expect(refusal.status).toBe(409);
+    expect(refusal.is('resource-changed')).toBe(true);
+  });
+
+  test('of nothing is refused', async () => {
+    const { api } = metadataClientAnswering('managed-type-patch-400-empty.json');
+
+    const refusal = await refusalOf(updateManagedType(api, ID, {}, '"1"'));
+
+    expect(refusal.code).toBe('empty-update-request');
+  });
+});
+
+describe('a save of the properties', () => {
+  const MAKER: PropertyDefinitionToSend = { name: 'brand', label: 'Maker', dataType: 'STRING' };
+  const YEAR: PropertyDefinitionToSend = {
+    name: 'year',
+    label: 'Year',
+    dataType: 'YEAR',
+    validators: [{ type: 'NOT_NULL' }],
+  };
+
+  test('of a label is made in the latest revision, with the type’s version', async () => {
+    const { api, backend } = metadataClientAnswering(
+      'managed-type-properties-put-200-in-place.json',
+    );
+    const sent: ManagedTypeProperties = { properties: [MAKER], note: 'Brand is called maker' };
+
+    const saved = await saveManagedTypeProperties(api, ID, sent, '"1"');
+
+    expect(backend.onlyCall.method).toBe('PUT');
+    expect(backend.onlyCall.path).toBe(`/api/v1/meta-data/managed-types/${ID}/properties`);
+    expect(backend.onlyCall.headers.get('If-Match')).toBe('"1"');
+    expect(JSON.parse(backend.onlyCall.body)).toEqual(sent);
+    expect(saved).toMatchObject({ etag: '"2"', revision: 1 });
+  });
+
+  test('of a new required property, once a record uses the revision, makes the next revision', async () => {
+    const { api } = metadataClientAnswering('managed-type-properties-put-200-new-revision.json');
+
+    const saved = await saveManagedTypeProperties(
+      api,
+      ID,
+      { properties: [MAKER, YEAR], note: 'Year asked for' },
+      '"2"',
+    );
+
+    expect(saved).toMatchObject({ etag: '"3"', revision: 2 });
+  });
+
+  test('on a version that is no longer the latest is refused as changed', async () => {
+    const { api } = metadataClientAnswering('managed-type-properties-put-409-changed.json');
+
+    const refusal = await refusalOf(
+      saveManagedTypeProperties(api, ID, { properties: [MAKER] }, '"2"'),
+    );
+
+    expect(refusal.is('resource-changed')).toBe(true);
+  });
+
+  test('that the backend’s rules refuse names the place of each property', async () => {
+    const { api } = metadataClientAnswering('managed-type-properties-put-400.json');
+
+    const refusal = await refusalOf(
+      saveManagedTypeProperties(
+        api,
+        ID,
+        { properties: [{ ...MAKER, name: '1x', label: '' }] },
+        '"3"',
+      ),
+    );
+
+    expect(refusal.violations.map((violation) => violation.field).sort()).toEqual(
+      expect.arrayContaining(['properties[0].label', 'properties[0].name']),
+    );
+  });
+});
+
+test('the revisions say what each changed from the one before, and the note written for it', async () => {
+  const { api } = metadataClientAnswering('managed-type-revisions-200-two.json');
+
+  const revisions = await listManagedTypeRevisions(api, ID);
+
+  expect(revisions.map((revision) => [revision.revision, revision.note])).toEqual([
+    [1, 'Brand is called maker'],
+    [2, 'Year asked for'],
+  ]);
+  expect(revisions[1]?.changes).toEqual([{ path: 'year', type: 'ADDED' }]);
 });

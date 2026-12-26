@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { FieldErrors } from 'react-hook-form';
 
@@ -17,6 +17,8 @@ interface DefinitionEditorProps {
   /** The errors of the whole form. */
   errors: FieldErrors;
   disabled?: boolean;
+  /** Another way to add fields, beside the button that adds one. */
+  besideAdd?: ReactNode;
 }
 
 /**
@@ -29,6 +31,7 @@ export function DefinitionEditor({
   onChange,
   errors,
   disabled = false,
+  besideAdd,
 }: DefinitionEditorProps) {
   const dataTypes = useQuery(modelQueries.dataTypes()).data;
   const state = useMemo(
@@ -38,7 +41,7 @@ export function DefinitionEditor({
 
   return (
     <DefinitionEditorProvider value={state}>
-      <PropertyList path={path} drafts={drafts} onChange={onChange} />
+      <PropertyList path={path} drafts={drafts} onChange={onChange} besideAdd={besideAdd} />
     </DefinitionEditorProvider>
   );
 }

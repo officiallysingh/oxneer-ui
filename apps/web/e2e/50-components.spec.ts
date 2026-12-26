@@ -128,9 +128,9 @@ test('a component with a simple field, a group and a list is created, read back 
     await expect(summary).toContainText('Enter a name');
     await expect(summary).toContainText('Add at least one field');
 
-    await page.locator('#component-name').fill(name);
+    await page.locator('#template-name').fill(name);
     await page.getByLabel('Description').fill(`What a phone is: ${name}`);
-    const tags = page.locator('#component-tags input');
+    const tags = page.locator('#template-tags input');
     await tags.fill('phone');
     await tags.press('Enter');
 
@@ -198,7 +198,7 @@ test('a component with a simple field, a group and a list is created, read back 
     await expect(page.getByText('Component saved')).toBeVisible();
 
     // The tags are taken away: the backend takes that only with another field (BF-50-09).
-    await page.locator('#component-tags [aria-label="Remove phone"]').click();
+    await page.locator('#template-tags [aria-label="Remove phone"]').click();
     const untag = page.waitForRequest(isWrite('PATCH', `${COMPONENTS_API}/${created.id}`));
     await page.getByRole('button', { name: 'Save changes' }).click();
     expect((await untag).headers()['if-match']).toBe('"1"');
@@ -249,11 +249,11 @@ test('a save on a version that is no longer the latest opens the conflict dialog
     await expect(page.getByRole('heading', { level: 1, name: `Edit ${name}` })).toBeVisible();
 
     // The backend names no field for a name or a description that is taken (BF-50-09): the form does.
-    await page.locator('#component-name').fill(other.toUpperCase());
+    await page.locator('#template-name').fill(other.toUpperCase());
     await page.getByRole('button', { name: 'Save changes' }).click();
     // Said at the field and in the summary above the form.
     await expect(page.getByText('Another component has this name')).toHaveCount(2);
-    await page.locator('#component-name').fill(name);
+    await page.locator('#template-name').fill(name);
     await page.getByLabel('Description').fill(`Made by a test: ${other}`);
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText(/Another component has this description/)).toHaveCount(2);

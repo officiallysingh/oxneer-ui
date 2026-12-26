@@ -14,9 +14,10 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 ## Resume here
 
-- **Next task:** T30-06.
+- **Next task:** T30-07 (its commit is checkpoint 1).
 - **Order (2026-12-26):** T30-01, T30-06, T30-07, then T30-02 to T30-05 and T30-08 to T30-13. T30-07 comes early because lane 40 waits for it: its commit is **checkpoint 1**. Say so to the user in one line when it is made, and go on.
-- **State:** T30-01 is done. The tabs Overview, Item and price, Rules, Dates and steps, Participants and History show `TabToCome` until their task replaces it.
+- **State:** T30-01 and T30-06 are done. The tabs Overview, Item and price, Rules, Dates and steps and History show `TabToCome` until their task replaces it; Participants is the list of T30-06, with no action on a row yet (T30-07 to T30-11).
+- **Data for the journeys:** `apps/web/e2e/30-people.ts` (`auctionWithPeople(seed)`) makes, once for a worker, a published auction with a terms step and an offline deposit and seventeen participants: one whose deposit waits for review, one confirmed (eligible), one with the terms only, fourteen who only joined. Tests that use it only read; a test that changes people makes its own auction.
 - **On this machine:** Playwright's own Chromium is not installed (`~/Library/Caches/ms-playwright` is empty), so the journeys of this lane run with the installed Google Chrome: `PW_CHANNEL=chrome npm run e2e -w @oxneer/web -- <spec>`. Nothing was installed.
 - **A look:** a temporary `apps/web/e2e/zz-look.spec.ts` as the `run-web` skill writes it, never committed.
 
@@ -24,10 +25,26 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 (none yet)
 
+## Decisions of the user
+
+Told on 2026-12-26, while T30-06 was in work.
+
+1. **"Needs attention" opens the People tab on the step.** The auctions list keeps one button per entry, which opens `/admin/auctions/<id>/view?tab=people`. That address also names the participant and the step: `&participant=<participantId>&step=<stepId>`, the same two parameters the auctioneers' emails carry (T30-12), so there is one way in and not two. The view then opens the People tab with that participant's detail on that step. Built with the detail (T30-09) and its review (T30-10); the parameter names are under "Shared changes needed" for the coordinator, who makes the list's button send them.
+2. **After publishing, the wizard leads to the view**, and for an auction by invitation to its invitations. The coordinator makes that change when this lane is merged. The two addresses stay as they are named under "Shared changes needed".
+
 ## Shared changes needed
 
 - The invite and participants code under `admin/auctions/_components/wizard/steps/Step7Invite.tsx` and `wizard/invite/**` belongs to track 20's folder. Track 30 builds its own under the view and tells the user when the old files can be deleted by track 20.
 - **From T30-01 on the view imports nothing of the old wizard** (2026-12-26): `review/timeline.ts`, `review/FormFields.tsx`, `_lib/wizard/editWizardMapping.ts`, `types.ts`, `summary.ts`, `workflow.ts`, `deadlines.ts`, `_components/PolicyShared.tsx`, `wizard/invite/invite.ts` and `wizard/invite/useParticipants.ts` are no longer read from `[id]/view/**`. What track 20's shared changes 10 and 11 wait for is there: the coordinator can delete what nothing else imports once this lane is merged. The view still imports from track 20: `_lib/auction-actions.ts`, `_lib/auction-display.ts`, `_lib/wizard/steps.ts` (`setupPath`), `_hooks/useAuctionActions.ts`, `_components/CancelAuctionDialog.tsx` and `DeleteAuctionDialog.tsx` (the last two until T30-04).
+
+- **Addresses of the view other screens may link to** (decisions 1 and 2 of 2026-12-26; they stay stable, and `e2e/30-*` specs open them):
+  - `/admin/auctions/<id>/view`: the view, on its overview. After publishing the wizard leads here (the coordinator's change at the merge).
+  - `/admin/auctions/<id>/view?tab=people`: the participants and their invitations. After publishing an auction by invitation the wizard leads here; with `&invite=1` the form "Invite people" is open at once (from T30-07 on).
+  - `/admin/auctions/<id>/view?tab=people&participant=<participantId>&step=<stepId>`: the People tab with that participant's detail open on that step (from T30-09 and T30-10 on; `step` may be left out). `participant` is the participant's id in the auction (`ParticipantVM.id`), not the username; `step` is the workflow step's id (`StepProgress.stepId`). The coordinator makes the "Needs attention" button of the auctions list (track 20's `_components`) send both; until then its `?tab=people` opens the list, whose tab "Waiting for review" holds the same entries.
+  - The filters of the list are in the address under the backend's own names (`phrases`, `invitationStatus`, `stepState`, `stepId`): `?tab=people&stepState=SUBMITTED` is the review queue.
+
+- **Two pieces of the users list are now written twice** (T30-06), because `users/_components` is not this lane's: `UsersSortMenu` (here `people/PeopleSortMenu.tsx`, the same menu over other properties) and the `FilterGroup` of `MobileFiltersSheet` (here in `people/PeopleFiltersSheet.tsx`). For the coordinator: one `SortMenu` (options, chosen, direction) and one `FilterGroup` in `components/common/admin`, used by both lists.
+- **`SearchableCheckList` writes an option's `sublabel` in the monospace font and cuts it at one line**: right for a permission's name, odd for a sentence ("Joined on their own" under "Not applicable" in the invitation filter). T30-06 keeps its sublabels short. For the coordinator: a `description` beside `sublabel`, in the text font.
 
 ## Tasks
 
@@ -82,10 +99,24 @@ Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration
 
 ### T30-06 Participants list
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** E.3, E.4, D.5; auctioneer.md, "The participant list"; brief E.
 - **Files:** `_components/people/**`, `_lib/people.ts` with tests, `_hooks/participantQueries.ts`, `packages/api/src/auction-admin/participants.ts`.
 - **Done when:** the list pages and filters on the server (phrases, invitation status, step state), shows the backend's invitation statuses and step states, and has a queue of what waits for review; it polls every 30 seconds while the auction can still change.
+- **Built:**
+  - **The calls:** `packages/api/src/auction-admin/participants.ts` (`listParticipants`, the types `Participant`, `ParticipantInvitation`, `ParticipantStepProgress`, the eight invitation statuses and five step states as lists, the two sort properties) and `auction.ts` (`listAuctionSteps`: `GET /auctions/{id}/workflow`), tested against three answers recorded from the backend (`auction-admin/__tests__/answers`).
+  - **`_lib/people.ts`** (the row): who takes part (`ACCEPTED` or `NA`), why someone does not ("Has not accepted the invitation yet", "Has not joined yet", …), eligible to make offers (takes part and every mandatory pre-auction step `COMPLETED`; not known without the auction's steps), the step counts and "3 of 4 steps done, 1 waiting for you". **`_lib/people-filters.ts`**: the filters in the address under the backend's names (everything else in the address stays), the two queues, the call's query. **`_lib/people-list.ts`**: order and page; every order ends in `loginName` (BF-00-38). **`_lib/people-display.ts`**: the words and colours of the brief's eight invitation statuses and of the five step states. 41 tests.
+  - **`_hooks`:** `participantQueries.ts` (rows, the two counts, the steps; keys under the view's own), `usePeopleTable.ts` (the users list's table hook for participants), `usePeopleFilters.ts` (held in state, mirrored to the address; 5 tests).
+  - **`_components/people/`:** `PeopleTab` (the queue tabs "All" and "Waiting for review" with counts, refresh, the filter bar, the chips, the table, cards on a phone), the row's cells (`ParticipantIdentity` with alias, "Not registered" and "Account deleted"; `ParticipantContact` with "Last known"; `InvitationStatus` with since when; `StepsProgress`; `OfferEligibility`), the filter sheet of a phone, the skeleton and three empty states (nobody yet, nothing to review, no match).
+  - **Polling:** rows and counts every 30 s (`POLL.adminList`) while the auction's status is not final, then not at all. The steps are read once (frozen at publishing), and only by who has `auctions.workflow.read`.
+- **Deviations:**
+  1. **"One step" shows once a step state is chosen**, not as a filter of its own: the backend ignores `stepId` without `stepState`. The queue narrowed to one step is still the tab "Waiting for review".
+  2. **A viewer without `auctions.workflow.read`** gets the list without the verdict "Eligible to make offers" and without the step filter: which steps are mandatory is the auction's setup. The column then shows a dash for who takes part.
+  3. **No action on a row and no detail yet:** the row is not clickable until T30-09; invite is T30-07, the three actions T30-08.
+  4. **`PeopleSortMenu` repeats `UsersSortMenu`** and the filters sheet's `FilterGroup` repeats the users' one: both are track 00's files, see "Shared changes needed".
+  5. **Files beside the ones named:** `_lib/{people-filters,people-list,people-display}.ts`, `_hooks/{usePeopleTable,usePeopleFilters}.ts`, `packages/api/src/auction-admin/auction.ts` (not made in T30-01), `apps/web/e2e/30-people.ts`.
+- **Found while building:** with the address as the filters' only home, two changes made quickly lost the first (the address follows a moment later). A test showed it (`usePeopleFilters.test.tsx`), and the filters are now held in state and mirrored, as the users list does.
+- **Checked:** `npm run typecheck`; `npm run lint` (41 warnings in web and 1 in api, as before, none in this lane's files); `check-ui-rules` on the view, 0; `npm test -w @oxneer/api`, 594 passed; jest of the auctions feature, 1,258 passed. On the real backend (`PW_CHANNEL=chrome`), `e2e/30-participants-list.spec.ts`, 9 tests: seventeen participants on two pages with each one's invitation, progress and verdict; search, invitation status, step state and one step sent to the backend and kept in the address over a reload; the queue with its count, its address and its empty state; the order by the header and by the menu; someone who joins shows within 30 s without a reload while a cancelled auction's list is read once; a viewer with `auctions.basic.read` and `auctions.participants.read` alone (nothing asked that is refused); the skeleton (answer held back) and a cut connection (cut in the browser, said in the test); a phone. `30-view-shell.spec.ts` still passes (16 of 16 together). Looked at in the browser on port 3030, dark at 1440 and light at 390: all, the queue, no match, the open filter and the phone's filter sheet; 0 px wider than the screen, no console error.
 
 ### T30-07 Invite
 

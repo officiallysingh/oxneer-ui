@@ -1,7 +1,8 @@
 /**
  * The calls of track 30: an auction that runs, for the people who run it: its view, the invitations, the participants.
  *
- * Nothing yet. The track adds its files to this folder and exports them here; the package's own
- * `index.ts` already exports the folder, so no two lanes write into the same lines.
+ * The track adds its files to this folder and exports them here; the package's own `index.ts`
+ * already exports the folder, so no two lanes write into the same lines.
  */
-export {};
+export * from './auction';
+export * from './participants';

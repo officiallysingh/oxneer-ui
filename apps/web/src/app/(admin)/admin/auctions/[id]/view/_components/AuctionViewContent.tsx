@@ -15,6 +15,7 @@ import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
+import { PeopleTab } from './people/PeopleTab';
 import { TabToCome } from './TabToCome';
 
 interface AuctionViewContentProps {
@@ -54,7 +55,7 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
 
       {tabs.map((offered) => (
         <TabsContent key={offered} value={offered} className="mt-0">
-          <TabToCome tab={offered} />
+          {offered === 'people' ? <PeopleTab auction={auction} /> : <TabToCome tab={offered} />}
         </TabsContent>
       ))}
 

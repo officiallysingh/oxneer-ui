@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f63a7847646b18de4823f/participants?sort=emailId,asc",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-sort-property",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f63a7847646b18de4823f/participants",
+    "method": "GET",
+    "code": "invalid-sort-property",
+    "title": "Bad Request",
+    "detail": "Invalid sort property: emailId, allowed values are name, loginName",
+    "timestamp": "2026-12-26T12:24:41.288217+05:30",
+    "traceId": "19060e95f461e951cd038e8575bc6ff2"
+  }
+}

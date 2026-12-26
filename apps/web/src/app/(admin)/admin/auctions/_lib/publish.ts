@@ -5,9 +5,11 @@
  */
 import {
   isApiProblem,
+  type ApiProblem,
   type AuctionSetupSummary,
   type EntryClose,
   type EntryCloseTypeName,
+  type ProblemCode,
 } from '@oxneer/api';
 
 import { toDuration } from '@/lib/format/duration';
@@ -90,19 +92,19 @@ const UNEXPECTED = 'The auction could not be published. Try again.';
 const LEAD_VIOLATION = /^entryClose\.lead/;
 
 // The codes of `POST /auctions/{id}/publish` this dialog acts on (setup.md, "Publish").
-const LEAD_TOO_LONG = 'entry-close-lead-exceeds-schedule';
-const SETUP_IS_ANOTHER_NOW: readonly string[] = [
+const LEAD_TOO_LONG: ProblemCode[] = ['entry-close-lead-exceeds-schedule'];
+const SETUP_IS_ANOTHER_NOW: ProblemCode[] = [
   'auction-setup-incomplete',
   'auction-publish-needs-entry-close',
   'entry-close-not-for-mechanism',
   'entry-close-not-with-step-deadline',
 ];
-const NOT_ONE_TO_PUBLISH: readonly string[] = ['auction-publish-not-allowed', 'auction-not-found'];
+const NOT_ONE_TO_PUBLISH: ProblemCode[] = ['auction-publish-not-allowed', 'auction-not-found'];
 
-function placeOfCode(code: string): RefusalPlace {
-  if (code === LEAD_TOO_LONG) return 'lead';
-  if (SETUP_IS_ANOTHER_NOW.includes(code)) return 'setup';
-  if (NOT_ONE_TO_PUBLISH.includes(code)) return 'gone';
+function placeOf(problem: ApiProblem): RefusalPlace {
+  if (problem.is(...LEAD_TOO_LONG)) return 'lead';
+  if (problem.is(...SETUP_IS_ANOTHER_NOW)) return 'setup';
+  if (problem.is(...NOT_ONE_TO_PUBLISH)) return 'gone';
   return 'other';
 }
 
@@ -112,5 +114,5 @@ export function refusalOf(problem: unknown): PublishRefusal {
   const aboutTheLead = problem.violations.find(({ field }) => LEAD_VIOLATION.test(field ?? ''));
   if (aboutTheLead) return { place: 'lead', sentence: aboutTheLead.message };
 
-  return { place: placeOfCode(problem.code), sentence: problem.detail };
+  return { place: placeOf(problem), sentence: problem.detail };
 }

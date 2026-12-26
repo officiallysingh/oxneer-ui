@@ -23,10 +23,7 @@ import type { MissingOnScreen } from '../../../_lib/publish';
 import { setupPath, type WizardStepId } from '../../../_lib/wizard/steps';
 import { EntryCloseQuestion } from './EntryCloseQuestion';
 
-// The app's stylesheet gives every link its parent's colour and no underline, outside any layer,
-// so a colour utility on a link does nothing. Until that rule goes (track 20, shared change 2)
-// the two are marked important here.
-const LINK_CLASS = 'text-primary! underline!';
+const LINK_CLASS = 'text-primary underline';
 const REVIEW: WizardStepId = 6;
 
 /** Where a way into the setup leads, and how it is opened inside the wizard. */
@@ -167,9 +164,7 @@ function OpenSetup({ auctionId, screen, onOpenScreen }: WayIntoSetup) {
   }
   return (
     <Button asChild>
-      <Link href={setupPath(auctionId, screen)} className="text-primary-foreground!">
-        Open setup
-      </Link>
+      <Link href={setupPath(auctionId, screen)}>Open setup</Link>
     </Button>
   );
 }

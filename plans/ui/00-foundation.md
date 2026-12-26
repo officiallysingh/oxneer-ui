@@ -4,7 +4,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-27, then T00-28 and T00-29 (added on 2026-12-26). They let tracks 30, 40 and 50 run side by side as lanes (`README.md`, "Running the lanes") and are built by the coordinator's session, on the machine the lanes run on. After them this session makes the lanes' worktrees, merges at the checkpoints, and does T00-90 when tracks 10 to 50 are done.
+- **Next task:** none until a lane reports. T00-27 to T00-29 are done (2026-12-26) and the three worktrees are made (`../oxneer-ui-30`, `-40`, `-50`, each on its branch at the commit of T00-29, with `npm ci` run). This session is the coordinator (`README.md`, "Running the lanes" and prompt A): it merges at checkpoint 1 and at the end of each lane, then deletes the files of track 20 that only track 30 imported, then does T00-90.
 - **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-26. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
@@ -1214,7 +1214,7 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
 
 ### T00-29 What three lanes would write into the same lines
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** `20-auction-setup.md`, "Shared changes needed", 2, 4, 5 and 6.
 - **Files:** `packages/api/src/index.ts`, six new `index.ts`, `packages/api/src/problem.ts`, `apps/web/src/app/{globals.css,layout.tsx}`, `apps/web/src/components/common/admin/AuctionStatusBadge.tsx`, and track 20's `PublishDialog.tsx`, `NeedsAttention.tsx` and `_lib/publish.ts` for the workarounds that go.
 - **Do:**
@@ -1224,6 +1224,15 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
   - Shared change 5: the seven publish codes are in `PROBLEM_CODES`; `_lib/publish.ts` uses `problem.is(…)`.
   - Shared change 6: a toast no longer covers the wizard's sticky footer (above the footer, or at the top, for the whole app).
 - **Done when:** `npm run typecheck`, `npm run lint`, `npm run api:check`, the web jest suite and the journeys of tracks 00 to 20 pass; the four changed places are looked at in the browser, dark at 1440 and light at 390.
+- **Done:**
+  - `packages/api/src/{auction-admin,auction-public,roles,master,metadata,listings}/index.ts` (new, each exports nothing yet) and their six lines in `packages/api/src/index.ts`.
+  - Shared change 2: the rule on `a` is deleted from `apps/web/src/app/globals.css`; Tailwind's base layer gives a link its parent's colour, and a utility on the link wins. The three important marks of `PublishDialog.tsx` are gone.
+  - Shared change 4: `AuctionStatusBadge`, `statusNameOf` and `statusLabelOf` take `Pick<AuctionStatus, 'type'>`; `NeedsAttention.tsx` gives `{ type }` without a cast.
+  - Shared change 5: the seven publish codes are in `PROBLEM_CODES`; `_lib/publish.ts` asks `problem.is(…)`.
+  - Shared change 6: the toasts are at the top, in the middle (`<Toaster position="top-center" />`), for the whole app. Not top right: a page's own actions and the account button are there.
+- **Looked at,** dark at 1440 and light at 390: on `/sign-in` "Forgot password?" and "Sign up" are in the primary colour (`rgb(230, 176, 51)` dark, `rgb(204, 151, 25)` light; the heading beside them `rgb(239, 236, 231)` and `rgb(20, 24, 31)`), not underlined, as before the rule; "Edit user" on a user's page, a primary `Button asChild` around a `Link`, has the dark text on gold in both; a toast ("A new password was emailed to …") sits at the top in the middle (16 px from the top on the phone, as wide as the screen less its margins) and covers no footer; the page is not wider than the screen and the console is empty. "Edit" and "Manage access" on that page, links with `text-primary`, are gold now as they were written to be. The status badge of an entry that needs attention is drawn by the same component as before; `20-needs-attention` passes.
+- **Every link of the app with a colour utility changes with shared change 2,** as that change said: it now has the colour it was given. The lanes see it on their screens; none was worked around but the three marks above.
+- `npm run typecheck`, `npm run lint` (0 errors, 41 warnings), `npm run api:check`, `npm test -w @oxneer/api` (590), `npx jest` in `apps/web` (2,501) and every journey of tracks 00 to 20 (`npm run e2e -w @oxneer/web`: 187 passed in 4.2 minutes) pass.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

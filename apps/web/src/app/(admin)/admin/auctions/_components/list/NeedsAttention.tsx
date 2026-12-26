@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Ban, Loader2, Play } from 'lucide-react';
-import { labelOf, type AuctionAttention, type AuctionStatus } from '@oxneer/api';
+import { labelOf, type AuctionAttention } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 
 import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
@@ -20,14 +20,6 @@ import {
   type AttentionAction,
 } from '../../_lib/attention';
 import { auctionTitle } from '../../_lib/auction-display';
-
-/**
- * The status of an entry for the badge. An entry carries the plain option, without when the
- * status changed; the badge reads the name and the label only (track 20, shared change 4).
- */
-function statusOf(status: NonNullable<AuctionAttention['status']>): AuctionStatus {
-  return { type: status } as AuctionStatus;
-}
 
 /** An entry that names its auction: the only kind the block can act on. */
 export type AttentionEntry = AuctionAttention & { auctionId: string };
@@ -114,7 +106,7 @@ function AttentionItem({ entry, busy, onRun, onCancel }: AttentionItemProps) {
         {entry.referenceId && (
           <span className="font-mono text-xs text-muted-foreground">{entry.referenceId}</span>
         )}
-        {entry.status && <AuctionStatusBadge status={statusOf(entry.status)} size="sm" />}
+        {entry.status && <AuctionStatusBadge status={{ type: entry.status }} size="sm" />}
         {entry.reason && (
           <Pill tone="warning" dot>
             {labelOf(entry.reason)}

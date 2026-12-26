@@ -86,8 +86,11 @@ function StatusPill({ name, label, size, showIcon }: StatusPillProps) {
 }
 
 interface AuctionStatusBadgeProps {
-  /** The auction's `status`, as any of its views gives it. */
-  status: AuctionStatus;
+  /**
+   * The auction's `status`, as any of its views gives it. Only its `type` is read, so a list
+   * that has the plain status without the time it changed at gives `{ type }`.
+   */
+  status: Pick<AuctionStatus, 'type'>;
   /** `sm` for table cells and cards, `md` for a page's header. */
   size?: BadgeSize;
   showIcon?: boolean;

@@ -26,7 +26,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Shared changes needed
 
-Who takes them (decided 2026-12-26): 2, 4, 5 and 6 are made in T00-29; 3 and 8 by track 50 (T50-09, T50-07); 10 and 11 by the coordinator when lane 30 is merged. 7, 9 and 12 are still open.
+Who takes them (decided 2026-12-26): 2, 4, 5 and 6 are made in T00-29; 3 and 8 by track 50 (T50-09, T50-07); 10 and 11 by the coordinator when lane 30 is merged. 9 and 12 are still open. **Made on 2026-12-26:** 2, 4, 5 and 6 (T00-29) and 7 (T00-27: the test, not the form, depended on timing).
 
 1. **Made, one line (T20-01):** `packages/api/src/index.ts` (track 00's) exports the track's folder, `export * from './auction-setup';`, as T10-02 did for `./account`. Without it no screen can import the track's calls.
 2. **`apps/web/src/app/globals.css` (the app's, not this track's):** the rule `a { color: inherit; text-decoration: none; }` stands outside any layer, so it beats every Tailwind utility on a link. Seen in the browser (T20-01): "Forgot password?" and "Sign up" on `/sign-in` carry `text-primary` and are drawn in the text colour (`rgb(239, 236, 231)`), and a primary `Button asChild` around a `Link` gets the page's light text on gold. Change needed: delete the rule (Tailwind's base layer already has `a { color: inherit; text-decoration: inherit }`) or move it into `@layer base`. Meanwhile `PublishDialog.tsx` marks its link colours important (`text-primary!`, `underline!`, `text-primary-foreground!`); those marks go when the rule goes. Every other link in the app that is styled with a colour utility is affected and not worked around.

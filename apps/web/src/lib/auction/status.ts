@@ -34,12 +34,12 @@ export function isFinalStatus(status: AuctionStatusName): boolean {
   return (FINAL_STATUSES as readonly AuctionStatusName[]).includes(status);
 }
 
-export function statusNameOf(status: AuctionStatus): AuctionStatusName {
+export function statusNameOf(status: Pick<AuctionStatus, 'type'>): AuctionStatusName {
   return nameOf(status.type);
 }
 
 /** The backend's own word for the status: "Live". */
-export function statusLabelOf(status: AuctionStatus): string {
+export function statusLabelOf(status: Pick<AuctionStatus, 'type'>): string {
   return labelOf(status.type);
 }
 

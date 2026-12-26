@@ -38,7 +38,8 @@ export default function RootLayout({
           <TooltipProvider delayDuration={300}>
             <ApiSessionWatcher />
             <Providers>{children}</Providers>
-            <Toaster richColors position="bottom-right" />
+            {/* At the top: at the bottom a toast lay over the footer a form keeps its Save button in. */}
+            <Toaster richColors position="top-center" />
           </TooltipProvider>
         </ThemeProvider>
       </body>

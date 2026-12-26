@@ -34,6 +34,14 @@ export const PROBLEM_CODES = [
   'blob-max-size-exceeded', // larger than its type allows
   'blob-media-type-not-allowed', // the content is no accepted type
   'blob-not-found', // no such file at this address (any more)
+  // Publishing an auction
+  'auction-setup-incomplete', // the setup summary names what is missing
+  'auction-publish-needs-entry-close', // "until when can people enter?" has to be answered
+  'entry-close-not-for-mechanism', // this kind of auction is not asked that
+  'entry-close-not-with-step-deadline', // a step's deadline already says it
+  'entry-close-lead-exceeds-schedule', // the time before the close is longer than the auction
+  'auction-publish-not-allowed', // not in a status to publish from
+  'auction-not-found',
   // Definitions
   'managed-type-revision-not-found', // the definition has no such revision
   // Places

@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a09847646b18de6062a/participants/me/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f8a09847646b18de6062a/participants/me/workflow",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T15:04:03.011748+05:30",
+    "traceId": "fe2fe5c29e60fef6b582ec1bee33b030",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property bankDetailId"
+      }
+    ]
+  }
+}

@@ -374,3 +374,73 @@ describe('the files of a step', () => {
     expect(problem.code).toBe('step-has-no-files');
   });
 });
+
+describe('the bank details step', () => {
+  const BANK = { id: STEP, type: 'BANK_DETAIL_FORM_STEP', bankDetailId: 'account-1' } as const;
+
+  test('is completed with one of the caller’s own bank accounts, by its id', async () => {
+    const { api, backend } = publicClientAnswering('step-complete-200.json');
+
+    await completeOwnStep(api, AUCTION, BANK);
+
+    expect(JSON.parse(backend.onlyCall.body)).toEqual(BANK);
+  });
+
+  test('the record then keeps a copy of the account, with its whole number', async () => {
+    const { api } = publicClientAnswering('own-participant-200-bank-account-given.json');
+
+    const record = await getOwnParticipant(api, AUCTION);
+
+    expect(record?.bankDetail).toEqual({
+      id: expect.any(String),
+      bankName: 'AU Small Finance Bank',
+      ifscCode: 'AUBL0001234',
+      accountNo: '50100012341234',
+    });
+  });
+
+  test('an edit of the account in the profile does not reach the copy until the step is saved again', async () => {
+    const { api } = publicClientAnswering(
+      'own-participant-200-bank-account-edited-in-profile.json',
+      'step-change-200.json',
+      'own-participant-200-bank-account-saved-again.json',
+    );
+
+    const before = await getOwnParticipant(api, AUCTION);
+    await changeOwnStep(api, AUCTION, { ...BANK, bankDetailId: before!.bankDetail!.id });
+    const after = await getOwnParticipant(api, AUCTION);
+
+    expect(before?.bankDetail?.accountNo).toBe('60200098765432');
+    expect(after?.bankDetail?.accountNo).toBe('60200000001111');
+    expect(after?.bankDetail?.id).toBe(before?.bankDetail?.id);
+  });
+
+  test('without an account it is refused at `bankDetailId`', async () => {
+    const { api } = publicClientAnswering('step-complete-400-no-bank-account.json');
+
+    const problem = await problemOf(
+      completeOwnStep(api, AUCTION, { id: STEP, type: 'BANK_DETAIL_FORM_STEP' } as never),
+    );
+
+    expect(problem.status).toBe(400);
+    expect(problem.violations.map((violation) => violation.field)).toEqual(['bankDetailId']);
+  });
+
+  test('an account of somebody else is not found', async () => {
+    const { api } = publicClientAnswering('step-complete-404-bank-account-of-another.json');
+
+    const problem = await problemOf(completeOwnStep(api, AUCTION, BANK));
+
+    expect(problem.status).toBe(404);
+    expect(problem.code).toBe('bank-detail-not-found');
+  });
+
+  test('an account removed from the profile cannot be given again', async () => {
+    const { api } = publicClientAnswering('step-change-404-bank-account-removed.json');
+
+    const problem = await problemOf(changeOwnStep(api, AUCTION, BANK));
+
+    expect(problem.code).toBe('bank-detail-not-found');
+    expect(problem.detail).toBe('Bank detail not found');
+  });
+});

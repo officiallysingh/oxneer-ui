@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/6b2f8a09847646b18de6062a/participants/me/workflow",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bank-detail-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f8a09847646b18de6062a/participants/me/workflow",
+    "method": "PATCH",
+    "code": "bank-detail-not-found",
+    "title": "Not Found",
+    "detail": "Bank detail not found",
+    "timestamp": "2026-12-26T15:04:03.298349+05:30",
+    "traceId": "2f8009cb39b1ea3e1b430a9cb40370c6"
+  }
+}

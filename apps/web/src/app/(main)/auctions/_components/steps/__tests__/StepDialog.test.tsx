@@ -4,6 +4,8 @@ import {
   filesOfAuction,
   getDefinitionRevision,
   getOwnStepForm,
+  listBanks,
+  listOwnBankAccounts,
   type Auction,
   type OwnParticipant,
 } from '@oxneer/api';
@@ -11,6 +13,12 @@ import { TooltipProvider } from '@oxneer/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
+import {
+  BANKS,
+  CURRENT,
+  prepareJsdomForMenus,
+  SAVINGS,
+} from '@/components/common/bank/testing/bank-testing';
 import type { PropertyValues } from '@/lib/attributes/form-values';
 
 import type { AuctionFilesRead } from '../../../_hooks/useAuctionFiles';
@@ -37,6 +45,8 @@ jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getOwnStepForm: jest.fn(),
   getDefinitionRevision: jest.fn(),
+  listOwnBankAccounts: jest.fn(),
+  listBanks: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {}, API_URL: 'http://backend.test' }));
 jest.mock('../../../_hooks/useReader', () => ({
@@ -45,6 +55,8 @@ jest.mock('../../../_hooks/useReader', () => ({
 
 const readForm = jest.mocked(getOwnStepForm);
 const readDefinition = jest.mocked(getDefinitionRevision);
+const readAccounts = jest.mocked(listOwnBankAccounts);
+const readBanks = jest.mocked(listBanks);
 
 const onSend = jest.fn();
 const onOpenStep = jest.fn();
@@ -116,6 +128,7 @@ function show({
       auction={auction}
       checklist={checklist}
       entry={entryOf(checklist, stepId)}
+      record={record}
       files={files}
       work={{
         openStepId: stepId,
@@ -143,6 +156,8 @@ beforeEach(() => {
   onDraft.mockReset();
   readForm.mockReset().mockResolvedValue(formWith());
   readDefinition.mockReset().mockResolvedValue(FORM_DEFINITION);
+  readAccounts.mockReset().mockResolvedValue([SAVINGS, CURRENT]);
+  readBanks.mockReset().mockResolvedValue(BANKS);
 });
 
 afterEach(() => {
@@ -656,5 +671,119 @@ describe('a refusal that appears while the person looks elsewhere in a long step
 
     expect(slot('step-problem')).toBeInTheDocument();
     expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
+describe('the bank details step', () => {
+  const BANK = 'step-bank';
+  const withBankStep = (part: Record<string, unknown> = {}) => {
+    const auction = auctionWithForm();
+    const bank = {
+      id: BANK,
+      name: 'Refund account',
+      description: 'Where a deposit goes back to.',
+      order: 2,
+      mandatory: false,
+      type: { BANK_DETAIL_FORM_STEP: 'Bank Detail Form Step' },
+      phase: { PRE_AUCTION: 'Pre Auction' },
+      ...part,
+    };
+    return { ...auction, workflow: [auction.workflow![0]!, bank] } as unknown as Auction;
+  };
+  const bankOf = (state: 'PENDING' | 'COMPLETED', given = false) => ({
+    ...recordWith('NA', { [TERMS]: 'COMPLETED', [BANK]: state }),
+    bankDetail: given
+      ? {
+          id: CURRENT.id,
+          bankName: 'ICICI Bank',
+          ifscCode: 'ICIC0000733',
+          accountNo: '601002007788',
+        }
+      : null,
+  });
+  const showBank = (shown: Shown = {}) =>
+    show({ auction: withBankStep(), stepId: BANK, record: bankOf('PENDING'), ...shown });
+  const sendButton = (name: string) => within(dialog()).findByRole('button', { name });
+  const choice = (name: RegExp) => within(dialog()).findByRole('radio', { name });
+
+  beforeAll(prepareJsdomForMenus);
+
+  test('is sent from the dialog’s foot with the account’s id, as a first send', async () => {
+    showBank();
+    expect(await choice(/HDFC Bank •••• 3004/)).toBeChecked();
+
+    fireEvent.click(await sendButton('Use this account'));
+
+    expect(onSend).toHaveBeenCalledWith(
+      { id: BANK, type: 'BANK_DETAIL_FORM_STEP', bankDetailId: SAVINGS.id },
+      'COMPLETE',
+    );
+  });
+
+  test('the account chosen goes to the draft of this step, and the draft is what is chosen', async () => {
+    showBank({ drafts: { [BANK]: { bankDetailId: CURRENT.id } } });
+
+    expect(await choice(/ICICI Bank •••• 7788/)).toBeChecked();
+    fireEvent.click(await choice(/HDFC Bank •••• 3004/));
+
+    expect(onDraft).toHaveBeenCalledWith(BANK, { bankDetailId: SAVINGS.id });
+  });
+
+  test('a draft that is no account’s id chooses nothing of its own', async () => {
+    showBank({ drafts: { [BANK]: { bankDetailId: 7 } } });
+
+    expect(await choice(/HDFC Bank •••• 3004/)).toBeChecked();
+  });
+
+  test('the account given before is the record’s, and saving waits for another to be chosen', async () => {
+    showBank({ record: bankOf('COMPLETED', true) });
+
+    expect(await choice(/ICICI Bank •••• 7788/)).toBeChecked();
+    expect(slot('bank-given')).toHaveTextContent('This auction has ICICI Bank •••• 7788 from you.');
+    expect(await sendButton('Save changes')).toBeDisabled();
+  });
+
+  test('another account chosen is saved as a change', async () => {
+    showBank({
+      record: bankOf('COMPLETED', true),
+      drafts: { [BANK]: { bankDetailId: SAVINGS.id } },
+    });
+    await choice(/HDFC Bank •••• 3004/);
+
+    fireEvent.click(await sendButton('Save changes'));
+
+    expect(onSend).toHaveBeenCalledWith(
+      { id: BANK, type: 'BANK_DETAIL_FORM_STEP', bankDetailId: SAVINGS.id },
+      'CHANGE',
+    );
+  });
+
+  test('without a bank account there is nothing to send: adding one is all the step offers', async () => {
+    readAccounts.mockResolvedValue([]);
+    showBank();
+
+    await within(dialog()).findByRole('button', { name: 'Add a bank account' });
+    expect(within(dialog()).queryByRole('button', { name: 'Use this account' })).toBeNull();
+  });
+
+  test('a closed step shows the account given and has no button to send it', () => {
+    showBank({
+      auction: withBankStep({ deadline: 'PT30M' }),
+      record: bankOf('COMPLETED', true),
+      now: Date.parse(at(1.6)),
+    });
+
+    expect(slot('bank-given')).toHaveTextContent('The account this auction has from you');
+    expect(within(dialog()).queryByRole('button', { name: /Use this|Save/ })).toBeNull();
+    expect(readAccounts).not.toHaveBeenCalled();
+  });
+
+  test('someone who only reads has nothing to choose or send', () => {
+    showBank({ record: null });
+
+    expect(slot('bank-step')).toHaveTextContent('Refunds of what you pay in this auction');
+    expect(within(dialog()).queryByRole('radiogroup')).toBeNull();
+    expect(within(dialog()).queryByRole('button', { name: /Use this|Save/ })).toBeNull();
+    expect(readAccounts).not.toHaveBeenCalled();
   });
 });

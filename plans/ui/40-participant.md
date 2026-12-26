@@ -16,9 +16,9 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-10 (T40-04 waits on BF-40-04 for the rules in words).
+- **Next task:** T40-11 (T40-04 waits on BF-40-04 for the rules in words).
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
-- **State:** T40-01, T40-02, T40-03, T40-12, T40-07, T40-08 and T40-09 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
+- **State:** T40-01, T40-02, T40-03, T40-12, T40-07, T40-08, T40-09 and T40-10 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
 - **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
 - **What later tasks find already there (T40-01):** `components/common/auction/{direction-words.ts,own-invitation.ts,auction-unit.ts,browse-timing.ts,PublicStatusBadge.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts` (add the auction page's reads to it; the `Reader` in a key), `e2e/40-support.ts` (`publishedAuctionWith`, `join`, the grid's locators). `components/common/auction/auction-timing.ts` and its test are the old helper: `AuctionActionPanel` is its last user, and it goes when T40-03 rebuilds the panel.
 - **What later tasks find already there (T40-02):** `auctions/_lib/viewer-state.ts` (every screen of the page asks `viewerStateOf`; T40-12 refines `ENDED` and `RESULT_AWAITED` in the panel, not here), `auctions/_lib/step-progress.ts` (T40-07 builds on it), `auctions/_hooks/{useAuctionPage.ts,useJoinAuction.ts}`, `auctions/_testing/auction-fixture.ts` (an auction and a record for component and hook tests), `e2e/40-support.ts` (`join`, `acceptTerms`, `tellAbout`, `revoke`, `cancelAuction`, `actionPanel`, `stepRows`), and 18 recorded answers of this task in `packages/api/src/auction-public/__tests__/answers` (the five refusals of a join among them).
@@ -45,6 +45,7 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 - **13 (T40-07). The step codes are not in `PROBLEM_CODES`** (`packages/api/src/problem.ts`, track 00's file): `workflow-step-already-completed`, `workflow-step-already-submitted`, `workflow-step-already-skipped`, `workflow-step-not-completed`, `workflow-step-deadline-passed`, `mandatory-step-not-skippable`, `payment-awaits-earlier-steps`, `tnc-acceptance-not-changeable`. The page acts on none of them by its code yet (each is said in the backend's sentence and the record is read again); T40-09 will act on `validation-exception`, which is there.
 - **14 (T40-08). The admin shows an auction's terms as raw HTML** (`app/(admin)/admin/auctions/_components/WorkflowStepDetails.tsx`, `TnCStepDetails`: `dangerouslySetInnerHTML` with `step.tncText`; tracks 20 and 30). The backend keeps that text as the auctioneer wrote it, a script included (finding BF-40-07), so an auctioneer's script runs in the session of an administrator who opens the auction. Asked for, before the backend cleans the text: show it with `RichText` (`components/common/auction/RichText.tsx`; move it to `components/common` if that reads better), there and wherever else text of the editor is shown.
 - **15 (T40-08). Track 20's review imports from this lane's folder**: `app/(admin)/admin/auctions/_components/wizard/review/FormFields.tsx` takes `SingleField` from `app/(main)/auctions/_components/wizard/ParticipantCustomForm.tsx`, the last file of the earlier steps wizard (on the earlier client's property model, with the one hex colour `check-ui-rules` still finds). It is kept only for that import. Asked for: the review shows a field without it (track 00's form renderer); this lane then deletes the file.
+- **16 (T40-10). `BankAccountDialog`'s `banks` prop can go** (`components/common/bank/BankAccountDialog.tsx`, track 10's file). Its comment keeps it "until the auction's bank step stops passing it": the bank step of the auction page (`app/(main)/auctions/_components/steps/BankStep.tsx`) never passes it, and the earlier step that did was deleted in T40-08.
 
 ## Tasks
 
@@ -339,10 +340,42 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-10 Bank details step
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** L.6; participant.md, "Bank details (iam)"; brief L.
 - **Files:** `app/(main)/auctions/_components/wizard/BankDetailStep.tsx` (uses `components/common/bank/**` of track 10).
 - **Done when:** the participant picks one of their accounts or adds one, and the step completes with `bankDetailId`. If track 10's bank components are not done yet, write that under "Shared changes needed" and go on.
+- **Checked first, against the running backend** (a probe spec, deleted again; 20 calls):
+  - `POST …/participants/me/workflow` with `{ id, type: "BANK_DETAIL_FORM_STEP", bankDetailId }` completes the step at once; a skipped step is completed the same way. Without an account 400 with a violation at `bankDetailId`; an id that is not the caller's (another person's, a removed account) 404 `bank-detail-not-found`; a second `POST` 409 `workflow-step-already-completed`, and `PATCH` gives another account.
+  - The record then carries `bankDetail`: `{ id, bankName, ifscCode, accountNo }`, **a copy with the whole number**. An edit of the account in the profile does not reach it; a `PATCH` of the step with the same id takes the account as it is now. After the account is removed from the profile the copy and the step stay as they are.
+  - Track 10's bank components are done and read `/master/banks` without the trailing slash (ui-status L.6 is fixed there).
+- **Done:**
+  - **The bank details step in the dialog** (`_components/steps/BankStep.tsx`, `_lib/bank-step.ts`), with track 10's `useBankAccounts`, `BankAccountSummary` and `BankAccountDialog`:
+    - What the step is for, to everyone: "Refunds of what you pay in this auction go to the bank account you give here."
+    - **The person's accounts to choose from**, each with its bank, the last four digits of its number and its IFSC code; never a whole number. Marked first: the account they chose, else the one given before, else their primary account, else their only one; with several accounts and no primary nothing is marked and sending says "Choose the account refunds go to."
+    - **"Add another account"** opens track 10's dialog above the step; the account that is new once it is saved is marked. **Someone without an account** reads "You have no bank account yet. Add one to do this step.", "Add a bank account" is the main button and the foot has no button to send.
+    - The foot's button: **"Use this account"** (`POST`), and **"Save changes"** (`PATCH`) for a step done before, which is off while the marked account is the one the auction has.
+    - **The account given before**: "This auction has {bank} •••• 1234 from you." If it was changed in the profile since: "You changed this account in your profile since. The auction keeps the earlier details until you save the account here again." with "Use the details as they are now" (a `PATCH` with the same id). If it was removed: "You removed this account from your profile since. The auction keeps its details until you give it another account."; the account marked in its place can be saved as it stands.
+    - **A closed step** shows "The account this auction has from you", masked, or "You gave no bank account." Someone who does not take part reads what the step is for; no account of theirs is read.
+    - While the accounts are read a skeleton stands in; if they cannot be read, the backend's sentence with "Try again".
+  - The choice that is not sent yet is kept with the step's other unsent answers (`useStepWork`'s drafts), so it survives closing the dialog.
+  - `_components/steps/StepSendButton.tsx`: the foot's button of a form and of the bank step, one component; `form-id.ts`: the id by which it sends the form in the dialog's body.
+  - The record goes to the dialog (`[id]/page.tsx`): the bank step reads its copy of the account from it.
+- **The task's file** `wizard/BankDetailStep.tsx` does not exist: the earlier `wizard/BankDetailFormStep.tsx` went with the wizard in T40-08. The step is `_components/steps/BankStep.tsx`, beside the other steps of the dialog.
+- **Files beyond the task's list:** `_lib/bank-step.ts`, `_components/steps/{BankStep,StepSendButton,StepDialog,FormStep}.tsx`, `_components/steps/form-id.ts`, `_lib/step-words.ts` (`sendInWords` by kind), `[id]/page.tsx`, `packages/api/src/auction-public/__tests__/steps.test.ts` with six recorded answers, `e2e/40-bank.spec.ts`, `e2e/40-support.ts` (`giveBankAccounts`, `givenBankAccountOf`).
+- **No finding.** The backend does what participant.md says.
+- **Checked in the browser against the real backend** (Chrome, port 3040): `e2e/40-bank.spec.ts`, 6 tests:
+  - someone without an account reads that they have none and finds no button to send; adds an account inside the step (IFSC code, number twice, the cheque's image); it is there and marked, its number masked; "Use this account"; the dialog says "Done" and names the account; the record keeps it with its whole number and the step is COMPLETED;
+  - with two accounts the primary is marked first; the other is given; after the page is loaded anew the step names it, marks it, and "Save changes" is off; the first is marked and saved, and the record has it;
+  - an account edited in the profile: the step says the auction keeps the earlier details (and the record does), "Use the details as they are now" gives the new number;
+  - an account removed from the profile: the step says so, stays done with the copy, offers the account left, already marked, which is saved as it stands;
+  - a visitor reads what the step is for, with nothing to choose and no button about an account;
+  - on a phone the dialog is within the screen with three accounts and the button in sight; the account's dialog opens above it with the cursor in the IFSC code, and closing it leaves the step open with its choice.
+- **Looked at** dark at 1440 and light at 390: for a visitor, without an account, the account's dialog above the step, two and three accounts, given, changed in the profile, removed from the profile. Changed after the look: without an account the foot offered "Use this account" with none to use; it is gone until there is one, and "Add a bank account" is the main button. Found by a journey: after the given account was removed, the account marked in its place could not be saved (nothing had been "changed"); saving is now on whenever the marked account is not the one the auction has.
+- **Tests:** `_components/steps/__tests__/BankStep.test.tsx` (33), `StepDialog.test.tsx` (58, eight of the bank step), `_lib/__tests__/bank-step.test.ts` (16), `step-words.test.ts`, and six more in `packages/api` `steps.test.ts` (40).
+- **Mutations:** 53 wrong lines planted one at a time: 50 caught at once, two by tests added for them, one is a guard only the types need (a draft that is no text).
+- **Not checked in a browser:** a bank step past its time (the account to read) and accounts that cannot be read: the component's tests.
+- **Test data left in the database `oxneer`:** per run of `40-bank.spec.ts` six auctions, six participants and nine bank accounts; from the probe and the looks about six more auctions and a dozen accounts.
+- `npm run typecheck`, `npm run lint` (0 errors; the same 40 warnings), `npx jest` in `apps/web` (3,208), `npm test -w @oxneer/api` (655), the nine specs of the track (63) and `check-ui-rules` (the one hex colour, in the file left for track 20) pass.
 
 ### T40-11 Payment step, read-only
 

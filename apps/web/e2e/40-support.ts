@@ -1,5 +1,6 @@
 /** What the specs of track 40 share: auctions the seed has no recipe for, and the browse grid. */
 import {
+  addOwnBankAccount,
   addPolicy,
   addStep,
   changeOwnStep,
@@ -11,6 +12,8 @@ import {
   getAuction,
   getOwnStepForm,
   isKind,
+  listBanks,
+  listOwnBankAccounts,
   publishAuction,
   reschedule,
   setOfferRules,
@@ -19,6 +22,7 @@ import {
   uploadFile,
   workflowFilesOfAuction,
   type AuctionChange,
+  type BankAccount,
   type OfferRulesInput,
   type OwnStepRequest,
 } from '@oxneer/api';
@@ -898,3 +902,44 @@ export const pdfFileNamed = (name: string) => ({
   mimeType: 'application/pdf',
   buffer: Buffer.from(ONE_PAGE_PDF),
 });
+
+// ---------- bank accounts of a participant
+
+let accountsMade = 0;
+
+/** An account number nobody has used in this run. */
+function newAccountNo(): string {
+  accountsMade += 1;
+  return `${Date.now()}${accountsMade}`.slice(-12).padStart(12, '5');
+}
+
+/**
+ * Gives a participant bank accounts as they add them in their profile, the first one primary.
+ * Answers them as the backend keeps them, the primary first.
+ */
+export async function giveBankAccounts(
+  participant: ApiSession,
+  count: number,
+): Promise<BankAccount[]> {
+  const banks = await listBanks(participant.api);
+  for (let index = 0; index < count; index += 1) {
+    const bank = banks[index % banks.length]!;
+    await addOwnBankAccount(participant.api, {
+      bank: bank.id,
+      ifscCode: `${bank.ifscPrefix}0${String(100000 + index)}`,
+      accountNo: newAccountNo(),
+      cancelCheck: ONE_DOT_PNG,
+      primary: index === 0,
+    });
+  }
+  const accounts = await listOwnBankAccounts(participant.api);
+  return [...accounts].sort((one, other) => Number(other.primary) - Number(one.primary));
+}
+
+/** The refund account the auction has from the participant, as their record keeps it. */
+export async function givenBankAccountOf(participant: ApiSession, auctionId: string) {
+  const { data } = await participant.api.GET('/api/v1/auctions/{id}/participants/me', {
+    params: { path: { id: auctionId } },
+  });
+  return data?.bankDetail ?? null;
+}

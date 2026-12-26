@@ -70,11 +70,17 @@ export function closedInWords(why: StepClosedWhy): string | null {
 }
 
 /** What the button that sends a step says, and what it says while the step is on its way. */
-export function sendInWords({ work, state }: Pick<ChecklistStep, 'work' | 'state'>): {
+export function sendInWords({
+  work,
+  state,
+  kind,
+}: Pick<ChecklistStep, 'work' | 'state' | 'kind'>): {
   send: string;
   sending: string;
 } {
   if (work.how === 'CHANGE') return { send: 'Save changes', sending: 'Saving…' };
   if (state === 'REJECTED') return { send: 'Send again', sending: 'Sending…' };
+  // The bank details step has nothing typed to send: the person says which account it is.
+  if (kind === 'BANK_DETAIL_FORM_STEP') return { send: 'Use this account', sending: 'Sending…' };
   return { send: 'Send', sending: 'Sending…' };
 }

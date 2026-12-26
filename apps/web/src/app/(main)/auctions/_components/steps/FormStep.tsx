@@ -13,10 +13,8 @@ import { propertyErrorsOf, type PropertyValues } from '@/lib/attributes/form-val
 import { useStepForm, type StepFormRead } from '../../_hooks/useStepForm';
 import type { ChecklistStep } from '../../_lib/step-checklist';
 import { answersToSend, askedOf } from '../../_lib/step-form';
+import { formIdOf } from './form-id';
 import { bringIntoView, StepNote } from './StepNotes';
-
-/** The id of a step's form, by which the button in the dialog's foot sends it. */
-export const formIdOf = (stepId: string) => `step-form-${stepId}`;
 
 interface FormStepProps {
   auctionId: string;

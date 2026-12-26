@@ -106,19 +106,19 @@ describe('why nothing can be done in an open step', () => {
 });
 
 describe('what the button that sends a step says', () => {
+  const FORM = 'FORM_STEP';
+  const BANK = 'BANK_DETAIL_FORM_STEP';
+
   test.each([
-    ['a step to do', { how: 'COMPLETE' }, 'PENDING', 'Send', 'Sending…'],
-    ['a skipped step', { how: 'COMPLETE' }, 'SKIPPED', 'Send', 'Sending…'],
-    ['a rejected step', { how: 'COMPLETE' }, 'REJECTED', 'Send again', 'Sending…'],
-    [
-      'a step that waits for the auctioneer',
-      { how: 'CHANGE' },
-      'SUBMITTED',
-      'Save changes',
-      'Saving…',
-    ],
-    ['a step that is done', { how: 'CHANGE' }, 'COMPLETED', 'Save changes', 'Saving…'],
-  ] as const)('%s', (_what, work, state, send, sending) => {
-    expect(sendInWords({ work, state })).toEqual({ send, sending });
+    ['a form to do', FORM, { how: 'COMPLETE' }, 'PENDING', 'Send', 'Sending…'],
+    ['a skipped form', FORM, { how: 'COMPLETE' }, 'SKIPPED', 'Send', 'Sending…'],
+    ['a rejected form', FORM, { how: 'COMPLETE' }, 'REJECTED', 'Send again', 'Sending…'],
+    ['a form that waits', FORM, { how: 'CHANGE' }, 'SUBMITTED', 'Save changes', 'Saving…'],
+    ['a form that is done', FORM, { how: 'CHANGE' }, 'COMPLETED', 'Save changes', 'Saving…'],
+    ['bank details to do', BANK, { how: 'COMPLETE' }, 'PENDING', 'Use this account', 'Sending…'],
+    ['skipped bank details', BANK, { how: 'COMPLETE' }, 'SKIPPED', 'Use this account', 'Sending…'],
+    ['bank details given', BANK, { how: 'CHANGE' }, 'COMPLETED', 'Save changes', 'Saving…'],
+  ] as const)('%s', (_what, kind, work, state, send, sending) => {
+    expect(sendInWords({ work, state, kind })).toEqual({ send, sending });
   });
 });

@@ -40,7 +40,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
     return <AuctionProblem problem={page.problem} onRetry={page.readAgain} />;
   }
 
-  const { auction, state, checklist } = page;
+  const { auction, record, state, checklist } = page;
   const nextStepId = nextToDo(checklist)?.step.id ?? null;
   return (
     <>
@@ -98,6 +98,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
 
       <StepDialog
         auction={auction}
+        record={record}
         checklist={checklist}
         entry={entryOf(checklist, stepWork.openStepId)}
         files={files}

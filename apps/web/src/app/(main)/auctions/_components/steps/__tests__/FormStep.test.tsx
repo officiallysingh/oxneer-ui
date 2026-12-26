@@ -28,7 +28,8 @@ import {
   formWith,
   PROFILE,
 } from '../../../_testing/form-fixture';
-import { formIdOf, FormStep } from '../FormStep';
+import { formIdOf } from '../form-id';
+import { FormStep } from '../FormStep';
 
 jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),

@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowRight, Loader2 } from 'lucide-react';
-import { isApiProblem, type Auction } from '@oxneer/api';
+import { ArrowRight } from 'lucide-react';
+import { isApiProblem, type Auction, type OwnParticipant } from '@oxneer/api';
 import {
   Button,
   Dialog,
@@ -18,15 +18,20 @@ import { isRoutedProblem } from '@/lib/problem-routing';
 
 import type { AuctionFilesRead } from '../../_hooks/useAuctionFiles';
 import type { StepWorkOnPage } from '../../_hooks/useStepWork';
+import { givenAccountOf } from '../../_lib/bank-step';
 import { nextToDo, type Checklist, type ChecklistStep } from '../../_lib/step-checklist';
 import { kindInWords, STATE_IN_WORDS } from '../../_lib/step-progress';
-import { closedInWords, sendInWords } from '../../_lib/step-words';
-import { formIdOf, FormStep } from './FormStep';
+import { closedInWords } from '../../_lib/step-words';
+import { BankStep, SendBankStep } from './BankStep';
+import { FormStep } from './FormStep';
 import { bringIntoView, DoneByAuctioneer, DueTime, StepNote, WhyClosed } from './StepNotes';
+import { StepSendButton } from './StepSendButton';
 import { AcceptTerms, TermsStep } from './TermsStep';
 
 interface StepDialogProps {
   auction: Auction;
+  /** The person's own record in the auction: what they gave it so far. */
+  record: OwnParticipant | null;
   checklist: Checklist;
   /** The step to show as the checklist has it now, or null while the dialog is closed. */
   entry: ChecklistStep | null;
@@ -139,7 +144,7 @@ function isAtFields(problem: unknown): boolean {
 }
 
 /** What a step shows and asks, by its kind. */
-function StepBody({ auction, entry, files, work }: OpenStepProps) {
+function StepBody({ auction, record, entry, files, work }: OpenStepProps) {
   const { step, kind } = entry;
   const stepId = step.id ?? '';
 
@@ -166,15 +171,33 @@ function StepBody({ auction, entry, files, work }: OpenStepProps) {
           problem={work.problem}
         />
       );
+    case 'BANK_DETAIL_FORM_STEP':
+      return (
+        <BankStep
+          entry={entry}
+          given={givenAccountOf(record)}
+          chosenId={chosenAccountId(work, stepId)}
+          onChoose={(bankDetailId) => work.setDraft(stepId, { bankDetailId })}
+          onSubmit={(bankDetailId) =>
+            work.send({ id: stepId, type: kind, bankDetailId }, sendHowOf(entry))
+          }
+          isSending={work.isSending}
+        />
+      );
     default:
-      // The bank details and the payment follow (T40-10, T40-11). A kind this page does not
-      // know stays here for good.
+      // The payment follows (T40-11). A kind this page does not know stays here for good.
       return (
         <p data-slot="step-not-here" className="text-sm text-muted-foreground">
           This step can’t be done on this page yet.
         </p>
       );
   }
+}
+
+/** The bank account the person chose in the step and has not sent yet. */
+function chosenAccountId(work: StepWorkOnPage, stepId: string): string | undefined {
+  const chosen = work.drafts[stepId]?.bankDetailId;
+  return typeof chosen === 'string' ? chosen : undefined;
 }
 
 /** A step that was sent before is changed; any other is completed. */
@@ -203,20 +226,27 @@ function StepAction(props: OpenStepProps) {
         />
       );
     case 'PARTICIPATION_FORM_STEP':
-    case 'FORM_STEP': {
+    case 'FORM_STEP':
       if (entry.work.how === 'NONE') return null;
-      const words = sendInWords(entry);
-      // A change with nothing changed is not sent: an approved form would go back to the
-      // auctioneer for nothing.
-      const hasNothingToSave = entry.work.how === 'CHANGE' && !hasUnsentAnswers(props);
       return (
-        // The form is in the dialog's body: the button sends it by its id.
-        <Button type="submit" form={formIdOf(stepId)} disabled={work.isSending || hasNothingToSave}>
-          {work.isSending && <Loader2 className="animate-spin" aria-hidden />}
-          {work.isSending ? words.sending : words.send}
-        </Button>
+        <StepSendButton
+          entry={entry}
+          isSending={work.isSending}
+          // A change with nothing changed is not sent: an approved form would go back to the
+          // auctioneer for nothing.
+          hasNothingToSave={entry.work.how === 'CHANGE' && !hasUnsentAnswers(props)}
+        />
       );
-    }
+    case 'BANK_DETAIL_FORM_STEP':
+      if (entry.work.how === 'NONE') return null;
+      return (
+        <SendBankStep
+          entry={entry}
+          given={givenAccountOf(props.record)}
+          chosenId={chosenAccountId(work, stepId)}
+          isSending={work.isSending}
+        />
+      );
     default:
       return null;
   }

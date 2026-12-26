@@ -6,6 +6,7 @@ import { Input, Label, Button, cn } from '@oxneer/ui';
 import { metadataApi } from '@oxneer/api/legacy';
 import type { PropertyDef, ValidatorDef, DataType, PropertyType } from '@oxneer/api/legacy';
 import { ValidatorRow } from './ValidatorRow';
+import { shapeOfLegacyType } from '@/lib/attributes/legacy';
 import { AttributeEditor } from './AttributeEditor';
 import { PROPERTY_TYPES, HAS_CHILDREN, emptyProperty, extractDataTypeKey } from './types';
 import type { KV } from './types';
@@ -349,7 +350,7 @@ export function PropertyRow({
                   key={row.id}
                   attrKey={row.key}
                   attrValue={row.value}
-                  propType={prop.type}
+                  shape={shapeOfLegacyType(prop.type)}
                   attrs={prop.attributes ?? {}}
                   usedKeys={
                     new Set(

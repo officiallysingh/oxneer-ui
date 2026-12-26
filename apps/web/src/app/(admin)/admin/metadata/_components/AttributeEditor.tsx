@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Info, Trash2 } from 'lucide-react';
-import type { PropertyType } from '@oxneer/api/legacy';
 import {
   Button,
   Input,
@@ -16,7 +15,7 @@ import {
   cn,
 } from '@oxneer/ui';
 import Tip from '@/components/common/admin/Tip';
-import { shapeOfLegacyType } from '@/lib/attributes/legacy';
+import type { PropertyShape } from '@/lib/attributes/definition';
 import {
   ATTRIBUTE_PROTOCOL,
   ATTR_GROUPS,
@@ -31,7 +30,8 @@ const NONE = '__none__';
 interface AttributeEditorProps {
   attrKey: string;
   attrValue: string;
-  propType: PropertyType;
+  /** How the property holds its value: the keys offered are those that apply to it. */
+  shape: PropertyShape | undefined;
   /** All attributes on the property, to evaluate showWhen conditions. */
   attrs: Record<string, string>;
   /** Keys used by other rows (can't be picked twice). */
@@ -44,7 +44,7 @@ interface AttributeEditorProps {
 export function AttributeEditor({
   attrKey,
   attrValue,
-  propType,
+  shape,
   attrs,
   usedKeys,
   onKeyChange,
@@ -53,7 +53,6 @@ export function AttributeEditor({
 }: AttributeEditorProps) {
   const def = attrKey ? ATTR_PROTOCOL_MAP[attrKey] : undefined;
   const [customMode, setCustomMode] = useState(attrKey !== '' && !def);
-  const shape = shapeOfLegacyType(propType);
   const reason = inactiveReason(attrKey, attrs, shape);
   const duplicate = customMode && attrKey !== '' && usedKeys.has(attrKey);
 

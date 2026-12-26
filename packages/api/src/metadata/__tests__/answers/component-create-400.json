@@ -1,0 +1,49 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/components",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/components",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T13:36:27.79457+05:30",
+    "traceId": "78023d6463034e458442429f47b2e56e",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must start with a letter and contain only letters, digits, underscores or hyphens (no spaces or dots)",
+        "details": "Invalid value for property properties[0].name"
+      },
+      {
+        "code": "400",
+        "message": "A size rule needs a min of 0 or more and a max not below the min",
+        "details": "Invalid value for property properties[1].validators[0].sizeRangeValid"
+      },
+      {
+        "code": "400",
+        "message": "A GROUP has properties and no items, a LIST has items and no properties, and no other data type has either; a list item is never a LIST",
+        "details": "Invalid value for property properties[2].shapeValid"
+      },
+      {
+        "code": "400",
+        "message": "Each property needs a name of its own among the properties beside it",
+        "details": "Invalid value for property propertyNamesUnique"
+      },
+      {
+        "code": "400",
+        "message": "must start with a letter or digit and hold no control characters",
+        "details": "Invalid value for property properties[0].label"
+      },
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property properties[0].label"
+      }
+    ]
+  }
+}

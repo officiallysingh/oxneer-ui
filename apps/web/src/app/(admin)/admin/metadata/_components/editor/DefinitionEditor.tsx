@@ -1,0 +1,44 @@
+'use client';
+
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { FieldErrors } from 'react-hook-form';
+
+import { DefinitionEditorProvider } from '../../_context';
+import { modelQueries } from '../../_hooks/modelQueries';
+import type { PropertyDraft } from '../../_lib/property-draft';
+import { PropertyList } from './PropertyList';
+
+interface DefinitionEditorProps {
+  /** Where the form holds the fields: its problems are looked up under this place. */
+  path: string;
+  drafts: readonly PropertyDraft[];
+  onChange: (drafts: PropertyDraft[]) => void;
+  /** The errors of the whole form. */
+  errors: FieldErrors;
+  disabled?: boolean;
+}
+
+/**
+ * The fields of a component, a catalogue or a form, in the backend's model: a value, a group of
+ * fields, or a list of values or of groups, to any depth.
+ */
+export function DefinitionEditor({
+  path,
+  drafts,
+  onChange,
+  errors,
+  disabled = false,
+}: DefinitionEditorProps) {
+  const dataTypes = useQuery(modelQueries.dataTypes()).data;
+  const state = useMemo(
+    () => ({ errors, disabled, dataTypes: dataTypes ?? [] }),
+    [errors, disabled, dataTypes],
+  );
+
+  return (
+    <DefinitionEditorProvider value={state}>
+      <PropertyList path={path} drafts={drafts} onChange={onChange} />
+    </DefinitionEditorProvider>
+  );
+}

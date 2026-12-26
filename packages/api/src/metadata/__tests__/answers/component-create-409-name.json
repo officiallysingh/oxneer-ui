@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/components",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/meta-data/components",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "A component with this name already exists",
+    "timestamp": "2026-12-26T13:36:27.685911+05:30",
+    "traceId": "4d4371deaff5ae57871b22bd9b18f7f2"
+  }
+}

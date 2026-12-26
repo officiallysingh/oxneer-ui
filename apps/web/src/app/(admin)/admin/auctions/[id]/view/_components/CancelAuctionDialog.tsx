@@ -17,6 +17,7 @@ import {
   type CancelRefusal,
 } from '../_lib/end-auction';
 import { ReasonField } from './ReasonField';
+import { Notice } from './Notice';
 
 interface CancelAuctionDialogProps {
   open: boolean;
@@ -31,17 +32,18 @@ interface CancelAuctionDialogProps {
 }
 
 /** A warning inside the dialog: what cancelling a running auction means, or why it was refused. */
-function Notice({ slot, kind, text }: { slot: string; kind?: string; text: string }) {
+function CancelWarning({ slot, kind, text }: { slot: string; kind?: string; text: string }) {
   return (
-    <p
+    <Notice
       data-slot={slot}
       data-kind={kind}
       role="alert"
-      className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground"
+      tone="warning"
+      className="flex items-start gap-2"
     >
       <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{text}</span>
-    </p>
+    </Notice>
   );
 }
 
@@ -81,13 +83,17 @@ export function CancelAuctionDialog({
       onConfirm={() => onConfirm(reasonOf(typed))}
     >
       {!canStillCancel && (
-        <Notice
+        <CancelWarning
           slot="cancel-no-longer"
           text={`This auction is now ${statusLabelOf(auction.status)}. It can no longer be cancelled.`}
         />
       )}
-      {canStillCancel && liveWarning && <Notice slot="cancel-live-warning" text={liveWarning} />}
-      {canStillCancel && said && <Notice slot="cancel-refusal" kind={said.kind} text={said.text} />}
+      {canStillCancel && liveWarning && (
+        <CancelWarning slot="cancel-live-warning" text={liveWarning} />
+      )}
+      {canStillCancel && said && (
+        <CancelWarning slot="cancel-refusal" kind={said.kind} text={said.text} />
+      )}
       <ReasonField
         value={typed}
         onChange={setTyped}

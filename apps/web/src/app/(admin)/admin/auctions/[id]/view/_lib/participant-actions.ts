@@ -10,6 +10,7 @@ import { statusNameOf } from '@/lib/auction/status';
 import { P, type ActionState, type Viewer } from '@/lib/permissions';
 
 import { displayNameOf, invitationStatusOf, takesPart } from './people';
+import { millisOf } from './instants';
 
 export type ParticipantAction = 'sendAgain' | 'cancelInvitation' | 'revoke' | 'remove';
 
@@ -23,10 +24,6 @@ export interface ActionMoment {
 }
 
 // ── The table ────────────────────────────────────────────────────────────────
-
-function millisOf(instant: string | null | undefined): number | null {
-  return instant ? Date.parse(instant) : null;
-}
 
 /** Published, or live while people can still enter after the start. */
 function canBeEntered(auction: Auction, now: number): boolean {

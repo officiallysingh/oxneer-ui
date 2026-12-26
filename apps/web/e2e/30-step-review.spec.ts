@@ -106,15 +106,16 @@ test('a reported deposit is confirmed from the review queue: it then counts, and
   await expect(stepOf(page, DEPOSIT_STEP_NAME)).toHaveAttribute('data-state', 'COMPLETED');
   // Wanda has left the queue: one person's form still waits.
   await detailOf(page).getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('tr, article').filter({ hasText: worked.user.username })).toHaveCount(
-    0,
-  );
   await expect(
     page
       .locator('tr, article')
       .filter({ hasText: made.waiting.user.username })
       .filter({ visible: true }),
   ).toBeVisible();
+  // Only then the absence: a list that still loads has no rows either.
+  await expect(page.locator('tr, article').filter({ hasText: worked.user.username })).toHaveCount(
+    0,
+  );
 });
 
 test('a form is rejected with a reason: the participant reads it on their step and is emailed it', async ({
@@ -259,7 +260,8 @@ test('confirming the payment the winner reported settles the auction, and the vi
   await dialog.getByRole('button', { name: 'Confirm step' }).click();
 
   await expect(step).toHaveAttribute('data-state', 'COMPLETED');
-  await expect(badge).toHaveAttribute('data-status', 'SETTLED');
+  // Well under the view's own poll of 30 seconds: the change must show by the read the action asks for.
+  await expect(badge).toHaveAttribute('data-status', 'SETTLED', { timeout: 8_000 });
 });
 
 test('who may review confirms; who may only read sees that the step waits, without the two answers', async ({

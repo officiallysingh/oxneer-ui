@@ -7,6 +7,7 @@ import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { useSession } from '@/hooks/useSession';
 
 import { useAuctionViewActions } from '../_hooks/useAuctionViewActions';
+import { useParticipantsFollowStatus } from '../_hooks/useParticipantsFollowStatus';
 import { useViewTab } from '../_hooks/useViewTab';
 import { auctionViewActions } from '../_lib/auction-view-actions';
 import { offeredTabs, whyNoLinkedStep, type ViewTab } from '../_lib/stage';
@@ -21,6 +22,7 @@ import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
 import { RulesTab } from './rules/RulesTab';
 import { StepsTab } from './steps/StepsTab';
+import { Notice } from './Notice';
 
 interface AuctionViewContentProps {
   auction: Auction;
@@ -55,6 +57,7 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
   const { tab, setTab, namesParticipant } = useViewTab(tabs);
   const whyNoStep = namesParticipant ? whyNoLinkedStep(auction, viewer) : null;
   const actions = useAuctionViewActions(auction, onDeleted);
+  useParticipantsFollowStatus(auction);
   const offeredActions = auctionViewActions(auction, viewer);
   const canCancel = offeredActions.some((state) => state.action === 'cancel' && state.enabled);
 
@@ -79,13 +82,9 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
       )}
 
       {whyNoStep && (
-        <p
-          role="status"
-          data-slot="linked-step-not-shown"
-          className="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
-        >
+        <Notice role="status" data-slot="linked-step-not-shown" tone="muted" level="page">
           {whyNoStep}
-        </p>
+        </Notice>
       )}
 
       <MissedStepsNotice auction={auction} canOpenStep={tabs.includes('people')} />

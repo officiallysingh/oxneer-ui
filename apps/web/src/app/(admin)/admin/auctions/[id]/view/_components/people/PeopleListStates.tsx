@@ -13,7 +13,12 @@ const SKELETON_WIDTHS = [
 /** Placeholder rows while the participants load. */
 export function PeopleListSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading participants" className="divide-y divide-border">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading participants"
+      className="divide-y divide-border"
+    >
       {SKELETON_WIDTHS.map(([name, meta], index) => (
         <div key={index} className="flex h-16 items-center gap-3 px-4">
           <Skeleton className="h-9 w-9 shrink-0 rounded-full" />

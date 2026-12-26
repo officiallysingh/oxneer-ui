@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { filesOfParticipantStep } from '@oxneer/api';
-import { cn, DateTimePicker, Label } from '@oxneer/ui';
+import { DateTimePicker, Label } from '@oxneer/ui';
 
 import { FormField } from '@/components/common/admin/FormField';
 import { deviceTimeZone } from '@/lib/format';
@@ -15,6 +15,7 @@ import {
   REFERENCE_MAX,
   type PaymentTyped,
 } from '../../../../_lib/act-for-participant';
+import { FieldNote } from '../../../FieldNote';
 import { refusedOf, type EntryProps } from './entry-props';
 import { EntryDialog } from './EntryDialog';
 import { ReceiptsField } from './ReceiptsField';
@@ -28,8 +29,8 @@ export function PaymentEntry({ auction, asked, words, acting }: EntryProps) {
   const id = useId();
   const zone = auction.settings.timeZone ?? deviceTimeZone();
   const [typed, setTyped] = useState<PaymentTyped>(() => paymentTypedOf(step, zone));
-  /** The receipts the stored report names: the backend keeps their files. */
-  const [reportedIds] = useState(() => typed.receiptIds);
+  /** The receipts a report of the step named, the replaced ones too: the backend keeps their files. */
+  const reportedIds = step.reportedReceiptIds;
   const [wasSent, setWasSent] = useState(false);
   // A payment is never made in the future. The moment the dialog opened is near enough: the save checks.
   const [openedAt] = useState(() => new Date());
@@ -76,12 +77,7 @@ export function PaymentEntry({ auction, asked, words, acting }: EntryProps) {
           disabled={acting.isSaving}
           className="max-w-xs"
         />
-        <p
-          role={whenProblem ? 'alert' : undefined}
-          className={cn('text-xs', whenProblem ? 'text-destructive' : 'text-muted-foreground')}
-        >
-          {whenProblem ?? `On the auction’s clock: ${zone}.`}
-        </p>
+        <FieldNote problem={whenProblem ?? null} hint={`On the auction’s clock: ${zone}.`} />
       </div>
 
       <ReceiptsField

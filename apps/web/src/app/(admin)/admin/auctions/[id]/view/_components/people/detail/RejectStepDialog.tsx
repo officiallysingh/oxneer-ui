@@ -15,6 +15,7 @@ import {
 
 import { REASON_MAX, REASON_MIN, reasonProblemOf } from '../../../_lib/end-auction';
 import { ReasonField } from '../../ReasonField';
+import { Notice } from '../../Notice';
 
 interface RejectStepDialogProps {
   /** "Earnest money deposit". */
@@ -67,13 +68,9 @@ export function RejectStepDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {warning && (
-          <p
-            role="alert"
-            data-slot="reject-warning"
-            className="rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-foreground"
-          >
+          <Notice role="alert" data-slot="reject-warning" tone="warning">
             {warning}
-          </p>
+          </Notice>
         )}
         <ReasonField
           value={reason}

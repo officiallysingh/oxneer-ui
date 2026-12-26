@@ -330,10 +330,11 @@ test('each action is offered only with its own permission, and a reader has none
       role,
     });
   };
-  const [reader, inviter, revoker] = await Promise.all([
+  const [reader, inviter, revoker, remover] = await Promise.all([
     staffWith('reader', []),
     staffWith('inviter', [P.participants.invite]),
     staffWith('revoker', [P.participants.revoke]),
+    staffWith('remover', [P.participants.delete]),
   ]);
 
   await browseAs(reader.session);
@@ -355,6 +356,15 @@ test('each action is offered only with its own permission, and a reader has none
   await expect(personShown(page, worked)).toBeVisible();
   await expect(menuButtonOf(page, announced)).toHaveCount(0);
   expect(await itemsOf(await openMenuOf(page, worked))).toEqual(['Revoke participation…']);
+  await page.keyboard.press('Escape');
+
+  // Who may only remove is offered that, for someone whose record can go, and no revoke.
+  await browseAs(remover.session);
+  await page.goto(peopleOf(auction.id));
+  await expect(personShown(page, worked)).toBeVisible();
+  const offeredToTheRemover = [...(await itemsOf(await openMenuOf(page, worked)))];
+  expect(offeredToTheRemover).toContain('Remove from auction…');
+  expect(offeredToTheRemover).not.toContain('Revoke participation…');
 });
 
 test('once the auction runs nobody is taken out of it: no row has an action', async ({

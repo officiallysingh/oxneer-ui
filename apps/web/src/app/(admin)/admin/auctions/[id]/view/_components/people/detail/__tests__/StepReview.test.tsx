@@ -65,6 +65,15 @@ describe('StepReview', () => {
     expect(screen.getByRole('button', { name: 'Reject…' })).toBeEnabled();
   });
 
+  it('writes what waits in the text colour: the warning colour is too faint for a sentence in the light theme', () => {
+    show([P.participants.reviewSteps]);
+
+    const sentence = screen.getByText('Waits for your confirmation.');
+
+    expect(sentence.closest('.text-warning')).toBeNull();
+    expect(sentence.closest('.text-foreground')).not.toBeNull();
+  });
+
   it('offers neither to who may only work on steps: a change is not a review', () => {
     show([P.participants.updateSteps]);
 

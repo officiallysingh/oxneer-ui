@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import type { UserToInvite } from '@oxneer/api';
 import { Button, Label } from '@oxneer/ui';
 
+import Tip from '@/components/common/admin/Tip';
+
 import { PersonLine } from '../../../../../_components/wizard/basics/PersonLine';
 import { ListNotRead } from '../../../../../_components/wizard/ui/ListNotRead';
 import { SearchPicker } from '../../../../../_components/wizard/ui/SearchPicker';
@@ -11,6 +13,7 @@ import { useUsersToInvite } from '../../../_hooks/useUsersToInvite';
 import { emailTyped, searchPhrasesOf, type InviteForm } from '../../../_lib/invite';
 
 const FIELD_ID = 'invitee';
+const LABEL_ID = 'invitee-label';
 
 interface InviteeFieldProps {
   form: InviteForm;
@@ -27,7 +30,12 @@ interface InviteeFieldProps {
 export function InviteeField({ form, onChange, error, disabled }: InviteeFieldProps) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={FIELD_ID} className={error ? 'text-destructive' : undefined}>
+      {/* A picked user stands in place of the field: then the label names that group. */}
+      <Label
+        id={LABEL_ID}
+        htmlFor={form.picked ? undefined : FIELD_ID}
+        className={error ? 'text-destructive' : undefined}
+      >
         Whom to invite
       </Label>
       {form.picked ? (
@@ -62,20 +70,24 @@ function InviteeHint({ form }: { form: InviteForm }) {
 function PickedUser({ user, onClear }: { user: UserToInvite; onClear: () => void }) {
   return (
     <div
+      role="group"
+      aria-labelledby={LABEL_ID}
       data-slot="picked-invitee"
       className="flex items-center gap-3 rounded-md border border-border px-3 py-2"
     >
       <PersonLine person={user} />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        aria-label="Choose someone else"
-        onClick={onClear}
-      >
-        <X className="h-4 w-4" aria-hidden />
-      </Button>
+      <Tip label="Choose someone else">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 shrink-0"
+          aria-label="Choose someone else"
+          onClick={onClear}
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </Button>
+      </Tip>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tans
 
 import { usePageOf } from '@/hooks/admin';
 import { useSession } from '@/hooks/useSession';
-import { isFinalStatus, statusNameOf } from '@/lib/auction/status';
+import { statusNameOf } from '@/lib/auction/status';
 import { isBeyondLastPage, lastPageOf } from '@/lib/pages';
 import { P } from '@/lib/permissions';
 
@@ -23,6 +23,7 @@ import {
   participantsListQuery,
   type PeopleSort,
 } from '../_lib/people-list';
+import { isSetupFrozen, participantsStillMove } from '../_lib/people';
 import { participantQueries } from './participantQueries';
 
 /** The participants each tab above the list stands for. A count that is not read has none. */
@@ -43,12 +44,13 @@ export function usePeopleTable(auction: Auction, filters: PeopleFilters) {
   const queryClient = useQueryClient();
   const { viewer } = useSession();
   const auctionId = auction.id;
-  const canStillChange = !isFinalStatus(statusNameOf(auction.status));
+  const status = statusNameOf(auction.status);
+  const canStillChange = participantsStillMove(status);
 
   const [sort, setSort] = useState<PeopleSort>(DEFAULT_SORT);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   // Other filters, another order or another page size are another list: it begins at its first page.
-  const { pageIndex, setPageIndex, pageKey } = usePageOf(JSON.stringify([filters, sort, pageSize]));
+  const { pageIndex, setPageIndex } = usePageOf(JSON.stringify([filters, sort, pageSize]));
 
   const list = useQuery(
     participantQueries.list(
@@ -69,7 +71,7 @@ export function usePeopleTable(auction: Auction, filters: PeopleFilters) {
   });
   // Which steps must be done is the auction's setup: read only by who may read it.
   const steps = useQuery({
-    ...participantQueries.steps(auctionId),
+    ...participantQueries.steps(auctionId, isSetupFrozen(status)),
     enabled: viewer.can(P.auctionWorkflow.read),
   });
 
@@ -90,7 +92,6 @@ export function usePeopleTable(auction: Auction, filters: PeopleFilters) {
     totalPages: page?.page.totalPages ?? 0,
     counts,
     /** Names the rows on the screen: this page of this list. */
-    pageKey,
     pageIndex,
     setPageIndex,
     pageSize,
@@ -106,5 +107,3 @@ export function usePeopleTable(auction: Auction, filters: PeopleFilters) {
     refresh: () => queryClient.invalidateQueries({ queryKey: participantQueries.all(auctionId) }),
   };
 }
-
-export type PeopleTable = ReturnType<typeof usePeopleTable>;

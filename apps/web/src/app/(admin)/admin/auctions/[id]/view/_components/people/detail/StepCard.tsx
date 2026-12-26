@@ -18,6 +18,7 @@ import { MoneyNotTaken, StepEvidence } from './StepEvidence';
 import { StepFiles } from './StepFiles';
 import { StepHistory } from './StepHistory';
 import { StepReview } from './StepReview';
+import { Notice } from '../../Notice';
 
 interface StepCardProps {
   auction: Auction;
@@ -93,12 +94,9 @@ export function StepCard({
       </header>
 
       {step.state === 'REJECTED' && step.rejectionReason && (
-        <p
-          data-slot="rejection-reason"
-          className="break-words rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground"
-        >
+        <Notice data-slot="rejection-reason" tone="destructive" className="break-words">
           <span className="font-medium">Rejected:</span> {step.rejectionReason}
-        </p>
+        </Notice>
       )}
 
       <StepEvidence

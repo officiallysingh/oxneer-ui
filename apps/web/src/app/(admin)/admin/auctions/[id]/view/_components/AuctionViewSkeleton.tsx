@@ -3,7 +3,7 @@ import { Card, Skeleton } from '@oxneer/ui';
 /** Shaped like the header and a tab's first card, so the page does not jump. */
 export function AuctionViewSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading auction">
+    <div role="status" className="space-y-4" aria-busy="true" aria-label="Loading auction">
       <Card className="space-y-4 rounded-none px-4 pt-4 shadow-none sm:px-6 sm:pt-5">
         <div className="flex justify-between gap-3">
           <Skeleton className="h-5 w-48" />

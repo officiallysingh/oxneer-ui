@@ -9,7 +9,7 @@ import {
   type Participant,
 } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
@@ -23,17 +23,13 @@ import {
   type ParticipantAction,
 } from '../_lib/participant-actions';
 import { displayNameOf } from '../_lib/people';
-import { auctionViewQueries } from './auctionViewQueries';
-import { participantQueries } from './participantQueries';
+import { useReadAgain, type Outcome } from './useReadAgain';
 
 /** The dialog that is open, and whom it is about. */
 export type AskedAbout =
   | { action: 'cancelInvitation' | 'revoke' | 'remove'; participant: Participant }
   /** Sent less than five minutes ago: `why` is the backend's sentence, with when it may go again. */
   | { action: 'sendAnyway'; participant: Participant; why: string };
-
-/** How an action ended, for the dialog that started it. */
-type Outcome = 'done' | 'moved' | 'reason' | 'failed';
 
 /**
  * What a row of the participants does: sending an invitation again, cancelling one, revoking a
@@ -42,7 +38,6 @@ type Outcome = 'done' | 'moved' | 'reason' | 'failed';
  * the participant or the auction is no longer what the list showed.
  */
 export function useParticipantActions(auctionId: string) {
-  const queryClient = useQueryClient();
   const [askedAbout, setAskedAbout] = useState<AskedAbout | null>(null);
   /** A reason the backend refused: the revoke dialog shows it at its field. */
   const [reasonRefusal, setReasonRefusal] = useState<string | null>(null);
@@ -63,10 +58,7 @@ export function useParticipantActions(auctionId: string) {
     mutationFn: (participantId: string) => removeParticipant(api, auctionId, participantId),
   });
 
-  const readPeopleAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: participantQueries.all(auctionId) });
-  const readViewAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: auctionViewQueries.of(auctionId) });
+  const { readPeopleAgain, readViewAgain } = useReadAgain(auctionId);
 
   const markBusy = (participantId: string, isBusy: boolean) =>
     setBusyIds((before) => {

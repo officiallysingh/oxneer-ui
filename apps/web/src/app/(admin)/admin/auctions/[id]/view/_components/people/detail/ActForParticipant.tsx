@@ -10,6 +10,7 @@ import type { ActAction, ActForParticipant as Acting } from '../../../_hooks/use
 import { actLabelOf, missedTextOf } from '../../../_lib/act-for-participant';
 import type { StepDetail } from '../../../_lib/participant-detail';
 import { isReviewAction, stepActions, type StepMoment } from '../../../_lib/step-actions';
+import { Notice } from '../../Notice';
 
 interface ActForParticipantProps {
   auction: Auction;
@@ -51,13 +52,9 @@ export function ActForParticipant({
   return (
     <div data-slot="act-for-participant" className="space-y-2">
       {step.missed && (
-        <p
-          role="status"
-          data-slot="step-missed"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground"
-        >
+        <Notice role="status" data-slot="step-missed" tone="destructive">
           {missedTextOf(auction)}
-        </p>
+        </Notice>
       )}
       {states.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -76,7 +73,7 @@ export function ActForParticipant({
                 disabled={!state.enabled || isBusy}
                 onClick={() => acting.ask(action, participant, step)}
               >
-                {isBusy && action === states[0]?.action && <Loader2 className="animate-spin" />}
+                {isBusy && action === acting.busyAction && <Loader2 className="animate-spin" />}
                 {actLabelOf(action, step)}
               </Button>
             );

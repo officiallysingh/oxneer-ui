@@ -66,6 +66,11 @@ function queueTab(page: Page, name: string): Locator {
   return page.getByRole('tablist', { name: 'Participants to show' }).getByRole('tab', { name });
 }
 
+/** The tab's count, whole: "1" must not be met by 17. */
+async function expectQueueCount(page: Page, name: string, count: number) {
+  await expect(queueTab(page, name)).toHaveText(new RegExp(`^${name}\\s*${count}$`));
+}
+
 async function search(page: Page, phrase: string) {
   await page.getByLabel(SEARCH).fill(phrase);
   await page.getByLabel(SEARCH).press('Enter');
@@ -91,8 +96,8 @@ test('the list shows who takes part, how far each is, and turns to the next page
 
   await expect(peopleShown(page)).toHaveCount(16);
   await expect(page.getByText('Showing 1–16 of 17 participants')).toBeVisible();
-  await expect(queueTab(page, 'All')).toContainText('17');
-  await expect(queueTab(page, 'Waiting for review')).toContainText('1');
+  await expectQueueCount(page, 'All', 17);
+  await expectQueueCount(page, 'Waiting for review', 1);
 
   // Everyone joined a public auction on their own: no invitation to answer.
   const reported = rowOf(page, people.reported.username);
@@ -228,7 +233,7 @@ test('the queue holds who waits for review, and says so when nobody does', async
   await expect(
     page.getByText('Nothing is waiting for review').filter({ visible: true }),
   ).toBeVisible();
-  await expect(queueTab(page, 'Waiting for review')).toContainText('0');
+  await expectQueueCount(page, 'Waiting for review', 0);
 
   await page
     .getByRole('button', { name: 'Show all participants' })
@@ -294,23 +299,26 @@ test('someone who joins shows within 30 seconds without a reload; an auction tha
   });
   await ended.goto(peopleOf(cancelled.id));
   await expect(ended.getByText('No participants yet').filter({ visible: true })).toBeVisible();
+  const endedReadAt = Date.now();
 
   await page.bringToFront();
   await page.goto(peopleOf(published.id));
   await expect(page.getByText('No participants yet').filter({ visible: true })).toBeVisible();
-  await expect(queueTab(page, 'All')).toContainText('0');
-  await page.evaluate(() => window.sessionStorage.setItem('e2e.same-page', 'yes'));
+  await expectQueueCount(page, 'All', 0);
+  // A page that loads again counts here: the row must come by the list's own read.
+  let pagesLoaded = 0;
+  page.on('load', () => (pagesLoaded += 1));
 
   await joinAuction(joiner.session, published.id);
 
   await expect(rowOf(page, joiner.username)).toBeVisible({ timeout: 40_000 });
-  await expect(queueTab(page, 'All')).toContainText('1');
+  await expectQueueCount(page, 'All', 1);
   await expect(rowOf(page, joiner.username)).toContainText('0 of 1 step done');
-  expect(await page.evaluate(() => window.sessionStorage.getItem('e2e.same-page'))).toBe('yes');
+  expect(pagesLoaded).toBe(0);
 
-  // More than thirty seconds have passed on the other page too.
+  // A list that is read again is read every thirty seconds: the other page is given longer.
   await ended.bringToFront();
-  await ended.waitForTimeout(2_000);
+  await ended.waitForTimeout(Math.max(0, 32_000 - (Date.now() - endedReadAt)));
   expect(readsOfTheEnded).toBe(1);
 });
 

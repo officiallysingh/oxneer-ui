@@ -29,6 +29,7 @@ function stepWith(more: Partial<StepDetail>): StepDetail {
     latePaymentDeclinedAt: null,
     hasForm: false,
     takesFiles: true,
+    reportedReceiptIds: [],
     updatedAt: null,
     history: [],
     ...more,

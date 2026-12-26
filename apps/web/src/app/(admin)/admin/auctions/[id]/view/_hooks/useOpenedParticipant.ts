@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+
+import { useAddressQuery } from './useAddressQuery';
 
 /**
  * `?participant=<id>&step=<stepId>`: the participant whose detail is open, and the step it
@@ -30,21 +31,9 @@ export function addressOfOpenedStep(
  * from an email all open the same participant on the same step.
  */
 export function useOpenedParticipant() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { searchParams, changeQuery: goTo } = useAddressQuery();
   const participantId = searchParams.get(PARTICIPANT_PARAM);
   const stepId = searchParams.get(STEP_PARAM);
-
-  const goTo = useCallback(
-    (change: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
-      change(params);
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
 
   const open = useCallback(
     (id: string, onStepId?: string) =>

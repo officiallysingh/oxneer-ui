@@ -88,6 +88,7 @@ function step(more: Partial<StepDetail> = {}): StepDetail {
     latePaymentDeclinedAt: null,
     hasForm: false,
     takesFiles: true,
+    reportedReceiptIds: [],
     updatedAt: null,
     history: [],
     ...more,
@@ -210,7 +211,8 @@ describe('stepActions', () => {
       expect(confirm).toEqual({
         action: 'confirm',
         enabled: false,
-        reason: 'A winner’s step is confirmed or rejected only while the auction is awarded.',
+        reason:
+          'A winner’s step is confirmed or rejected only while the auction is awarded or settled.',
       });
     });
 
@@ -319,6 +321,16 @@ describe('stepActions, acting in the participant’s place', () => {
     );
   });
 
+  it('still offers a step before the auction of a published auction whose start has passed: the backend holds who acts for a participant to the status, not to the time', () => {
+    const pending = step({ state: 'PENDING' });
+    const startIsOverdue = moment('PUBLISHED', AFTER_THE_START);
+
+    expect(actionsOf(stepActions(pending, participant(), startIsOverdue, HELPER))).toEqual([
+      'complete',
+    ]);
+    expect(canActFor(pending, participant(), startIsOverdue, HELPER)).toBe(true);
+  });
+
   it.each(['CANCELLED', 'FAILED', 'CLOSED', 'AWARDED', 'SETTLED'] as const)(
     'offers nothing on a step before the auction of an auction that is %s',
     (status) => {
@@ -419,6 +431,16 @@ describe('stepActions, money that came late', () => {
     const twice = step({ state: 'COMPLETED', duplicatePayment: MONEY });
 
     expect(stepActions(twice, participant(), moment(), REVIEWER)).toEqual([]);
+  });
+
+  it('offers both while the auction is published, also after its start time: the step still takes money', () => {
+    const late = step({ state: 'PENDING', latePayment: MONEY });
+    const startIsOverdue = moment('PUBLISHED', AFTER_THE_START);
+
+    expect(actionsOf(stepActions(late, participant(), startIsOverdue, REVIEWER))).toEqual([
+      'acceptLate',
+      'declineLate',
+    ]);
   });
 
   it('offers neither once the step can no longer take money', () => {

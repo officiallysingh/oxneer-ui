@@ -22,8 +22,9 @@ import { POLL } from '@/lib/polling';
 import { settlementReadInterval } from '../_lib/participant-detail';
 
 /**
- * Participants move while the auction does: they accept, submit a step, get revoked. Once the
- * status is final nothing of it changes, and the list is read once.
+ * Participants move while the auction does: they accept, submit a step, get revoked
+ * (`participantsStillMove`). Once nothing of it changes the list is read once, and once more
+ * when the status turns (`useParticipantsFollowStatus`).
  */
 function intervalWhile(canStillChange: boolean): number | false {
   return canStillChange ? POLL.adminList : false;
@@ -142,12 +143,13 @@ export const participantQueries = {
     }),
   /**
    * The steps of the auction: their names, and which must be done before the start. The setup is
-   * frozen at publishing and participants exist only from then on, so it is read once.
+   * frozen at publishing, so from then on it is read once. Before that a colleague still changes
+   * it (the history reads it on a draft), so what was read then is kept apart and read anew.
    */
-  steps: (auctionId: string) =>
+  steps: (auctionId: string, isFrozen: boolean) =>
     queryOptions({
-      queryKey: ['auctions', 'view', auctionId, 'steps'] as const,
+      queryKey: ['auctions', 'view', auctionId, 'steps', isFrozen ? 'frozen' : 'draft'] as const,
       queryFn: () => listAuctionSteps(api, auctionId),
-      staleTime: Infinity,
+      staleTime: isFrozen ? Infinity : 0,
     }),
 };

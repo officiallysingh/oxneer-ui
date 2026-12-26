@@ -10,6 +10,7 @@ import { reasonOf } from '../_lib/end-auction';
 import type { StepDetail } from '../_lib/participant-detail';
 import { displayNameOf } from '../_lib/people';
 import { stepRefusalOf, type ReviewAction } from '../_lib/step-actions';
+import type { Outcome } from './useReadAgain';
 import { useStepRunner } from './useStepRunner';
 
 /** The dialog that is open: what it would do, to which step of whom. */
@@ -18,9 +19,6 @@ export interface StepAskedAbout {
   participant: Participant;
   step: StepDetail;
 }
-
-/** How an action ended, for the dialog that started it. */
-type Outcome = 'done' | 'moved' | 'reason' | 'failed';
 
 /**
  * Confirming and rejecting what a participant submitted on a step. Both ask first. What is read

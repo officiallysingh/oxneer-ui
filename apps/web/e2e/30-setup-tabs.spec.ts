@@ -252,11 +252,7 @@ test('the cards’ places show while the setup is read, and a read that fails of
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the three tabs fit the screen, cards one under the other', async ({
-    page,
-    browseAs,
-    seed,
-  }) => {
+  test('the three tabs fit the screen', async ({ page, browseAs, seed }) => {
     const auctioneer = await seed.auctioneer();
     const auction = await sealedDraft(seed);
     await browseAs(auctioneer.session);

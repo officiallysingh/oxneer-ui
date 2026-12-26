@@ -5,11 +5,14 @@
  */
 import {
   nameOf,
+  type AuctionStatusName,
   type InvitationStatusName,
   type Participant,
   type Step,
   type StepStateName,
 } from '@oxneer/api';
+
+import { isFinalStatus } from '@/lib/auction/status';
 
 export function invitationStatusOf(participant: Participant): InvitationStatusName | null {
   return participant.invitation ? nameOf(participant.invitation.status) : null;
@@ -99,15 +102,20 @@ export function firstStepWaiting(participant: Participant): string | undefined {
   return waiting?.stepId;
 }
 
-/** "3 of 4 steps done, 1 waiting for you" */
-export function progressInWords(counts: StepCounts): string {
-  if (counts.total === 0) return 'No steps';
+/** The count of the steps done, and each thing to say beside it, as parts of one sentence. */
+export function progressParts(counts: StepCounts): string[] {
+  if (counts.total === 0) return ['No steps'];
 
   const parts = [`${counts.done} of ${counts.total} ${counts.total === 1 ? 'step' : 'steps'} done`];
   if (counts.waiting > 0) parts.push(`${counts.waiting} waiting for you`);
   if (counts.rejected > 0) parts.push(`${counts.rejected} rejected`);
   if (counts.skipped > 0) parts.push(`${counts.skipped} skipped`);
-  return parts.join(', ');
+  return parts;
+}
+
+/** "3 of 4 steps done, 1 waiting for you" */
+export function progressInWords(counts: StepCounts): string {
+  return progressParts(counts).join(', ');
 }
 
 /**
@@ -121,4 +129,18 @@ export function displayNameOf(participant: Participant): string {
     participant.emailId?.trim() ||
     'Unnamed participant'
   );
+}
+
+/**
+ * Whether the participants of an auction in this status can still move, and so are read again:
+ * until the auction has ended, and on a settled one too, where the winner's optional steps and
+ * money that came late are still worked on.
+ */
+export function participantsStillMove(status: AuctionStatusName): boolean {
+  return status === 'SETTLED' || !isFinalStatus(status);
+}
+
+/** The setup of an auction is frozen at publishing: from then on its steps are read once. */
+export function isSetupFrozen(status: AuctionStatusName): boolean {
+  return status !== 'DRAFT' && status !== 'SCHEDULED';
 }

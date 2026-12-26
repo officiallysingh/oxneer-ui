@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { openTab, type ViewTab } from '../_lib/stage';
+import { useAddressQuery } from './useAddressQuery';
 import { PARTICIPANT_PARAM, STEP_PARAM } from './useOpenedParticipant';
 
 /**
@@ -13,26 +13,22 @@ import { PARTICIPANT_PARAM, STEP_PARAM } from './useOpenedParticipant';
  * participants.
  */
 export function useViewTab(offered: readonly ViewTab[]) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { searchParams, changeQuery } = useAddressQuery();
   const namesParticipant = searchParams.has(PARTICIPANT_PARAM);
   const tab = openTab(searchParams.get('tab'), offered, namesParticipant);
 
   const setTab = useCallback(
-    (next: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (next === 'overview') params.delete('tab');
-      else params.set('tab', next);
-      // A participant's detail belongs to the participants: another tab leaves it behind.
-      if (next !== 'people') {
-        params.delete(PARTICIPANT_PARAM);
-        params.delete(STEP_PARAM);
-      }
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
+    (next: string) =>
+      changeQuery((params) => {
+        if (next === 'overview') params.delete('tab');
+        else params.set('tab', next);
+        // A participant's detail belongs to the participants: another tab leaves it behind.
+        if (next !== 'people') {
+          params.delete(PARTICIPANT_PARAM);
+          params.delete(STEP_PARAM);
+        }
+      }),
+    [changeQuery],
   );
 
   return { tab, setTab, namesParticipant };

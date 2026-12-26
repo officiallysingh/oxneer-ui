@@ -19,6 +19,7 @@ import { P, type ActionState, type Viewer } from '@/lib/permissions';
 
 import type { StepDetail } from './participant-detail';
 import { takesPart } from './people';
+import { millisOf } from './instants';
 
 export type StepAction =
   | 'confirm'
@@ -49,40 +50,49 @@ export interface StepMoment {
 
 // ── The table ────────────────────────────────────────────────────────────────
 
-function millisOf(instant: string | null | undefined): number | null {
-  return instant ? Date.parse(instant) : null;
+function entryCloseOf(auction: Auction): number | null {
+  return millisOf(auction.entryClosesAt) ?? millisOf(auction.schedule?.startTime);
 }
 
 /**
- * Why a step before the auction is no longer worked on, or null while it is: as long as the
- * auction can be entered (published or live, until the entry closes: the start, or the later
- * time chosen at publishing).
+ * Whether the step's phase lasts, which the backend holds everyone to: a step before the auction
+ * while the auction can be entered (published, whatever the time: an overdue start has not run
+ * yet; or live until the entry closes), a winner's step while the award stands.
  */
-function whyClosedBeforeTheAuction({ auction, now }: StepMoment): string | null {
+function isInItsPhase(step: StepDetail, { auction, now }: StepMoment): boolean {
+  const status = statusNameOf(auction.status);
+  if (step.phase === 'POST_AUCTION') return status === 'AWARDED' || status === 'SETTLED';
+  if (status === 'PUBLISHED') return true;
+  if (status !== 'LIVE') return false;
+
+  const closesAt = entryCloseOf(auction);
+  return closesAt === null || now < closesAt;
+}
+
+/**
+ * Why a submission is no longer answered, or null while it is. A review is held to the time as
+ * well as to the phase: a step before the auction is answered only until the entry closes (the
+ * start, or the later time chosen at publishing), also while the auction is still published.
+ */
+function whyNotReviewed(step: StepDetail, moment: StepMoment): string | null {
+  if (step.phase === 'POST_AUCTION') {
+    return isInItsPhase(step, moment)
+      ? null
+      : 'A winner’s step is confirmed or rejected only while the auction is awarded or settled.';
+  }
+
+  const { auction, now } = moment;
   const status = statusNameOf(auction.status);
   if (status !== 'PUBLISHED' && status !== 'LIVE') {
     return 'A step before the auction is confirmed or rejected only while the auction can be entered.';
   }
 
-  const closesAt = millisOf(auction.entryClosesAt) ?? millisOf(auction.schedule?.startTime);
+  const closesAt = entryCloseOf(auction);
   if (closesAt === null || now < closesAt) return null;
 
   const zone = auction.settings?.timeZone ?? deviceTimeZone();
   const closed = formatDateTime(new Date(closesAt).toISOString(), zone);
   return `Entry to this auction closed on ${closed}: a step before the auction is confirmed or rejected only until then.`;
-}
-
-/** A winner's step is worked on while the award stands. */
-function whyClosedAfterTheAuction({ auction }: StepMoment): string | null {
-  const status = statusNameOf(auction.status);
-  if (status === 'AWARDED' || status === 'SETTLED') return null;
-  return 'A winner’s step is confirmed or rejected only while the auction is awarded.';
-}
-
-function whyClosed(step: StepDetail, moment: StepMoment): string | null {
-  return step.phase === 'POST_AUCTION'
-    ? whyClosedAfterTheAuction(moment)
-    : whyClosedBeforeTheAuction(moment);
 }
 
 type Offered = ActionState<StepAction>;
@@ -94,7 +104,7 @@ const GIVEN: readonly StepStateName[] = ['SUBMITTED', 'COMPLETED'];
 function reviewActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): Offered[] {
   if (step.state !== 'SUBMITTED' || !viewer.can(P.participants.reviewSteps)) return [];
 
-  const reason = whyClosed(step, moment);
+  const reason = whyNotReviewed(step, moment);
   if (reason) {
     return [
       { action: 'confirm', enabled: false, reason },
@@ -110,7 +120,7 @@ function reviewActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): 
 /** Whether the step is one the viewer works on in the participant's place, and still can. */
 function isOpenToTheAuctioneer(step: StepDetail, moment: StepMoment, viewer: Viewer): boolean {
   if (step.participantOnly || !viewer.can(P.participants.updateSteps)) return false;
-  return whyClosed(step, moment) === null;
+  return isInItsPhase(step, moment);
 }
 
 /**
@@ -153,7 +163,7 @@ function actingActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): 
 function lateMoneyActionsOf(step: StepDetail, moment: StepMoment, viewer: Viewer): Offered[] {
   const holdsMoney = step.latePayment !== null || step.duplicatePayment !== null;
   if (!holdsMoney || step.latePaymentDeclinedAt !== null) return [];
-  if (step.state === 'COMPLETED' || whyClosed(step, moment)) return [];
+  if (step.state === 'COMPLETED' || !isInItsPhase(step, moment)) return [];
   if (!viewer.can(P.participants.reviewSteps)) return [];
 
   const actions: Offered[] = [];

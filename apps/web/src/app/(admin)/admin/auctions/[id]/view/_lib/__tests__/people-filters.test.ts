@@ -58,9 +58,25 @@ describe('the filters in the address', () => {
 
     expect(parseFilters(params).phrases).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
+
+  it('an empty phrase and one longer than the backend takes are dropped', () => {
+    const params = new URLSearchParams(`phrases=&phrases=asha&phrases=${'x'.repeat(101)}`);
+
+    expect(parseFilters(params).phrases).toEqual(['asha']);
+  });
 });
 
 describe('addressNames', () => {
+  it('is true for filters picked in another order than the address writes them', () => {
+    const address = new URLSearchParams('invitationStatus=INVITED&invitationStatus=ACCEPTED');
+    const pickedTheOtherWayRound = {
+      ...EMPTY_FILTERS,
+      invitationStatuses: ['ACCEPTED', 'INVITED'] as PeopleFilters['invitationStatuses'],
+    };
+
+    expect(addressNames(address, pickedTheOtherWayRound)).toBe(true);
+  });
+
   it('is true for the same filters in another order, and with other things beside them', () => {
     const address = new URLSearchParams(
       `stepId=${STEP}&tab=people&stepState=REJECTED&invitationStatus=INVITED&invitationStatus=ACCEPTED&phrases=asha&phrases=rao`,

@@ -88,12 +88,17 @@ function known<Name extends string>(names: readonly Name[], values: string[]): N
   return names.filter((name) => values.includes(name));
 }
 
+/** A phrase the backend takes: not empty, and no longer than its limit. */
+function isPhraseTaken(phrase: string): boolean {
+  return phrase.trim().length > 0 && phrase.length <= MAX_PHRASE_LENGTH;
+}
+
 /** The filters an address names. What the backend would refuse is dropped. */
 export function parseFilters(params: URLSearchParams): PeopleFilters {
   const stepStates = known(STEP_STATES, params.getAll('stepState'));
   const stepId = params.get('stepId');
   return {
-    phrases: params.getAll('phrases').slice(0, MAX_PHRASES),
+    phrases: params.getAll('phrases').filter(isPhraseTaken).slice(0, MAX_PHRASES),
     invitationStatuses: known(INVITATION_STATUSES, params.getAll('invitationStatus')),
     stepStates,
     stepId: stepId && STEP_ID.test(stepId) && stepStates.length > 0 ? stepId : null,
@@ -117,10 +122,19 @@ export function filtersIntoSearchParams(
   return params;
 }
 
-/** Whether the address names exactly these filters, in whatever order it writes them. */
+/** The chosen values in the backend's order, however they were picked: what an address is read as. */
+function inKnownOrder(filters: PeopleFilters): PeopleFilters {
+  return {
+    ...filters,
+    invitationStatuses: known(INVITATION_STATUSES, filters.invitationStatuses),
+    stepStates: known(STEP_STATES, filters.stepStates),
+  };
+}
+
+/** Whether the address names exactly these filters, in whatever order either holds them. */
 export function addressNames(address: URLSearchParams, filters: PeopleFilters): boolean {
   const onlyFilters = (of: PeopleFilters) =>
-    filtersIntoSearchParams(of, new URLSearchParams()).toString();
+    filtersIntoSearchParams(inKnownOrder(of), new URLSearchParams()).toString();
   return onlyFilters(parseFilters(address)) === onlyFilters(filters);
 }
 

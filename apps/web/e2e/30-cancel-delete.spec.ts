@@ -116,7 +116,11 @@ test('a live auction is cancelled after a warning about its offers, and its roun
   await expect(dialog).toHaveCount(0);
   await expect(badgeOf(page)).toHaveAttribute('data-status', 'CANCELLED');
   await expect(page.locator('[data-slot="status-note"]')).toContainText(reason);
-  await expect(page.locator('[data-slot="overview-tab"]')).toContainText('Cancelled');
+  // The round itself, not the status note above it: it no longer takes offers.
+  const round = page.locator('[data-slot="round"]');
+  await expect(round).toBeVisible();
+  await expect(round).not.toContainText('Taking offers');
+  await expect(round).toContainText('Cancelled');
   await expect(page.locator('[data-slot="auction-countdown"]')).toHaveCount(0);
 
   const status = await statusOf(auctioneer, auction.id);

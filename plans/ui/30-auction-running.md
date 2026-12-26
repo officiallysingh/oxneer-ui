@@ -14,7 +14,7 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 ## Resume here
 
-- **Next task:** none: T30-01 to T30-13 are done. What is left is the end of the track: the whole journey set (84 passed with T30-13), the `ui-review` skill in all four (dark and light, 1440 and 390) and a code review over the track's commits by three independent readers, each confirmed finding fixed with a test that failed first. Checkpoint 1 (the commit of T30-07) is reached and was told to the user.
+- **Next task:** none: T30-01 to T30-13 are done, and so is the end of the track ("End of the track" at the bottom of this file): the whole journey set, the `ui-review` skill in all four looks and a code review by three independent readers, whose confirmed findings are fixed. What is open is for others: the findings BF-30-01 to BF-30-11 (none blocks a task) and "Shared changes needed". Checkpoint 1 (the commit of T30-07) was reached and told to the user.
 - **Order (2026-12-26):** T30-01, T30-06, T30-07, then T30-02 to T30-05 and T30-08 to T30-13. T30-07 comes early because lane 40 waits for it: its commit is **checkpoint 1**. Say so to the user in one line when it is made, and go on.
 - **State:** T30-01 to T30-13 are done: every tab of the view is rebuilt (`TabToCome` is gone). Participants is the list of T30-06 with "Invite people" (T30-07), a row's menu (T30-08: send again, cancel invitation, revoke, remove) and, on a click of the row, the participant's detail (T30-09: a sheet kept in the address as `participant` and `step`), where a submitted step is confirmed or rejected (T30-10) and a step is completed, changed or skipped in the participant's place, a late payment answered and a winner's missed step decided (T30-11). Everything a step offers comes from one table (`_lib/step-actions.ts`, `stepActions(step, participant, moment, viewer)`): `StepReview.tsx` draws its two review answers, `ActForParticipant.tsx` the rest; both hooks (`useStepReview`, `useActForParticipant`) run a change through `_hooks/useStepRunner.ts`. An address that names a participant opens the participants whatever tab it names (T30-12: `openTab` in `_lib/stage.ts`), as the auctioneers' emails write it; `e2e/30-email-link.spec.ts` follows two real mails.
 - **Data for the journeys:** `apps/web/e2e/30-people.ts` (`auctionWithPeople(seed)`) makes, once for a worker, a published auction with a terms step and an offline deposit and seventeen participants: one whose deposit waits for review, one confirmed (eligible), one with the terms only, fourteen who only joined. Tests that use it only read; a test that changes people makes its own auction.
@@ -74,6 +74,14 @@ Told on 2026-12-26, while T30-06 was in work.
 - **The administration's guard forgets the query of the address it sends to the sign-in** (`apps/web/src/app/(admin)/layout.tsx`, track 00's; T30-12): `router.replace(signInUrl(pathname))` keeps the path only, so someone not signed in who opens `/admin/auctions/<id>/view?participant=…&step=…` comes back from the sign-in to the view without the participant and the step (seen on the real backend: `callbackUrl=%2Fadmin%2Fauctions%2F<id>%2Fview`). A mail's own link is not touched by it: the whole path with its query is inside the base64 segment, which track 40's route (T40-06) decodes after the sign-in. For the coordinator: `signInUrl(pathname + search)`, as `lib/query-client.ts` already does for a session that ended; `e2e/30-email-link.spec.ts` (the last test) then asserts the whole address.
 - **For track 40 (T40-06), what its route leads to:** the decoded path `/admin/auctions/<id>/view?participant=<participantId>&step=<stepId>` is opened as it is (`router.replace(path)`); the view needs no `tab`. `adminPathIn` of `e2e/30-email-link.spec.ts` decodes a mail's link the same way and can give way to a `page.goto(onThisApp(link))` once the route is merged.
 - **Three more codes belong in `PROBLEM_CODES`** (T30-04): `auction-already-cancelled`, `auction-cancel-not-allowed` and `auction-setup-frozen`. `_lib/end-auction.ts` compares them as text until then.
+- **A notice box of the view's own** (end of the track): `[id]/view/_components/Notice.tsx` (`Notice`, `noticeClasses`, three tones, sharp on the page and rounded inside a card) replaced nine hand-written bordered boxes of this feature. `FieldNote.tsx` (a field's hint or its problem, the problem mounted with `role="alert"`) and `people/WaitingText.tsx` (what waits for the viewer, the warning colour on a dot) are beside it. For the coordinator: the three belong in `components/common/admin` once a second feature needs them; the users' screens write the same boxes by hand.
+- **The warning colour is too faint for text in the light theme** (`packages/ui/src/globals.css`, `design/contrast.md`: `warning` on a card 3.15:1, on its own tint 2.68:1, the `Pill` included). This lane no longer writes sentences in it. For the coordinator: a darker `--warning` for light, or a text token of its own.
+- **Small targets in shared pieces** (the `ui-review` of the view, measured at 390): the "Close" button of the `Sheet` of `@oxneer/ui` is 16 px, and the sort button in a `DataTable` header 16 px high. Not this lane's to change.
+- **`ErrorAlert` is no live region** (`components/common/admin/ErrorAlert.tsx`, track 00's): it has no `role`, so a refusal that appears in an open dialog is not announced. `people/detail/act/EntryDialog.tsx` wraps it in a `role="alert"`. For the coordinator: give it the role itself.
+- **`SearchPicker` takes no `aria-describedby`** (`auctions/_components/wizard/ui/SearchPicker.tsx`, track 20's): the invite form's error under "Whom to invite" is announced (`role="alert"`) but not tied to the input.
+- **The shared file hooks know only their own list** (`hooks/useFiles.ts`, track 00's: an upload invalidates `['files', address]`): the detail's own list of a step's files is read again by `_hooks/useStepFiles.ts` (`useReadStepFilesAgain`) when a dialog with a file field is left.
+- **`ParticipantCard` is a hand-written `<button>`** as its model `users/_components/UserCard.tsx` is (the whole card opens the detail). Left as the reference has it. For the coordinator: one clickable-card primitive for both.
+- **A mail read by `inbox.next()` without a subject** (`e2e/support/mail.ts`, track 00's) takes whatever came first: eight places of this lane's journeys read the next mail right after a call that mails. No run failed on it; a `next({ subject })` would make it certain.
 
 ## Tasks
 
@@ -300,3 +308,62 @@ Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration
   4. **Files beside the two named:** `apps/web/e2e/30-mail.ts` (the mail-link helper, moved out of `30-email-link.spec.ts`); `DEPOSIT`, `DEPOSIT_REFERENCE`, `DEPOSIT_STEP` and `reportDeposit` of `e2e/30-people.ts` are exported.
 - **Checked:** `npm run typecheck`; `npm run lint` (41 warnings in web and 1 in api, as before, none in this lane's files). On the real backend (`PW_CHANNEL=chrome`): both journeys pass, and all `30-*` journeys together: 84 passed.
 - **Findings:** none.
+
+## End of the track
+
+Done on 2026-12-26, after T30-13, in one commit ("T30 end of the track").
+
+### The whole journey set
+
+All `30-*` journeys on the real backend (`PW_CHANNEL=chrome`, three workers): 84 passed on the code of T30-13, and 85 passed on the final code (one journey was added: the keyboard on a row).
+
+### `ui-review` (dark and light, 1440 and 390)
+
+Every tab, the people list with a row's menu, the filters and the invite form, the detail on its top and on a step, the reject and the cancel dialog, the overview in six statuses, the history and the skeleton were captured in all four looks (88 pages measured: none wider than the screen, no control without a name, no console error) and read.
+
+- **Pass 1, tokens and primitives:** the audit script finds nothing. "Copy auction ID" was a hand-written `<button>`: now a `Button`.
+- **Pass 2, structure:** the notices of the page (a missed step, a linked step that is not shown) are sharp like the page's other outermost boxes. On the overview the Round card stands beside both cards of the first column, so the Auctioneers card is no longer pushed down by its height. The history says a cancellation's cause in the header's words ("Cancelled by the auctioneer"), not as the stored name `MANUAL`.
+- **Pass 3, states:** nothing to change.
+- **Pass 4, responsive and a11y:** the steps count of a row ("1 of 4 steps done, 1 waiting for you") broke inside a part in the narrow column: it is now a part to a line. On a phone the cause of a status has a line of its own, without the divider that began it.
+- **Left alone:** `ParticipantCard`'s `<button>` (as the reference `UserCard`); the small targets of the shared `Sheet` and `DataTable`; "Clear all" as the users' chips have it (all under "Shared changes needed").
+
+### Code review by three independent readers
+
+Three agents read `653c5f5..HEAD` without seeing each other: logic and state, the contract with the backend, and the UI rules with the tests' worth. Each finding below was checked in the code (and in `../oxneer` where it is about the backend) before it was fixed, and each fix has a test that failed first.
+
+**Behaviour**
+
+1. **A refused plain question said nothing** (all three readers). "Accept the payment" closes its question at the click; a 409 `payment-awaits-earlier-steps` was kept for a dialog that was no longer open. A refusal now has its place only in the dialog of an entry; any other is said beside it in the backend's sentence and the view read again, also for "End the auction…" (`useActForParticipant`, `refusalInOneSentence`). The account dialog shows a refusal at a field it does not draw.
+2. **Acting for a participant was held to the time**, while the backend holds it to the status (`AbstractStep.ensureInPhase`, `WorkflowFacts.isEntryOpen`): on a published auction whose start is overdue, a step is still completed, changed and skipped for someone and late money accepted or declined. Only the review is held to the entry's close (`step-actions.ts`: `isInItsPhase`, `whyNotReviewed`). This corrects T30-10 and T30-11, which closed both alike.
+3. **The overview said "The auction started late" of every clock auction** whose clock closed it before the scheduled end. What moved the close is now the late offers, the clock, a late start, or nothing this screen names (`overview.ts`, `ScheduleCard`).
+4. **The participants were not read once more when the auction turned final**, and never again on a settled auction, where the winner's optional steps and late money are still worked on: `useParticipantsFollowStatus` reads them at every change of the status, and `participantsStillMove` keeps the poll on SETTLED. This corrects T30-06 ("not at all once final").
+5. **"Deadline missed" and "End the auction…" outlived the award** in an open detail: the result read while the auction was awarded is dropped once it is not (`useParticipantDetail`).
+6. **A file uploaded in "Fill in for them…" and then left was missing from the card** until a reload: leaving the dialog reads the step's files again.
+7. **A receipt that an earlier, replaced report named read "not submitted" with a delete** the backend refuses: the receipts of every report in the step's history count (`reportedReceiptIds`). For a form no call says it: BF-30-11.
+8. **Files of a form read "not submitted" while the answers were not read** (or could not be): nothing is called unused, and nothing can be deleted, until that is known.
+9. **The history dropped a change it has no words for** when the same save held one it has: only a stage's repeat of its policies is hidden. **A change repeated by a later page** (a save recorded since the first page moves the pages) shows once.
+10. **The auction's steps were cached for good although the history reads them on a draft:** what is read before publishing is kept apart and read anew (`participantQueries.steps(id, isFrozen)`).
+11. **Filters:** values picked in another order than the address writes them no longer rewrite the address on every change; an empty phrase and one over 100 characters in an address are dropped.
+
+**Accessibility and the rules**
+
+12. **Sentences in the warning colour** ("Waits for your confirmation.", "1 waiting for you") had 3.15:1 on a card in light: they are in the text colour, with the warning colour on a dot (`WaitingText`).
+13. A refusal under a field and in an entry dialog is mounted with `role="alert"` and so announced (`FieldNote`, `EntryDialog`); the three skeletons have `role="status"`; the missed steps keep their list; "Receipts" and a picked invitee are named groups; "Choose someone else" has its `Tip`; the item card offers "Read again"; the spinner is on the button that was clicked.
+14. **No component reads data itself any more:** `useStepFiles`, `useStepForm` (the answers and their definition, written twice before) and `useViewReads`. **Written once:** `Notice` (nine boxes), `useAddressQuery` (four hooks rewrote the address), `useReadAgain` (two), `millisOf` (four). **Removed:** an unreachable branch of `StepReview`, `pageKey`, two unused types, the invite form's own copy of the phrase limits.
+
+**Journeys that could not fail**
+
+15. "Without a reload" was proved by session storage, which survives a reload: now by a count of the page's loads. The queue counts were substrings ("1" met by 17): now whole. "Its round is shown as cancelled" read the status note: now the round's card. A loop over a participant's steps passed with none: now it needs one. Settled and unfulfilled "without a reload" get eight seconds, well under the view's poll of thirty. A wait that assumed thirty seconds had passed is measured. An absence is asserted after the presence that proves the list has loaded.
+16. **Added:** Enter on a row opens the detail, the sheet has the focus, Escape closes it; who may only remove is offered that and no revoke; on a phone the overview's cards begin under each other. Three titles claimed more than their test asserts and say less now.
+
+**Not fixed, and why**
+
+- **The refusal contract tests of `packages/api` replay a recording against any function** (low): each function has its own test of method, path and body, and the recordings are real; tying each recording to its endpoint is a change of track 00's replay helper.
+- **Mail read in order without a subject** (plausible, never seen to fail): under "Shared changes needed".
+- **Two wall-clock budgets of fixtures** (an auction live in twelve seconds, an award in ten): they are the seed's own times.
+- **The detail's skeleton and its "could not be read again" have no journey:** no backend answers that slowly or fails on demand; the parts' own failures are covered by `partProblemOf`'s tests.
+- **The header's countdown runs on the device's clock:** the auction's read carries no server time to correct it with.
+
+### Checked
+
+`npm run typecheck`; `npm run lint` (41 warnings in web and 1 in api, as before, none in this lane's files); `node .claude/hooks/check-ui-rules.js` on the view (0 violations in 72 files); jest of the auctions feature (95 suites, 1,724 tests; 33 of them new); `packages/api` is unchanged. On the real backend: all `30-*` journeys, 85 passed. Looked at after the fixes, dark at 1440 and light at 390: the people list, the detail on a step that waits, the reject dialog (0 px wider than the screen, no console error).

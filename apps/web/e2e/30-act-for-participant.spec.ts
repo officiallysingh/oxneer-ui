@@ -298,7 +298,10 @@ test('a winner’s missed deadline: the auctioneer ends the auction, which is th
   expect(await statusOfSeeded(made.auctioneer.session, made.auction.id)).toBe('AWARDED');
   await end.click();
 
-  await expect(statusBadgeOf(page)).toHaveAttribute('data-status', 'UNFULFILLED');
+  // Well under the view's own poll of 30 seconds: the change must show by the read the action asks for.
+  await expect(statusBadgeOf(page)).toHaveAttribute('data-status', 'UNFULFILLED', {
+    timeout: 8_000,
+  });
   await expect(missed).toHaveCount(0);
   await expect(notice).toHaveCount(0);
   await expect(payment.getByRole('button')).toHaveCount(0);
@@ -326,7 +329,8 @@ test('a winner’s missed deadline: the payment they made outside the platform i
   await entry.getByRole('button', { name: 'Record payment' }).click();
   await expect(entry).toBeHidden();
 
-  await expect(statusBadgeOf(page)).toHaveAttribute('data-status', 'SETTLED');
+  // Well under the view's own poll of 30 seconds: the change must show by the read the action asks for.
+  await expect(statusBadgeOf(page)).toHaveAttribute('data-status', 'SETTLED', { timeout: 8_000 });
   await expect(payment).toHaveAttribute('data-state', 'COMPLETED');
   await expect(payment.locator('[data-slot="step-missed"]')).toHaveCount(0);
   expect(await statusOfSeeded(made.auctioneer.session, made.auction.id)).toBe('SETTLED');

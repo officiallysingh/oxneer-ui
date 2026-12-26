@@ -7,9 +7,18 @@ import { DateTime } from '@/components/common/DateTime';
 import { closeOf, entryOf, timesInWords, type CloseFacts } from '../../_lib/overview';
 import { ViewCard, RowNote } from '../ViewCard';
 
-function whatMovedTheClose(close: CloseFacts): string {
-  if (close.movedBy === 'late-start') return 'The auction started late, and its whole run moved.';
-  return `Moved ${timesInWords(close.extensions)} by late offers.`;
+/** Why the close is not the scheduled end; null where this screen does not know the reason. */
+function whatMovedTheClose(close: CloseFacts): string | null {
+  switch (close.movedBy) {
+    case 'late-offers':
+      return `Moved ${timesInWords(close.extensions)} by late offers.`;
+    case 'late-start':
+      return 'The auction started late, and its whole run moved.';
+    case 'clock':
+      return 'A clock auction closes by its clock, not at the scheduled end.';
+    default:
+      return null;
+  }
 }
 
 /**
@@ -20,6 +29,7 @@ export function ScheduleCard({ auction }: { auction: Auction }) {
   const auctionZone = auction.settings?.timeZone ?? undefined;
   const close = closeOf(auction);
   const entry = entryOf(auction);
+  const whyMoved = whatMovedTheClose(close);
   const start = auction.schedule?.startTime;
 
   return (
@@ -42,7 +52,7 @@ export function ScheduleCard({ auction }: { auction: Auction }) {
       {close.movedBy && (
         <DetailRow label="Current close">
           <DateTime value={close.current} auctionZone={auctionZone} />
-          <RowNote>{whatMovedTheClose(close)}</RowNote>
+          {whyMoved && <RowNote>{whyMoved}</RowNote>}
         </DetailRow>
       )}
       {close.latestPossible && (

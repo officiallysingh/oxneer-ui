@@ -1,23 +1,27 @@
 import type { Participant, Step } from '@oxneer/api';
-import { cn } from '@oxneer/ui';
 
 import { Pill } from '@/components/common/admin/Pill';
 
-import { eligibilityOf, progressInWords, stepCountsOf, whyNotTakingPart } from '../../_lib/people';
+import { eligibilityOf, progressParts, stepCountsOf, whyNotTakingPart } from '../../_lib/people';
+import { WaitingText } from './WaitingText';
 
 /** "3 of 4 steps done, 1 waiting for you": what waits for the auctioneer stands out. */
 export function StepsProgress({ participant }: { participant: Participant }) {
   const counts = stepCountsOf(participant);
+  const parts = progressParts(counts);
 
+  // One sentence, a part to a line: a narrow column never breaks inside a part.
+  const sentence = parts.map((part, index) => (
+    <span key={part} className="block whitespace-nowrap">
+      {part}
+      {index < parts.length - 1 && ', '}
+    </span>
+  ));
+
+  if (counts.waiting > 0) return <WaitingText data-slot="steps-progress">{sentence}</WaitingText>;
   return (
-    <span
-      data-slot="steps-progress"
-      className={cn(
-        'text-sm',
-        counts.waiting > 0 ? 'font-medium text-warning' : 'text-muted-foreground',
-      )}
-    >
-      {progressInWords(counts)}
+    <span data-slot="steps-progress" className="inline-block text-sm text-muted-foreground">
+      {sentence}
     </span>
   );
 }

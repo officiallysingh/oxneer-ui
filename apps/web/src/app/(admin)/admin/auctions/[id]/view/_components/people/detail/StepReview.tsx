@@ -6,12 +6,12 @@ import type { Participant } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 
 import { useSession } from '@/hooks/useSession';
-import { P } from '@/lib/permissions';
 
 import type { StepReviewActions } from '../../../_hooks/useStepReview';
 import type { StepDetail } from '../../../_lib/participant-detail';
 import { takesPart } from '../../../_lib/people';
 import { isReviewAction, stepActions, type StepMoment } from '../../../_lib/step-actions';
+import { WaitingText } from '../WaitingText';
 
 interface StepReviewProps {
   participant: Participant;
@@ -33,12 +33,11 @@ export function StepReview({ participant, step, moment, review }: StepReviewProp
   const states = stepActions(step, participant, moment, viewer).filter((state) =>
     isReviewAction(state.action),
   );
+  // Whoever may review a submission is offered both answers, so this viewer may not.
   if (states.length === 0) {
     return (
-      <p data-slot="step-review" className="text-sm font-medium text-warning">
-        {viewer.can(P.participants.reviewSteps)
-          ? 'Waits for your confirmation.'
-          : 'Waits for an auctioneer’s confirmation.'}
+      <p data-slot="step-review" className="text-sm text-foreground">
+        Waits for an auctioneer’s confirmation.
       </p>
     );
   }
@@ -55,7 +54,9 @@ export function StepReview({ participant, step, moment, review }: StepReviewProp
           Not confirmed. {whyClosed}
         </p>
       ) : (
-        <p className="text-sm font-medium text-warning">Waits for your confirmation.</p>
+        <p>
+          <WaitingText>Waits for your confirmation.</WaitingText>
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button

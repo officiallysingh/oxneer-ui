@@ -160,7 +160,7 @@ test('the header says who set the status and why, and counts down to what is awa
   await expect(page).toHaveURL(new RegExp(`/auctions/${auctions.SCHEDULED.id}/edit\\?step=6$`));
 });
 
-test('who may only read auctions sees the overview and no action, in any status', async ({
+test('who may only read auctions sees the overview and no action, before, during and after the run', async ({
   page,
   browseAs,
   seededAdministrator,

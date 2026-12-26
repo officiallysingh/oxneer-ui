@@ -107,6 +107,33 @@ test('a row opens the participant’s detail: each step with its state, what was
   await expect(page).toHaveURL(/tab=people/);
 });
 
+test('the keyboard opens a row’s detail with Enter and closes it with Escape', async ({
+  page,
+  browseAs,
+  seed,
+  seededAdministrator,
+}) => {
+  const made = await auctionWithWorkedSteps(seed, seededAdministrator);
+  await browseAs(made.auctioneer.session);
+  await page.goto(peopleOf(made.auction.id));
+  const row = page.getByRole('row').filter({ hasText: `@${made.worked.user.username}` });
+
+  await row.focus();
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  const detail = detailOf(page);
+  await expect(detail).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`participant=${made.worked.participantId}`));
+  // The sheet takes the focus: the keys go to it, not to the page behind.
+  expect(await detail.evaluate((sheet) => sheet.contains(document.activeElement))).toBe(true);
+
+  await page.keyboard.press('Escape');
+
+  await expect(detail).toBeHidden();
+  await expect(page).not.toHaveURL(/participant=/);
+});
+
 test('the cheque is the profile’s as it is now: an account changed since is warned of, a deleted one has none', async ({
   page,
   browseAs,
@@ -237,7 +264,9 @@ test('someone who has not accepted their invitation shows the steps as they stan
     'Has not accepted the invitation yet',
   );
   await expect(detail.locator('[data-slot="invitation-status"]')).toContainText('Invited');
-  for (const step of await detail.getByRole('article').all()) {
+  const steps = detail.getByRole('article');
+  await expect(steps).not.toHaveCount(0);
+  for (const step of await steps.all()) {
     await expect(step).toHaveAttribute('data-state', 'PENDING');
   }
 });

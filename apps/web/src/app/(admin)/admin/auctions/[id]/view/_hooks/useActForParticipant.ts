@@ -15,7 +15,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 
-import { actRefusalOf, type ActRefusal } from '../_lib/act-for-participant';
+import { actRefusalOf, refusalInOneSentence, type ActRefusal } from '../_lib/act-for-participant';
 import type { StepDetail } from '../_lib/participant-detail';
 import { displayNameOf } from '../_lib/people';
 import type { ReviewAction, StepAction } from '../_lib/step-actions';
@@ -63,12 +63,13 @@ function doneTextOf({ action, participant, step }: ActAskedAbout): string {
  * The auctioneer's own work on a participant's step: completing it in their place, changing what
  * was given, skipping an optional one, taking or declining money that came late, and ending the
  * auction over a missed step. Each asks first. A refused entry stays in its dialog with why;
- * any other refusal is said and the view read again (`useStepRunner`).
+ * any other refusal is said beside it and the view read again (`useStepRunner`).
  */
 export function useActForParticipant(auctionId: string) {
   const runner = useStepRunner(auctionId);
   const [askedAbout, setAskedAbout] = useState<ActAskedAbout | null>(null);
   const [refusal, setRefusal] = useState<RefusalInDialog | null>(null);
+  const [running, setRunning] = useState<ActAction | null>(null);
 
   const entering = useMutation({
     mutationFn: (sent: { change: boolean; participantId: string; entry: StepEntry }) =>
@@ -91,20 +92,29 @@ export function useActForParticipant(auctionId: string) {
     setAskedAbout({ action, participant, step });
   };
 
-  /** Runs what was asked about. True when its dialog has nothing left to ask. */
-  const run = async (asked: ActAskedAbout, send: () => Promise<unknown>): Promise<boolean> => {
+  /**
+   * Runs what was asked about. True when its dialog has nothing left to ask. Only the dialog of
+   * an entry has a place for a refusal (`refusalHasItsPlace`); any other is said beside it.
+   */
+  const run = async (
+    asked: ActAskedAbout,
+    send: () => Promise<unknown>,
+    refusalHasItsPlace: boolean,
+  ): Promise<boolean> => {
     setRefusal(null);
+    setRunning(asked.action);
     const ran = await runner.run(asked, send, doneTextOf(asked));
+    setRunning(null);
     if (ran.done) return true;
 
     const refused = actRefusalOf(ran.problem, displayNameOf(asked.participant));
-    if (refused && refused.kind !== 'moved') {
+    if (refused && refused.kind !== 'moved' && refusalHasItsPlace) {
       setRefusal(refused);
       return false;
     }
-    runner.tellAndReadAgain(refused?.text ?? null, ran.problem);
-    // A step that moved on leaves nothing to enter; after an unexpected failure the entry stays.
-    return refused !== null;
+    runner.tellAndReadAgain(refused ? refusalInOneSentence(refused) : null, ran.problem);
+    // A step that moved on leaves nothing to enter; after any other failure the dialog stays.
+    return refused?.kind === 'moved';
   };
 
   /**
@@ -118,7 +128,7 @@ export function useActForParticipant(auctionId: string) {
       participantId: askedAbout.participant.id ?? '',
       entry,
     };
-    const isOver = await run(askedAbout, () => entering.mutateAsync(sent));
+    const isOver = await run(askedAbout, () => entering.mutateAsync(sent), true);
     if (isOver) close();
   };
 
@@ -134,14 +144,14 @@ export function useActForParticipant(auctionId: string) {
     const asked = askedAbout;
     if (!asked || asked.action === 'complete' || asked.action === 'change') return;
     close();
-    await run(asked, () => sendFor({ ...asked, action: asked.action as ActWithoutEntry }));
+    await run(asked, () => sendFor({ ...asked, action: asked.action as ActWithoutEntry }), false);
   };
 
   /** Ends the auction over the missed step. True when the dialog can close. */
   const endAuction = async (): Promise<boolean> => {
     if (askedAbout?.action !== 'declareDefault') return true;
     const asked = { ...askedAbout, action: 'declareDefault' as const };
-    return run(asked, () => sendFor(asked));
+    return run(asked, () => sendFor(asked), false);
   };
 
   return {
@@ -154,6 +164,8 @@ export function useActForParticipant(auctionId: string) {
     refusal,
     isSaving: entering.isPending,
     busyStepId: runner.busyStepId,
+    /** What is on its way for that step: its button shows it. */
+    busyAction: running,
   };
 }
 

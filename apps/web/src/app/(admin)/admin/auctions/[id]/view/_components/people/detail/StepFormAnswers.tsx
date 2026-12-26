@@ -2,12 +2,10 @@
 
 import { filesOfParticipantStep } from '@oxneer/api';
 import { Skeleton } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
 
 import { AttrValues } from '@/components/common/attributes/AttrValues';
-import { definitionQueries } from '@/queries/definitions';
 
-import { participantQueries } from '../../../_hooks/participantQueries';
+import { useStepForm } from '../../../_hooks/useStepForm';
 import type { StepDetail } from '../../../_lib/participant-detail';
 import { PartProblemNote } from './PartProblemNote';
 
@@ -22,39 +20,36 @@ interface StepFormAnswersProps {
  * revision the answers were written with; a file is read from the step's files.
  */
 export function StepFormAnswers({ auctionId, participantId, step }: StepFormAnswersProps) {
-  const answers = useQuery(
-    participantQueries.formAnswers(auctionId, participantId, step.stepId, step.updatedAt),
+  const { form, definitions, failedAnswers, failedDefinition } = useStepForm(
+    auctionId,
+    participantId,
+    step,
   );
-  const form = answers.data;
-  const definition = useQuery({
-    ...definitionQueries.revision(form?.typeId ?? '', form?.revision ?? 0),
-    enabled: form !== undefined,
-  });
 
-  if (answers.isError) {
+  if (failedAnswers) {
     return (
       <PartProblemNote
-        problem={answers.error}
+        problem={failedAnswers.error}
         what="answers"
-        onRetry={() => void answers.refetch()}
+        onRetry={() => void failedAnswers.refetch()}
       />
     );
   }
-  if (definition.isError) {
+  if (failedDefinition) {
     return (
       <PartProblemNote
-        problem={definition.error}
+        problem={failedDefinition.error}
         what="form’s questions"
-        onRetry={() => void definition.refetch()}
+        onRetry={() => void failedDefinition.refetch()}
       />
     );
   }
-  if (!form || !definition.data) return <Skeleton className="h-24 w-full" />;
+  if (!form || !definitions) return <Skeleton className="h-24 w-full" />;
 
   return (
     <div data-slot="step-form-answers">
       <AttrValues
-        definitions={definition.data.properties ?? []}
+        definitions={definitions}
         values={form.values ?? {}}
         filePlace={filesOfParticipantStep(auctionId, participantId, step.stepId)}
       />

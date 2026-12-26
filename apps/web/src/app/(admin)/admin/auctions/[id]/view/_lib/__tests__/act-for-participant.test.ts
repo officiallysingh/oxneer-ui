@@ -14,6 +14,7 @@ import {
   paymentEntryOf,
   paymentProblemsOf,
   paymentTypedOf,
+  refusalInOneSentence,
 } from '../act-for-participant';
 import type { StepDetail } from '../participant-detail';
 
@@ -40,6 +41,7 @@ function step(more: Partial<StepDetail> = {}): StepDetail {
     latePaymentDeclinedAt: null,
     hasForm: false,
     takesFiles: true,
+    reportedReceiptIds: [],
     updatedAt: null,
     history: [],
     ...more,
@@ -441,5 +443,34 @@ describe('actRefusalOf', () => {
 
     expect(actRefusalOf(denied, 'Asha Rao')).toBeNull();
     expect(actRefusalOf(new Error('boom'), 'Asha Rao')).toBeNull();
+  });
+});
+
+describe('refusalInOneSentence', () => {
+  it('is the sentence of a refusal that has one', () => {
+    expect(refusalInOneSentence({ kind: 'blocked', text: 'Complete the form first' })).toBe(
+      'Complete the form first',
+    );
+  });
+
+  it('says what was refused at fields no dialog draws', () => {
+    expect(
+      refusalInOneSentence({
+        kind: 'fields',
+        fields: { bankDetailId: 'Choose an account.' },
+        text: null,
+      }),
+    ).toBe('Choose an account.');
+    expect(
+      refusalInOneSentence({
+        kind: 'fields',
+        fields: { reference: 'Too long.' },
+        text: 'Give at least one answer.',
+      }),
+    ).toBe('Give at least one answer. Too long.');
+  });
+
+  it('is null when nothing was said', () => {
+    expect(refusalInOneSentence({ kind: 'fields', fields: {}, text: null })).toBeNull();
   });
 });

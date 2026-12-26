@@ -3,6 +3,8 @@
  * go out, what the form sends, and how a refusal is said.
  */
 import {
+  MAX_INVITEE_PHRASE_LENGTH,
+  MAX_INVITEE_PHRASES,
   isApiProblem,
   nameOf,
   type ApiProblem,
@@ -16,11 +18,9 @@ import { statusNameOf } from '@/lib/auction/status';
 import { durationToSeconds } from '@/lib/format';
 import { MOBILE_ERROR, MOBILE_PATTERN } from '@/lib/validation';
 
-// ── Until when ───────────────────────────────────────────────────────────────
+import { millisOf } from './instants';
 
-function millisOf(instant: string | null | undefined): number | null {
-  return instant ? Date.parse(instant) : null;
-}
+// ── Until when ───────────────────────────────────────────────────────────────
 
 /** When a mandatory step before the auction is due: its deadline before the start. */
 function dueTimesOf(steps: readonly Step[], startsAt: number): number[] {
@@ -90,8 +90,6 @@ export interface InviteForm {
 export const EMPTY_INVITE_FORM: InviteForm = { typed: '', picked: null, mobileNo: '' };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_PHRASES = 5;
-const MAX_PHRASE_LENGTH = 100;
 const SEARCHED_FROM = 2;
 
 /** The email typed, when what is typed is a whole one. */
@@ -126,8 +124,8 @@ export function searchPhrasesOf(typed: string): string[] {
   return typed
     .trim()
     .split(/\s+/)
-    .slice(0, MAX_PHRASES)
-    .map((phrase) => phrase.slice(0, MAX_PHRASE_LENGTH));
+    .slice(0, MAX_INVITEE_PHRASES)
+    .map((phrase) => phrase.slice(0, MAX_INVITEE_PHRASE_LENGTH));
 }
 
 // ── A refusal ────────────────────────────────────────────────────────────────

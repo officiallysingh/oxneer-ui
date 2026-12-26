@@ -94,6 +94,29 @@ describe('closeOf', () => {
     expect(closeOf(late).movedBy).toBe('late-start');
   });
 
+  it('says that the clock closed it, not a late start, where a clock round ended before the scheduled end', () => {
+    const accepted = auction('CLOSED', {
+      closesAt: '2026-12-20T10:20:00+05:30',
+      round: {
+        ...OPEN_ROUND,
+        type: 'FIRST_ACCEPTANCE_ROUND',
+        closesAt: '2026-12-20T10:20:00+05:30',
+        extensions: 0,
+      },
+    });
+
+    expect(closeOf(accepted).movedBy).toBe('clock');
+  });
+
+  it('gives no cause it does not know: a close that differs with no late offer, late start or clock', () => {
+    const odd = auction('LIVE', {
+      closesAt: '2026-12-20T11:10:00+05:30',
+      round: { ...OPEN_ROUND, closesAt: '2026-12-20T11:10:00+05:30', extensions: 0 },
+    });
+
+    expect(closeOf(odd).movedBy).toBe('other');
+  });
+
   it('has nothing before the auction is scheduled', () => {
     const draft = auction('DRAFT', { schedule: undefined, closesAt: undefined });
 

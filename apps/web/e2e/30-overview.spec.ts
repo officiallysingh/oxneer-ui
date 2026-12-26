@@ -203,6 +203,19 @@ test.describe('on a phone', () => {
     await expect(card(page, 'Schedule')).toBeVisible();
     await expect(card(page, 'Round')).toBeVisible();
     await expect(card(page, 'Auctioneers')).toBeVisible();
+    // Under each other: each card begins below the one before it.
+    const bounds = async (title: string) => {
+      const box = await card(page, title).boundingBox();
+      if (!box) throw new Error(`The card "${title}" has no place on the screen.`);
+      return box;
+    };
+    const [schedule, round, auctioneers] = [
+      await bounds('Schedule'),
+      await bounds('Round'),
+      await bounds('Auctioneers'),
+    ];
+    expect(round.y).toBeGreaterThanOrEqual(schedule.y + schedule.height);
+    expect(auctioneers.y).toBeGreaterThanOrEqual(round.y + round.height);
     const widerBy = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

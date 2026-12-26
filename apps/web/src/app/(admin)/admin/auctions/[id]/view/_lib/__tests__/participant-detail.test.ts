@@ -360,6 +360,43 @@ describe('the files of a step', () => {
     expect(submittedFileIdsOf(deposit, undefined)).toEqual(['6b2f8084847646b18de5955c']);
   });
 
+  it('counts a receipt an earlier report named and a later one replaced: the backend keeps it for good', () => {
+    const offline = (receipts: string[]) => ({ type: 'OFFLINE_PAYMENT', receipts });
+    const reportedTwice = {
+      id: 'p1',
+      stepProgress: [
+        {
+          stepId: '6b2f8084847646b18de59532',
+          stepType: { PRE_AUCTION_PAYMENT_STEP: 'Payment' },
+          state: { SUBMITTED: 'Submitted' },
+          evidence: offline(['receipt-a']),
+          history: [
+            { action: { SUBMITTED: 'Submitted' }, evidence: offline(['receipt-a', 'receipt-b']) },
+            { action: { CHANGED: 'Changed' }, evidence: offline(['receipt-a']) },
+          ],
+        },
+      ],
+    };
+    const deposit = named(detailsOf(reportedTwice), 'Earnest money deposit');
+
+    expect(submittedFileIdsOf(deposit, undefined)).toEqual(['receipt-a', 'receipt-b']);
+  });
+
+  it('does not know which files of a form were submitted while its answers are not read', () => {
+    const form = named(detailsOf(worked), 'Bidder profile');
+
+    expect(submittedFileIdsOf(form, undefined)).toBeNull();
+    expect(submittedFileIdsOf(form, {})).toEqual([]);
+  });
+
+  it('calls no file "not submitted" while that is not known', () => {
+    const file = { id: 'f1', owner: 'asha', uploadedAt: '2026-12-18T11:30:00+05:30' } as StoredFile;
+
+    expect(fileNoteOf(file, null, 'Asia/Kolkata')).toBe(
+      'Uploaded by asha on 18 Dec 2026, 11:30 AM IST',
+    );
+  });
+
   it('reads from a form’s answers which files they name, however deep', () => {
     const form = named(detailsOf(worked), 'Bidder profile');
     const answers = {

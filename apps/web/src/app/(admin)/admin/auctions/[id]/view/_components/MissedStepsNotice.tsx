@@ -1,13 +1,14 @@
 'use client';
 
 import type { Auction } from '@oxneer/api';
-import { Button } from '@oxneer/ui';
+import { Button, cn } from '@oxneer/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { useMissedSteps } from '../_hooks/useMissedSteps';
 import { addressOfOpenedStep } from '../_hooks/useOpenedParticipant';
 import { missedTextOf } from '../_lib/act-for-participant';
+import { noticeClasses } from './Notice';
 
 interface MissedStepsNoticeProps {
   auction: Auction;
@@ -29,10 +30,12 @@ export function MissedStepsNotice({ auction, canOpenStep }: MissedStepsNoticePro
       {missedSteps.map((step) => (
         <li
           key={`${step.participantId}:${step.stepId}`}
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground"
+          className={cn(
+            noticeClasses('destructive', 'page'),
+            'flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+          )}
         >
-          <span>{missedTextOf(auction, step.name)}</span>
+          <span role="status">{missedTextOf(auction, step.name)}</span>
           {canOpenStep && (
             <Button asChild variant="outline" size="sm">
               <Link

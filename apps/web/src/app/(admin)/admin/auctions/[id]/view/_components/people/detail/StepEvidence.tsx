@@ -7,6 +7,7 @@ import type { StepDetail } from '../../../_lib/participant-detail';
 import { EvidenceFacts, Fact } from './EvidenceFacts';
 import { RefundAccount } from './RefundAccount';
 import { StepFormAnswers } from './StepFormAnswers';
+import { Notice } from '../../Notice';
 
 interface StepEvidenceProps {
   auctionId: string;
@@ -83,10 +84,7 @@ export function MoneyNotTaken({ currency, step }: MoneyNotTakenProps) {
   if (!step.latePayment && !step.duplicatePayment) return null;
 
   return (
-    <div
-      data-slot="money-not-taken"
-      className="space-y-1 rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-foreground"
-    >
+    <Notice tone="warning" data-slot="money-not-taken" className="space-y-1">
       {step.latePayment && (
         <p>
           <PaymentInWords payment={step.latePayment} currency={currency} />, after the deadline. It
@@ -104,7 +102,7 @@ export function MoneyNotTaken({ currency, step }: MoneyNotTakenProps) {
           Declined on <DateTime value={step.latePaymentDeclinedAt} />, to be refunded.
         </p>
       )}
-    </div>
+    </Notice>
   );
 }
 

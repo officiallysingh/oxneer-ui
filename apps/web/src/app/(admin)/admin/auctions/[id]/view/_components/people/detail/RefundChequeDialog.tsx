@@ -10,13 +10,13 @@ import {
   DialogTitle,
   Skeleton,
 } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
 
 import { maskAccountNo } from '@/components/common/bank/bank-utils';
 import { Picture } from '@/components/common/files/Picture';
 
-import { participantQueries } from '../../../_hooks/participantQueries';
+import { useBankAccountOf } from '../../../_hooks/useViewReads';
 import { chequeGoneTextOf, chequeWarningOf } from '../../../_lib/participant-detail';
+import { Notice } from '../../Notice';
 
 interface RefundChequeDialogProps {
   auctionId: string;
@@ -36,7 +36,7 @@ export function RefundChequeDialog({
   given,
   onClose,
 }: RefundChequeDialogProps) {
-  const account = useQuery(participantQueries.bankAccount(auctionId, username, given.id ?? ''));
+  const account = useBankAccountOf(auctionId, username, given.id ?? '');
   const goneText = account.isError ? chequeGoneTextOf(account.error) : null;
   const warning = account.data ? chequeWarningOf(given, account.data) : null;
 
@@ -75,13 +75,9 @@ export function RefundChequeDialog({
         {account.data && (
           <>
             {warning && (
-              <p
-                role="alert"
-                data-slot="cheque-warning"
-                className="rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-foreground"
-              >
+              <Notice role="alert" data-slot="cheque-warning" tone="warning">
                 {warning}
-              </p>
+              </Notice>
             )}
             <Picture
               address={account.data.cancelCheckUrl}

@@ -2,14 +2,13 @@
 
 import { filesOfParticipantStep } from '@oxneer/api';
 import { Skeleton } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
 
 import { FileList } from '@/components/common/files/FileList';
 import { deviceTimeZone } from '@/lib/format';
 
-import { participantQueries } from '../../../_hooks/participantQueries';
 import { useStepFileRemoval } from '../../../_hooks/useStepFileRemoval';
-import { fileNoteOf, submittedFileIdsOf, type StepDetail } from '../../../_lib/participant-detail';
+import { useStepFiles } from '../../../_hooks/useStepFiles';
+import { fileNoteOf, isUnusedUpload, type StepDetail } from '../../../_lib/participant-detail';
 import { PartProblemNote } from './PartProblemNote';
 
 interface StepFilesProps {
@@ -23,18 +22,11 @@ interface StepFilesProps {
 /**
  * The files uploaded for a step, each with who uploaded it and when: the receipts of a payment,
  * the files of a form. One that no submission names says "not submitted", and who works on the
- * step in the participant's place can delete it.
+ * step in the participant's place can delete it; neither while that is not known yet.
  */
 export function StepFiles({ auctionId, participantId, step, canDelete }: StepFilesProps) {
   const removal = useStepFileRemoval(auctionId, participantId, step.stepId);
-  const files = useQuery(
-    participantQueries.stepFiles(auctionId, participantId, step.stepId, step.updatedAt),
-  );
-  // Which files a form's answers name is read with the answers; the query is the answers' own.
-  const answers = useQuery({
-    ...participantQueries.formAnswers(auctionId, participantId, step.stepId, step.updatedAt),
-    enabled: step.hasForm,
-  });
+  const { files, submittedIds } = useStepFiles(auctionId, participantId, step);
 
   if (files.isError) {
     return (
@@ -47,7 +39,6 @@ export function StepFiles({ auctionId, participantId, step, canDelete }: StepFil
   // A form's files are shown with its answers already: without any, there is nothing to add.
   if (files.data.length === 0 && !isPayment) return null;
 
-  const submittedIds = submittedFileIdsOf(step, answers.data?.values);
   const timeZone = deviceTimeZone();
   const place = filesOfParticipantStep(auctionId, participantId, step.stepId);
   return (
@@ -65,7 +56,7 @@ export function StepFiles({ auctionId, participantId, step, canDelete }: StepFil
                 files={[file]}
                 place={place}
                 // A file a submission names stays on the step's record: the backend keeps it.
-                canDelete={() => canDelete && !submittedIds.includes(file.id ?? '')}
+                canDelete={() => canDelete && isUnusedUpload(file, submittedIds)}
                 onDelete={removal.remove}
                 deletingId={removal.removingId}
               />

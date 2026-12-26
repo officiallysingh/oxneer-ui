@@ -4,10 +4,11 @@ import type { Auction } from '@oxneer/api';
 import { useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/hooks/useSession';
-import { isFinalStatus, statusNameOf } from '@/lib/auction/status';
+import { statusNameOf } from '@/lib/auction/status';
 import { P } from '@/lib/permissions';
 
 import { settlementStepsOf, stepDetailsOf } from '../_lib/participant-detail';
+import { isSetupFrozen, participantsStillMove } from '../_lib/people';
 import { participantQueries } from './participantQueries';
 
 /**
@@ -18,22 +19,26 @@ import { participantQueries } from './participantQueries';
  */
 export function useParticipantDetail(auction: Auction, participantId: string) {
   const { viewer } = useSession();
-  const canStillChange = !isFinalStatus(statusNameOf(auction.status));
+  const status = statusNameOf(auction.status);
+  const canStillChange = participantsStillMove(status);
   const read = useQuery(participantQueries.one(auction.id ?? '', participantId, canStillChange));
   const setup = useQuery({
-    ...participantQueries.steps(auction.id ?? ''),
+    ...participantQueries.steps(auction.id ?? '', isSetupFrozen(status)),
     enabled: viewer.can(P.auctionWorkflow.read),
   });
 
   const participant = read.data;
   // What a winner's step is due by and whether it was missed, the result says; a step is missed
   // only while the auction is awarded. The result holds the offers too, so not everyone reads it.
+  const isAwarded = status === 'AWARDED';
   const isWinner = (participant?.stepProgress ?? []).some((progress) => progress.awardId);
   const result = useQuery({
     ...participantQueries.result(auction.id ?? ''),
-    enabled: isWinner && statusNameOf(auction.status) === 'AWARDED' && viewer.can(P.offers.read),
+    enabled: isWinner && isAwarded && viewer.can(P.offers.read),
   });
-  const settlementSteps = settlementStepsOf(result.data, participantId);
+  // What was read while the auction was awarded says nothing of it once it has moved on: a query
+  // that is no longer asked keeps its last answer.
+  const settlementSteps = settlementStepsOf(isAwarded ? result.data : undefined, participantId);
 
   return {
     participant,

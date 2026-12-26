@@ -1,32 +1,13 @@
 'use client';
 
 import type { Auction } from '@oxneer/api';
-import { useQuery } from '@tanstack/react-query';
 
-import { useSession } from '@/hooks/useSession';
-import { statusNameOf } from '@/lib/auction/status';
-import { P } from '@/lib/permissions';
-
-import { participantQueries } from '../../_hooks/participantQueries';
+import { useStepsToName } from '../../_hooks/useViewReads';
 import { roundFactsOf, statusNoteOf } from '../../_lib/overview';
 import { AuctioneersCard } from './AuctioneersCard';
 import { RoundCard } from './RoundCard';
 import { ScheduleCard } from './ScheduleCard';
 import { StatusNoteCard } from './StatusNoteCard';
-
-/**
- * The steps of the auction, read only where the overview names one: the step the winner of an
- * unfulfilled auction missed. A viewer who may not read the steps is told without the name.
- */
-function useStepsToName(auction: Auction) {
-  const { viewer } = useSession();
-  const namesAStep = statusNameOf(auction.status) === 'UNFULFILLED';
-  const steps = useQuery({
-    ...participantQueries.steps(auction.id),
-    enabled: namesAStep && viewer.can(P.auctionWorkflow.read),
-  });
-  return steps.data;
-}
 
 /**
  * Where the auction stands: what its status carries, when it runs and closes, its round once it
@@ -42,7 +23,12 @@ export function OverviewTab({ auction }: { auction: Auction }) {
       {note && <StatusNoteCard note={note} auctionZone={auction.settings?.timeZone ?? undefined} />}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <ScheduleCard auction={auction} />
-        {round && <RoundCard round={round} auction={auction} />}
+        {round && (
+          // Beside both cards of the first column, so none of them is pushed down by its height.
+          <div data-slot="round" className="lg:row-span-2">
+            <RoundCard round={round} auction={auction} />
+          </div>
+        )}
         <AuctioneersCard auction={auction} />
       </div>
     </div>

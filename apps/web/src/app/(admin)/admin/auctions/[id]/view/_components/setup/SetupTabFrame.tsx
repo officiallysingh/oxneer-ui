@@ -20,6 +20,7 @@ import type { SetupTabState } from '../../_hooks/useSetupTab';
 import type { SetupSection } from '../../_lib/setup-tabs';
 import { ViewCard } from '../ViewCard';
 import { SetupEntryItem } from './SetupEntryItem';
+import { noticeClasses } from '../Notice';
 
 const SECTION_ICON: Record<string, LucideIcon> = {
   basics: Info,
@@ -51,7 +52,7 @@ function NotComplete({ missing }: { missing: string[] }) {
     <section
       data-slot="setup-not-complete"
       aria-label="What is missing before the auction can be published"
-      className="border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"
+      className={noticeClasses('warning', 'page')}
     >
       <h2 className="font-semibold">This setup is not complete yet</h2>
       <p className="mt-0.5 text-[13px] text-muted-foreground">

@@ -922,6 +922,15 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the view reads the result only for who holds `auctions.offers.read` (`_hooks/useParticipantDetail.ts`, `useMissedSteps.ts`); for anyone else the step shows without "Deadline missed" and can still be recorded.
 - **status:** open
 
+### BF-30-11
+
+- **found:** 2026-12-26, the code review at the end of track 30. A file of a participant's step that a submission named is kept for good, also after a later submission replaced it (`ParticipantBlobService.deleteStepBlob`: `progress.files()` is every file of every transition's evidence; payments.md, "A receipt a report named is kept for good"), and its delete is refused with 409 `step-file-delete-submitted`. Which files those are, a screen can work out only for a payment: each `StepTransition.evidence` of kind `OFFLINE_PAYMENT` carries its `receipts`. For a form the transition's evidence is `FormAnswers` with a `formDataId` only, and `GET …/steps/{stepId}/form` answers the answers that stand: a file that an earlier, replaced answer named is in no answer the UI can read. The list of the step's files (`GET /blobs/auctions/{id}/participants/{participantId}/steps/{stepId}`) says of no file whether it is on the step's record.
+- **kind:** something a screen needs that no call gives.
+- **change:** say it on the file: a `submitted` (or `deletable`) flag on each entry of the step's file list; or carry the file ids on `FormAnswers` as `OfflinePayment` carries `receipts`.
+- **why:** UI-BACKEND-INTEGRATION.md asks to hide the delete of a submitted file. For a form's file of a replaced answer the detail says "not submitted" and offers a delete that is then refused.
+- **meanwhile:** the detail counts the receipts of every report in the step's history (`_lib/participant-detail.ts`, `receiptsEverReported`) and the files the standing answers of a form name; a refused delete is said in the backend's sentence and the files are read again (`_hooks/useStepFileRemoval.ts`).
+- **status:** open
+
 ## Track 40
 
 (none yet)

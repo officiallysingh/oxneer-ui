@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { Package } from 'lucide-react';
 import type { Auction } from '@oxneer/api';
-import { Skeleton } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
+import { Button, Skeleton } from '@oxneer/ui';
 
 import { DetailRow } from '@/components/common/admin/SectionCard';
 import { Picture } from '@/components/common/files/Picture';
@@ -12,7 +11,7 @@ import { Money } from '@/components/common/Money';
 import { useSession } from '@/hooks/useSession';
 import { P } from '@/lib/permissions';
 
-import { auctionViewQueries } from '../../_hooks/auctionViewQueries';
+import { useAuctionUnit } from '../../_hooks/useViewReads';
 import { unitFactsOf, type UnitItem } from '../../_lib/item';
 import { ViewCard } from '../ViewCard';
 
@@ -61,7 +60,7 @@ function ItemLine({ item, canOpen }: { item: UnitItem; canOpen: boolean }) {
  */
 export function ItemCard({ auction }: { auction: Auction }) {
   const { viewer } = useSession();
-  const read = useQuery(auctionViewQueries.unit(auction.id));
+  const read = useAuctionUnit(auction.id);
   const unit = read.data ? unitFactsOf(read.data) : null;
 
   return (
@@ -79,6 +78,14 @@ export function ItemCard({ auction }: { auction: Auction }) {
       {read.isError && !read.data && (
         <p role="alert" className="px-4 py-3 text-sm text-muted-foreground">
           The item could not be read.
+          <Button
+            variant="link"
+            size="sm"
+            className="ml-1 h-auto p-0"
+            onClick={() => void read.refetch()}
+          >
+            Read again
+          </Button>
         </p>
       )}
       {read.data && !unit && (

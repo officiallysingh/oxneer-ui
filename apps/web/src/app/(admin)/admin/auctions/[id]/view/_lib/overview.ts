@@ -32,12 +32,32 @@ export interface CloseFacts {
   scheduled: string | null;
   /** The close as it stands now: an open auction's late offers move it. */
   current: string | null;
-  /** Why the current close is not the scheduled end, or null where it is. */
-  movedBy: 'late-offers' | 'late-start' | null;
+  /**
+   * Why the current close is not the scheduled end, or null where it is: late offers moved it,
+   * the whole run moved with a late start, a clock round closes by its clock, or (`other`) for a
+   * reason this screen does not know and so does not name.
+   */
+  movedBy: 'late-offers' | 'late-start' | 'clock' | 'other' | null;
   /** How often late offers have moved the close. */
   extensions: number;
   /** The latest the close can be moved to, where the soft close has a limit. */
   latestPossible: string | null;
+}
+
+const CLOCK_ROUNDS: readonly RoundType[] = ['FIRST_ACCEPTANCE_ROUND', 'LAST_REMAINING_ROUND'];
+
+function startedLate(auction: Pick<Auction, 'schedule' | 'round'>): boolean {
+  const opensAt = auction.round?.opensAt;
+  const scheduledStart = auction.schedule?.startTime;
+  return Boolean(opensAt && scheduledStart && !isSameInstant(opensAt, scheduledStart));
+}
+
+/** A clock round's close is the acceptance or the end of a response time, and it counts no extensions. */
+function whatMovedTheClose(auction: Pick<Auction, 'schedule' | 'round'>): CloseFacts['movedBy'] {
+  const { round } = auction;
+  if ((round?.extensions ?? 0) > 0) return 'late-offers';
+  if (round?.type && CLOCK_ROUNDS.includes(round.type)) return 'clock';
+  return startedLate(auction) ? 'late-start' : 'other';
 }
 
 export function closeOf(
@@ -45,15 +65,13 @@ export function closeOf(
 ): CloseFacts {
   const scheduled = auction.schedule?.endTime ?? null;
   const current = auction.closesAt ?? scheduled;
-  const extensions = auction.round?.extensions ?? 0;
   const isMoved = scheduled !== null && current !== null && !isSameInstant(scheduled, current);
 
   return {
     scheduled,
     current,
-    // Without an extension only the start can have moved it: a late start moves the whole run.
-    movedBy: isMoved ? (extensions > 0 ? 'late-offers' : 'late-start') : null,
-    extensions,
+    movedBy: isMoved ? whatMovedTheClose(auction) : null,
+    extensions: auction.round?.extensions ?? 0,
     latestPossible: auction.latestPossibleClose ?? null,
   };
 }
@@ -144,13 +162,12 @@ export function roundFactsOf(auction: Pick<Auction, 'round' | 'schedule'>): Roun
   const { round } = auction;
   if (!round) return null;
 
-  const scheduledStart = auction.schedule?.startTime;
   const opensAt = round.opensAt ?? null;
   return {
     kind: round.type ? ROUND_KIND[round.type] : null,
     state: roundStateOf(round),
     opensAt,
-    startedLate: Boolean(opensAt && scheduledStart && !isSameInstant(opensAt, scheduledStart)),
+    startedLate: startedLate(auction),
     closesAt: round.closesAt ?? null,
     extensions: round.extensions ?? 0,
     standingPrice: round.standingPrice ?? null,

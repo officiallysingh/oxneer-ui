@@ -253,6 +253,65 @@ describe('a plain question', () => {
     expect(invalidated).toHaveBeenCalledWith(THE_VIEW);
   });
 
+  it('says why held money was not taken: its question has closed, so no dialog can', async () => {
+    accepted.mockRejectedValue(
+      refusal(
+        409,
+        'payment-awaits-earlier-steps',
+        'Complete Bidder profile before making this payment',
+      ),
+    );
+    const { result, invalidated } = setUp();
+    act(() => result.current.ask('acceptLate', ASHA, DEPOSIT));
+
+    await act(() => result.current.answer());
+
+    expect(toast.error).toHaveBeenCalledWith('Complete Bidder profile before making this payment');
+    expect(invalidated).toHaveBeenCalledWith(THE_VIEW);
+    expect(result.current.refusal).toBeNull();
+  });
+
+  it('says a refusal of ending the auction that its question has no place for', async () => {
+    defaulted.mockRejectedValue(
+      refusal(
+        409,
+        'payment-awaits-earlier-steps',
+        'Complete Bidder profile before making this payment',
+      ),
+    );
+    const { result } = setUp();
+    act(() => result.current.ask('declareDefault', ASHA, WINNING_AMOUNT));
+
+    let canClose = true;
+    await act(async () => {
+      canClose = await result.current.endAuction();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith('Complete Bidder profile before making this payment');
+    expect(canClose).toBe(false);
+  });
+
+  it('names what is on its way, so that its button shows it and no other', async () => {
+    let finish: () => void = () => undefined;
+    declined.mockReturnValue(
+      new Promise<undefined>((resolve) => (finish = () => resolve(undefined))),
+    );
+    const { result } = setUp();
+    act(() => result.current.ask('declineLate', ASHA, DEPOSIT));
+
+    let answered: Promise<void> = Promise.resolve();
+    act(() => {
+      answered = result.current.answer();
+    });
+    expect(result.current.busyAction).toBe('declineLate');
+
+    await act(async () => {
+      finish();
+      await answered;
+    });
+    expect(result.current.busyAction).toBeNull();
+  });
+
   it('sends nothing for an entry: that is saved, not answered', async () => {
     const { result } = setUp();
     act(() => result.current.ask('complete', ASHA, DEPOSIT));

@@ -6,6 +6,7 @@
  */
 import { commitKeyOf, type AuditChange } from '@oxneer/api';
 
+import { causeInWords, type StatusDetails } from '@/lib/auction/status';
 import { formatDateTime, formatDuration } from '@/lib/format';
 
 export interface HistoryLine {
@@ -98,6 +99,16 @@ function namedOf(value: unknown): string | null {
   return isFields(value) && typeof value.name === 'string' && 'id' in value ? value.name : null;
 }
 
+/**
+ * Why an auction was cancelled or failed is stored as a bare name (`MANUAL`): said in the words
+ * the header uses. A name this app does not know is shown as it is.
+ */
+function causeInItsWords(cause: string): string {
+  const ofACancellation = { status: 'CANCELLED', cause, reason: null } as StatusDetails;
+  const ofAFailure = { status: 'FAILED', cause, reason: null } as StatusDetails;
+  return causeInWords(ofACancellation) ?? causeInWords(ofAFailure) ?? cause;
+}
+
 /** A value that is one thing to a reader, in words; undefined for one with parts to go into. */
 function wordOf(value: unknown, zone: string): string | undefined {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -135,6 +146,10 @@ function leavesOf(value: unknown, zone: string, path: string[], leaves: Map<stri
 
   for (const [name, part] of Object.entries(value)) {
     if (TECHNICAL.has(name) || /Ids?$/.test(name)) continue;
+    if (name === 'cause' && typeof part === 'string') {
+      leaves.set([...path, labelOf(name)].join(' · '), causeInItsWords(part));
+      continue;
+    }
     // A value's kind says what the value is: "Entry close", not "Entry close · Type".
     const isKindOfParent = name === 'type' && path.length > 0;
     leavesOf(part, zone, isKindOfParent ? path : [...path, labelOf(name)], leaves);
@@ -262,9 +277,27 @@ function saysNothing(line: Line): boolean {
   return line.kind === 'changed' && line.before === null && line.after === null;
 }
 
-/** A stage's change that only repeats what the list of policies says in the same save. */
-function isSaidByAnother(line: Line, all: readonly Line[]): boolean {
-  return saysNothing(line) && all.some((other) => !saysNothing(other));
+/**
+ * A stage's change that only repeats what the list of policies says in the same save. Any other
+ * change this file has no words for stays, named by its property: a history hides nothing.
+ */
+function isSaidByThePolicies(line: Line, all: readonly Line[]): boolean {
+  const isOfAStage = saysNothing(line) && line.label === labelOf('stages');
+  return isOfAStage && all.some((other) => other.label === labelOf('stagePolicies'));
+}
+
+/**
+ * Each change once. Pages of the history are counted from the newest save, so a save recorded
+ * after the first page was read moves every later page and the next one repeats what was shown.
+ */
+function withoutRepeats(changes: readonly AuditChange[]): AuditChange[] {
+  const seen = new Set<string>();
+  return changes.filter((change) => {
+    const written = JSON.stringify(change);
+    if (seen.has(written)) return false;
+    seen.add(written);
+    return true;
+  });
 }
 
 /** In the save that created the record nothing was there before: every value is a first one. */
@@ -275,7 +308,7 @@ function asFirstValue(line: Line): Line {
 /** The changes as entries, one for each save, in the order the backend answers: the newest first. */
 export function historyEntriesOf(changes: readonly AuditChange[], zone: string): HistoryEntry[] {
   const byCommit = new Map<string, AuditChange[]>();
-  for (const change of changes) {
+  for (const change of withoutRepeats(changes)) {
     const key = commitKeyOf(change);
     byCommit.set(key, [...(byCommit.get(key) ?? []), change]);
   }
@@ -285,7 +318,7 @@ export function historyEntriesOf(changes: readonly AuditChange[], zone: string):
     const all = ofCommit.flatMap((change) => linesOfChange(change, zone));
     const isCreation = all.some((line) => line.kind === 'created');
     const lines = all
-      .filter((line) => !isSaidByAnother(line, all))
+      .filter((line) => !isSaidByThePolicies(line, all))
       .map((line) => (isCreation ? asFirstValue(line) : line));
     return {
       key,

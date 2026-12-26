@@ -25,6 +25,7 @@ import { ActForParticipantDialogs } from './ActForParticipantDialogs';
 import { ParticipantSummary } from './ParticipantSummary';
 import { StepCard } from './StepCard';
 import { StepReviewDialogs } from './StepReviewDialogs';
+import { Notice } from '../../Notice';
 
 interface ParticipantDetailSheetProps {
   auction: Auction;
@@ -131,13 +132,9 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
             </p>
           )}
           {stepNotFound && (
-            <p
-              role="status"
-              data-slot="named-step-not-found"
-              className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground"
-            >
+            <Notice role="status" data-slot="named-step-not-found" tone="muted">
               {stepNotFound}
-            </p>
+            </Notice>
           )}
           {detail.steps.map((step) => (
             <StepCard
@@ -163,7 +160,7 @@ function ParticipantDetail({ auction, participantId, stepId }: ParticipantDetail
 /** The sheet while the participant is read: the identity, the facts, two steps. */
 function DetailSkeleton() {
   return (
-    <div aria-busy aria-label="Reading the participant" className="space-y-5">
+    <div role="status" aria-busy aria-label="Reading the participant" className="space-y-5">
       <div className="flex items-center gap-2.5">
         <Skeleton className="h-9 w-9 rounded-full" />
         <div className="space-y-1.5">

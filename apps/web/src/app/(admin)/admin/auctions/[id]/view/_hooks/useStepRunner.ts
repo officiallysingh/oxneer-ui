@@ -3,13 +3,11 @@
 import { useState } from 'react';
 import type { Participant } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { tellProblem } from '@/lib/forms/show-problem';
 
 import type { StepDetail } from '../_lib/participant-detail';
-import { auctionViewQueries } from './auctionViewQueries';
-import { participantQueries } from './participantQueries';
+import { useReadAgain } from './useReadAgain';
 
 /** The step something is done to, and whose it is. */
 export interface StepAsked {
@@ -26,13 +24,8 @@ export type StepRun = { done: true } | { done: false; problem: unknown };
  * the caller to say; nothing is sent a second time by itself.
  */
 export function useStepRunner(auctionId: string) {
-  const queryClient = useQueryClient();
+  const { readPeopleAgain, readViewAgain } = useReadAgain(auctionId);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
-
-  const readPeopleAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: participantQueries.all(auctionId) });
-  const readViewAgain = () =>
-    void queryClient.invalidateQueries({ queryKey: auctionViewQueries.of(auctionId) });
 
   const run = async (
     { step }: StepAsked,

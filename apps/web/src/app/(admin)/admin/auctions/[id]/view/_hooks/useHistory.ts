@@ -5,10 +5,12 @@ import type { Auction } from '@oxneer/api';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/hooks/useSession';
+import { statusNameOf } from '@/lib/auction/status';
 import { P } from '@/lib/permissions';
 
 import { historyEntriesOf } from '../_lib/history';
 import { historySubjectsOf, subjectOfKey } from '../_lib/history-subjects';
+import { isSetupFrozen } from '../_lib/people';
 import { auctionViewQueries } from './auctionViewQueries';
 import { participantQueries } from './participantQueries';
 
@@ -19,7 +21,7 @@ import { participantQueries } from './participantQueries';
 function useHistorySubjects(auction: Auction) {
   const { viewer } = useSession();
   const steps = useQuery({
-    ...participantQueries.steps(auction.id),
+    ...participantQueries.steps(auction.id, isSetupFrozen(statusNameOf(auction.status))),
     enabled: viewer.can(P.auctionWorkflow.read) && viewer.can(P.auctionWorkflow.audit),
   });
   const policies = useQuery({

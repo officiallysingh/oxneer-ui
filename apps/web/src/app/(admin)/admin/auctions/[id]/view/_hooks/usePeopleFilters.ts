@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import {
   EMPTY_FILTERS,
@@ -11,6 +10,7 @@ import {
   parseFilters,
   type PeopleFilters,
 } from '../_lib/people-filters';
+import { useAddressQuery } from './useAddressQuery';
 
 /**
  * The filters of the participants list. They begin as the address names them and are written
@@ -21,9 +21,8 @@ import {
  * later, and a second change made meanwhile would be worked out from the old one and lose the first.
  */
 export function usePeopleFilters() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const address = useSearchParams().toString();
+  const { searchParams, writeQuery } = useAddressQuery();
+  const address = searchParams.toString();
   const [filters, setFilters] = useState<PeopleFilters>(() =>
     parseFilters(new URLSearchParams(address)),
   );
@@ -31,9 +30,8 @@ export function usePeopleFilters() {
   useEffect(() => {
     const current = new URLSearchParams(address);
     if (addressNames(current, filters)) return;
-    const wanted = filtersIntoSearchParams(filters, current).toString();
-    router.replace(wanted ? `${pathname}?${wanted}` : pathname, { scroll: false });
-  }, [filters, address, pathname, router]);
+    writeQuery(filtersIntoSearchParams(filters, current));
+  }, [filters, address, writeQuery]);
 
   const updateFilters = useCallback(
     (patch: Partial<PeopleFilters>) => setFilters((before) => changeFilters(before, patch)),

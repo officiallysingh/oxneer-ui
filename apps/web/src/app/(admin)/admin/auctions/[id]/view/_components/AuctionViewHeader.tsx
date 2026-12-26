@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Clock, Copy, Lock, TrendingUp } from 'lucide-react';
 import { labelOf, type Auction } from '@oxneer/api';
-import { cn } from '@oxneer/ui';
+import { Button, cn } from '@oxneer/ui';
 
 import { AuctionStatusBadge } from '@/components/common/admin/AuctionStatusBadge';
 import { Pill } from '@/components/common/admin/Pill';
@@ -72,8 +72,11 @@ function StatusLine({ auction }: { auction: Auction }) {
       </span>
       {cause && (
         <>
-          <span aria-hidden>·</span>
-          <span className="font-medium text-foreground">{cause}</span>
+          {/* On a phone the cause has a line of its own, which needs no divider. */}
+          <span aria-hidden className="hidden sm:inline">
+            ·
+          </span>
+          <span className="w-full font-medium text-foreground sm:w-auto">{cause}</span>
         </>
       )}
     </div>
@@ -94,18 +97,17 @@ function Facts({ auction }: { auction: Auction }) {
       </Pill>
       {auction.referenceId && <span>Ref {auction.referenceId}</span>}
       <Tip label="Copy auction ID">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => void copyText(auction.id, 'Copied the auction ID')}
           aria-label={`Copy auction ID ${auction.id}`}
-          className={cn(
-            'inline-flex min-h-8 items-center gap-1 rounded-md px-1 font-mono text-xs tabular-nums transition-colors hover:text-foreground',
-            FOCUS_RING,
-          )}
+          className="h-8 gap-1 px-1 font-mono text-xs font-normal tabular-nums text-muted-foreground hover:bg-transparent hover:text-foreground [&_svg]:size-3.5"
         >
-          <Copy className="h-3.5 w-3.5" aria-hidden />
+          <Copy aria-hidden />
           {shortId(auction.id)}
-        </button>
+        </Button>
       </Tip>
     </div>
   );

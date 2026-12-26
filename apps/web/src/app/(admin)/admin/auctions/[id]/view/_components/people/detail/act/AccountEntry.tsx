@@ -3,16 +3,15 @@
 import { useId, useState } from 'react';
 import type { BankAccount } from '@oxneer/api';
 import { Label, RadioGroup, RadioGroupItem, Skeleton } from '@oxneer/ui';
-import { useQuery } from '@tanstack/react-query';
 
 import { Pill } from '@/components/common/admin/Pill';
 import { maskAccountNo } from '@/components/common/bank/bank-utils';
 
-import { participantQueries } from '../../../../_hooks/participantQueries';
-import { accountEntryOf } from '../../../../_lib/act-for-participant';
+import { useAccountsOf } from '../../../../_hooks/useViewReads';
+import { accountEntryOf, refusalInOneSentence } from '../../../../_lib/act-for-participant';
 import { displayNameOf } from '../../../../_lib/people';
 import { PartProblemNote } from '../PartProblemNote';
-import { refusedOf, type EntryProps } from './entry-props';
+import type { EntryProps } from './entry-props';
 import { EntryDialog } from './EntryDialog';
 
 /** The account to start with: the one the step has, else the primary, else the only one. */
@@ -30,18 +29,17 @@ function firstChoiceOf(accounts: BankAccount[], givenId: string | null): string 
 export function AccountEntry({ auction, asked, words, acting }: EntryProps) {
   const { participant, step } = asked;
   const who = displayNameOf(participant);
-  const accounts = useQuery(
-    participantQueries.accountsOf(auction.id ?? '', participant.username ?? ''),
-  );
+  const accounts = useAccountsOf(auction.id ?? '', participant.username ?? '');
   const givenId = step.evidence?.type === 'BANK_DETAIL_GIVEN' ? step.evidence.bankDetailId : null;
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked ?? firstChoiceOf(accounts.data ?? [], givenId ?? null);
-  const refused = refusedOf(acting);
+  // An account is chosen, not typed: no field of this dialog shows what was refused at one.
+  const said = acting.refusal ? refusalInOneSentence(acting.refusal) : null;
 
   return (
     <EntryDialog
       words={words}
-      said={refused.said}
+      said={said}
       isSaving={acting.isSaving}
       canSave={chosen !== null}
       onClose={acting.close}

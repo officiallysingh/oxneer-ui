@@ -5,6 +5,8 @@ import {
   displayNameOf,
   eligibilityOf,
   progressInWords,
+  participantsStillMove,
+  progressParts,
   firstStepWaiting,
   stepCountsOf,
   takesPart,
@@ -148,6 +150,17 @@ describe('stepCountsOf and progressInWords', () => {
 
   it('says so when no step was opened: an invitation that is not answered opens none to work on', () => {
     expect(progressInWords(stepCountsOf(participant('CANCELLED')))).toBe('No steps');
+  });
+
+  it('gives the count and each thing beside it as a part of its own, so a line breaks between them', () => {
+    expect(progressParts({ total: 4, done: 1, waiting: 1, rejected: 1, skipped: 0 })).toEqual([
+      '1 of 4 steps done',
+      '1 waiting for you',
+      '1 rejected',
+    ]);
+    expect(progressParts({ total: 0, done: 0, waiting: 0, rejected: 0, skipped: 0 })).toEqual([
+      'No steps',
+    ]);
     expect(stepCountsOf({ id: 'p1' } as Participant).total).toBe(0);
   });
 });
@@ -183,4 +196,24 @@ describe('displayNameOf', () => {
 
     expect(displayNameOf(hidden)).toBe('Unnamed participant');
   });
+});
+
+describe('participantsStillMove', () => {
+  it.each(['PUBLISHED', 'LIVE', 'CLOSED', 'AWARDED'] as const)(
+    'is true while the auction is %s',
+    (status) => {
+      expect(participantsStillMove(status)).toBe(true);
+    },
+  );
+
+  it('is true on a settled auction: the winner’s optional steps and late money are still worked on', () => {
+    expect(participantsStillMove('SETTLED')).toBe(true);
+  });
+
+  it.each(['CANCELLED', 'FAILED', 'UNFULFILLED'] as const)(
+    'is false once the auction is %s',
+    (status) => {
+      expect(participantsStillMove(status)).toBe(false);
+    },
+  );
 });

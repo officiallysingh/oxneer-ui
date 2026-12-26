@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { filesOfParticipantStep, type PropertyDefinition } from '@oxneer/api';
-import { useQuery } from '@tanstack/react-query';
 
 import { AttrForm, AttrFormSkeleton } from '@/components/common/attributes/AttrForm';
 import { initialValuesOf, type PropertyValues } from '@/lib/attributes/form-values';
-import { definitionQueries } from '@/queries/definitions';
 
-import { participantQueries } from '../../../../_hooks/participantQueries';
+import { useReadStepFilesAgain } from '../../../../_hooks/useStepFiles';
+import { useStepForm } from '../../../../_hooks/useStepForm';
 import { formEntryOf } from '../../../../_lib/act-for-participant';
 import { PartProblemNote } from '../PartProblemNote';
 import { refusedOf, type EntryProps } from './entry-props';
@@ -21,31 +20,17 @@ import { EntryDialog } from './EntryDialog';
 export function AnswersEntry(props: EntryProps) {
   const { auction, asked, words, acting } = props;
   const { participant, step } = asked;
-  const answers = useQuery(
-    participantQueries.formAnswers(
-      auction.id ?? '',
-      participant.id ?? '',
-      step.stepId,
-      step.updatedAt,
-    ),
+  const { form, definitions, failedAnswers, failedDefinition } = useStepForm(
+    auction.id ?? '',
+    participant.id ?? '',
+    step,
   );
-  const form = answers.data;
-  const definition = useQuery({
-    ...definitionQueries.revision(form?.typeId ?? '', form?.revision ?? 0),
-    enabled: form !== undefined,
-  });
 
-  if (form && definition.data) {
-    return (
-      <AnswersFields
-        {...props}
-        definitions={definition.data.properties ?? []}
-        answered={form.values ?? {}}
-      />
-    );
+  if (form && definitions) {
+    return <AnswersFields {...props} definitions={definitions} answered={form.values ?? {}} />;
   }
 
-  const failed = answers.isError ? answers : definition.isError ? definition : null;
+  const failed = failedAnswers ?? failedDefinition;
   return (
     <EntryDialog
       words={words}
@@ -88,6 +73,13 @@ function AnswersFields({
     ...answered,
   }));
   const refused = refusedOf(acting);
+  const readCardAgain = useReadStepFilesAgain(auction.id ?? '', participant.id ?? '', step.stepId);
+  // A file field uploads at once: a file added here stays on the step when the dialog is left
+  // without saving, and the step's card shows it as not submitted.
+  const leave = () => {
+    readCardAgain();
+    acting.close();
+  };
 
   return (
     <EntryDialog
@@ -95,7 +87,7 @@ function AnswersFields({
       said={refused.said}
       isSaving={acting.isSaving}
       canSave
-      onClose={acting.close}
+      onClose={leave}
       onSave={() => void acting.save(formEntryOf(step, definitions, values))}
     >
       <AttrForm

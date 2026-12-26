@@ -1,8 +1,8 @@
 'use client';
 
+import { useId } from 'react';
 import type { FilePlace, StoredFile } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
 import Tip from '@/components/common/admin/Tip';
@@ -10,7 +10,7 @@ import { FileList } from '@/components/common/files/FileList';
 import { FileUpload } from '@/components/common/files/FileUpload';
 import { useFileList, useFileUploads } from '@/hooks/useFiles';
 
-import { participantQueries } from '../../../../_hooks/participantQueries';
+import { useReadStepFilesAgain } from '../../../../_hooks/useStepFiles';
 import { MOST_RECEIPTS } from '../../../../_lib/act-for-participant';
 
 interface ReceiptsFieldProps {
@@ -20,7 +20,7 @@ interface ReceiptsFieldProps {
   listedAt: { auctionId: string; participantId: string; stepId: string };
   /** The receipts of this entry, in the order they were added. */
   receiptIds: string[];
-  /** The receipts the stored report names. Their files stay on the step's record. */
+  /** The receipts a report of the step named, now or before. Their files stay on its record. */
   reportedIds: readonly string[];
   problem: string | null;
   disabled: boolean;
@@ -43,15 +43,12 @@ export function ReceiptsField({
   onAdd,
   onRemove,
 }: ReceiptsFieldProps) {
-  const queryClient = useQueryClient();
-  const readCardAgain = () =>
-    void queryClient.invalidateQueries({
-      queryKey: participantQueries.stepFilesOf(
-        listedAt.auctionId,
-        listedAt.participantId,
-        listedAt.stepId,
-      ),
-    });
+  const labelId = useId();
+  const readCardAgain = useReadStepFilesAgain(
+    listedAt.auctionId,
+    listedAt.participantId,
+    listedAt.stepId,
+  );
 
   const uploads = useFileUploads(place, {
     onUploaded: (written) => {
@@ -71,8 +68,8 @@ export function ReceiptsField({
   };
 
   return (
-    <div data-slot="receipts-field" className="space-y-2">
-      <p className="text-sm font-medium text-foreground">
+    <div role="group" aria-labelledby={labelId} data-slot="receipts-field" className="space-y-2">
+      <p id={labelId} className="text-sm font-medium text-foreground">
         Receipts <span className="font-normal text-muted-foreground">(optional)</span>
       </p>
       {receipts.length > 0 && (

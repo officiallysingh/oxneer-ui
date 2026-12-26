@@ -93,5 +93,3 @@ export function useInviteForm(auctionId: string) {
     invited,
   };
 }
-
-export type InviteFormState = ReturnType<typeof useInviteForm>;

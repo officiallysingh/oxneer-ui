@@ -24,6 +24,8 @@ import {
 
 import { durationToSeconds, formatDateTime, formatDuration } from '@/lib/format';
 
+import { millisOf } from './instants';
+
 export type StepPhase = 'PRE_AUCTION' | 'POST_AUCTION';
 
 /** By when a step is due. */
@@ -75,6 +77,11 @@ export interface StepDetail {
   hasForm: boolean;
   /** Files can be uploaded for the step: a payment's receipts, a form's files. */
   takesFiles: boolean;
+  /**
+   * Every receipt a report of the step named, the replaced ones too: the backend keeps each on
+   * the step's record for good.
+   */
+  reportedReceiptIds: string[];
   /** When the step last changed: what was given is read again from then on. */
   updatedAt: string | null;
   history: HistoryLine[];
@@ -98,10 +105,6 @@ const PAYMENT_STEPS: readonly StepTypeName[] = [
   'POST_AUCTION_PAYMENT_STEP',
 ];
 
-function millisOf(instant: string | null | undefined): number | null {
-  return instant ? Date.parse(instant) : null;
-}
-
 function dueOf(
   step: Step | undefined,
   phase: StepPhase,
@@ -120,6 +123,17 @@ function dueOf(
     return { kind: 'at', at: startsAt - durationToSeconds(step.deadline) * 1000 };
   }
   return { kind: 'entry', at: millisOf(auction.entryClosesAt) ?? startsAt };
+}
+
+/** The receipts of the report that stands and of every report before it, each once. */
+function receiptsEverReported(
+  progress: Pick<ParticipantStepProgress, 'evidence' | 'history'>,
+): string[] {
+  const given = [...(progress.history ?? []).map((change) => change.evidence), progress.evidence];
+  const receipts = given.flatMap((evidence) =>
+    evidence?.type === 'OFFLINE_PAYMENT' ? (evidence.receipts ?? []) : [],
+  );
+  return [...new Set(receipts)];
 }
 
 function detailOf(
@@ -158,6 +172,7 @@ function detailOf(
     latePaymentDeclinedAt: progress.latePaymentDeclinedAt ?? null,
     hasForm: FORM_STEPS.includes(type),
     takesFiles: FORM_STEPS.includes(type) || PAYMENT_STEPS.includes(type),
+    reportedReceiptIds: receiptsEverReported(progress),
     updatedAt: progress.updatedAt ?? null,
     history: historyLinesOf(progress),
   };
@@ -289,25 +304,33 @@ export function idsNamedIn(values: unknown): string[] {
 }
 
 /**
- * The files a submission of the step names: the receipts of a reported payment, the files in a
- * form's answers. Any other upload of the step was not submitted (yet).
+ * The files the step's record keeps: the receipts of every report of a payment, the files a
+ * form's answers name. Any other upload of the step was not submitted (yet). Null while that is
+ * not known: `formValues` is undefined until a form's answers are read.
  */
-export function submittedFileIdsOf(step: StepDetail, formValues: unknown): string[] {
-  if (step.evidence?.type === 'OFFLINE_PAYMENT') return step.evidence.receipts ?? [];
-  return step.hasForm ? idsNamedIn(formValues) : [];
+export function submittedFileIdsOf(step: StepDetail, formValues: unknown): string[] | null {
+  if (!step.hasForm) return step.reportedReceiptIds;
+  return formValues === undefined ? null : idsNamedIn(formValues);
 }
 
-/** Who uploaded a file and when, and whether a submission names it; null where neither is known. */
+/**
+ * Who uploaded a file and when, and that no submission names it where that is known
+ * (`submittedIds` is null where it is not); null where neither is known.
+ */
 export function fileNoteOf(
   file: StoredFile,
-  submittedIds: readonly string[],
+  submittedIds: readonly string[] | null,
   timeZone: string,
 ): string | null {
   if (!file.owner || !file.uploadedAt) return null;
 
   const uploaded = `Uploaded by ${file.owner} on ${formatDateTime(file.uploadedAt, timeZone)}`;
-  const isSubmitted = file.id != null && submittedIds.includes(file.id);
-  return isSubmitted ? uploaded : `${uploaded} · not submitted`;
+  return isUnusedUpload(file, submittedIds) ? `${uploaded} · not submitted` : uploaded;
+}
+
+/** Only an upload that is known to be on no submission can be deleted: the backend keeps the rest. */
+export function isUnusedUpload(file: StoredFile, submittedIds: readonly string[] | null): boolean {
+  return submittedIds !== null && !submittedIds.includes(file.id ?? '');
 }
 
 // ── The refund account ───────────────────────────────────────────────────────

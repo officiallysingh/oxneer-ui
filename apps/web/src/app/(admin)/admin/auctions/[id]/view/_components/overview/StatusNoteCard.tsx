@@ -4,15 +4,12 @@ import { cn } from '@oxneer/ui';
 import { DateTime } from '@/components/common/DateTime';
 
 import type { StatusNote } from '../../_lib/overview';
+import { NOTICE_TONE } from '../Notice';
 
-const LOOK: Record<StatusNote['tone'], { box: string; icon: string; Icon: React.ElementType }> = {
-  warning: { box: 'border-warning/40 bg-warning/10', icon: 'text-warning', Icon: AlertTriangle },
-  destructive: {
-    box: 'border-destructive/30 bg-destructive/10',
-    icon: 'text-destructive',
-    Icon: Ban,
-  },
-  muted: { box: 'border-border bg-muted/40', icon: 'text-muted-foreground', Icon: Info },
+const LOOK: Record<StatusNote['tone'], { icon: string; Icon: React.ElementType }> = {
+  warning: { icon: 'text-warning', Icon: AlertTriangle },
+  destructive: { icon: 'text-destructive', Icon: Ban },
+  muted: { icon: 'text-muted-foreground', Icon: Info },
 };
 
 interface StatusNoteCardProps {
@@ -26,14 +23,14 @@ interface StatusNoteCardProps {
  * or failed, until when its award can be decided, which step its winner missed.
  */
 export function StatusNoteCard({ note, auctionZone }: StatusNoteCardProps) {
-  const { box, icon, Icon } = LOOK[note.tone];
+  const { icon, Icon } = LOOK[note.tone];
 
   return (
     <section
       data-slot="status-note"
       data-tone={note.tone}
       aria-label="What the status says"
-      className={cn('flex items-start gap-3 border px-4 py-3.5', box)}
+      className={cn('flex items-start gap-3 border px-4 py-3.5', NOTICE_TONE[note.tone])}
     >
       <Icon className={cn('mt-0.5 h-5 w-5 shrink-0', icon)} aria-hidden />
       <div className="min-w-0 space-y-1.5 text-sm text-foreground">

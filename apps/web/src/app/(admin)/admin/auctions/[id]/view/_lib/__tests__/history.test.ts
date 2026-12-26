@@ -65,7 +65,7 @@ describe('the history of an auction', () => {
   it('says a cancellation as the new status with its cause and its reason, not with the status’ own "since" and "by"', () => {
     expect(entries[0]?.lines.map(read)).toEqual([
       'Status: Published -> Cancelled',
-      'Status · Details · Cause: nothing -> MANUAL',
+      'Status · Details · Cause: nothing -> Cancelled by the auctioneer',
       'Status · Details · Reason: nothing -> The listed item is no longer available',
     ]);
   });
@@ -271,6 +271,26 @@ describe('historyEntriesOf', () => {
       'Answers: nothing -> nothing',
       'Stage: nothing -> nothing',
     ]);
+  });
+
+  it('keeps a change it cannot word beside one it can: only a stage is said by its policies', () => {
+    const [entry] = entriesOf([
+      change({ propertyName: 'title', left: 'Old title', right: 'New title' }),
+      change({ type: 'MapChange', propertyName: 'answers', left: undefined, right: undefined }),
+    ]);
+
+    expect(entry?.lines.map(read)).toEqual([
+      'Title: Old title -> New title',
+      'Answers: nothing -> nothing',
+    ]);
+  });
+
+  it('shows a change once when a later page of the history repeats it', () => {
+    const renamed = change({ propertyName: 'title', left: 'Old title', right: 'New title' });
+
+    const [entry] = entriesOf([renamed, { ...renamed }]);
+
+    expect(entry?.lines.map(read)).toEqual(['Title: Old title -> New title']);
   });
 
   it('has nothing for no changes', () => {

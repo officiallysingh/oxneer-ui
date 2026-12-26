@@ -277,6 +277,13 @@ export type ActRefusal =
   /** The step, the participant or the auction is no longer as the detail showed it. */
   | { kind: 'moved'; text: string };
 
+/** A refusal in one sentence, for where no field shows its parts; null when it says nothing. */
+export function refusalInOneSentence(refused: ActRefusal): string | null {
+  if (refused.kind !== 'fields') return refused.text;
+  const sentences = [refused.text, ...Object.values(refused.fields)].filter(Boolean);
+  return sentences.length > 0 ? sentences.join(' ') : null;
+}
+
 /** The backend's sentence for these is said in the dialog as it is. */
 const BLOCKED_AS_THE_BACKEND_SAYS = ['payment-awaits-earlier-steps'];
 

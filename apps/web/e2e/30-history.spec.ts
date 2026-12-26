@@ -216,7 +216,7 @@ test('the entries’ places show while the history is read, and a read that fail
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the history fits the screen, each line under its label', async ({
+  test('the history fits the screen, also the history of one step', async ({
     page,
     browseAs,
     seed,

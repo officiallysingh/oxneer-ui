@@ -1,9 +1,10 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { cn, Label, Textarea } from '@oxneer/ui';
+import { Label, Textarea } from '@oxneer/ui';
 
 import { REASON_MAX, reasonProblemOf } from '../_lib/end-auction';
+import { FieldNote } from './FieldNote';
 
 interface ReasonFieldProps {
   value: string;
@@ -48,13 +49,7 @@ export function ReasonField({
         aria-describedby={`${id}-hint`}
         placeholder={placeholder}
       />
-      <p
-        id={`${id}-hint`}
-        role={problem ? 'alert' : undefined}
-        className={cn('text-xs', problem ? 'text-destructive' : 'text-muted-foreground')}
-      >
-        {problem ?? hint}
-      </p>
+      <FieldNote id={`${id}-hint`} problem={problem} hint={hint} />
     </div>
   );
 }

@@ -1,12 +1,12 @@
 /** The listings an auction screen reads, against the answers recorded from the backend. */
-import { getAuctionListing, searchAuctionListings } from '../listings';
-import { setupClientAnswering } from './recorded';
+import { getAuctionListing, searchAuctionListings } from '../auction-listings';
+import { listingsClientAnswering } from './recorded';
 
 const ID = '65f014c3e9dc326dd15edef7';
 
 describe('finding listings by name', () => {
   test('sends the phrase and asks for the first page of that size', async () => {
-    const { api, backend } = setupClientAnswering('listings-200.json');
+    const { api, backend } = listingsClientAnswering('auction-listings-200.json');
 
     const page = await searchAuctionListings(api, { phrase: '  Phone ', size: 2 });
 
@@ -20,7 +20,7 @@ describe('finding listings by name', () => {
   });
 
   test('without a phrase it asks for every listing, twenty of them', async () => {
-    const { api, backend } = setupClientAnswering('listings-200.json');
+    const { api, backend } = listingsClientAnswering('auction-listings-200.json');
 
     await searchAuctionListings(api);
 
@@ -28,7 +28,7 @@ describe('finding listings by name', () => {
   });
 
   test('for a unit only listings with free stock are asked for, each with how much is free', async () => {
-    const { api, backend } = setupClientAnswering('listings-available-200.json');
+    const { api, backend } = listingsClientAnswering('auction-listings-available-200.json');
 
     const page = await searchAuctionListings(api, {
       phrase: 'iPhone',
@@ -46,7 +46,7 @@ describe('finding listings by name', () => {
 });
 
 test('one listing is read by its id, to name it', async () => {
-  const { api, backend } = setupClientAnswering('listing-200.json');
+  const { api, backend } = listingsClientAnswering('auction-listing-200.json');
 
   const listing = await getAuctionListing(api, ID);
 

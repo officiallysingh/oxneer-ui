@@ -929,6 +929,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the delete dialog says that a type something was saved with is only marked deleted and that its name stays taken (`deleteConsequence` in `apps/web/src/app/(admin)/admin/metadata/managed-types/_lib/kinds.ts`); on a 409 `conflict` the form searches the types of both kinds and names the taken field, and tells the backend's own sentence where the search finds no holder, which is the case of a deleted type (`namingWhatIsTaken`); a change that takes the tags away sends the name with it (`detailsChangeOf`); the fields' form says the rule in words before the save ("makes revision 3 once a listing was saved with revision 2") and what happened after it, read from the `Location` header ("Saved as revision 3" or "Saved in revision 2").
 - **status:** open
 
+### BF-50-11
+
+- **found:** 2026-12-26, T50-09. `GET /api/v1/listings`, on the running backend. (1) `sort=createdAt,desc` is 400 `invalid-sort-property` "Invalid sort property: createdAt, allowed values are name": the list is ordered by the name and by nothing else, a listing answers no time it was created or changed at, and two listings may have the same name (no unique index in `listing/.../domain/model/Listing.java`), so the order of a page is not fixed either (BF-00-38). (2) A row says which picture stands for the listing only when one was chosen (`thumbnailId`); a listing whose first picture stands for it, and one without any picture, answer the same row. The list therefore asks `GET /listings/{id}/thumbnail/content` for every row, and each listing without a picture answers 404 `listing-thumbnail-not-found`: up to 20 refused requests for a page.
+- **kind:** something a screen needs that no call gives (1, 2).
+- **change:** let the list be ordered by the time of creation and of the last change (and answer both on a listing), ending every order in the id; answer in a row the picture that stands for the listing whether chosen or not (`thumbnailId` as `GET /{id}/thumbnail` resolves it, `null` without a picture).
+- **why:** an administrator who has just added a listing finds it only by searching its name, in a list of over two thousand; and the browser's network log of the list is a column of 404s that mean "no picture".
+- **meanwhile:** the list is ordered by the name, ascending (`listingsListQuery` in `apps/web/src/app/(admin)/admin/listings/_lib/listings-list.ts`), and is searched and filtered; a row's picture is asked for and a box is shown when the backend answers none (`ListingPicture.tsx`).
+- **status:** open
+
 ## Track 60
 
 (none yet)

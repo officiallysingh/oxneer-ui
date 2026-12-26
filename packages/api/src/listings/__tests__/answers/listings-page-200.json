@@ -1,0 +1,55 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings?phrases=Lane%20fifty%20probe&page=0&size=16&sort=name,asc",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2f84f1847646b18de5c001",
+        "name": "Lane fifty probe lot q1",
+        "description": "Lane fifty probe lot q1, to read back",
+        "tags": ["lane50"],
+        "category": {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "subCategory": {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "category": {
+            "id": "6b2f542469c30fea363629c9"
+          }
+        },
+        "quantity": {
+          "available": 4,
+          "reserved": {},
+          "allocated": {},
+          "settled": {}
+        },
+        "thumbnailId": "6b2f8508847646b18de5c2e9",
+        "editable": true,
+        "available": true
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/listings?phrases=Lane%20fifty%20probe&page=0&size=16&sort=name,asc"
+        }
+      ],
+      "pageSize": 16,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

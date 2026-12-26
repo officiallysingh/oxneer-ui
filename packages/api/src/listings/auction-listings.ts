@@ -1,6 +1,7 @@
 /**
  * The listings an auction is made of, as the auction screens read them: found by name for the
- * list's filter and for the unit of an auction. Creating and changing listings is another track's.
+ * list's filter and for the unit of an auction. The screens of the listings themselves read
+ * them with `listings.ts`.
  */
 import type { Api } from '../client';
 import type { Schemas } from '../types';

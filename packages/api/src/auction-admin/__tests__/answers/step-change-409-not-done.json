@@ -1,0 +1,18 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/6b2f8b69847646b18de608c2/participants/6b2f8b69847646b18de608e1/workflow",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#workflow-step-not-completed",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8b69847646b18de608c2/participants/6b2f8b69847646b18de608e1/workflow",
+    "method": "PATCH",
+    "code": "workflow-step-not-completed",
+    "title": "Conflict",
+    "detail": "This step is not completed yet",
+    "timestamp": "2026-12-26T15:10:17.6075+05:30",
+    "traceId": "1a884bffc6055e9cd92f21814439d10a"
+  }
+}

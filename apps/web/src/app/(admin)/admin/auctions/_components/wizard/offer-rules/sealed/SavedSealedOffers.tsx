@@ -11,15 +11,17 @@ import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../../_hooks/useOpenEdito
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { useSealedOfferChanges } from '../../../../_hooks/useSealedOfferChanges';
 import { useSavedPolicyRow } from '../../../../_hooks/useSavedPolicyRow';
+import { useSavedLine } from '../../../../_hooks/useSavedLine';
 import type { ChangeOutcome } from '../../../../_hooks/useSetupChange';
+import { withSavedLine } from '../../../../_lib/wizard/saved-lines';
 import { directionOfAuction } from '../../../../_lib/wizard/clock';
 import { AUCTION_OF } from '../../../../_lib/wizard/offer-rules';
 import {
   NEW_SEALED_OFFERS,
   revisionsProblem,
-  sealedOffersSummary,
   type SealedOfferValues,
 } from '../../../../_lib/wizard/sealed';
+import { SavedLineText } from '../../ui/InlineEditor';
 import { MutedNote, WizardRow, WizardSection } from '../../ui/wizard-ui';
 import { DoesNotApply, RowProblem } from '../DoesNotApply';
 import { RuleIconButton } from '../RuleCardFrame';
@@ -108,6 +110,7 @@ export function SavedSealedOffers() {
   const canChange = !setup.frozen;
   // Null while the policy just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
+  const savedLine = useSavedLine(policyId);
 
   function noPolicy() {
     if (!isSealed || !canChange)
@@ -160,9 +163,9 @@ export function SavedSealedOffers() {
     }
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm">
-        <span className="min-w-0 flex-1 text-foreground">
-          {sealedOffersSummary(policy, direction)}
-        </span>
+        <div className="min-w-0 flex-1 text-foreground">
+          <SavedLineText id={policyId} />
+        </div>
         {canEdit && (
           <RuleIconButton
             label="Edit the rules for sealed offers"
@@ -204,7 +207,7 @@ export function SavedSealedOffers() {
         title="Delete the rules for sealed offers?"
         description={
           saved && savedMechanism
-            ? `${sealedOffersSummary(saved, direction)}. They do not apply to ${AUCTION_OF[savedMechanism]}.`
+            ? withSavedLine(savedLine.line, `They do not apply to ${AUCTION_OF[savedMechanism]}.`)
             : undefined
         }
         confirmLabel="Delete rules"

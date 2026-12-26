@@ -9,12 +9,13 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup, useOfferRulesScreen } from '../../../../_context';
 import { offerRulesRowId } from '../../../../_hooks/useOfferRulesForm';
 import { usePriceRuleChanges } from '../../../../_hooks/usePriceRuleChanges';
+import { useSavedLine } from '../../../../_hooks/useSavedLine';
+import { withSavedLine } from '../../../../_lib/wizard/saved-lines';
 import { clockMoveOfAuction } from '../../../../_lib/wizard/clock';
 import {
   NEW_SAVED_CLOCK_RULE,
   NEW_SAVED_RULE,
   placesForNewRule,
-  savedRuleSummary,
   withRuleAt,
   withRuleReplaced,
 } from '../../../../_lib/wizard/saved-price-rules';
@@ -26,6 +27,7 @@ import { DoesNotApply, RowProblem } from '../DoesNotApply';
 import { RuleIconButton } from '../RuleCardFrame';
 import { FirstPriceRule } from './FirstPriceRule';
 import { LeftoverPriceRules } from './LeftoverPriceRules';
+import { SavedLineText } from '../../ui/InlineEditor';
 import type { PriceRulesSurroundings } from './OpenPriceRules';
 import { SavedRuleEditor } from './SavedRuleEditor';
 import { SavedRuleList, listLabelOf, type RulesSurroundings } from './SavedRuleList';
@@ -49,6 +51,7 @@ function ChangeableRules({
   const [open, setOpen] = useState<OpenEditor>(null);
   const [deleting, setDeleting] = useState<PriceWindow | null>(null);
   const [deleteProblem, setDeleteProblem] = useState<string | null>(null);
+  const lineOfDeleting = useSavedLine(deleting?.id).line;
   const lastIndex = rules.length - 1;
   const numberOf = (rule: PriceWindow) => rules.findIndex((one) => one.id === rule.id) + 1;
   const isOnlyRule = rules.length === 1;
@@ -99,9 +102,9 @@ function ChangeableRules({
               ) : (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm">
                   <span className="text-xs font-semibold text-muted-foreground">Rule {number}</span>
-                  <span className="min-w-0 flex-1 text-foreground">
-                    {savedRuleSummary(rule, symbol, isLast, move)}
-                  </span>
+                  <div className="min-w-0 flex-1 text-foreground">
+                    <SavedLineText id={rule.id} />
+                  </div>
                   <div className="flex items-center">
                     {/* A rule that no longer applies is deleted, not changed. */}
                     {applies && (
@@ -170,7 +173,7 @@ function ChangeableRules({
       <ConfirmDialog
         open={deleting !== null}
         title={deleting ? `Delete rule ${numberOf(deleting)}?` : undefined}
-        description={deleting ? whatDeletingDoes(deleting, rules, surroundings) : undefined}
+        description={deleting ? whatDeletingDoes(deleting, rules, lineOfDeleting) : undefined}
         confirmLabel="Delete rule"
         onConfirm={() => deleting && void deleteRule(deleting)}
         onCancel={() => setDeleting(null)}
@@ -191,17 +194,13 @@ function whyTheOnlyRuleStays(rule: PriceWindow, isClocked: boolean): string {
 }
 
 /** What the question says before a rule is deleted: the rule, and what becomes of the others. */
-function whatDeletingDoes(
-  rule: PriceWindow,
-  rules: PriceWindow[],
-  { symbol, move }: RulesSurroundings,
-): string {
+function whatDeletingDoes(rule: PriceWindow, rules: PriceWindow[], line: string | null): string {
   const index = rules.findIndex((one) => one.id === rule.id);
   const isLast = index === rules.length - 1;
   const after = isLast
     ? `Rule ${index} then runs until the close.`
     : 'The rules after it move up one place.';
-  return `${savedRuleSummary(rule, symbol, isLast, move)}. ${after}`;
+  return withSavedLine(line, after);
 }
 
 /**
@@ -233,7 +232,7 @@ export function SavedPriceRules({ schedule, symbol }: PriceRulesSurroundings) {
     if (canChange && progressionId !== null) {
       return <ChangeableRules rules={savedRules} progressionId={progressionId} {...surroundings} />;
     }
-    return <SavedRuleList rules={savedRules} {...surroundings} />;
+    return <SavedRuleList rules={savedRules} isClocked={isClocked} />;
   }
 
   function noRules() {

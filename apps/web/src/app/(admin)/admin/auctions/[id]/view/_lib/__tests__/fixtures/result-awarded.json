@@ -1,0 +1,52 @@
+{
+  "settlements": [
+    {
+      "awardId": "6b2f8a50847646b18de60747",
+      "participantId": "6b2f8a3a847646b18de606ba",
+      "steps": [
+        {
+          "stepId": "6b2f8a3a847646b18de606aa",
+          "name": "Winning amount",
+          "type": {
+            "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+          },
+          "mandatory": true,
+          "progress": {
+            "awardId": "6b2f8a50847646b18de60747",
+            "duplicatePayment": null,
+            "evidence": null,
+            "history": [
+              {
+                "action": {
+                  "OPENED": "Opened"
+                },
+                "from": null,
+                "to": {
+                  "PENDING": "Pending"
+                },
+                "actedAt": "2026-12-26T15:05:10.365+05:30",
+                "actor": "system",
+                "onBehalf": false,
+                "reason": null,
+                "evidence": null
+              }
+            ],
+            "latePayment": null,
+            "openedAt": "2026-12-26T15:05:10.365+05:30",
+            "rejectionReason": null,
+            "state": {
+              "PENDING": "Pending"
+            },
+            "stepId": "6b2f8a3a847646b18de606aa",
+            "stepType": {
+              "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+            },
+            "updatedAt": "2026-12-26T15:05:10.365+05:30"
+          },
+          "dueAt": "2026-12-26T15:05:18.365+05:30",
+          "missed": false
+        }
+      ]
+    }
+  ]
+}

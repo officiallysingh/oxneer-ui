@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56af3/invitation/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-not-applicable",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56af3/invitation/cancel",
+    "method": "POST",
+    "code": "invitation-not-applicable",
+    "title": "Conflict",
+    "detail": "Invitation not Applicable",
+    "timestamp": "2026-12-26T14:00:58.457752+05:30",
+    "traceId": "2fe7c599899549ac326f9de8439451dd"
+  }
+}

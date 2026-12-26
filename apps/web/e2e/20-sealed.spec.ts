@@ -22,6 +22,8 @@ import {
   held,
   openPublishDialog,
   openSetup,
+  platformLineOf,
+  priceRuleLinesOf,
   saveAndGoOn,
   schedule,
   statusOf,
@@ -32,6 +34,8 @@ import type { ApiSession } from './support/session';
 
 const editor = (page: Page): Locator =>
   page.getByRole('group', { name: 'Rules for sealed offers', exact: true });
+/** Where the saved rules are listed: the wizard's summary beside the screen says the same line. */
+const sealedSection = (page: Page): Locator => page.getByRole('region', { name: 'Sealed offers' });
 const editRules = (page: Page): Locator =>
   page.getByRole('button', { name: 'Edit the rules for sealed offers' });
 
@@ -40,6 +44,10 @@ const typesHeldBy = (auction: Auction): string[] =>
   (auction.policies ?? []).map((policy) => nameOf(policy.type));
 
 /** The sealed offer policy the backend holds: "2 true". */
+/** The saved rules for sealed offers in the platform's line, which their row shows as it is. */
+const sealedLineOf = (viewer: ApiSession, auctionId: string) =>
+  platformLineOf(viewer, auctionId, 'SEALED_OFFER_POLICY');
+
 function sealedOffersOf(auction: Auction): string | null {
   const policy = (auction.policies ?? []).find(
     (one) => nameOf(one.type) === 'SEALED_OFFER_POLICY',
@@ -88,14 +96,12 @@ test('a sealed auction is set on the screen with how its offers are replaced, re
     [],
   );
 
-  // Read back by the screen: the mechanism, and the policy in a line.
+  // Read back by the screen: the mechanism, and the policy in the platform's line.
   await openSetup(page, draft.id, 2);
   await expect(choice(page, 'Mechanism', 'Sealed')).toBeChecked();
-  await expect(
-    page.getByText(
-      'One sealed offer each; it may be replaced 2 times, each time by a higher offer',
-    ),
-  ).toBeVisible();
+  const firstLine = await sealedLineOf(viewer, draft.id);
+  expect(firstLine).toMatch(/2 times/);
+  await expect(sealedSection(page).getByText(firstLine, { exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Price rules' })).toHaveCount(0);
 
   // Changed on its own, under its own id.
@@ -104,8 +110,12 @@ test('a sealed auction is set on the screen with how its offers are replaced, re
   await editor(page).getByRole('switch', { name: 'Improving only' }).click();
   await editor(page).getByRole('button', { name: 'Save rules' }).click();
   await expect(editor(page)).toHaveCount(0);
-  await expect(page.getByText('One sealed offer each; it may be replaced once')).toBeVisible();
   expect(sealedOffersOf(await held(viewer, draft.id))).toBe('1 false');
+  // The row says the changed rules in the platform's line, never the one of before.
+  const changedLine = await sealedLineOf(viewer, draft.id);
+  expect(changedLine).not.toBe(firstLine);
+  await expect(sealedSection(page).getByText(changedLine, { exact: true })).toBeVisible();
+  await expect(sealedSection(page).getByText(firstLine, { exact: true })).toHaveCount(0);
 
   // No replacement at all: the first offer is final.
   await editRules(page).click();
@@ -113,8 +123,10 @@ test('a sealed auction is set on the screen with how its offers are replaced, re
   await expect(editor(page).getByRole('switch', { name: 'Improving only' })).toBeDisabled();
   await editor(page).getByRole('button', { name: 'Save rules' }).click();
   await expect(editor(page)).toHaveCount(0);
-  await expect(page.getByText('One sealed offer each; it is final')).toBeVisible();
   expect(sealedOffersOf(await held(viewer, draft.id))).toMatch(/^0 /);
+  const finalLine = await sealedLineOf(viewer, draft.id);
+  expect(finalLine).not.toBe(changedLine);
+  await expect(sealedSection(page).getByText(finalLine, { exact: true })).toBeVisible();
 
   // The wizard kept the auction's version through both changes: the protocol is saved without a question.
   await choice(page, 'Offer visibility', 'Rank').click();
@@ -135,7 +147,7 @@ test('a sealed auction is set on the screen with how its offers are replaced, re
 
   // Published, its rules are shown and no longer changed.
   await openSetup(page, draft.id, 2);
-  await expect(page.getByText('One sealed offer each; it is final')).toBeVisible();
+  await expect(sealedSection(page).getByText(finalLine, { exact: true })).toBeVisible();
   await expect(editRules(page)).toHaveCount(0);
 });
 
@@ -319,11 +331,9 @@ test('an open auction made sealed: its price rules no longer apply and are delet
   await editor(page).getByLabel('Replacements allowed').fill('3');
   await editor(page).getByRole('button', { name: 'Add rules' }).click();
   await expect(editor(page)).toHaveCount(0);
-  await expect(
-    page.getByText(
-      'One sealed offer each; it may be replaced 3 times, each time by a higher offer',
-    ),
-  ).toBeVisible();
+  const addedLine = await sealedLineOf(viewer, draft.id);
+  expect(addedLine).toMatch(/3 times/);
+  await expect(sealedSection(page).getByText(addedLine, { exact: true })).toBeVisible();
   // Now that it is there, it is changed like any saved one.
   await expect(editRules(page)).toBeVisible();
   expect(sealedOffersOf(await held(viewer, draft.id))).toBe('3 true');
@@ -365,9 +375,11 @@ test('a sealed auction made clocked is given its first clock rule', async ({
   await firstRule(page).getByLabel('Floor price').fill('8000');
   await firstRule(page).getByRole('button', { name: 'Add rule' }).click();
   await expect(firstRule(page)).toHaveCount(0);
-  await expect(page.getByRole('list', { name: 'Clock rules' }).getByRole('listitem')).toHaveText([
-    /Drops ₹500 every 10 minutes, down to a floor of ₹8,000, until the close/,
-  ]);
+  const clockLines = await priceRuleLinesOf(viewer, draft.id);
+  expect(clockLines).toEqual([expect.stringMatching(/^Drops ₹500 .*floor of ₹8,000/)]);
+  await expect(page.getByRole('list', { name: 'Clock rules' }).getByRole('listitem')).toContainText(
+    clockLines,
+  );
 
   await deleteSealedRules(page).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete rules' }).click();

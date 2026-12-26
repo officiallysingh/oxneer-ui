@@ -36,6 +36,8 @@ test('a new auction is created with its settings, tags and start email, and each
   // Create: the screen's first save.
   await page.goto(`${AUCTIONS}/new`);
   await page.getByLabel('Title', { exact: true }).fill(title);
+  // No preset to start from: the backend has none yet, and the screen offers none before it.
+  await expect(page.getByLabel('Start from')).toHaveCount(0);
   await page.getByLabel('Description').fill(`${title}, described`);
   await addTag(page, 'apple');
   await addTag(page, 'used phone');

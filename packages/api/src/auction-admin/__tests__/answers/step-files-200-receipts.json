@@ -1,0 +1,21 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/workflow/6b2f8084847646b18de59532/blobs",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2f8084847646b18de5955c",
+      "bucket": "oxneer",
+      "fileName": "deposit-receipt.png",
+      "mediaType": "image/png",
+      "type": "IMAGE",
+      "size": "70B",
+      "classifier": "PAYMENT_RECEIPT",
+      "entityId": "6b2f8084847646b18de59541",
+      "partId": "6b2f8084847646b18de59532",
+      "owner": "e2e_worked.zmytxzdh",
+      "uploadedAt": "2026-12-26T14:23:24.608+05:30"
+    }
+  ]
+}

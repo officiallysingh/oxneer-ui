@@ -1,0 +1,186 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/components/6b2f7583847646b18de53727",
+  "status": 200,
+  "etag": "\"0\"",
+  "body": {
+    "id": "6b2f7583847646b18de53727",
+    "name": "Lane fifty recorded component",
+    "properties": [
+      {
+        "name": "brand",
+        "label": "Brand",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+            },
+            "message": "Property '${label}' at path: '${path}' must not be null, empty or whitespaces only"
+          },
+          {
+            "type": {
+              "SIZE": "Size"
+            },
+            "message": "Brand takes 2 to 40 characters",
+            "min": 2,
+            "max": 40
+          }
+        ],
+        "attributes": {
+          "html:placeholder": "Apple"
+        },
+        "defaultValue": "Apple"
+      },
+      {
+        "name": "display",
+        "label": "Display",
+        "dataType": {
+          "GROUP": "Group of Properties"
+        },
+        "required": false,
+        "properties": [
+          {
+            "name": "size",
+            "label": "Size (inches)",
+            "dataType": {
+              "BIG_DECIMAL": "Exact Decimal Number, recommended for Money, Tax etc."
+            },
+            "required": false,
+            "validators": [
+              {
+                "type": {
+                  "MIN": "Min"
+                },
+                "message": "Property '${label}' at path: '${path}' must be greater than or equal to: '${min}', but found as '${value}'",
+                "min": 1
+              }
+            ]
+          },
+          {
+            "name": "kind",
+            "label": "Kind",
+            "dataType": {
+              "STRING": "Text"
+            },
+            "required": false,
+            "validators": [
+              {
+                "type": {
+                  "ONE_OF": "One of the Options"
+                },
+                "message": "Property '${label}' at path: '${path}' must be one of: ${options}, but found as '${value}'",
+                "options": [
+                  {
+                    "value": "oled",
+                    "label": "OLED"
+                  },
+                  {
+                    "value": "lcd",
+                    "label": "LCD"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "colours",
+        "label": "Colours",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "validators": [
+          {
+            "type": {
+              "SIZE": "Size"
+            },
+            "message": "Property '${label}' at path: '${path}' size must be between '${min}' and '${max}', but found as '${value}'",
+            "min": 0,
+            "max": 5
+          }
+        ],
+        "items": {
+          "dataType": {
+            "STRING": "Text"
+          },
+          "validators": [
+            {
+              "type": {
+                "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+              },
+              "message": "Property '${label}' at path: '${path}' must not be null, empty or whitespaces only"
+            }
+          ],
+          "required": true
+        }
+      },
+      {
+        "name": "accessories",
+        "label": "Accessories",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "items": {
+          "dataType": {
+            "GROUP": "Group of Properties"
+          },
+          "properties": [
+            {
+              "name": "name",
+              "label": "Name",
+              "dataType": {
+                "STRING": "Text"
+              },
+              "required": true,
+              "validators": [
+                {
+                  "type": {
+                    "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+                  },
+                  "message": "Property '${label}' at path: '${path}' must not be null, empty or whitespaces only"
+                }
+              ]
+            },
+            {
+              "name": "original",
+              "label": "Original",
+              "dataType": {
+                "BOOLEAN": "Yes/No (True or False)"
+              },
+              "required": false,
+              "defaultValue": true
+            },
+            {
+              "name": "box",
+              "label": "Box",
+              "dataType": {
+                "GROUP": "Group of Properties"
+              },
+              "required": false,
+              "properties": [
+                {
+                  "name": "sealed",
+                  "label": "Sealed",
+                  "dataType": {
+                    "BOOLEAN": "Yes/No (True or False)"
+                  },
+                  "required": false
+                }
+              ]
+            }
+          ],
+          "required": false
+        }
+      }
+    ],
+    "description": "A component recorded by lane fifty",
+    "tags": ["recorded", "lane 50"]
+  }
+}

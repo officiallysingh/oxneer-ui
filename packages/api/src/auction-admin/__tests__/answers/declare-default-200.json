@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de60699/participants/6b2f8a3a847646b18de606ba/workflow/6b2f8a3a847646b18de606aa/declare-default",
+  "status": 200,
+  "etag": null,
+  "location": "http://localhost:8090/api/v1/auctions/6b2f8a3a847646b18de60699/participants/6b2f8a3a847646b18de606ba",
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

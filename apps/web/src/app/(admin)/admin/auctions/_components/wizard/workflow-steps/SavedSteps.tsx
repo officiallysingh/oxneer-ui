@@ -8,15 +8,11 @@ import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
 import { useAuctionSetup } from '../../../_context';
 import { useSavedStepChanges } from '../../../_hooks/useSavedStepChanges';
 import { useStepRules } from '../../../_hooks/useStepRules';
-import { approvalWords } from '../../../_lib/wizard/form-types';
 import {
-  PARTICIPATION_FORM_STEP,
   PHASE_WORDS,
-  isPaymentKind,
   kindsStillToAdd,
   newStepDraft,
   stepKindLabel,
-  stepLine,
   type SavedStep,
   type StepDraft,
   type StepKind,
@@ -25,6 +21,7 @@ import {
 } from '../../../_lib/wizard/workflow-steps';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 import { RuleIconButton } from '../offer-rules/RuleCardFrame';
+import { SavedLineText } from '../ui/InlineEditor';
 import { AddStepMenu } from './AddStepMenu';
 import { StepDraftEditor } from './StepDraftEditor';
 import { StepLineRow } from './StepLineRow';
@@ -37,16 +34,12 @@ interface Editing {
   saved: SavedStep | null;
 }
 
-const PAID_WORDS = { ONLINE: 'paid online', OFFLINE: 'paid offline' } as const;
-
-/** What else a line says of its step: who alone can do it, who approves it, how it is paid. */
+/**
+ * What else a line says of its step. Whether it is optional, by when it is due, who approves a
+ * form and how a payment is made are in the platform's line; who alone can complete it is not.
+ */
 function noteOf(step: SavedStep): string | null {
-  const notes = [
-    step.participantOnly ? PARTICIPANT_ONLY : null,
-    step.draft?.kind === PARTICIPATION_FORM_STEP ? approvalWords(step.draft.manualApproval) : null,
-    step.draft && isPaymentKind(step.draft.kind) ? PAID_WORDS[step.draft.mode] : null,
-  ].filter(Boolean);
-  return notes.length > 0 ? notes.join(' · ') : null;
+  return step.participantOnly ? PARTICIPANT_ONLY : null;
 }
 
 /** What deleting a step takes away, said before it is done. */
@@ -127,7 +120,7 @@ export function SavedSteps({
               key={step.id}
               name={step.name}
               kindLabel={step.kindLabel}
-              line={stepLine(step, phase)}
+              line={<SavedLineText id={step.id} />}
               note={noteOf(step)}
             >
               {canChange && step.draft && (

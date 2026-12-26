@@ -1,135 +1,99 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { masterApi, BankVM } from '@oxneer/api/legacy';
+import { useState } from 'react';
+import type { Bank } from '@oxneer/api';
 import { Landmark } from 'lucide-react';
-import { Button } from '@oxneer/ui';
+
 import PageHeader from '@/components/common/admin/PageHeader';
-import ErrorAlert from '@/components/common/admin/ErrorAlert';
-import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
-import { SearchInput } from '@/components/common/admin/SearchInput';
-import { ListToolbarActions } from '@/components/common/admin/ListToolbarActions';
-import { LoadingBlock, EmptyState } from '@/components/common/admin/ListState';
-import { RowActions } from '@/components/common/admin/RowActions';
-import { useFetchList } from '@/hooks/admin/useFetchList';
-import { AddBankDialog, EditBankDialog } from './_components/BankFormDialog';
+import { QuickSearchInput } from '@/components/common/admin/QuickSearchInput';
+import { TypeToConfirmDialog } from '@/components/common/admin/TypeToConfirmDialog';
+
+import {
+  ListBody,
+  ListHeaderActions,
+  RecordList,
+  RecordsEmptyState,
+} from '../_components/ListParts';
+import { useDialogTarget } from '../_hooks/useDialogTarget';
+import { BankFormDialog } from './_components/BankFormDialog';
+import { BankLine } from './_components/BankLine';
+import { useBankActionStates } from './_hooks/useBankActionStates';
+import { useBankDeletion } from './_hooks/useBankDeletion';
+import { useBanksList } from './_hooks/useBanksList';
+import { deleteWarning } from './_lib/bank-actions';
+import { searchedBanks, type BankTarget } from './_lib/bank-form';
+
+const ABOUT = 'The banks a bank account can be at';
 
 export default function BanksPage() {
-  const {
-    data: banks,
-    setData: setBanks,
-    isLoading,
-    error,
-    setError,
-    refresh,
-  } = useFetchList<BankVM>(() => masterApi.getBanks(), { errorMessage: 'Failed to load banks.' });
-  const [search, setSearch] = useState('');
+  const list = useBanksList();
+  const actions = useBankActionStates();
+  const deleteBank = useBankDeletion();
+  const form = useDialogTarget<BankTarget>();
+  const deleting = useDialogTarget<Bank>();
+  const [query, setQuery] = useState('');
 
-  const [addOpen, setAddOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<BankVM | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return banks;
-    return banks.filter(
-      (b) => b.name.toLowerCase().includes(q) || b.ifscPrefix.toLowerCase().includes(q),
-    );
-  }, [banks, search]);
-
-  const handleDelete = async (id: string) => {
-    setDeletingId(id);
-    setConfirmId(null);
-    try {
-      await masterApi.deleteBank(id);
-      setBanks((prev) => prev.filter((b) => b.id !== id));
-    } catch {
-      setError('Failed to delete bank.');
-    } finally {
-      setDeletingId(null);
-    }
-  };
+  const shown = searchedBanks(list.banks, query);
+  const add = actions.mayAdd
+    ? { label: 'Add bank', onClick: () => form.open({ kind: 'new' }) }
+    : null;
+  const count = `${list.banks.length} ${list.banks.length === 1 ? 'bank' : 'banks'}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Banks"
-        description="Manage bank accounts"
+        description={list.isLoading ? ABOUT : `${ABOUT} · ${count}`}
         actions={
-          <ListToolbarActions
-            onAdd={() => setAddOpen(true)}
-            addLabel="Add bank"
-            onRefresh={refresh}
-            refreshing={isLoading}
-          />
+          <ListHeaderActions onRefresh={list.refresh} isReading={list.isReading} add={add} />
         }
       />
 
-      {error && <ErrorAlert message={error} />}
-
-      <SearchInput
-        value={search}
-        onChange={setSearch}
-        placeholder="Search banks..."
-        className="max-w-sm"
+      <QuickSearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Search banks by name or IFSC prefix"
+        ariaLabel="Search banks"
+        shortcutKey="/"
+        className="max-w-[520px]"
       />
 
-      {isLoading ? (
-        <LoadingBlock message="Loading banks..." />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Landmark}
-          message={search.trim() ? 'No banks match your search.' : 'No banks yet.'}
-          hint={search.trim() ? 'Try a different search term.' : 'Add a bank to get started.'}
-          action={
-            !search.trim() ? (
-              <Button variant="gold" size="sm" onClick={() => setAddOpen(true)}>
-                Add bank
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="rounded-lg border border-border bg-card overflow-hidden divide-y divide-border">
-          {filtered.map((bank) => (
-            <div
-              key={bank.id}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors"
-            >
-              <Landmark className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <div className="flex-1 min-w-0">
-                <span className="font-medium text-foreground text-sm">{bank.name}</span>
-                <span className="font-mono text-xs text-muted-foreground ml-2">
-                  {bank.ifscPrefix}
-                </span>
-              </div>
-              <RowActions
-                size="sm"
-                editLabel="Edit bank"
-                deleteLabel="Delete bank"
-                deleting={deletingId === bank.id}
-                onEdit={() => setEditTarget(bank)}
-                onDelete={() => setConfirmId(bank.id)}
+      <ListBody list={list} what="list of banks">
+        {shown.length === 0 ? (
+          <RecordsEmptyState
+            icon={Landmark}
+            noun="banks"
+            hint="A person picks the bank of a bank account from this list."
+            searched={query.trim()}
+            searchLooksAt="the name and the IFSC prefix of a bank"
+            onClearSearch={() => setQuery('')}
+            add={add}
+          />
+        ) : (
+          <RecordList label="Banks">
+            {shown.map((bank) => (
+              <BankLine
+                key={bank.id}
+                bank={bank}
+                actions={actions}
+                onEdit={() => form.open({ kind: 'saved', saved: bank })}
+                onDelete={() => deleting.open(bank)}
               />
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </RecordList>
+        )}
+      </ListBody>
 
-      <AddBankDialog open={addOpen} onOpenChange={setAddOpen} onCreated={refresh} />
+      <BankFormDialog dialog={form} banks={list.banks} />
 
-      <EditBankDialog bank={editTarget} onClose={() => setEditTarget(null)} onUpdated={refresh} />
-
-      <ConfirmDialog
-        open={confirmId !== null}
-        title="Delete bank?"
-        description="This will permanently remove the bank."
-        confirmLabel="Delete"
-        onConfirm={() => {
-          if (confirmId) handleDelete(confirmId);
-        }}
-        onCancel={() => setConfirmId(null)}
+      <TypeToConfirmDialog
+        open={deleting.isOpen}
+        title={deleting.target ? `Delete ${deleting.target.name}?` : ''}
+        description={deleting.target ? deleteWarning(deleting.target) : ''}
+        confirmText={deleting.target?.name ?? ''}
+        confirmLabel="Delete bank"
+        onCancel={deleting.close}
+        onConfirm={() => (deleting.target ? deleteBank(deleting.target) : Promise.resolve(false))}
       />
     </div>
   );

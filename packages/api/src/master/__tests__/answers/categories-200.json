@@ -1,0 +1,22 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/categories",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2f542469c30fea363629c9",
+      "name": "Electronics",
+      "icon": "FaKeyboard"
+    },
+    {
+      "id": "6b2f6920847646b18de4bcaa",
+      "name": "Lane Fifty Recorded Goods",
+      "icon": "FaBox"
+    },
+    {
+      "id": "6b2f6921847646b18de4bcb0",
+      "name": "Lane Fifty Recorded Other"
+    }
+  ]
+}

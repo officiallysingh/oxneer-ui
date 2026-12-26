@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f86a3847646b18de5d7c3/participants/6b2f86a3847646b18de5d83f/workflow/6b2f86a3847646b18de5d823/confirm",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f86a3847646b18de5d7c3/participants/6b2f86a3847646b18de5d83f/workflow/6b2f86a3847646b18de5d823/confirm",
+    "method": "POST",
+    "code": "step-auction-not-published",
+    "title": "Conflict",
+    "detail": "A step before the Auction can be worked on only while the Auction can be entered, currently it is Cancelled",
+    "timestamp": "2026-12-26T14:49:32.564632+05:30",
+    "traceId": "38a1dc4cc452599be50d012806aeeab9"
+  }
+}

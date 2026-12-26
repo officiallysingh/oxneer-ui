@@ -12,14 +12,7 @@ import {
   type PriceRulePolicyInput,
 } from '@oxneer/api';
 
-import {
-  FIRST_CLOCK_RULE,
-  clockRuleInputOf,
-  clockRuleNameAt,
-  clockRuleProblem,
-  clockRuleSummary,
-  type ClockMove,
-} from './clock';
+import { FIRST_CLOCK_RULE, clockRuleInputOf, clockRuleNameAt, clockRuleProblem } from './clock';
 import {
   FIRST_RULE,
   MECHANISMS,
@@ -27,7 +20,6 @@ import {
   RULES_REFUSALS,
   priceRuleInputOf,
   priceRuleProblem,
-  priceRuleSummary,
   progressionNameOf,
   savedPriceRulesOf,
   typeNameOf,
@@ -53,18 +45,6 @@ export function savedMechanismOf(auction: Auction): AuctionMechanismName | null 
   if (!auction.protocol) return null;
   const mechanism: string = nameOf(auction.protocol.mechanism);
   return MECHANISMS.find((one) => one === mechanism) ?? null;
-}
-
-/** A saved rule in one line, whatever its kind. `move` is the way a clock rule moves the price. */
-export function savedRuleSummary(
-  rule: PriceWindow,
-  symbol: string,
-  isLast: boolean,
-  move: ClockMove,
-): string {
-  return rule.type === 'CLOCK'
-    ? clockRuleSummary(rule, symbol, isLast, move)
-    : priceRuleSummary(rule, symbol, isLast);
 }
 
 /** One rule as it is sent on its own: at its place (1, 2, 3…), the last until the close. */

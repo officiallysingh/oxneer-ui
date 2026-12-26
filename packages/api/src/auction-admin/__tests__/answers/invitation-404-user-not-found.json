@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6a05847646b18de4bdbf/invitations",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#user-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f6a05847646b18de4bdbf/invitations",
+    "method": "POST",
+    "code": "user-not-found",
+    "title": "Not Found",
+    "detail": "User not found",
+    "timestamp": "2026-12-26T12:47:26.088355+05:30",
+    "traceId": "2be1b01ca6167c4e0889daf6ef117075"
+  }
+}

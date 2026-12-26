@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@oxneer/ui';
+import { Button, Skeleton } from '@oxneer/ui';
 
 import { OPEN_EDITOR_SLOT, useOpenEditor } from '../../../_hooks/useOpenEditor';
+import { useSavedLine } from '../../../_hooks/useSavedLine';
 import { RowProblem } from '../offer-rules/DoesNotApply';
 
 /**
@@ -55,11 +56,43 @@ export function InlineEditor({
   );
 }
 
-/** A saved thing said in a line, with what can be done with it at the end. */
-export function SavedLine({ text, children }: { text: string; children?: ReactNode }) {
+/** Said in place of a line the summary did not give: it could not be read, or does not name the rule. */
+export const SAVED_LINE_NOT_READ = 'Saved. Its summary could not be read.';
+export const SAVED_LINE_BEING_READ = 'Reading its summary';
+
+/**
+ * A saved rule or step in the platform's line: the setup summary's sentence about it, as the
+ * review shows it. Never a sentence of the screen's own.
+ */
+export function SavedLineText({ id }: { id: string | null | undefined }) {
+  const { line, isBeingRead } = useSavedLine(id);
+  if (line) return <span data-slot="saved-line-text">{line}</span>;
+  if (isBeingRead) {
+    return (
+      <Skeleton
+        role="status"
+        aria-label={SAVED_LINE_BEING_READ}
+        className="inline-block h-4 w-56 max-w-full align-middle"
+      />
+    );
+  }
+  return <span className="text-muted-foreground">{SAVED_LINE_NOT_READ}</span>;
+}
+
+/** A saved rule said in the platform's line, with what can be done with it at the end. */
+export function SavedLine({
+  id,
+  children,
+}: {
+  /** The id of the saved rule or step. */
+  id: string | null | undefined;
+  children?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-1.5 text-sm">
-      <span className="min-w-0 flex-1 text-foreground">{text}</span>
+      <div className="min-w-0 flex-1 text-foreground">
+        <SavedLineText id={id} />
+      </div>
       {children}
     </div>
   );

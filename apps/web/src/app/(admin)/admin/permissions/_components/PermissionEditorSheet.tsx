@@ -1,58 +1,61 @@
 'use client';
 
-import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
+import type { Permission, Role } from '@oxneer/api';
 import { Sheet, SheetContent } from '@oxneer/ui';
-import type { ResourceGroup } from '@/lib/access/permission-matrix';
-import type { PermissionEditorTarget } from '../_lib/permission-form';
-import { CreatePermissionForm } from './CreatePermissionForm';
+
+import { usePermissionActionStates } from '../_hooks/usePermissionActionStates';
+import { isOffered } from '../_lib/permission-actions';
+import { fieldId } from '../_lib/permission-form';
+import { impliedBy } from '../_lib/permission-usage';
 import { EditPermissionForm } from './EditPermissionForm';
+import { PermissionDetails } from './PermissionDetails';
 
 interface PermissionEditorSheetProps {
-  /** null closes the sheet. */
-  target: PermissionEditorTarget | null;
-  groups: ResourceGroup[];
-  permissions: PermissionVM[];
-  usedBy: Map<string, RoleVM[]>;
+  /** The permission to show; null closes the sheet. */
+  permission: Permission | null;
+  all: readonly Permission[];
+  /** The roles that include it, or null for a viewer who is not shown roles. */
+  roles: Role[] | null;
   onClose: () => void;
-  onSaved: () => void;
 }
 
-/** Right-hand sheet for adding or editing a permission. */
+/** Right-hand sheet of one permission: its form for who may change it, its details otherwise. */
 export function PermissionEditorSheet({
-  target,
-  groups,
-  permissions,
-  usedBy,
+  permission,
+  all,
+  roles,
   onClose,
-  onSaved,
 }: PermissionEditorSheetProps) {
-  // Keyed so each open starts from fresh form state.
-  const key = !target
-    ? 'closed'
-    : target.mode === 'edit'
-      ? `edit-${target.permission.id}`
-      : 'create';
+  const mayEdit = isOffered(usePermissionActionStates(permission), 'edit');
+  const implied = permission ? impliedBy(permission, all) : [];
+
+  // Left to itself the sheet puts the cursor into its first field, the name, which nobody can
+  // change. It goes to the label for who edits, and to the sheet itself for who only reads.
+  const focusWhatIsWorkedOn = (event: Event) => {
+    event.preventDefault();
+    const opened = event.currentTarget as HTMLElement;
+    const labelInput = opened.querySelector<HTMLElement>(`#${fieldId('label')}`);
+    (mayEdit && labelInput ? labelInput : opened).focus();
+  };
+
   return (
-    <Sheet open={!!target} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 bg-background p-0 sm:max-w-[560px]">
-        {target?.mode === 'create' && (
-          <CreatePermissionForm
-            key={key}
-            initialResourceKey={target.resourceKey}
-            groups={groups}
-            permissions={permissions}
-            onClose={onClose}
-            onSaved={onSaved}
+    <Sheet open={!!permission} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        onOpenAutoFocus={focusWhatIsWorkedOn}
+        className="flex w-full flex-col gap-0 bg-background p-0 sm:max-w-[560px]"
+      >
+        {permission && mayEdit && (
+          // Keyed so that each permission opens with a form of its own.
+          <EditPermissionForm
+            key={permission.id}
+            permission={permission}
+            implied={implied}
+            roles={roles}
+            onSaved={onClose}
           />
         )}
-        {target?.mode === 'edit' && (
-          <EditPermissionForm
-            key={key}
-            permission={target.permission}
-            usedBy={usedBy.get(target.permission.id) ?? []}
-            onClose={onClose}
-            onSaved={onSaved}
-          />
+        {permission && !mayEdit && (
+          <PermissionDetails permission={permission} implied={implied} roles={roles} />
         )}
       </SheetContent>
     </Sheet>

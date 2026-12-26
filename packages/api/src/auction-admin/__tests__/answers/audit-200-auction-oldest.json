@@ -1,0 +1,557 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f77c9847646b18de54f71/audit-logs?page=2&size=4",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "type": "NewObject",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "type",
+      "propertyNameWithPath": "type",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "SIMPLE": "Simple"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "title",
+      "propertyNameWithPath": "title",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Seeded SCHEDULED auction.ukzsymik"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "description",
+      "propertyNameWithPath": "description",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Seeded SCHEDULED auction.ukzsymik, made by the seed"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "settings",
+      "propertyNameWithPath": "settings",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "auctioneers": ["e2e_auctioneer.dikapajc"],
+        "currency": "INR",
+        "reminderLeads": {
+          "preAuction": [],
+          "postAuction": []
+        },
+        "roundingMode": "HALF_UP",
+        "timeZone": "Asia/Kolkata"
+      }
+    },
+    {
+      "type": "ListChange",
+      "addedValues": [
+        {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        }
+      ],
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "changes": [
+        {
+          "addedValue": {
+            "id": "6b2f542469c30fea363629c9",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          },
+          "index": 0,
+          "value": {
+            "id": "6b2f542469c30fea363629c9",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        }
+      ],
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": [],
+      "leftSize": 0,
+      "propertyAdded": false,
+      "propertyName": "categories",
+      "propertyNameWithPath": "categories",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "removedValues": [],
+      "right": [
+        {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        }
+      ],
+      "rightSize": 1,
+      "valueAddedChanges": [
+        {
+          "addedValue": {
+            "id": "6b2f542469c30fea363629c9",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          },
+          "index": 0,
+          "value": {
+            "id": "6b2f542469c30fea363629c9",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        }
+      ],
+      "valueRemovedChanges": []
+    },
+    {
+      "type": "ListChange",
+      "addedValues": [
+        {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        }
+      ],
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "changes": [
+        {
+          "addedValue": {
+            "id": "6b2f542469c30fea363629ca",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "categoryId": "6b2f542469c30fea363629c9"
+          },
+          "index": 0,
+          "value": {
+            "id": "6b2f542469c30fea363629ca",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "categoryId": "6b2f542469c30fea363629c9"
+          }
+        }
+      ],
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": [],
+      "leftSize": 0,
+      "propertyAdded": false,
+      "propertyName": "subCategories",
+      "propertyNameWithPath": "subCategories",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "removedValues": [],
+      "right": [
+        {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        }
+      ],
+      "rightSize": 1,
+      "valueAddedChanges": [
+        {
+          "addedValue": {
+            "id": "6b2f542469c30fea363629ca",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "categoryId": "6b2f542469c30fea363629c9"
+          },
+          "index": 0,
+          "value": {
+            "id": "6b2f542469c30fea363629ca",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "categoryId": "6b2f542469c30fea363629c9"
+          }
+        }
+      ],
+      "valueRemovedChanges": []
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "direction",
+      "propertyNameWithPath": "direction",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "FORWARD": "Forward/Ascending Price - Sell side"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "accessibility",
+      "propertyNameWithPath": "accessibility",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "PUBLIC": "Public - Any registered user can view and participate"
+      }
+    },
+    {
+      "type": "ReferenceChange",
+      "leftObject": null,
+      "rightObject": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "unit",
+      "propertyNameWithPath": "unit",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "status",
+      "propertyNameWithPath": "status",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "type": {
+          "DRAFT": "Draft"
+        },
+        "changedAt": "2026-12-26T13:46:09.396+05:30",
+        "changedBy": "e2e_auctioneer.dikapajc"
+      }
+    },
+    {
+      "type": "ListChange",
+      "addedValues": [
+        {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      ],
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "changes": [
+        {
+          "addedValue": {
+            "number": 1,
+            "policyIds": [],
+            "protocol": null,
+            "roundPlan": {
+              "type": "SINGLE"
+            },
+            "schedule": null,
+            "startedAt": null
+          },
+          "index": 0,
+          "value": {
+            "number": 1,
+            "policyIds": [],
+            "protocol": null,
+            "roundPlan": {
+              "type": "SINGLE"
+            },
+            "schedule": null,
+            "startedAt": null
+          }
+        }
+      ],
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": [],
+      "leftSize": 0,
+      "propertyAdded": false,
+      "propertyName": "stages",
+      "propertyNameWithPath": "stages",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "removedValues": [],
+      "right": [
+        {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      ],
+      "rightSize": 1,
+      "valueAddedChanges": [
+        {
+          "addedValue": {
+            "number": 1,
+            "policyIds": [],
+            "protocol": null,
+            "roundPlan": {
+              "type": "SINGLE"
+            },
+            "schedule": null,
+            "startedAt": null
+          },
+          "index": 0,
+          "value": {
+            "number": 1,
+            "policyIds": [],
+            "protocol": null,
+            "roundPlan": {
+              "type": "SINGLE"
+            },
+            "schedule": null,
+            "startedAt": null
+          }
+        }
+      ],
+      "valueRemovedChanges": []
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f71",
+        "typeName": "SIMPLE"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f71",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "id",
+      "propertyNameWithPath": "id",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "6b2f77c9847646b18de54f71"
+    }
+  ]
+}

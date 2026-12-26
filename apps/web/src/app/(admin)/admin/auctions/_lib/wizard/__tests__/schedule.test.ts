@@ -17,7 +17,6 @@ import {
   softCloseOfferOf,
   softClosePolicyInputOf,
   softCloseRefusalOf,
-  softCloseSummary,
   withEndMode,
   zoneOfAuction,
   type ScheduleValues,
@@ -352,25 +351,6 @@ describe('a change of the end mode', () => {
       endMode: 'DURATION',
       duration: 'PT2H',
     });
-  });
-});
-
-describe('a soft close in a line', () => {
-  test.each([
-    [
-      { reference: 'FROM_AUCTION_END_TIME', minutes: 2, limit: 5 },
-      'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-    ],
-    [
-      { reference: 'FROM_AUCTION_END_TIME', minutes: 1, limit: 1 },
-      'Each late offer extends the auction by 1 minute from the end time, once at most',
-    ],
-    [
-      { reference: 'FROM_LATEST_OFFER_TIME', minutes: 3, limit: null },
-      'Each late offer extends the auction by 3 minutes from the time of that offer, with no limit',
-    ],
-  ] as const)('%j', (softClose, line) => {
-    expect(softCloseSummary(softClose)).toBe(line);
   });
 });
 

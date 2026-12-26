@@ -3,19 +3,19 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { firstNavItemFor } from '@/components/admin/nav-config';
+import { startNavItemFor } from '@/components/admin/nav-config';
 import { LoadingBlock } from '@/components/common/admin/ListState';
 import { useSession } from '@/hooks/useSession';
 
-/** The admin's start: the first area the person may open. The admin layout lets in only people who have one. */
+/** The admin's start: the area the person's work is in. The admin layout lets in only people who may open one. */
 export default function AdminStartPage() {
   const router = useRouter();
   const { viewer } = useSession();
-  const firstPage = firstNavItemFor(viewer);
+  const startPage = startNavItemFor(viewer);
 
   useEffect(() => {
-    if (firstPage) router.replace(firstPage.href);
-  }, [firstPage, router]);
+    if (startPage) router.replace(startPage.href);
+  }, [startPage, router]);
 
   return <LoadingBlock message="Opening the admin…" />;
 }

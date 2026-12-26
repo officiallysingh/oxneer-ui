@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f69ae847646b18de4bd1c/invitations",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invite-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f69ae847646b18de4bd1c/invitations",
+    "method": "POST",
+    "code": "invite-auction-not-published",
+    "title": "Conflict",
+    "detail": "Participants can be invited only while the Auction can be entered, from its publishing on",
+    "timestamp": "2026-12-26T12:45:59.070947+05:30",
+    "traceId": "5960c39c1132a705c2dbc058531c2ba2"
+  }
+}

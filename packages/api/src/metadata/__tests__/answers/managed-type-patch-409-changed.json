@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#resource-changed",
+    "status": 409,
+    "instance": "/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012",
+    "method": "PATCH",
+    "code": "resource-changed",
+    "title": "Conflict",
+    "detail": "This was changed after you opened it. Reload it and make your change again",
+    "timestamp": "2026-12-26T14:17:38.942309+05:30",
+    "traceId": "a05badf7c7251ea035018ef06bf26dc8"
+  }
+}

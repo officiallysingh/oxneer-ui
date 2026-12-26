@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import type { RoleVM } from '@oxneer/api/legacy';
+import type { Role } from '@oxneer/api';
+
 import { roleEditHref } from '../_lib/permission-usage';
 
-/** Role chip that opens the role in the Roles editor. */
-export function RoleLinkBadge({ role }: { role: Pick<RoleVM, 'id' | 'label'> }) {
+/** Role chip that opens the role in the Roles screen's sheet. */
+export function RoleLinkBadge({ role }: { role: Pick<Role, 'id' | 'label'> }) {
   return (
     <Link
       href={roleEditHref(role)}

@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/revoke",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T14:00:52.708143+05:30",
+    "traceId": "4de098140782bc4a2b20762a716210d2",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The reason for revoking the participation is required: the participant is emailed it",
+        "details": "Invalid value for property comments"
+      }
+    ]
+  }
+}

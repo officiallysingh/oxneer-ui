@@ -39,7 +39,7 @@ export function LeftoverPriceRules({
 
   return (
     <div className="space-y-2">
-      <SavedRuleList rules={rules} {...surroundings} />
+      <SavedRuleList rules={rules} isClocked={surroundings.isClocked} />
       <p className="text-[11px] text-warning">
         Price rules do not apply to a sealed auction: delete them.
       </p>

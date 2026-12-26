@@ -29,9 +29,8 @@ import { useUserActions } from './_hooks/useUserActions';
 import { useUsersFilters } from './_hooks/useUsersFilters';
 import { useUsersTable } from './_hooks/useUsersTable';
 import { useUserById } from './_hooks/useUserById';
-import { exportUsersCsv } from './_lib/export-users';
+import { exportMessage, exportUsersCsv, wasCutOff } from './_lib/export-users';
 import { bulkUserActions } from './_lib/user-actions';
-import { plural } from './_lib/user-display';
 import { activeStatusTab, applyStatusTab, hasAnyFilter } from './_lib/users-filters';
 import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from './_lib/users-list';
 
@@ -72,8 +71,10 @@ export default function UsersPage() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const n = await exportUsersCsv(filters);
-      toast.success(`Exported ${plural(n, 'user')}`);
+      const result = await exportUsersCsv(filters);
+      // A file that holds fewer users than the list counts must not read as the whole list.
+      const say = wasCutOff(result) ? toast.warning : toast.success;
+      say(exportMessage(result));
     } catch {
       toast.error('Export failed. Please try again.');
     } finally {

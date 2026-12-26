@@ -1,6 +1,6 @@
 import type { FormTypeRevision } from '@oxneer/api';
 
-import { approvalWords, changesLine, revisionLabel, revisionsNewestFirst } from '../form-types';
+import { changesLine, revisionLabel, revisionsNewestFirst } from '../form-types';
 
 // As the backend lists them (recorded: form-type-revisions-200.json).
 const REVISIONS: FormTypeRevision[] = [
@@ -45,12 +45,5 @@ describe('the versions of a form', () => {
     expect(changesLine([])).toBe('');
     expect(changesLine(null)).toBe('');
     expect(changesLine(undefined)).toBe('');
-  });
-});
-
-describe('who approves an entry of the participation form', () => {
-  test('is said in words', () => {
-    expect(approvalWords(true)).toBe('approved by the auctioneer');
-    expect(approvalWords(false)).toBe('approved automatically');
   });
 });

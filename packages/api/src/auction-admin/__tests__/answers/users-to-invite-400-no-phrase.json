@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/summaries",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-request",
+    "status": 400,
+    "instance": "/api/v1/users/summaries",
+    "method": "GET",
+    "code": "bad-request",
+    "title": "Bad Request",
+    "detail": "Required request parameter 'phrases' for method parameter type List is not present",
+    "timestamp": "2026-12-26T12:45:59.441469+05:30",
+    "traceId": "200ef4e800ceb2a36053ec016b2251fa"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/master/banks/6b2f731c847646b18de52291",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bank-not-found",
+    "status": 404,
+    "instance": "/api/v1/master/banks/6b2f731c847646b18de52291",
+    "method": "DELETE",
+    "code": "bank-not-found",
+    "title": "Not Found",
+    "detail": "Bank not found",
+    "timestamp": "2026-12-26T13:26:13.209758+05:30",
+    "traceId": "832f46b113c8ae1c6fa74f7476fa3bb1"
+  }
+}

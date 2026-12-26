@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v1/permissions?phrases=categories",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2f543969c30fea3638b2aa",
+      "name": "master.data.categories.read",
+      "label": "View Categories",
+      "description": "View Categories & Sub Categories",
+      "implied": []
+    },
+    {
+      "id": "6b2f543969c30fea3638b2ab",
+      "name": "master.data.categories.create",
+      "label": "Create Categories",
+      "description": "Create new Categories & Sub Categories",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2f543969c30fea3638b2ac",
+      "name": "master.data.categories.update",
+      "label": "Update Categories",
+      "description": "Modify Categories & Sub Categories Details",
+      "implied": ["master.data.categories.read"]
+    },
+    {
+      "id": "6b2f543969c30fea3638b2ad",
+      "name": "master.data.categories.delete",
+      "label": "Delete Categories",
+      "description": "Permanently Delete Categories & Sub Categories",
+      "implied": ["master.data.categories.read"]
+    }
+  ]
+}

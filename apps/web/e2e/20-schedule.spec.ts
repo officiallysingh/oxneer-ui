@@ -25,6 +25,7 @@ import {
   pickNextMonth,
   pickTime,
   platformDescription,
+  platformLineOf,
   railEntry,
   startField,
   statusOf,
@@ -116,6 +117,9 @@ async function scheduleWithSoftClose(viewer: ApiSession, auctionId: string) {
   );
 }
 
+/** The saved soft close in the platform's line, which its row shows as it is. */
+const softCloseLineOf = (viewer: ApiSession, auctionId: string) =>
+  platformLineOf(viewer, auctionId, 'SOFT_CLOSE_POLICY');
 const softCloseEditor = (page: Page) => page.getByRole('group', { name: 'Soft close' });
 
 async function saveAndGoOnToParticipation(page: Page) {
@@ -195,14 +199,12 @@ test('an open auction is scheduled for a set length with a soft close, each time
     new Date(start.getTime() + 3 * HOUR + 10 * MINUTE).toISOString(),
   );
 
-  // Read back: the schedule as saved, the soft close as its own line.
+  // Read back: the schedule as saved, the soft close in the platform's line.
   await openSetup(page, draft.id, 3);
   await expect(page.getByLabel('Hours')).toHaveValue('3');
-  await expect(
-    softCloseSection(page).getByText(
-      'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-    ),
-  ).toBeVisible();
+  const softCloseLine = await softCloseLineOf(viewer, draft.id);
+  expect(softCloseLine).toMatch(/2 minutes.*5 times/i);
+  await expect(softCloseSection(page).getByText(softCloseLine, { exact: true })).toBeVisible();
   await expect(
     softCloseSection(page).getByText(/^At the latest the auction closes 15 \w+ \d{4}, 1:40 PM IST/),
   ).toBeVisible();
@@ -314,11 +316,8 @@ test('the soft close of a scheduled open auction is changed on its own, removed,
   await openSetup(page, draft.id, 3);
 
   const softClose = softCloseSection(page);
-  await expect(
-    softClose.getByText(
-      'Each late offer extends the auction by 2 minutes from the end time, up to 5 times',
-    ),
-  ).toBeVisible();
+  const lineBefore = await softCloseLineOf(viewer, draft.id);
+  await expect(softClose.getByText(lineBefore, { exact: true })).toBeVisible();
   await expect(
     softClose.getByText(/^At the latest the auction closes 20 Dec 2027, 12:10 PM IST/),
   ).toBeVisible();
@@ -331,12 +330,12 @@ test('the soft close of a scheduled open auction is changed on its own, removed,
   await editor.getByLabel('By').fill('3');
   await editor.getByLabel('At most').fill('4');
   await editor.getByRole('button', { name: 'Save soft close' }).click();
-  await expect(
-    softClose.getByText(
-      'Each late offer extends the auction by 3 minutes from the time of that offer, up to 4 times',
-    ),
-  ).toBeVisible();
   await expect(editor).toHaveCount(0);
+  // The row says the changed soft close in the platform's line, never the one of before.
+  const lineChanged = await softCloseLineOf(viewer, draft.id);
+  expect(lineChanged).toMatch(/3 minutes.*4 times/i);
+  await expect(softClose.getByText(lineChanged, { exact: true })).toBeVisible();
+  await expect(softClose.getByText(lineBefore, { exact: true })).toHaveCount(0);
   await expect(
     softClose.getByText(/^At the latest the auction closes 20 Dec 2027, 12:12 PM IST/),
   ).toBeVisible();
@@ -363,12 +362,9 @@ test('the soft close of a scheduled open auction is changed on its own, removed,
   await expect(page.getByText('Save or cancel what you are editing first.')).toBeVisible();
   await expect(editor.getByLabel('By')).toHaveValue('1');
   await editor.getByRole('button', { name: 'Add soft close' }).click();
-  // The editor says the same line while it is open: saved is when it has closed.
   await expect(editor).toHaveCount(0);
   await expect(
-    softClose.getByText(
-      'Each late offer extends the auction by 1 minute from the end time, with no limit',
-    ),
+    softClose.getByText(await softCloseLineOf(viewer, draft.id), { exact: true }),
   ).toBeVisible();
   // The backend reads "no limit" back as 0 (BF-20-18).
   expect(softCloseOf(await held(viewer, draft.id))).toBe('FROM_AUCTION_END_TIME PT1M 0');

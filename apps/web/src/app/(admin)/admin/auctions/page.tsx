@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, RefreshCw } from 'lucide-react';
-import type { Auction } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 import { DataTable } from '@/components/common/data-table';
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
@@ -22,7 +21,6 @@ import { AuctionsEmptyState, AuctionsListSkeleton } from './_components/list/Auc
 import { AuctionsStatusTabs } from './_components/list/AuctionsStatusTabs';
 import { NeedsAttention, type AttentionEntry } from './_components/list/NeedsAttention';
 import { buildAuctionListColumns } from './_components/list/auctionListColumns';
-import { PublishDialog } from './_components/wizard/review/PublishDialog';
 import { useAuctionActions, type ActedOn } from './_hooks/useAuctionActions';
 import { useAuctionAttention } from './_hooks/useAuctionAttention';
 import { useListingNames } from './_hooks/useListingNames';
@@ -32,7 +30,7 @@ import { PAGE_SIZE_OPTIONS, useAuctionsList } from './_hooks/useAuctionsList';
 import { useAuctionStatusCounts } from './_hooks/useAuctionStatusCounts';
 import { auctionTitle } from './_lib/auction-display';
 import { sortOfTable, tableSortOf } from './_lib/auctions-list';
-import { setupPath } from './_lib/wizard/steps';
+import { REVIEW_STEP, setupPath } from './_lib/wizard/steps';
 import {
   categoryOptions as toCategoryOptions,
   hasAnyFilter,
@@ -42,7 +40,6 @@ import {
 
 /** The action a dialog asks about. Running an overdue auction asks with the platform's sentence. */
 type PendingAction =
-  | { kind: 'publish'; auction: Auction }
   | { kind: 'cancel' | 'delete'; auction: ActedOn }
   | { kind: 'run'; auction: ActedOn; message: string }
   | null;
@@ -79,7 +76,7 @@ export default function AuctionsPage() {
     onView: (a) => router.push(`/admin/auctions/${a.id}/view`),
     onEdit: (a) => router.push(setupPath(a.id)),
     onSchedule: (a) => router.push(setupPath(a.id, 3)),
-    onPublish: (a) => setPending({ kind: 'publish', auction: a }),
+    onReviewAndPublish: (a) => router.push(setupPath(a.id, REVIEW_STEP)),
     onCancel: (a) => setPending({ kind: 'cancel', auction: a }),
     onDelete: (a) => setPending({ kind: 'delete', auction: a }),
     busyIds: actions.busyIds,
@@ -205,10 +202,6 @@ export default function AuctionsPage() {
             <AuctionCard auction={a} handlers={handlers} attention={attention.byAuction} />
           )}
         />
-      )}
-
-      {pending?.kind === 'publish' && (
-        <PublishDialog auction={pending.auction} onClose={closeDialog} />
       )}
 
       <ConfirmDialog

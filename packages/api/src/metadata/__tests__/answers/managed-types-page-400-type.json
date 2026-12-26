@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types?type=CUSTOM_FORM",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-request",
+    "status": 400,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "GET",
+    "code": "bad-request",
+    "title": "Bad Request",
+    "detail": "Invalid value for parameter type",
+    "timestamp": "2026-12-26T14:04:01.363671+05:30",
+    "traceId": "cde928b4d3426e31c027dd58cd2bcbb7"
+  }
+}

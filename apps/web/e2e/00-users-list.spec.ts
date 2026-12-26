@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { listUsers, type Page as PageOf, type User } from '@oxneer/api';
 import type { Page, Response } from '@playwright/test';
 
+import { EXPORT_LIMIT } from '@/app/(admin)/admin/users/_lib/export-users';
 import { ROUTES } from '@/lib/routes';
 import { expect, test } from './support/fixtures';
 import { ONE_DOT_PNG } from './support/pictures';
@@ -272,9 +273,16 @@ test('the export holds the users the filters match', async ({
   const usernames = rows.slice(1).map((row) => row.split(',')[0]);
 
   const inAll = await listUsers(seededAdministrator.api, { size: 1 });
+  const everybody = inAll.page.totalRecords;
   expect(new Set(usernames).size).toBe(usernames.length);
-  // Other tests create users meanwhile, so the two counts may differ by those few.
-  expect(Math.abs(usernames.length - inAll.page.totalRecords)).toBeLessThan(10);
+  // One file holds at most EXPORT_LIMIT users. Other tests create users meanwhile, so the two
+  // counts may differ by those few.
+  expect(Math.abs(usernames.length - Math.min(everybody, EXPORT_LIMIT))).toBeLessThan(10);
+  // A database that many test runs filled holds more: the person is told the file was cut off.
+  if (everybody > EXPORT_LIMIT + 10) {
+    expect(usernames).toHaveLength(EXPORT_LIMIT);
+    await expect(page.getByText(/^Exported the first 5,000 of [\d,]+ users\./)).toBeVisible();
+  }
 });
 
 test('the rows’ places show while the first answer is on its way', async ({ page }) => {

@@ -30,8 +30,3 @@ export function changesLine(changes: readonly FormTypeChange[] | null | undefine
     .flatMap((change) => (change.type ? [`${CHANGE_WORDS[change.type]} ${change.path ?? ''}`] : []))
     .join(' · ');
 }
-
-/** Who lets a participant's entry of the participation form through. */
-export function approvalWords(manualApproval: boolean): string {
-  return manualApproval ? 'approved by the auctioneer' : 'approved automatically';
-}

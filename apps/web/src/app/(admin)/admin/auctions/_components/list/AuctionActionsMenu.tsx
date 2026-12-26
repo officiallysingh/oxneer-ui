@@ -33,7 +33,8 @@ export interface AuctionRowHandlers {
   onView: (auction: Auction) => void;
   onEdit: (auction: Auction) => void;
   onSchedule: (auction: Auction) => void;
-  onPublish: (auction: Auction) => void;
+  /** Opens the review: an auction is published there, where what it freezes can be read first. */
+  onReviewAndPublish: (auction: Auction) => void;
   onCancel: (auction: Auction) => void;
   onDelete: (auction: Auction) => void;
   busyIds: ReadonlySet<string>;
@@ -51,7 +52,11 @@ const ENTRIES: Record<AuctionAction, MenuEntry> = {
   view: { icon: Eye, label: 'View details', run: (handlers) => handlers.onView },
   edit: { icon: Pencil, label: 'Edit setup', run: (handlers) => handlers.onEdit },
   schedule: { icon: CalendarClock, label: 'Set schedule', run: (handlers) => handlers.onSchedule },
-  publish: { icon: Send, label: 'Publish auction…', run: (handlers) => handlers.onPublish },
+  publish: {
+    icon: Send,
+    label: 'Review and publish',
+    run: (handlers) => handlers.onReviewAndPublish,
+  },
   cancel: {
     icon: Ban,
     label: 'Cancel auction…',

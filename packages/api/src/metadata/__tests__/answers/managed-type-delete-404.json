@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/meta-data/managed-types/6b2f7bf8847646b18de575fa",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#managed-type-not-found",
+    "status": 404,
+    "instance": "/api/v1/meta-data/managed-types/6b2f7bf8847646b18de575fa",
+    "method": "DELETE",
+    "code": "managed-type-not-found",
+    "title": "Not Found",
+    "detail": "Managed Type not found",
+    "timestamp": "2026-12-26T14:04:01.586572+05:30",
+    "traceId": "26166ad2d76f6e9086b8219caddaa1f8"
+  }
+}

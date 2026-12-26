@@ -1,5 +1,3 @@
-import type { BasicsState } from './types';
-
 export type WizardStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface WizardStepMeta {
@@ -84,6 +82,9 @@ export function requestedStep(raw: string | null): WizardStepId {
   return WIZARD_STEPS.find((step) => step.id === requested)?.id ?? 1;
 }
 
+/** "Review and publish": the one place an auction is published from. */
+export const REVIEW_STEP: WizardStepId = 6;
+
 /** The address of an auction's setup, opened at one of its steps. */
 export function setupPath(auctionId: string, step?: WizardStepId): string {
   const path = `/admin/auctions/${auctionId}/edit`;
@@ -98,19 +99,3 @@ export const STEP_LABELS: Record<number, string> = Object.fromEntries(
 export const SETUP_STEPS: readonly WizardStepId[] = [1, 2, 3, 4, 5];
 
 export const isSetupStep = (step: number): boolean => step >= 1 && step <= 5;
-
-export const PRESETS = [
-  { value: 'none', label: 'None: I’ll set everything myself' },
-  { value: 'english', label: 'English: forward, open bidding, winner pays own bid' },
-  { value: 'reverseL1', label: 'Reverse L1: reverse, open bidding, rank only' },
-] as const;
-
-/**
- * Applies a preset to the Basics screen: the direction it stands for. The offer rules and the
- * award are set on their own screens, on the auction once it is created.
- */
-export function applyPreset(basics: BasicsState, preset: string): BasicsState {
-  if (preset === 'english') return { ...basics, preset, direction: 'FORWARD' };
-  if (preset === 'reverseL1') return { ...basics, preset, direction: 'REVERSE' };
-  return { ...basics, preset };
-}

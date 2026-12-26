@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b92847646b18de57221/participants/6b2f7b92847646b18de57241/invitation/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-already-declined",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b92847646b18de57221/participants/6b2f7b92847646b18de57241/invitation/cancel",
+    "method": "POST",
+    "code": "invitation-already-declined",
+    "title": "Conflict",
+    "detail": "Invitation already Declined",
+    "timestamp": "2026-12-26T14:02:18.925095+05:30",
+    "traceId": "91d8203489eac05f95ed2957aab86ac4"
+  }
+}

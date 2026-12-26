@@ -1,7 +1,14 @@
 /** What the specs of track 20 share: the list with one auction in it, and auctions the seed has no recipe for. */
 import { randomBytes } from 'node:crypto';
 
-import { createUser, getAuction, nameOf, type Auction, type AuctionStatusName } from '@oxneer/api';
+import {
+  createUser,
+  getAuction,
+  getSetupSummary,
+  nameOf,
+  type Auction,
+  type AuctionStatusName,
+} from '@oxneer/api';
 import { uniqueName } from '@oxneer/api/testing';
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -401,6 +408,79 @@ export async function held(viewer: ApiSession, auctionId: string): Promise<Aucti
   return (await getAuction(viewer.api, auctionId)).data;
 }
 
+/** What the journeys need of a saved rule or step to find the platform's line of it. */
+interface Saved {
+  id?: string;
+  type?: Parameters<typeof nameOf>[0];
+  order?: number;
+  policies?: Saved[];
+}
+
+const inOrder = (saved: Saved[]): Saved[] =>
+  [...saved].sort((one, other) => (one.order ?? 0) - (other.order ?? 0));
+
+/** The platform's line of every saved rule and step of the auction, by its id: the setup summary's points. */
+async function summaryLinesOf(
+  viewer: ApiSession,
+  auctionId: string,
+): Promise<ReadonlyMap<string, string>> {
+  const summary = await getSetupSummary(viewer.api, auctionId);
+  const lines = new Map<string, string>();
+  for (const point of Object.values(summary.steps ?? {}).flatMap((step) => step?.points ?? [])) {
+    if (point.id && point.text) lines.set(point.id, point.text);
+  }
+  return lines;
+}
+
+function lineIn(lines: ReadonlyMap<string, string>, saved: Saved): string {
+  const line = saved.id ? lines.get(saved.id) : undefined;
+  if (!line) throw new Error(`The setup summary has no line for the rule or step ${saved.id}`);
+  return line;
+}
+
+/** The price rules or clock rules the auction holds inside its price progression, in their order. */
+const priceRulesIn = (auction: Auction): Saved[] =>
+  ((auction.policies ?? []) as Saved[]).flatMap((rule) => inOrder(rule.policies ?? []));
+
+/**
+ * The platform's line of each saved rule or step of the given type, in the auction's order: what a
+ * saved row of the setup shows, as the setup summary words it. A price rule or a clock rule is
+ * found by its own type, inside the price progression.
+ */
+export async function platformLinesOf(
+  viewer: ApiSession,
+  auctionId: string,
+  type: string,
+): Promise<string[]> {
+  const auction = await held(viewer, auctionId);
+  const lines = await summaryLinesOf(viewer, auctionId);
+  return [
+    ...((auction.policies ?? []) as Saved[]),
+    ...priceRulesIn(auction),
+    ...inOrder((auction.workflow ?? []) as Saved[]),
+  ]
+    .filter((saved) => saved.type && nameOf(saved.type) === type)
+    .map((saved) => lineIn(lines, saved));
+}
+
+/** The platform's line of each price rule or clock rule of the auction, in the order they run. */
+export async function priceRuleLinesOf(viewer: ApiSession, auctionId: string): Promise<string[]> {
+  const auction = await held(viewer, auctionId);
+  const lines = await summaryLinesOf(viewer, auctionId);
+  return priceRulesIn(auction).map((rule) => lineIn(lines, rule));
+}
+
+/** The platform's line of the auction's one rule or step of the type. */
+export async function platformLineOf(
+  viewer: ApiSession,
+  auctionId: string,
+  type: string,
+): Promise<string> {
+  const [line, ...others] = await platformLinesOf(viewer, auctionId, type);
+  if (!line || others.length > 0) throw new Error(`The auction does not hold one ${type}`);
+  return line;
+}
+
 /** A start three days ahead and two hours of offers: all an auction with its offer rules needs besides. */
 export async function schedule(auctioneer: ApiSession, auctionId: string): Promise<void> {
   const { etag } = await getAuction(auctioneer.api, auctionId, []);
@@ -411,10 +491,23 @@ export async function schedule(auctioneer: ApiSession, auctionId: string): Promi
   });
 }
 
-export async function openPublishDialog(page: Page, title: string): Promise<Locator> {
+/** Whether the auction can be published, as its review says it at the top. */
+export const reviewHeadline = (page: Page): Locator =>
+  page.getByRole('status', { name: 'Whether the auction can be published' });
+
+/** From the list to the review of an auction: the row's "Review and publish". */
+export async function openReviewFromList(page: Page, title: string): Promise<void> {
   await findInList(page, title, 'draft');
   await openMenuOf(page, title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
+  await page.getByRole('menuitem', { name: 'Review and publish' }).click();
+  await expect(page).toHaveURL(/\/edit\?step=6$/);
+  await expect(reviewHeadline(page)).toBeVisible();
+}
+
+/** The question before publishing, reached as an auctioneer reaches it: list, review, dialog. */
+export async function openPublishDialog(page: Page, title: string): Promise<Locator> {
+  await openReviewFromList(page, title);
+  await page.getByRole('button', { name: 'Publish auction…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
   return dialog;
@@ -559,9 +652,7 @@ export async function publishFromReview(
   title: string,
   entryAnswer?: string,
 ): Promise<void> {
-  await expect(
-    page.getByRole('status', { name: 'Whether the auction can be published' }),
-  ).toContainText('Ready to publish');
+  await expect(reviewHeadline(page)).toContainText('Ready to publish');
   await page.getByRole('button', { name: 'Publish auction…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
@@ -578,8 +669,6 @@ export async function publishFromReview(
 
   await expect(page.getByText(`Published “${title}”`)).toBeVisible();
   // The wizard follows: frozen, with nothing left to publish.
-  await expect(
-    page.getByRole('status', { name: 'Whether the auction can be published' }),
-  ).toContainText(/setup is frozen/);
+  await expect(reviewHeadline(page)).toContainText(/setup is frozen/);
   await expect(page.getByRole('button', { name: 'Publish auction…' })).toHaveCount(0);
 }

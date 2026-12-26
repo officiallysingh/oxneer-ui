@@ -10,7 +10,6 @@ import {
   placesForNewRule,
   previewNameAt,
   rulesToDescribe,
-  savedRuleSummary,
   ruleInputAt,
   ruleProblemOf,
   ruleRefusalOf,
@@ -217,15 +216,6 @@ describe('a saved clock rule, on its own', () => {
     );
     expect(ruleProblemOf(clockRule({ clockStopAt: '' }), 'New rule', false)).toBe(
       'New rule: give the price the clock stops at, above zero.',
-    );
-  });
-
-  test('is said in one line as a clock rule, an open rule as an open one', () => {
-    expect(savedRuleSummary(LAST, '₹', true, { falls: true })).toBe(
-      'Drops ₹500 every 10 minutes, down to a floor of ₹8,000, until the close',
-    );
-    expect(savedRuleSummary(rule({ duration: 'PT30M' }), '₹', false, { falls: true })).toBe(
-      'Steps of ₹1,000 (1, 2 or 5 steps), for 30 minutes',
     );
   });
 

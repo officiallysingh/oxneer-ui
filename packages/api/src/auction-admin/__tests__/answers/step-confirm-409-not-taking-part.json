@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f86a2847646b18de5d78b/participants/6b2f86a3847646b18de5d7ad/workflow/6b2f86a2847646b18de5d798/confirm",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-participant-not-taking-part",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f86a2847646b18de5d78b/participants/6b2f86a3847646b18de5d7ad/workflow/6b2f86a2847646b18de5d798/confirm",
+    "method": "POST",
+    "code": "step-participant-not-taking-part",
+    "title": "Conflict",
+    "detail": "The participant does not take part in the Auction yet (invitation: Invited): they accept the invitation, or join a public Auction, before its steps are worked on",
+    "timestamp": "2026-12-26T14:49:31.188536+05:30",
+    "traceId": "0e0085aae563bffd6eb61898690f1666"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/roles/6b2f60cf847646b18de46deb",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#role-not-found",
+    "status": 404,
+    "instance": "/api/v1/roles/6b2f60cf847646b18de46deb",
+    "method": "GET",
+    "code": "role-not-found",
+    "title": "Not Found",
+    "detail": "Role not found",
+    "timestamp": "2026-12-26T12:08:08.650962+05:30",
+    "traceId": "4e9794e0ac6b866c6aad4c8d72d03932"
+  }
+}

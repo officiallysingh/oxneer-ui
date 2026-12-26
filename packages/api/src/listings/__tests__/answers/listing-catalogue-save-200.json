@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2f8e47847646b18de62337",
+  "status": 200,
+  "etag": "\"5\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/listings/6b2f8e47847646b18de62337"
+}

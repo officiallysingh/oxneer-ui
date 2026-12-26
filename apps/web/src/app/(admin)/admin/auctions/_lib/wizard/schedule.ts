@@ -378,19 +378,6 @@ export function latestCloseOf(values: ScheduleValues, zone: string): Date | null
   return softClose && close ? latestCloseAfter(close, softClose) : null;
 }
 
-const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
-function limitWords(limit: number | null): string {
-  if (limit === null) return 'with no limit';
-  return limit === 1 ? 'once at most' : `up to ${limit} times`;
-}
-
-/** "Each late offer extends the auction by 2 minutes from the end time, up to 5 times" */
-export function softCloseSummary({ reference, minutes, limit }: SoftClose): string {
-  const from = reference === 'FROM_AUCTION_END_TIME' ? 'the end time' : 'the time of that offer';
-  return `Each late offer extends the auction by ${counted(minutes, 'minute')} from ${from}, ${limitWords(limit)}`;
-}
-
 // ---------- a refused change of the saved soft close
 
 const SOFT_CLOSE_POLICY_REFUSALS: PolicyRefusals = {

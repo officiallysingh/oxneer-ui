@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "A managed type with this name already exists",
+    "timestamp": "2026-12-26T14:09:47.559379+05:30",
+    "traceId": "a0cbdc1be9e4a0e6429dde2c02d622a9"
+  }
+}

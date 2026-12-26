@@ -1,151 +1,91 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
-import { adminApi, getApiErrorMessage, type PermissionVM, type RoleVM } from '@oxneer/api/legacy';
-import { Button, Tabs, TabsList, TabsTrigger, toast } from '@oxneer/ui';
+import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { Button, Tabs, TabsList, TabsTrigger, cn } from '@oxneer/ui';
+
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import PageHeader from '@/components/common/admin/PageHeader';
+import { ProblemState } from '@/components/common/admin/ProblemState';
 import { QuickSearchInput } from '@/components/common/admin/QuickSearchInput';
 import { TabCount } from '@/components/common/admin/TabCount';
 import Tip from '@/components/common/admin/Tip';
-import { useAccessCatalog } from '@/hooks/admin';
-import { groupByResource } from '@/lib/access/permission-matrix';
 import { copyText } from '@/lib/clipboard';
+
 import type { PermissionRowHandlers } from './_components/PermissionActionsMenu';
-import { DeletePermissionDialog } from './_components/DeletePermissionDialog';
 import { PermissionEditorSheet } from './_components/PermissionEditorSheet';
 import {
   PermissionsEmptyState,
   PermissionsListSkeleton,
 } from './_components/PermissionsListStates';
 import { PermissionsTable } from './_components/PermissionsTable';
-import { UnusedPermissionsView } from './_components/UnusedPermissionsView';
-import type { PermissionEditorTarget } from './_lib/permission-form';
-import { matchesQuery, rolesByPermission } from './_lib/permission-usage';
+import { usePermissionsList } from './_hooks/usePermissionsList';
+import { searchedGroups, unusedIn } from './_lib/permission-usage';
 
+/** `unused`: the permissions no role includes. Offered only to a viewer who is shown roles. */
 type View = 'all' | 'unused';
 
+const NOTHING_COLLAPSED: ReadonlySet<string> = new Set();
+
 export default function PermissionsPage() {
-  const catalog = useAccessCatalog();
+  const list = usePermissionsList();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<View>('all');
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const [editor, setEditor] = useState<PermissionEditorTarget | null>(null);
-  const [deleting, setDeleting] = useState<PermissionVM | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const usedBy = useMemo(() => rolesByPermission(catalog.roles), [catalog.roles]);
-  const groups = useMemo(() => groupByResource(catalog.permissions), [catalog.permissions]);
-  const unused = useMemo(
-    () => catalog.permissions.filter((p) => !usedBy.has(p.id)),
-    [catalog.permissions, usedBy],
-  );
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NOTHING_COLLAPSED);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const searching = query.trim().length > 0;
-  const visibleGroups = useMemo(
-    () =>
-      groups
-        .map((g) => ({ ...g, permissions: g.permissions.filter((p) => matchesQuery(p, query)) }))
-        .filter((g) => g.permissions.length > 0),
-    [groups, query],
-  );
-  const visibleUnused = useMemo(
-    () => unused.filter((p) => matchesQuery(p, query)),
-    [unused, query],
-  );
+  const unusedGroups = unusedIn(list.groups, list.usedBy);
+  const shownView: View = list.showsRoles ? view : 'all';
+  const groups = searchedGroups(shownView === 'unused' ? unusedGroups : list.groups, query);
+  const unusedCount = unusedGroups.reduce((count, group) => count + group.permissions.length, 0);
+  const resourceCount = list.groups.filter((group) => group.key).length;
+  // The sheet shows the permission as the list has it now, also after its own save.
+  const opened = list.permissions.find((permission) => permission.id === openId) ?? null;
 
   const allExpanded = collapsed.size === 0;
   const toggleGroup = (key: string) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+    setCollapsed((before) => {
+      const next = new Set(before);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
 
-  const addToRole = async (permission: PermissionVM, role: RoleVM) => {
-    setBusyId(permission.id);
-    try {
-      const ids = (role.permissions ?? []).map((p) => p.id);
-      await adminApi.updateRole(role.id, { permissions: [...ids, permission.id] });
-      toast.success(`${permission.label} added to ${role.label}`);
-      catalog.refresh();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Couldn’t update the role. Please try again.'));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const deletePermission = async (permission: PermissionVM) => {
-    try {
-      await adminApi.deletePermission(permission.id);
-      catalog.removePermission(permission.id);
-      toast.success(`${permission.label} deleted`);
-      return true;
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Couldn’t delete the permission. Please try again.'));
-      return false;
-    }
-  };
-
   const handlers: PermissionRowHandlers = {
-    onEdit: (permission) => setEditor({ mode: 'edit', permission }),
+    onOpen: (permission) => setOpenId(permission.id),
     onCopyName: (permission) => copyText(permission.name),
-    onDelete: setDeleting,
-    onAddToRole: addToRole,
-    busyId,
   };
 
-  const openCreate = () => setEditor({ mode: 'create' });
-  const firstLoad = catalog.isLoading && catalog.permissions.length === 0;
-  const resourceCount = groups.filter((g) => g.key).length;
-
-  const renderBody = () => {
-    if (firstLoad) return <PermissionsListSkeleton />;
-    const emptyProps = { query, onClearSearch: () => setQuery(''), onAdd: openCreate };
-    if (view === 'unused') {
-      if (visibleUnused.length > 0)
-        return (
-          <UnusedPermissionsView
-            permissions={visibleUnused}
-            roles={catalog.roles}
-            handlers={handlers}
-          />
-        );
-      return <PermissionsEmptyState kind={searching ? 'no-results' : 'all-used'} {...emptyProps} />;
-    }
-    if (visibleGroups.length > 0)
-      return (
-        <PermissionsTable
-          groups={visibleGroups}
-          usedBy={usedBy}
-          // While searching, show every matching group open.
-          collapsed={searching ? new Set() : collapsed}
-          onToggleGroup={toggleGroup}
-          handlers={handlers}
-        />
-      );
-    return <PermissionsEmptyState kind={searching ? 'no-results' : 'none'} {...emptyProps} />;
-  };
+  const emptyKind = searching ? 'no-results' : shownView === 'unused' ? 'all-used' : 'none';
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Permissions"
         description={
-          firstLoad
+          list.isLoading
             ? 'The individual actions roles are built from'
-            : `The individual actions roles are built from · ${catalog.permissions.length} permissions in ${resourceCount} ${resourceCount === 1 ? 'resource' : 'resources'}`
+            : `The individual actions roles are built from · ${list.permissions.length} permissions in ${resourceCount} ${resourceCount === 1 ? 'resource' : 'resources'}`
         }
         actions={
-          <Button onClick={openCreate}>
-            <Plus />
-            Add permission
-          </Button>
+          <Tip label="Refresh">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={list.refresh}
+              disabled={list.isReading}
+              aria-label="Refresh"
+            >
+              <RefreshCw className={cn(list.isReading && 'animate-spin')} />
+            </Button>
+          </Tip>
         }
       />
+
+      <p className="text-sm text-muted-foreground">
+        Permissions are part of the platform: none can be added or deleted. You can change how one
+        is called and described.
+      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <QuickSearchInput
@@ -154,65 +94,89 @@ export default function PermissionsPage() {
           placeholder="Search by label, name or description"
           ariaLabel="Search permissions"
           shortcutKey="/"
-          className="max-w-[520px] flex-[1_1_360px]"
+          className="max-w-[520px] flex-[1_1_280px]"
         />
-        <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-          <TabsList className="h-10" aria-label="Show">
-            <TabsTrigger value="all" className="group gap-2">
-              All
-              <TabCount n={firstLoad ? undefined : catalog.permissions.length} />
-            </TabsTrigger>
-            <TabsTrigger value="unused" className="group gap-2">
-              Not in any role
-              <TabCount n={firstLoad ? undefined : unused.length} />
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div className="flex-1" />
-        {view === 'all' && !searching && groups.length > 0 && (
+        {list.showsRoles && (
+          <Tabs value={view} onValueChange={(chosen) => setView(chosen as View)}>
+            <TabsList className="h-10" aria-label="Show">
+              <TabsTrigger value="all" className="group gap-2">
+                All
+                <TabCount n={list.isLoading ? undefined : list.permissions.length} />
+              </TabsTrigger>
+              <TabsTrigger value="unused" className="group gap-2">
+                Not in any role
+                <TabCount n={list.isLoading ? undefined : unusedCount} />
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+        <div className="hidden flex-1 md:block" />
+        {!searching && groups.length > 0 && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() =>
-              setCollapsed(allExpanded ? new Set(groups.map((g) => g.key)) : new Set())
+              setCollapsed(
+                allExpanded ? new Set(list.groups.map((group) => group.key)) : NOTHING_COLLAPSED,
+              )
             }
           >
             {allExpanded ? 'Collapse all' : 'Expand all'}
           </Button>
         )}
-        <Tip label="Refresh">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9"
-            onClick={catalog.refresh}
-            disabled={catalog.isLoading}
-            aria-label="Refresh"
-          >
-            <RefreshCw className={catalog.isLoading ? 'animate-spin' : ''} />
-          </Button>
-        </Tip>
       </div>
 
-      {catalog.error && <ErrorAlert message={catalog.error} />}
+      {list.problem && list.hasRowsReadBefore && (
+        <ErrorAlert message="The list could not be read again. It shows what was read last." />
+      )}
 
-      {renderBody()}
+      <PermissionsBody
+        list={list}
+        isEmpty={groups.length === 0}
+        empty={
+          <PermissionsEmptyState
+            kind={emptyKind}
+            query={query}
+            onClearSearch={() => setQuery('')}
+          />
+        }
+      >
+        <PermissionsTable
+          groups={groups}
+          all={list.permissions}
+          showsRoles={list.showsRoles}
+          usedBy={list.usedBy}
+          // While searching, every group with a match is open.
+          collapsed={searching ? NOTHING_COLLAPSED : collapsed}
+          onToggleGroup={toggleGroup}
+          handlers={handlers}
+        />
+      </PermissionsBody>
 
       <PermissionEditorSheet
-        target={editor}
-        groups={groups}
-        permissions={catalog.permissions}
-        usedBy={usedBy}
-        onClose={() => setEditor(null)}
-        onSaved={catalog.refresh}
-      />
-
-      <DeletePermissionDialog
-        permission={deleting}
-        usedBy={deleting ? (usedBy.get(deleting.id) ?? []) : []}
-        onCancel={() => setDeleting(null)}
-        onConfirm={deletePermission}
+        permission={opened}
+        all={list.permissions}
+        roles={opened && list.showsRoles ? (list.usedBy.get(opened.id) ?? []) : null}
+        onClose={() => setOpenId(null)}
       />
     </div>
   );
+}
+
+interface PermissionsBodyProps {
+  list: ReturnType<typeof usePermissionsList>;
+  isEmpty: boolean;
+  empty: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/** The list, or what stands for it: a problem with nothing read, the skeleton, the empty state. */
+function PermissionsBody({ list, isEmpty, empty, children }: PermissionsBodyProps) {
+  if (list.problem && !list.hasRowsReadBefore) {
+    return (
+      <ProblemState problem={list.problem} what="list of permissions" onRetry={list.refresh} />
+    );
+  }
+  if (list.isLoading) return <PermissionsListSkeleton />;
+  return <>{isEmpty ? empty : children}</>;
 }

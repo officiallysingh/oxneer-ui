@@ -1,0 +1,205 @@
+{
+  "publishable": false,
+  "entryCloseRequired": true,
+  "steps": {
+    "BASICS_AND_UNIT": {
+      "step": "BASICS_AND_UNIT",
+      "name": "Basics and unit",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.basics.reserve.price.not.set",
+          "message": "No reserve price, so any final price is accepted"
+        }
+      ],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "DIRECTION",
+          "text": "Forward auction, selling"
+        },
+        {
+          "kind": "SETTING",
+          "type": "ACCESSIBILITY",
+          "text": "Open to everyone"
+        },
+        {
+          "kind": "SETTING",
+          "type": "UNIT",
+          "text": "Single unit: Phone for DRAFT lot.blcfgblm, opening price ₹10,000"
+        },
+        {
+          "kind": "SETTING",
+          "type": "AUCTIONEERS",
+          "text": "Told by email of what waits for a decision: e2e_auctioneer.pcdxdkcz"
+        },
+        {
+          "kind": "POLICY",
+          "type": "RESERVE_PRICE_POLICY",
+          "text": "No reserve price"
+        }
+      ],
+      "evaluations": []
+    },
+    "OFFER_RULES": {
+      "step": "OFFER_RULES",
+      "name": "Offer rules",
+      "complete": true,
+      "missing": [],
+      "warnings": [],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "MECHANISM",
+          "text": "Sealed bids, opened together at the end"
+        },
+        {
+          "kind": "SETTING",
+          "type": "PARTICIPANT_VISIBILITY",
+          "text": "Participants do not see each other"
+        },
+        {
+          "kind": "SETTING",
+          "type": "OFFER_VISIBILITY",
+          "text": "Participants see no other bids; once they are opened, their own rank, never the winning price"
+        }
+      ],
+      "evaluations": [
+        {
+          "kind": "POLICY",
+          "type": "SEALED_OFFER_POLICY",
+          "id": "6b2f7214847646b18de51a56",
+          "evaluation": {
+            "subject": {
+              "id": "6b2f7214847646b18de51a56",
+              "name": "Sealed Offer Policy",
+              "description": "Sealed Offer Policy",
+              "order": 1,
+              "type": {
+                "SEALED_OFFER_POLICY": "Sealed Offer Policy"
+              },
+              "phase": {
+                "AUCTION": "Applies while the auction is in running"
+              },
+              "revisions": 1,
+              "improvingOnly": true
+            },
+            "result": "One sealed Bid per bidder, at or above ₹10000. It may be replaced once, by a higher Bid",
+            "description": "Each bidder makes their Bid without seeing anyone else's. Nobody reads a Bid before the auction closes, not even the auctioneer; then all are opened together and each bidder competes with their latest Bid",
+            "details": {}
+          }
+        }
+      ]
+    },
+    "SCHEDULE_AND_CLOSING": {
+      "step": "SCHEDULE_AND_CLOSING",
+      "name": "Schedule and closing",
+      "complete": false,
+      "missing": [
+        {
+          "code": "setup.schedule.required",
+          "message": "Set when the auction starts and ends"
+        }
+      ],
+      "warnings": [],
+      "points": [],
+      "evaluations": []
+    },
+    "PARTICIPATION": {
+      "step": "PARTICIPATION",
+      "name": "Participation",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.participation.minimum.participants.not.set",
+          "message": "The auction runs with any number of participants"
+        },
+        {
+          "code": "setup.participation.steps.not.set",
+          "message": "Participants join directly, without terms, forms or deposits"
+        },
+        {
+          "code": "setup.participation.deposit.not.set",
+          "message": "No payment is asked before the auction, so a winner can walk away at no cost, and here one offer decides everything"
+        }
+      ],
+      "points": [
+        {
+          "kind": "POLICY",
+          "type": "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY",
+          "text": "No minimum number of participants"
+        },
+        {
+          "kind": "STEP",
+          "text": "Participants join directly"
+        }
+      ],
+      "evaluations": []
+    },
+    "AWARD": {
+      "step": "AWARD",
+      "name": "Award",
+      "complete": false,
+      "missing": [
+        {
+          "code": "setup.award.tie.breaking.required",
+          "message": "Offers can tie in this auction: choose how a tie is broken"
+        }
+      ],
+      "warnings": [
+        {
+          "code": "setup.award.price.heads.not.set",
+          "message": "The price is not collected through the platform"
+        }
+      ],
+      "points": [
+        {
+          "kind": "POLICY",
+          "type": "AWARD_CONFIRMATION_POLICY",
+          "text": "The winner is awarded at the close, without a confirmation"
+        },
+        {
+          "kind": "STEP",
+          "type": "POST_AUCTION_PAYMENT_STEP",
+          "text": "The price is collected outside the platform"
+        }
+      ],
+      "evaluations": [
+        {
+          "kind": "POLICY",
+          "type": "WINNER_DETERMINATION_POLICY",
+          "id": "6b2f7214847646b18de51a39",
+          "evaluation": {
+            "subject": {
+              "id": "6b2f7214847646b18de51a39",
+              "name": "Winner Determination Policy",
+              "description": "Winner Determination Policy",
+              "order": 1,
+              "type": {
+                "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+              },
+              "phase": {
+                "CLEARING": "Applies after the auction has completed"
+              },
+              "pricing": {
+                "FIRST_PRICE": "First price"
+              }
+            },
+            "result": "Highest Bid wins and pays its own price",
+            "description": "The highest Bid wins. The winner pays the price of the highest Bid",
+            "details": {
+              "winner": null,
+              "winnerDescription": "The winner is determined when the auction closes",
+              "payment": {
+                "description": "The winner's price is known when the auction closes",
+                "amount": ""
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

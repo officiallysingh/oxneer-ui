@@ -1,0 +1,30 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+  "status": 400,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T15:04:52.617276+05:30",
+    "traceId": "76ed1f2e8f8835e2aca211c9d998b55b",
+    "violations": [
+      {
+        "code": "400",
+        "message": "The reference of the payment (the cheque, transfer or receipt number) is required",
+        "details": "Invalid value for property reference"
+      },
+      {
+        "code": "400",
+        "message": "The time paid is required",
+        "details": "Invalid value for property paidAt"
+      }
+    ]
+  }
+}

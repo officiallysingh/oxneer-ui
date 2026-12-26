@@ -9,6 +9,7 @@ import {
   canAny,
   canEnterAdmin,
   canOpenArea,
+  heldInArea,
   heldBy,
   holdsEverything,
   viewerOf,
@@ -41,11 +42,9 @@ function impliedBy(name: string): string[] {
   return permission?.implied ?? [];
 }
 
-/** Whether a permission of another area brings this one along. */
-function comesWithAnotherArea(name: string): boolean {
-  return backendPermissions.some(
-    (other) => areaOf(other.name) !== areaOf(name) && impliedBy(other.name).includes(name),
-  );
+/** What a session holds that was given this one permission: the backend lists the implied ones too. */
+function sessionWith(name: string): SessionInfo {
+  return { ...participant, permissions: [name, ...impliedBy(name)] };
 }
 
 describe('P, the names of the permissions', () => {
@@ -122,35 +121,51 @@ describe('viewerOf', () => {
 });
 
 describe('what opens an area of the admin', () => {
-  test.each(AREAS)('%s is opened by its own permissions only', (area) => {
+  test.each(AREAS)('%s is opened by a permission of its own', (area) => {
     const foreign = AREA_OPENED_BY[area].filter((name) => areaOf(name) !== area);
 
     expect(foreign).toEqual([]);
   });
 
-  test.each(AREAS)('%s is not opened by a permission that another area brings along', (area) => {
-    expect(AREA_OPENED_BY[area].filter(comesWithAnotherArea)).toEqual([]);
-  });
-
   test.each(AREAS)(
-    '%s is opened by every permission of its own that nothing brings along',
+    '%s is opened by every permission of its own, the read alone included',
     (area) => {
-      const opening: readonly string[] = AREA_OPENED_BY[area];
-      const opens = (name: string) =>
-        opening.includes(name) || impliedBy(name).some((implied) => opening.includes(implied));
-
       const own = backendNames.filter((name) => areaOf(name) === area);
-      const leftOut = own.filter((name) => !comesWithAnotherArea(name) && !opens(name));
+      const doesNotOpen = own.filter((name) => !canOpenArea(viewerOf(sessionWith(name)), area));
 
-      expect(leftOut).toEqual([]);
+      expect(own.length).toBeGreaterThan(0);
+      expect(doesNotOpen).toEqual([]);
     },
   );
 
-  test('an auctioneer opens the auctions, and not the users the backend lets them read', () => {
+  test.each(AREAS)('%s: every one of its permissions is counted as held there', (area) => {
+    const own = backendNames.filter((name) => areaOf(name) === area);
+    const holdsAllOfIt: SessionInfo = { ...participant, permissions: own };
+
+    expect(heldInArea(viewerOf(holdsAllOfIt), area)).toBe(own.length);
+  });
+
+  test('an auctioneer opens what the backend lets them read, however they came to hold it', () => {
     const viewer = viewerOf(auctioneer);
 
-    expect(viewer.can(P.users.read)).toBe(true);
-    expect(AREAS.filter((area) => canOpenArea(viewer, area))).toEqual(['auctions']);
+    expect(AREAS.filter((area) => canOpenArea(viewer, area))).toEqual([
+      'users',
+      'roles',
+      'permissions',
+      'categories',
+      'managedTypes',
+      'listings',
+      'auctions',
+    ]);
+  });
+
+  test('an auctioneer holds far more of the auctions than of anything else', () => {
+    const viewer = viewerOf(auctioneer);
+    const others = AREAS.filter((area) => area !== 'auctions');
+
+    expect(heldInArea(viewer, 'auctions')).toBeGreaterThan(
+      Math.max(...others.map((area) => heldInArea(viewer, area))),
+    );
   });
 
   test('the superadmin opens every area', () => {

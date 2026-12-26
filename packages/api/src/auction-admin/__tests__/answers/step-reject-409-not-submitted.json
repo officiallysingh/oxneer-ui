@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f86a0847646b18de5d722/participants/6b2f86a0847646b18de5d746/workflow/6b2f86a0847646b18de5d732/reject",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-review-needs-submission",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f86a0847646b18de5d722/participants/6b2f86a0847646b18de5d746/workflow/6b2f86a0847646b18de5d732/reject",
+    "method": "POST",
+    "code": "step-review-needs-submission",
+    "title": "Conflict",
+    "detail": "Only a submitted step is confirmed or rejected, and this one is Rejected",
+    "timestamp": "2026-12-26T14:49:30.590183+05:30",
+    "traceId": "3ea8f4ae10fa3db5261fa38a59c6e721"
+  }
+}

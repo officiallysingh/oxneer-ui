@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/banks",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/master/banks",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T13:26:12.781986+05:30",
+    "traceId": "618dca21d7f304360be3cec8ac67a7d4",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must match \"^[a-zA-Z &.()-]+$\"",
+        "details": "Invalid value for property name"
+      },
+      {
+        "code": "400",
+        "message": "must match \"^[A-Z]^[A-Z]{4}$$\"",
+        "details": "Invalid value for property ifscPrefix"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings?sort=createdAt,desc",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-sort-property",
+    "status": 400,
+    "instance": "/api/v1/listings",
+    "method": "GET",
+    "code": "invalid-sort-property",
+    "title": "Bad Request",
+    "detail": "Invalid sort property: createdAt, allowed values are name",
+    "timestamp": "2026-12-26T14:42:58.866349+05:30",
+    "traceId": "81eb047c03a5dad3bc3f779875ada368"
+  }
+}

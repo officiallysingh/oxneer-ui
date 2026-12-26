@@ -31,6 +31,8 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  savedLineOf,
+  summaryOf,
 } from '../../../../testing/auction-testing';
 import { Step2OfferRules } from '../Step2OfferRules';
 
@@ -164,7 +166,7 @@ function Screen() {
 function showScreen(auction: Auction = DRAFT) {
   const opened = { data: auction, etag: '"1"' };
   jest.mocked(getAuction).mockResolvedValue(opened);
-  jest.mocked(getSetupSummary).mockResolvedValue({} as never);
+  jest.mocked(getSetupSummary).mockResolvedValue(summaryOf(auction));
   renderOnPage(
     newQueryClient(),
     <AuctionSetupProvider opened={opened}>
@@ -524,10 +526,13 @@ describe('offer rules that are set', () => {
     const rules = within(screen.getByRole('list', { name: 'Price rules' })).getAllByRole(
       'listitem',
     );
-    expect(rules.map((rule) => rule.textContent)).toEqual([
-      expect.stringMatching(/Rule 1.*1,000.*30 min/),
-      expect.stringMatching(/Rule 2.*2%.*until the close/),
-    ]);
+    // Each rule in the platform's line, under the id of the rule itself.
+    await waitFor(() =>
+      expect(rules.map((rule) => rule.textContent)).toEqual([
+        `Rule 1${savedLineOf('p-1')}`,
+        `Rule 2${savedLineOf('p-2')}`,
+      ]),
+    );
   });
 
   test('a changed protocol is sent whole, alone, and never as a first save', async () => {
@@ -656,7 +661,7 @@ describe('the price rules of a saved auction, one at a time', () => {
 
     expect(ruleChange).not.toHaveBeenCalled();
     expect(await button('Edit rule 1')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Price rules' })).toHaveTextContent('1,000');
+    expect(screen.getByRole('list', { name: 'Price rules' })).toHaveTextContent(savedLineOf('p-1'));
   });
 
   test('a rule is added before the last, with the place it takes', async () => {
@@ -974,15 +979,13 @@ describe('a clocked auction', () => {
     expect(within(rule(1)).getByLabelText('Ceiling price')).toBeInTheDocument();
   });
 
-  test('a saved first acceptance clock shows its setting and its rules in words, and changes the setting inside the protocol', async () => {
+  test('a saved first acceptance clock shows its setting and its rules in the platform’s lines, and changes the setting inside the protocol', async () => {
     const { user } = showScreen(FIRST_ACCEPTANCE);
 
     expect(await chosenIn('Clock format')).toHaveAccessibleName(/^First acceptance/);
     expect(await chosenIn('At the floor')).toHaveAccessibleName(/^Hold/);
     const rules = within(screen.getByRole('list', { name: 'Clock rules' }));
-    expect(rules.getByRole('listitem')).toHaveTextContent(
-      'Drops INR 500 every 10 minutes, down to a floor of INR 8,000, until the close',
-    );
+    await waitFor(() => expect(rules.getByRole('listitem')).toHaveTextContent(savedLineOf('c-1')));
 
     await user.click(within(await group('At the floor')).getByRole('radio', { name: /^Close/ }));
     expect(await saveAndContinue()).toBe(true);
@@ -1008,8 +1011,10 @@ describe('a clocked auction', () => {
     expect(await chosenIn('Clock format')).toHaveAccessibleName(/^Last remaining/);
     expect(screen.getByLabelText('Response time, minutes')).toHaveValue(1);
     expect(screen.getByLabelText('Response time, seconds')).toHaveValue(30);
-    expect(screen.getByRole('list', { name: 'Clock rules' })).toHaveTextContent(
-      'Rises INR 500 every 10 minutes, up to a ceiling of INR 8,000, until the close',
+    await waitFor(() =>
+      expect(screen.getByRole('list', { name: 'Clock rules' })).toHaveTextContent(
+        savedLineOf('c-1'),
+      ),
     );
 
     await user.clear(screen.getByLabelText('Response time, minutes'));
@@ -1182,10 +1187,12 @@ describe('the clock rules of a saved auction, one at a time', () => {
   test('a deleted clock rule closes the gap, and the rule behind it is renamed', async () => {
     const { user } = showScreen(CLOCK);
 
+    await screen.findAllByText(savedLineOf('c-1'));
     await user.click(await button('Delete rule 1'));
     const question = within(await screen.findByRole('alertdialog'));
     expect(question.getByText('Delete rule 1?')).toBeInTheDocument();
-    expect(question.getByText(/Drops INR 500 every 10 minutes/)).toBeInTheDocument();
+    // The question says the rule in the platform's line, then what becomes of the others.
+    expect(question.getByText(new RegExp(`^${savedLineOf('c-1')}\\. `))).toBeInTheDocument();
     await user.click(question.getByRole('button', { name: 'Delete rule' }));
 
     await waitFor(() =>
@@ -1278,6 +1285,7 @@ describe('a sealed auction', () => {
     participantVisibility: { HIDDEN: 'Nothing of who the others are' },
     offerVisibility: { RANK: "Only the participant's own rank; never the winning price" },
   };
+  const SAVED_SEALED_ID = 's-1';
   const savedSealed = (patch: object = {}): Auction =>
     ({
       ...DRAFT,
@@ -1285,7 +1293,7 @@ describe('a sealed auction', () => {
       protocol: SEALED_PROTOCOL,
       policies: [
         {
-          id: 's-1',
+          id: SAVED_SEALED_ID,
           name: 'Sealed Offer Policy',
           order: 1,
           type: { SEALED_OFFER_POLICY: 'Sealed Offer Policy' },
@@ -1320,6 +1328,9 @@ describe('a sealed auction', () => {
     await user.clear(replacements);
     await user.type(replacements, '2');
     await user.click(screen.getByRole('switch', { name: 'Improving only' }));
+    // What the backend holds once the save is through, as the setup then reads it again.
+    jest.mocked(getAuction).mockResolvedValue({ data: savedSealed(), etag: '"2"' });
+    jest.mocked(getSetupSummary).mockResolvedValue(summaryOf(savedSealed()));
 
     expect(await saveAndContinue()).toBe(true);
 
@@ -1332,10 +1343,8 @@ describe('a sealed auction', () => {
       },
       '"1"',
     );
-    // What was just set is shown as saved, until the auction is read again.
-    expect(
-      await screen.findByText('One sealed offer each; it may be replaced 2 times'),
-    ).toBeInTheDocument();
+    // What was just set is shown as saved: its line is the platform's, once the setup is read again.
+    expect(await screen.findByText(savedLineOf(SAVED_SEALED_ID))).toBeInTheDocument();
     expect(screen.queryByLabelText('Replacements allowed')).not.toBeInTheDocument();
   });
 
@@ -1374,13 +1383,11 @@ describe('a sealed auction', () => {
     expect(screen.getByText(/lower in this reverse auction/)).toBeInTheDocument();
   });
 
-  test('saved, it shows its rules in a line, and no price rules', async () => {
+  test('saved, it shows its rules in the platform’s line, and no price rules', async () => {
     showScreen(savedSealed());
 
     expect(await chosenIn('Mechanism')).toHaveAccessibleName(/^Sealed/);
-    expect(
-      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(savedLineOf(SAVED_SEALED_ID))).toBeInTheDocument();
     expect(screen.queryByText('No price rules are saved.')).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Price rules' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Replacements allowed')).not.toBeInTheDocument();
@@ -1464,9 +1471,7 @@ describe('a sealed auction', () => {
     await user.click(editor().getByRole('switch', { name: 'Improving only' }));
     await user.click(editor().getByRole('button', { name: 'Cancel' }));
 
-    expect(
-      screen.getByText('One sealed offer each; it may be replaced once, by a higher offer'),
-    ).toBeInTheDocument();
+    expect(screen.getByText(savedLineOf(SAVED_SEALED_ID))).toBeInTheDocument();
     expect(ruleChange).not.toHaveBeenCalled();
   });
 
@@ -1484,9 +1489,7 @@ describe('a sealed auction', () => {
   test('published, it shows its rules and offers no change', async () => {
     showScreen(savedSealed({ updateAllowed: false }));
 
-    expect(
-      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(savedLineOf(SAVED_SEALED_ID))).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Edit the rules for sealed offers' }),
     ).not.toBeInTheDocument();
@@ -1541,9 +1544,7 @@ describe('after a change of the mechanism to or from sealed', () => {
   test('the sealed offer policy of an auction that is open now no longer applies: it is deleted, not changed', async () => {
     const { user } = showScreen(MADE_OPEN);
 
-    expect(
-      await screen.findByText('One sealed offer each; it may be replaced once, by a higher offer'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(savedLineOf(SEALED_POLICY.id))).toBeInTheDocument();
     expect(screen.getByText('Does not apply to an open auction: delete it.')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Edit the rules for sealed offers' }),

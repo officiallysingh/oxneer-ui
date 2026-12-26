@@ -36,6 +36,8 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  savedLineOf,
+  summaryOf,
   stepDescribedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step4Participation } from '../Step4Participation';
@@ -255,7 +257,7 @@ function Screen() {
 function showScreen(auction: Auction = DRAFT) {
   const opened = { data: auction, etag: '"1"' };
   jest.mocked(getAuction).mockResolvedValue(opened);
-  jest.mocked(getSetupSummary).mockResolvedValue({} as never);
+  jest.mocked(getSetupSummary).mockResolvedValue(summaryOf(auction));
   renderOnPage(
     newQueryClient(),
     <AuctionSetupProvider opened={opened}>
@@ -553,16 +555,10 @@ describe('a phase that is set', () => {
   test('shows what it has saved: the minimum, the steps and the leads', async () => {
     showScreen(SET);
 
-    expect(
-      await within(minimumSection()).findByText(
-        'At least 4 participants, checked 1 hour before the start and again at the start',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(minimumSection()).findByText(savedLineOf('min-1'))).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Minimum participants' })).not.toBeInTheDocument();
     expect(within(stepsSection()).getByText('Terms of sale')).toBeInTheDocument();
-    expect(
-      within(stepsSection()).getByText('Mandatory · due 24 hours before the start'),
-    ).toBeInTheDocument();
+    expect(within(stepsSection()).getByText(savedLineOf('s1'))).toBeInTheDocument();
     const reminder = within(remindersSection()).getByRole('group', { name: 'Reminder 1' });
     expect(within(reminder).getByLabelText('Hours')).toHaveValue(24);
   });
@@ -730,11 +726,7 @@ describe('a published auction', () => {
       updateAllowed: false,
     } as unknown as Auction);
 
-    expect(
-      await within(minimumSection()).findByText(
-        'At least 4 participants, checked 1 hour before the start and again at the start',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(minimumSection()).findByText(savedLineOf('min-1'))).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Edit the minimum participants' }),
     ).not.toBeInTheDocument();
@@ -754,7 +746,7 @@ describe('the saved steps, each on its own', () => {
     return editor();
   };
 
-  test('say their kind, whether and by when they are done, and who alone can do them', async () => {
+  test('say their kind, the platform’s line of each, and who alone can do them', async () => {
     showScreen({
       ...SET,
       workflow: [
@@ -774,12 +766,14 @@ describe('the saved steps, each on its own', () => {
     const lines = await within(stepsSection()).findAllByRole('listitem');
     expect(lines).toHaveLength(2);
     expect(lines[0]).toHaveTextContent('Terms of sale');
-    expect(lines[0]).toHaveTextContent(
-      'Terms and conditions · Mandatory · due 24 hours before the start',
+    await waitFor(() =>
+      expect(lines[0]).toHaveTextContent(`Terms and conditions · ${savedLineOf('s1')}`),
     );
     expect(lines[0]).toHaveTextContent('Only the participant can complete it');
-    expect(lines[1]).toHaveTextContent('Optional · by the start');
+    expect(lines[1]).toHaveTextContent(savedLineOf('s2'));
     expect(lines[1]).not.toHaveTextContent('Only the participant');
+    // Whether a step is optional and by when it is due is the platform's to say.
+    expect(lines[1]).not.toHaveTextContent('Optional · by the start');
   });
 
   test('are changed whole under their id, with the auction’s version', async () => {
@@ -1161,12 +1155,15 @@ describe('a step that asks for a form', () => {
     expect(within(step).getByText('A newer version of this form exists.')).toBeInTheDocument();
   });
 
-  test('saved, says who approves in its line and keeps its version until a newer one is picked', async () => {
+  test('saved, is said in the platform’s line and keeps its version until a newer one is picked', async () => {
     const { user } = showScreen({ ...SET, workflow: [PROFILE_STEP] } as unknown as Auction);
 
     const line = await within(stepsSection()).findByRole('listitem');
-    expect(line).toHaveTextContent('Participation form · Mandatory · by the start');
-    expect(line).toHaveTextContent('approved by the auctioneer');
+    await waitFor(() =>
+      expect(line).toHaveTextContent(`Participation form · ${savedLineOf(PROFILE_STEP.id)}`),
+    );
+    // Who approves an entry is part of the platform's line, not said a second time.
+    expect(line).not.toHaveTextContent('approved by the auctioneer');
 
     await user.click(screen.getByRole('button', { name: 'Edit Bidder profile' }));
     const step = screen.getByRole('group', { name: 'Step: Bidder profile' });
@@ -1421,12 +1418,15 @@ describe('a step that asks for a payment', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('saved, says how it is paid in its line and is changed whole under its id', async () => {
+  test('saved, is said in the platform’s line and is changed whole under its id', async () => {
     const { user } = showScreen({ ...SET, workflow: [PAYMENT_STEP] } as unknown as Auction);
 
     const line = await within(stepsSection()).findByRole('listitem');
-    expect(line).toHaveTextContent('Payment · Mandatory · due 24 hours before the start');
-    expect(line).toHaveTextContent('paid online');
+    await waitFor(() =>
+      expect(line).toHaveTextContent(`Payment · ${savedLineOf(PAYMENT_STEP.id)}`),
+    );
+    // How it is paid is part of the platform's line, not said a second time.
+    expect(line).not.toHaveTextContent('paid online');
 
     await user.click(screen.getByRole('button', { name: 'Edit Earnest money deposit' }));
     const step = screen.getByRole('group', { name: 'Step: Earnest money deposit' });

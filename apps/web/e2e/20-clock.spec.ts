@@ -22,8 +22,11 @@ import {
   choice,
   held,
   openPublishDialog,
+  openReviewFromList,
+  reviewHeadline,
   openSetup,
   platformDescription,
+  priceRuleLinesOf,
   saveAndGoOn,
   schedule,
   statusOf,
@@ -129,14 +132,16 @@ test('a first acceptance clock is set on the screen, read back, takes no reserve
     'Clock rule 2 PERCENTAGE_BASED 2 PT5M 6000 PT0S',
   ]);
 
-  // Read back by the screen: the setting, and the rules in words.
+  // Read back by the screen: the setting, and each rule in the platform's line.
   await openSetup(page, draft.id, 2);
   await expect(choice(page, 'Clock format', 'First acceptance')).toBeChecked();
   await expect(choice(page, 'At the floor', 'Close')).toBeChecked();
-  await expect(savedClockRules(page)).toHaveText([
-    /Drops ₹500 every 10 minutes, down to a floor of ₹8,000, for 30 minutes/,
-    /Drops 2% every 5 minutes, down to a floor of ₹6,000, until the close/,
+  const lines = await priceRuleLinesOf(viewer, draft.id);
+  expect(lines).toEqual([
+    expect.stringMatching(/^Drops ₹500 /),
+    expect.stringMatching(/^Drops 2% /),
   ]);
+  await expect(savedClockRules(page)).toContainText(lines);
 
   // The setting is changed later inside the protocol.
   await choice(page, 'At the floor', 'Hold').click();
@@ -148,7 +153,7 @@ test('a first acceptance clock is set on the screen, read back, takes no reserve
   await expect(page.getByText(/This auction runs a first acceptance clock/)).toBeVisible();
   await expect(page.getByRole('switch', { name: /reserve/i })).toHaveCount(0);
 
-  // Published from the list: a first acceptance clock asks until when people can enter.
+  // Published from its review, reached from the list: a first acceptance clock asks until when people can enter.
   await schedule(viewer, draft.id);
   const dialog = await openPublishDialog(page, draft.title);
   await expect(dialog.getByRole('radio')).toHaveCount(3);
@@ -207,9 +212,9 @@ test('a last remaining clock is set with its response time, changed later, and p
   // Read back, and the response time changed inside the protocol.
   await openSetup(page, draft.id, 2);
   await expect(page.getByLabel('Response time, seconds')).toHaveValue('45');
-  await expect(savedClockRules(page)).toHaveText([
-    /Rises ₹500 every 10 minutes, up to a ceiling of ₹12,000, until the close/,
-  ]);
+  const lines = await priceRuleLinesOf(viewer, draft.id);
+  expect(lines).toEqual([expect.stringMatching(/^Rises ₹500 .*ceiling of ₹12,000/)]);
+  await expect(savedClockRules(page)).toContainText(lines);
   await page.getByLabel('Response time, minutes').fill('1');
   await page.getByLabel('Response time, seconds').fill('30');
   await saveAndGoOn(page);
@@ -217,10 +222,10 @@ test('a last remaining clock is set with its response time, changed later, and p
 
   // Several can stop at one price: without a way to break a tie it is not published.
   await schedule(viewer, draft.id);
-  const refused = await openPublishDialog(page, draft.title);
-  await expect(refused.getByText(/choose how a tie is broken/)).toBeVisible();
-  await expect(refused.getByRole('button', { name: 'Publish auction' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await openReviewFromList(page, draft.title);
+  await expect(reviewHeadline(page)).toContainText(/missing before the auction can be published/);
+  await expect(page.getByText(/choose how a tie is broken/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish auction…' })).toBeDisabled();
 
   // Nobody enters a last remaining clock once it runs, so publishing has nothing to ask.
   await addPolicy(viewer.api, draft.id, {
@@ -327,11 +332,14 @@ test('on a saved clock a rule is changed, one is added before the last and one i
   );
   await editor(page, 'Rule 1').getByRole('button', { name: 'Save rule' }).click();
   await expect(editor(page, 'Rule 1')).toHaveCount(0);
-  await expect(savedClockRules(page).first()).toContainText('Drops ₹250 every 10 minutes');
   expect(await heldRules()).toEqual([
     'Clock rule 1 AMOUNT_BASED 250 PT10M 8000 PT30M',
     'Clock rule 2 AMOUNT_BASED 200 PT10M 6000 PT0S',
   ]);
+  // The row says the changed rule in the platform's line.
+  const changed = await priceRuleLinesOf(viewer, draft.id);
+  expect(changed[0]).toMatch(/^Drops ₹250 /);
+  await expect(savedClockRules(page)).toContainText(changed);
 
   // Refused by the backend: said in the editor, in its sentence, with what was typed kept.
   await page.getByRole('button', { name: 'Edit rule 2' }).click();
@@ -358,12 +366,15 @@ test('on a saved clock a rule is changed, one is added before the last and one i
     'Clock rule 2 AMOUNT_BASED 300 PT10M 7000 PT30M',
     'Clock rule 3 AMOUNT_BASED 200 PT10M 6000 PT0S',
   ]);
+  const withAdded = await priceRuleLinesOf(viewer, draft.id);
+  await expect(savedClockRules(page)).toContainText(withAdded);
 
   // Deleted: the gap closes, and the rules behind it take the names of their new places.
   await page.getByRole('button', { name: 'Delete rule 1' }).click();
   const question = page.getByRole('alertdialog');
   await expect(question).toContainText('Delete rule 1?');
-  await expect(question).toContainText('The rules after it move up one place.');
+  // The question says the rule in the platform's line, then what becomes of the others.
+  await expect(question).toContainText(`${withAdded[0]}. The rules after it move up one place.`);
   await question.getByRole('button', { name: 'Delete rule' }).click();
   await expect(savedClockRules(page)).toHaveCount(2);
   await expect
@@ -372,6 +383,7 @@ test('on a saved clock a rule is changed, one is added before the last and one i
       'Clock rule 1 AMOUNT_BASED 300 PT10M 7000 PT30M',
       'Clock rule 2 AMOUNT_BASED 200 PT10M 6000 PT0S',
     ]);
+  await expect(savedClockRules(page)).toContainText(await priceRuleLinesOf(viewer, draft.id));
 
   // The wizard kept the auction's version through all of it: the protocol is saved without a question.
   await expect(page.getByRole('button', { name: 'Add a rule' })).toBeEnabled();

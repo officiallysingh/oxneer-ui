@@ -1,31 +1,36 @@
 'use client';
 
-import { CancelAuctionDialog } from '../../../_components/CancelAuctionDialog';
+import type { Auction } from '@oxneer/api';
+
 import { DeleteAuctionDialog } from '../../../_components/DeleteAuctionDialog';
+import { auctionTitle } from '../../../_lib/auction-display';
 import type { AuctionViewActions } from '../_hooks/useAuctionViewActions';
+import { CancelAuctionDialog } from './CancelAuctionDialog';
 
 interface AuctionViewDialogsProps {
-  title: string;
+  auction: Auction;
+  /** Whether cancelling is possible now, by the view's table of actions. */
+  canCancel: boolean;
   actions: AuctionViewActions;
 }
 
-/** Cancel and delete both end the auction for everyone, so both ask the admin
- *  to type the auction's name first. */
-export function AuctionViewDialogs({ title, actions }: AuctionViewDialogsProps) {
-  const name = title || 'Untitled auction';
+/** Cancelling and deleting both end the auction for everyone, so both ask first. */
+export function AuctionViewDialogs({ auction, canCancel, actions }: AuctionViewDialogsProps) {
   return (
     <>
       <CancelAuctionDialog
-        open={actions.pending === 'cancel'}
-        name={name}
-        onCancel={actions.closeDialog}
-        onConfirm={actions.cancelAuction}
+        open={actions.askedAbout === 'cancel'}
+        auction={auction}
+        canStillCancel={canCancel}
+        refusal={actions.cancelRefusal}
+        onClose={actions.closeDialog}
+        onConfirm={actions.cancel}
       />
       <DeleteAuctionDialog
-        open={actions.pending === 'delete'}
-        name={name}
+        open={actions.askedAbout === 'delete'}
+        name={auctionTitle(auction)}
         onCancel={actions.closeDialog}
-        onConfirm={actions.deleteAuction}
+        onConfirm={actions.remove}
       />
     </>
   );

@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/components",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#http-message-not-readable-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/components",
+    "method": "POST",
+    "code": "http-message-not-readable-exception",
+    "title": "Bad Request",
+    "detail": "Malformed request body",
+    "timestamp": "2026-12-26T13:36:27.900706+05:30",
+    "traceId": "5b648b5720c953216bcecb845b8aacff"
+  }
+}

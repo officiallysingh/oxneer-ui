@@ -29,6 +29,8 @@ import {
   renderOnPage,
   PLATFORM_DESCRIPTION,
   describedByItsValues,
+  savedLineOf,
+  summaryOf,
   stepDescribedByItsValues,
 } from '../../../../testing/auction-testing';
 import { Step5Award } from '../Step5Award';
@@ -192,7 +194,7 @@ function Screen() {
 function showScreen(auction: Auction = DRAFT) {
   const opened = { data: auction, etag: '"1"' };
   jest.mocked(getAuction).mockResolvedValue(opened);
-  jest.mocked(getSetupSummary).mockResolvedValue({} as never);
+  jest.mocked(getSetupSummary).mockResolvedValue(summaryOf(auction));
   renderOnPage(
     newQueryClient(),
     <AuctionSetupProvider opened={opened}>
@@ -276,9 +278,7 @@ describe('a phase that is not set yet', () => {
   test('says who wins and asks for nothing more: a save sends nothing', async () => {
     showScreen();
 
-    expect(
-      await within(winnerSection()).findByText('The highest bid wins and pays its own price'),
-    ).toBeInTheDocument();
+    expect(await within(winnerSection()).findByText(savedLineOf('w1'))).toBeInTheDocument();
     expect(
       within(winnerSection()).getByText(
         'Second price is not available yet: the winner pays their own offer (First price)',
@@ -300,12 +300,10 @@ describe('a phase that is not set yet', () => {
     expect(firstSave).not.toHaveBeenCalled();
   });
 
-  test('says that the lowest ask wins where the auction buys', async () => {
+  test('says the winner rule in the platform’s line where the auction buys too', async () => {
     showScreen(BUYING);
 
-    expect(
-      await within(winnerSection()).findByText('The lowest ask wins and is paid its own price'),
-    ).toBeInTheDocument();
+    expect(await within(winnerSection()).findByText(savedLineOf('w1'))).toBeInTheDocument();
   });
 
   test('asks how a tie is broken only where offers can tie, and presets no answer', async () => {
@@ -326,7 +324,7 @@ describe('a phase that is not set yet', () => {
 
   test('does not ask for a tie rule in an open auction, nor before the offer rules are saved', async () => {
     showScreen(OPEN);
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
     expect(tieChoices()).not.toBeInTheDocument();
   });
 
@@ -395,7 +393,7 @@ describe('a phase that is not set yet', () => {
 
   test('offers the winner a custom form, bank details and a payment: no terms, no participation form', async () => {
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     const kinds = await openStepMenu(user);
 
@@ -408,7 +406,7 @@ describe('a phase that is not set yet', () => {
 
   test('a mandatory step of the winner needs a deadline, an optional one does not', async () => {
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     const bank = await openNewStep(user, 'Bank details');
     expect(within(bank).getByText('The winner must complete this step')).toBeInTheDocument();
@@ -427,7 +425,7 @@ describe('a phase that is not set yet', () => {
 
   test('the answer to a missed deadline goes with the last mandatory step: the next one asks again', async () => {
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
     await addWinningAmount(user, '72');
     await user.click(
       await within(missedDeadlineSection()).findByRole('radio', { name: /^The auction ends\./ }),
@@ -448,7 +446,7 @@ describe('a phase that is not set yet', () => {
 
   test('a payment that takes a share of the price can’t be made optional', async () => {
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     const payment = await openNewStep(user, 'Payment');
 
@@ -460,7 +458,7 @@ describe('a phase that is not set yet', () => {
 
   test('where the auction buys, a payment of the winner starts with a fee: no share of the price', async () => {
     const { user } = showScreen(BUYING);
-    await within(winnerSection()).findByText('The lowest ask wins and is paid its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     const payment = await openNewStep(user, 'Payment');
     const head = within(payment).getByRole('group', { name: 'Head 1' });
@@ -551,7 +549,7 @@ describe('a phase that is not set yet', () => {
       ),
     );
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
     await addWinningAmount(user, '72');
 
     expect(await saveAndContinue()).toBe(false);
@@ -561,7 +559,7 @@ describe('a phase that is not set yet', () => {
 
   test('a save does not pass over a step still open in its editor', async () => {
     const { user } = showScreen();
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
     await openNewStep(user, 'Bank details');
 
     expect(await saveAndContinue()).toBe(false);
@@ -574,27 +572,18 @@ describe('a phase that is not set yet', () => {
 });
 
 describe('a phase that is set', () => {
-  test('is shown as it is saved: the tie rule and the confirmation in words, the steps as lines', async () => {
+  test('is shown as it is saved: the tie rule, the confirmation and the steps in the platform’s lines', async () => {
     showScreen(SET);
 
-    expect(
-      await within(winnerSection()).findByText('The earliest offer wins a tie'),
-    ).toBeInTheDocument();
-    expect(
-      within(winnerSection()).getByText(
-        'You confirm the award within 24 hours of the close; an undecided award ends the auction without a winner',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(winnerSection()).findByText(savedLineOf('t1'))).toBeInTheDocument();
+    expect(within(winnerSection()).getByText(savedLineOf('c1'))).toBeInTheDocument();
     expect(tieChoices()).not.toBeInTheDocument();
     expect(within(winnerSection()).queryByRole('switch')).not.toBeInTheDocument();
 
-    expect(
-      within(stepsSection()).getByText('Optional · no deadline of its own'),
-    ).toBeInTheDocument();
-    expect(
-      within(stepsSection()).getByText('Mandatory · due 72 hours after the award'),
-    ).toBeInTheDocument();
-    expect(within(stepsSection()).getByText(/paid offline/)).toBeInTheDocument();
+    expect(within(stepsSection()).getByText(savedLineOf('s1'))).toBeInTheDocument();
+    expect(within(stepsSection()).getByText(savedLineOf('s2'))).toBeInTheDocument();
+    // How a payment is made is part of the platform's line, not said a second time.
+    expect(within(stepsSection()).queryByText(/paid offline/)).not.toBeInTheDocument();
 
     const answers = within(missedDeadlineSection());
     expect(await answers.findByRole('radio', { name: /^I decide\./ })).toBeChecked();
@@ -625,7 +614,7 @@ describe('a phase that is set', () => {
 
   test('a save with nothing changed sends nothing', async () => {
     showScreen(SET);
-    await within(winnerSection()).findByText('The earliest offer wins a tie');
+    await within(winnerSection()).findByText(savedLineOf('t1'));
 
     expect(await saveAndContinue()).toBe(true);
 
@@ -664,7 +653,7 @@ describe('a phase that is set', () => {
   test('without a mandatory step does not ask what a missed deadline does', async () => {
     showScreen({ ...SET, workflow: [BANK_STEP] } as unknown as Auction);
 
-    await within(winnerSection()).findByText('The earliest offer wins a tie');
+    await within(winnerSection()).findByText(savedLineOf('t1'));
     expect(screen.queryByRole('region', { name: MISSED_DEADLINE })).not.toBeInTheDocument();
   });
 });
@@ -726,7 +715,7 @@ describe('the winner’s steps of a set phase', () => {
 
   test('a step is added on its own, of a kind the auction does not hold yet', async () => {
     const { user } = showScreen({ ...SET, workflow: [WINNING_AMOUNT_STEP] } as unknown as Auction);
-    await within(stepsSection()).findByText('Mandatory · due 72 hours after the award');
+    await within(stepsSection()).findByText(savedLineOf('s2'));
 
     const kinds = await openStepMenu(user);
     expect(kinds.map((kind) => kind.textContent)).toEqual([
@@ -755,7 +744,7 @@ describe('the winner’s steps of a set phase', () => {
 
   test('bank details the auction already asks for are not offered again', async () => {
     const { user } = showScreen(SET);
-    await within(stepsSection()).findByText('Optional · no deadline of its own');
+    await within(stepsSection()).findByText(savedLineOf('s1'));
 
     const kinds = await openStepMenu(user);
 
@@ -916,9 +905,7 @@ describe('the tie rule of a set phase', () => {
   test('left behind on an auction whose offers can’t tie is said not to apply, and is only deleted', async () => {
     const { user } = showScreen(MADE_OPEN);
 
-    expect(
-      await within(winnerSection()).findByText('The earliest offer wins a tie'),
-    ).toBeInTheDocument();
+    expect(await within(winnerSection()).findByText(savedLineOf('t1'))).toBeInTheDocument();
     expect(
       within(winnerSection()).getByText('Offers can’t tie in this auction: delete the tie rule.'),
     ).toBeInTheDocument();
@@ -1094,9 +1081,7 @@ describe('a published auction', () => {
       updateAllowed: false,
     } as unknown as Auction);
 
-    expect(
-      await within(winnerSection()).findByText('The earliest offer wins a tie'),
-    ).toBeInTheDocument();
+    expect(await within(winnerSection()).findByText(savedLineOf('t1'))).toBeInTheDocument();
     // Nothing of the winner's part is changed any more: not the rule's name, the tie rule or the confirmation.
     expect(within(winnerSection()).queryByRole('button')).not.toBeInTheDocument();
     expect(within(stepsSection()).queryByRole('button')).not.toBeInTheDocument();
@@ -1131,7 +1116,7 @@ describe('the platform’s description of the award’s rules', () => {
 
   test('the confirmation being set up is described for the values as they would be saved, and the screen writes no sentence of its own', async () => {
     const { user } = showScreen(OPEN);
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     await user.click(confirmationSwitch());
     setLength('Confirm within', '48');
@@ -1149,7 +1134,7 @@ describe('the platform’s description of the award’s rules', () => {
 
   test('a confirmation that is off is not described', async () => {
     showScreen(OPEN);
-    await within(winnerSection()).findByText('The highest bid wins and pays its own price');
+    await within(winnerSection()).findByText(savedLineOf('w1'));
 
     expect(described(winnerSection())).toHaveLength(0);
     expect(previewPolicy).not.toHaveBeenCalled();

@@ -1,0 +1,18 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8b69847646b18de608c2/result",
+  "status": 403,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f8b69847646b18de608c2/result",
+    "method": "GET",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-26T15:10:17.579185+05:30",
+    "traceId": "de712a439b840f7e54d5663475040e82"
+  }
+}

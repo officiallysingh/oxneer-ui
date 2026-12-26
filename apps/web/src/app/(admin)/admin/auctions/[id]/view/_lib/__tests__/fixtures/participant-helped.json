@@ -1,0 +1,222 @@
+{
+  "id": "6b2f8084847646b18de59545",
+  "auctionId": "6b2f8084847646b18de5951c",
+  "emailId": "e2e_worked.sfwsyffc@oxneer.test",
+  "username": "e2e_worked.sfwsyffc",
+  "mobileNo": null,
+  "userDeleted": false,
+  "name": "Hema Bidder",
+  "profilePictureUrl": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59545/picture",
+  "alias": "Sal Reinger",
+  "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+  "bankDetail": null,
+  "invitation": {
+    "code": null,
+    "comments": null,
+    "count": 0,
+    "expiresAt": null,
+    "issuedAt": null,
+    "status": {
+      "NA": "Not Applicable"
+    },
+    "statusChangedAt": "2026-12-26T14:23:24.357+05:30",
+    "validity": null
+  },
+  "stepProgress": [
+    {
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "TERMS_ACCEPTED"
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.sfwsyffc",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "COMPLETED": "Completed"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.382+05:30",
+          "actor": "e2e_worked.sfwsyffc",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": {
+            "type": "TERMS_ACCEPTED"
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de59528",
+      "stepType": {
+        "TNC_FORM_STEP": "TnC Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.382+05:30"
+    },
+    {
+      "doneOnBehalfAt": "2026-12-26T14:23:24.823+05:30",
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "FORM_ANSWERS",
+        "formDataId": "6b2f8084847646b18de59570"
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.sfwsyffc",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "COMPLETED": "Completed"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.823+05:30",
+          "actor": "e2e_auctioneer.kzpcrmfj",
+          "onBehalf": true,
+          "reason": null,
+          "evidence": {
+            "type": "FORM_ANSWERS",
+            "formDataId": "6b2f8084847646b18de59570"
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de5952c",
+      "stepType": {
+        "PARTICIPATION_FORM_STEP": "Participation Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.823+05:30"
+    },
+    {
+      "duplicatePayment": null,
+      "evidence": null,
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.sfwsyffc",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "PENDING": "Pending"
+      },
+      "stepId": "6b2f8084847646b18de5952f",
+      "stepType": {
+        "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.357+05:30"
+    },
+    {
+      "doneOnBehalfAt": "2026-12-26T14:23:24.861+05:30",
+      "duplicatePayment": null,
+      "evidence": {
+        "type": "OFFLINE_PAYMENT",
+        "reference": "Cash receipt 118",
+        "paidAt": "2026-12-26T14:21:24.853+05:30",
+        "receipts": []
+      },
+      "history": [
+        {
+          "action": {
+            "OPENED": "Opened"
+          },
+          "from": null,
+          "to": {
+            "PENDING": "Pending"
+          },
+          "actedAt": "2026-12-26T14:23:24.357+05:30",
+          "actor": "e2e_worked.sfwsyffc",
+          "onBehalf": false,
+          "reason": null,
+          "evidence": null
+        },
+        {
+          "action": {
+            "COMPLETED": "Completed"
+          },
+          "from": {
+            "PENDING": "Pending"
+          },
+          "to": {
+            "COMPLETED": "Completed"
+          },
+          "actedAt": "2026-12-26T14:23:24.861+05:30",
+          "actor": "e2e_auctioneer.kzpcrmfj",
+          "onBehalf": true,
+          "reason": null,
+          "evidence": {
+            "type": "OFFLINE_PAYMENT",
+            "reference": "Cash receipt 118",
+            "paidAt": "2026-12-26T14:21:24.853+05:30",
+            "receipts": []
+          }
+        }
+      ],
+      "latePayment": null,
+      "openedAt": "2026-12-26T14:23:24.357+05:30",
+      "rejectionReason": null,
+      "state": {
+        "COMPLETED": "Completed"
+      },
+      "stepId": "6b2f8084847646b18de59532",
+      "stepType": {
+        "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+      },
+      "updatedAt": "2026-12-26T14:23:24.861+05:30"
+    }
+  ],
+  "existingUser": true
+}

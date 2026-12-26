@@ -3,6 +3,7 @@ import {
   problemOfAnswer,
   type Auction,
   type AuctionPolicyInput,
+  type AuctionSetupSummary,
   type AuctionStatusName,
   type Evaluation,
   type WorkflowStepInput,
@@ -111,4 +112,33 @@ export async function stepDescribedByItsValues(
     description: 'In the platform’s own words.',
     details: { deadlineDescription: step.deadline ? `Due ${step.deadline}` : 'Due by the start' },
   };
+}
+
+/** The line the summary gives a saved rule or step here: it names the id, so a test reads whose line it is. */
+export const savedLineOf = (id: string): string => `The platform’s line of ${id}`;
+
+interface SavedThing {
+  id?: string | null;
+  policies?: SavedThing[] | null;
+}
+
+function idsOf(things: readonly SavedThing[] | null | undefined): string[] {
+  return (things ?? []).flatMap((thing) => [
+    ...(thing.id ? [thing.id] : []),
+    ...idsOf(thing.policies),
+  ]);
+}
+
+/**
+ * The setup summary as it is answered here: a sentence for every rule and step the auction has
+ * saved, a price rule inside its progression included, each under its id as the backend gives it.
+ */
+export function summaryOf(auction: Auction): AuctionSetupSummary {
+  const saved = auction as { policies?: SavedThing[]; workflow?: SavedThing[] };
+  const ids = [...idsOf(saved.policies), ...idsOf(saved.workflow)];
+  return {
+    steps: {
+      OFFER_RULES: { points: ids.map((id) => ({ kind: 'POLICY', id, text: savedLineOf(id) })) },
+    },
+  } as AuctionSetupSummary;
 }

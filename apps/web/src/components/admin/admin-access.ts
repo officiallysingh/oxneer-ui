@@ -1,6 +1,6 @@
 import { canEnterAdmin, canOpenArea, type Viewer } from '@/lib/permissions';
 
-import { firstNavItemFor, navItemOfPath, type FlatNavItem } from './nav-config';
+import { navItemOfPath, startNavItemFor, type FlatNavItem } from './nav-config';
 
 /** What the admin shows a signed-in person at an address. */
 export type AdminAccess =
@@ -20,5 +20,5 @@ export function adminAccess(viewer: Viewer, pathname: string): AdminAccess {
   const page = navItemOfPath(pathname);
   if (!page?.area || canOpenArea(viewer, page.area)) return { kind: 'open' };
 
-  return { kind: 'no-access', page, goTo: firstNavItemFor(viewer) };
+  return { kind: 'no-access', page, goTo: startNavItemFor(viewer) };
 }

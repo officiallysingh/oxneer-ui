@@ -1,106 +1,101 @@
 'use client';
 
+import type { Auction } from '@oxneer/api';
 import { Tabs, TabsContent } from '@oxneer/ui';
-import type { AuctionViewController, AuctionViewData } from '../_hooks/useAuctionView';
+
+import ErrorAlert from '@/components/common/admin/ErrorAlert';
+import { useSession } from '@/hooks/useSession';
+
 import { useAuctionViewActions } from '../_hooks/useAuctionViewActions';
-import { useAuctionViewModel } from '../_hooks/useAuctionViewModel';
-import { useNow } from '@/hooks/useNow';
+import { useParticipantsFollowStatus } from '../_hooks/useParticipantsFollowStatus';
 import { useViewTab } from '../_hooks/useViewTab';
-import { formatDateTime } from '../../../_lib/wizard/summary';
+import { auctionViewActions } from '../_lib/auction-view-actions';
+import { offeredTabs, whyNoLinkedStep, type ViewTab } from '../_lib/stage';
+import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
-import { ItemTab } from './ItemTab';
+import { HistoryTab } from './history/HistoryTab';
+import { ItemTab } from './item/ItemTab';
+import { MissedStepsNotice } from './MissedStepsNotice';
 import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
-import { RulesTab } from './RulesTab';
-import { StepsTab } from './StepsTab';
+import { RulesTab } from './rules/RulesTab';
+import { StepsTab } from './steps/StepsTab';
+import { Notice } from './Notice';
 
 interface AuctionViewContentProps {
-  data: AuctionViewData;
-  participants: AuctionViewController['participants'];
-  reload: () => void;
+  auction: Auction;
+  /** The last read failed: what shows is what was read before. */
+  isStale: boolean;
+  /** The viewer deleted the auction: there is nothing left to show. */
+  onDeleted: () => void;
 }
 
-/** The loaded view: header, tabs and the confirm dialogs. */
-export function AuctionViewContent({ data, participants, reload }: AuctionViewContentProps) {
-  const { auction, state, preSteps } = data;
-  const now = useNow();
-  const model = useAuctionViewModel(data, participants, now);
-  const actions = useAuctionViewActions(auction.id, reload);
-  const { tab, setTab } = useViewTab();
+/** What a tab holds. */
+function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
+  switch (tab) {
+    case 'overview':
+      return <OverviewTab auction={auction} />;
+    case 'item':
+      return <ItemTab auction={auction} />;
+    case 'rules':
+      return <RulesTab auction={auction} />;
+    case 'steps':
+      return <StepsTab auction={auction} />;
+    case 'people':
+      return <PeopleTab auction={auction} />;
+    case 'history':
+      return <HistoryTab auction={auction} />;
+  }
+}
 
-  const peopleLoading = participants.loading && participants.views.length === 0;
-  const deadline = model.registrationEnds ?? model.times.start;
-  const canChase = model.stage === 'registration' || model.stage === 'draft';
+/** The view of an auction that was read: its header, its tabs and what each tab holds. */
+export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewContentProps) {
+  const { viewer } = useSession();
+  const tabs = offeredTabs(auction, viewer);
+  const { tab, setTab, namesParticipant } = useViewTab(tabs);
+  const whyNoStep = namesParticipant ? whyNoLinkedStep(auction, viewer) : null;
+  const actions = useAuctionViewActions(auction, onDeleted);
+  useParticipantsFollowStatus(auction);
+  const offeredActions = auctionViewActions(auction, viewer);
+  const canCancel = offeredActions.some((state) => state.action === 'cancel' && state.enabled);
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-4 pb-12">
       <AuctionViewHeader
         auction={auction}
-        stage={model.stage}
-        chips={model.facts.chips}
-        countdown={model.countdown}
-        onCopyId={actions.copyId}
-        onCancel={actions.requestCancel}
-        onDelete={actions.requestDelete}
-        tabs={
-          <AuctionViewTabs
-            active={tab}
-            ruleCount={model.rules.length}
-            stepCount={model.steps.count}
-            peopleCount={participants.counts.all}
+        actions={
+          <AuctionViewActionsBar
+            auctionId={auction.id}
+            actions={offeredActions}
+            onCancel={actions.askToCancel}
+            onDelete={actions.askToDelete}
+            busy={actions.isBusy}
           />
         }
+        tabs={<AuctionViewTabs tabs={tabs} active={tab} />}
       />
 
-      <TabsContent value="overview" className="mt-0">
-        <OverviewTab
-          auctionId={auction.id}
-          createdAt={auction.createdAt}
-          updatedAt={auction.updatedAt}
-          state={state}
-          model={model}
-          views={participants.views}
-          peopleLoading={peopleLoading}
-          resendingIds={actions.resendingIds}
-          onResend={actions.resendInvitations}
-          onShowTab={setTab}
-        />
-      </TabsContent>
+      {isStale && (
+        <ErrorAlert message="The auction could not be read again. It shows what was read last." />
+      )}
 
-      <TabsContent value="item" className="mt-0">
-        <ItemTab state={state} amounts={model.facts.amounts} />
-      </TabsContent>
+      {whyNoStep && (
+        <Notice role="status" data-slot="linked-step-not-shown" tone="muted" level="page">
+          {whyNoStep}
+        </Notice>
+      )}
 
-      <TabsContent value="rules" className="mt-0">
-        <RulesTab cards={model.rules} locked={model.stage !== 'draft'} />
-      </TabsContent>
+      <MissedStepsNotice auction={auction} canOpenStep={tabs.includes('people')} />
 
-      <TabsContent value="steps" className="mt-0">
-        <StepsTab published={model.steps.published} sections={model.steps.sections} />
-      </TabsContent>
+      {tabs.map((offered) => (
+        <TabsContent key={offered} value={offered} className="mt-0">
+          <TabContent tab={offered} auction={auction} />
+        </TabsContent>
+      ))}
 
-      <TabsContent value="people" className="mt-0">
-        <PeopleTab
-          auctionId={auction.id}
-          isPrivate={state.basics.accessibility === 'PRIVATE'}
-          showAlias={state.offer.participantVisibility === 'ALIAS'}
-          canChase={canChase}
-          deadlineText={preSteps.length && deadline ? formatDateTime(deadline.toISOString()) : null}
-          preSteps={preSteps}
-          views={participants.views}
-          counts={model.people.counts}
-          funnel={model.people.funnel}
-          loading={peopleLoading}
-          error={participants.error}
-          onRetry={participants.refresh}
-          resendingIds={actions.resendingIds}
-          onResend={actions.resendInvitations}
-        />
-      </TabsContent>
-
-      <AuctionViewDialogs title={auction.title} actions={actions} />
+      <AuctionViewDialogs auction={auction} canCancel={canCancel} actions={actions} />
     </Tabs>
   );
 }

@@ -12,10 +12,18 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** none. Every task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left).
+- **Next task:** T20-27 ("Needs attention" stays short), at the merge of lane 30: see the task for why not before. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
+
+**Answered on 2026-12-26** (`README.md`, "Answers of 2026-12-26"). The user's rule for 1 to 4: the brief is not the last word; decide what is best for the person using the screen and build it. The five stay here as they were asked:
+
+- 1: the row leads to the review, T20-24.
+- 2: the one button stays; lane 30 lets its address name the participant and the step.
+- 3: the saved lines take the platform's words, T20-25.
+- 4: publishing leads to the auction view, made by the coordinator when lane 30 is merged.
+- 5: the preset goes until the backend has presets, T20-26.
 
 1. **Publishing from a row (T20-01).** This file says publish works from a row, "asking for the entry close when the setup summary requires it". The brief (A, "Actions") says: "Publish for a draft opens Review and publish (B6), never publishes from the row, since the review may have a question to ask". I followed this file: the row's "Publish auction…" opens a dialog that reads the setup summary, shows what is missing with the way to its screen, asks the question where the summary requires it, and publishes. For a draft (no schedule yet) the item is shown disabled with the reason. Should the row open the review screen instead? It is one handler in `page.tsx`; the dialog stays for the review (T20-22) either way.
 2. **The step buttons of "Needs attention" (T20-03).** The brief gives an entry the buttons "Complete the step, Confirm, Reject, Declare default". Their calls (`…/participants/{participantId}/workflow…`) and dialogs belong to track 30 (the view's People tab, T30-10). The block shows one button for them, "Decide on “<step>”", which opens that tab. Should the block carry the four buttons itself once track 30 has the dialogs to share, or is the way to the tab enough?
@@ -536,6 +544,50 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
   - **Built:** four journeys in the three specs, each from "New auction" to a published auction with nothing set through the API: an open auction (one price step, a soft close, terms due a day before the start with a reminder, the winner's payment with the answer to a missed deadline; publishing asks nothing), a first acceptance clock (publishing asks until when people can enter, answered "until the scheduled close"), a last remaining clock (the Award screen finds the missing tie rule; publishing asks nothing) and a sealed auction (no soft close offered, a minimum of participants, a tie broken at random, the award confirmed; publishing asks, answered "nobody once it has started"). Each reads the published auction back from the backend and compares what the screens saved.
   - **Shared:** the time picker of the schedule journey and the length helper the participation and award journeys each had moved into `20-support.ts`, with `createAuctionOnScreen`, `saveAndOpen`, `publishFromReview` and `offerMinutesOf`.
   - **Checked:** `npm run typecheck`; `npm run lint` (no error); the track's journeys on the real backend, 83 passed in 20 spec files.
+
+### T20-24 The row leads to the review; an auction is published in one place
+
+- **Status:** done (2026-12-26)
+- **Why:** publishing freezes the setup, and the only way back is to cancel the auction. The review is where everything that is frozen can be read first, with what is missing and the question the platform may ask. A second way to publish, from a row, skips that reading.
+- **Done:**
+  - The row's item is "Review and publish" and opens the wizard at the review (`REVIEW_STEP` in `_lib/wizard/steps.ts`). The list holds no publish dialog any more; `PublishDialog` is the review's alone.
+  - The table of actions (`_lib/auction-actions.ts`) is unchanged, because lane 30's view reads it: a draft's item stays disabled with "Set its schedule first", so a row and the view of one auction still agree. Lane 30's view already names the action "Review and publish" and leads to the same place.
+  - Journeys: `20-list-actions` goes row, review, dialog, and checks that a published row offers the item no more; an auction with something missing is led to the review, which says what and offers no publishing. The second journey of the old dialog ("asks nothing") was the same as `20-review`'s and is gone. `openPublishDialog` of `20-support.ts` takes the same way, so `20-clock` and `20-sealed` publish through the review too.
+- **Seen on the way, not changed:** inside the wizard, going from the review to a screen does not change the address (`?step=6` stays), so a reload returns to the review.
+- **Checked:** `20-list-actions`, `20-clock`, `20-sealed` and `20-review` pass on the real backend (22 journeys); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390, a scheduled and a draft row: the item fits the menu on one line, no overflow, console empty.
+
+### T20-25 A saved rule or step reads in the platform's words
+
+- **Status:** done (2026-12-26)
+- **Why:** since T20-20 a form being filled in shows the platform's sentence, and the saved row showed a sentence of the screen's own. The same rule read differently before and after it was saved, differently again in the review and in the wizard's summary beside the screen, and the screen said "offer" where the platform says "bid" or "ask" by the auction's direction.
+- **Decided:** the line of a saved row is the setup summary's point of that rule or step (`GET /{id}/setup-summary`, `steps.<SCREEN>.points[]`, found by `id`), not the evaluation (`GET /{id}/policies/evaluations`, `/workflow/evaluations`), which the task first named. The backend has both wordings. The point is one short line written for the auctioneer ("Each late bid extends the auction by 2 Minutes from the end time, up to 5 times") and is what the review and the summary panel show, so a rule now reads the same in all three places. The evaluation is a paragraph written for the participant, and of a step its `result` is only the step's name. The wizard reads the summary already and again after every save, so no call was added. The form being filled in keeps the evaluation (`LiveDescription`, T20-20): there is no point for a rule that is not saved.
+- **Done:**
+  - `_lib/wizard/saved-lines.ts`: `savedLinesOf(summary)` gives the line of every saved rule and step by id; `withSavedLine(line, afterwards)` builds the question before a removal ("<the rule>. <what follows without it>").
+  - `useAuctionSetup` gives `savedLines` and `readingAgain`: after a save the auction and its summary are read again, and until both are, a row shows a skeleton in place of its line (`_hooks/useSavedLine.ts`, `SavedLineText` and `SavedLine` in `_components/wizard/ui/InlineEditor.tsx`). So a changed rule is never said in the words of what it was before, and a rule just added waits for its id. Where the summary cannot be read the row says "Saved. Its summary could not be read." and its controls stay.
+  - The saved rows of every screen take the line: price rules and clock rules (also the ones left behind by a change of the mechanism), the rules for sealed offers, the soft close, the minimum participants, the tie rule, the award confirmation, the winner rule, and the steps before the auction and after the award. A step's row keeps its name, its kind where the name is not the kind, and "Only the participant can complete it".
+  - Gone, with their tests: `tieBreakingSummary`, `confirmationSummary`, `softCloseSummary`, `sealedOffersSummary`, `minimumSummary`, `priceRuleSummary` with its three helpers, `savedRuleSummary`, `approvalWords`.
+  - Kept, because nothing is saved yet where they are used: `clockRuleSummary` and `stepLine` (the rows of a first save, before the one call that sends them), `winnerRuleWords` (an auction whose summary has no line for its winner rule), `windowSummary` (the time bar above the price rules).
+- **Tests:** the four screen tests answer a summary with a line for every id of the auction (`summaryOf`, `savedLineOf` in `testing/auction-testing.tsx`) and wait for the line of the id they mean; `useAuctionSetup` is tested for the lines by id and for saying while it reads again; `useSavedLine` and the row for the three states of a line. The journeys read the platform's line of a rule or step from the backend (`platformLineOf`, `platformLinesOf`, `priceRuleLinesOf` in `e2e/20-support.ts`) and expect the row to show exactly that, and after a change the new line and no longer the old one; the questions before a price rule or a clock rule is deleted are checked to begin with the rule's line.
+- **Seen on the way:** the platform writes a length of time with capitals inside the sentence ("2 Minutes", "1 Hour", "1 Day"): BF-20-31.
+- **Checked:** `npm run typecheck` and `npm run lint` exit 0, with no warning in a touched file; the 2,502 unit tests of the app pass; all 187 journeys pass on the real backend (the 82 of track 20 among them); `check-ui-rules` finds nothing in the wizard's components. Looked at, dark at 1440 and light at 390, Offer rules, Schedule, Participation and Award of an auction with saved rules: each row says the same sentence as the summary beside it, long lines wrap at 390, no overflow, console empty.
+
+### T20-26 No preset on Basics
+
+- **Status:** done (2026-12-26)
+- **Why:** presets are not built in the backend. They come there first, then here (the user, 2026-12-26).
+- **Files:** `_components/wizard/basics/AuctionRows.tsx`, `_hooks/useBasicsForm.ts`, `_lib/wizard/{steps.ts,types.ts}` and their tests.
+- **Done when:** Basics has no "Start from"; nothing reads `preset`; typecheck, lint, the touched tests and `20-basics` pass.
+- **Done:** the row "Preset" with its "Start from" is off Basics, and with it `PRESETS`, `applyPreset` and the `preset` of `BasicsState`. Nothing was sent to the backend for it: it only set the direction, which has its own choice one row below.
+- **Checked:** `20-basics` asserts that no "Start from" is offered (3 journeys pass); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390: "Auction type" is followed by "Direction and access", no overflow, console empty.
+
+### T20-27 "Needs attention" stays short
+
+Added on 2026-12-26, seen at the merge of lane 50.
+
+- **Status:** todo (at the merge of lane 30, with answer 4: both change `_components/list/NeedsAttention.tsx`, and lane 30's journeys may look for an entry in the block, which only its merged specs show)
+- **Why:** the block lists every entry the platform answers, one under the other, about 120 px each. It was built as a warning ("normally nothing waits"), and for one entry it is. With six entries it fills the window at 1280 by 720 and the list, the page's own content, begins below the fold: seen on the dev database, where the seeded auctions of many runs wait for a decision, and an auctioneer with a few unsettled awards has the same. Whoever may read every auction sees the entries of all auctioneers.
+- **To do:** the block shows its three longest-waiting entries and one line "Show all N" that opens the rest in place (a button, `aria-expanded`), closed again on a reload; its heading keeps the full count. The order is the platform's. Unit tests for three, four and many entries; the journeys that look for an entry open the block first.
+- **Files:** `_components/list/NeedsAttention.tsx` and its test, `e2e/00-auctions-list.spec.ts`, `e2e/20-*` where they read the block.
 
 ## End-of-track review
 

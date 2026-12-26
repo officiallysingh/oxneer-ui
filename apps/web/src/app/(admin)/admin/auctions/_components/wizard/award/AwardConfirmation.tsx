@@ -10,12 +10,13 @@ import { useAuctionSetup, useAwardScreen } from '../../../_context';
 import { awardRowId } from '../../../_hooks/useAwardForm';
 import { useConfirmationChanges } from '../../../_hooks/useAwardPolicyChanges';
 import { useSavedPolicyRow } from '../../../_hooks/useSavedPolicyRow';
+import { useSavedLine } from '../../../_hooks/useSavedLine';
 import type { ChangeOutcome } from '../../../_hooks/useSetupChange';
+import { withSavedLine } from '../../../_lib/wizard/saved-lines';
 import {
   NEW_AWARD,
   NO_CONFIRMATION,
   confirmWithinProblemOf,
-  confirmationSummary,
   type Confirmation,
 } from '../../../_lib/wizard/award';
 import { RowProblem } from '../offer-rules/DoesNotApply';
@@ -133,6 +134,7 @@ function SavedAwardConfirmation() {
   const canChange = !setup.frozen;
   // Null while the confirmation just set is not read back yet: it is changed once it is.
   const policyId = saved?.id ?? null;
+  const savedLine = useSavedLine(policyId);
 
   function noConfirmation() {
     if (isEditing && canChange) {
@@ -180,7 +182,7 @@ function SavedAwardConfirmation() {
     }
     return (
       <div className="space-y-1.5">
-        <SavedLine text={confirmationSummary(confirmation)}>
+        <SavedLine id={policyId}>
           {canChangeIt && (
             <>
               <RuleIconButton
@@ -213,7 +215,7 @@ function SavedAwardConfirmation() {
         title="Remove the award confirmation?"
         description={
           saved
-            ? `${confirmationSummary(saved)}. Without it the winner is awarded at the close.`
+            ? withSavedLine(savedLine.line, 'Without it the winner is awarded at the close.')
             : undefined
         }
         confirmLabel="Remove confirmation"

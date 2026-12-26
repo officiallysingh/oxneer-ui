@@ -1,8 +1,8 @@
 /**
- * The row actions of the auctions list on the real backend: publish (with the answer to "until
- * when can people enter?" where the setup asks for it), cancel, delete and the way to the
- * schedule, each shown by the auction's status and the viewer's permission (ui-status A.2, A.3,
- * A.6, A.8 and S4).
+ * The row actions of the auctions list on the real backend: the way to the review, where an
+ * auction is published (with the answer to "until when can people enter?" where the setup asks
+ * for it), cancel, delete and the way to the schedule, each shown by the auction's status and
+ * the viewer's permission (ui-status A.2, A.3, A.6, A.8 and S4).
  */
 import { getAuction, isApiProblem } from '@oxneer/api';
 
@@ -11,7 +11,8 @@ import { P } from '@/lib/permissions';
 import {
   findInList,
   openMenuOf,
-  scheduledAuctionThatAsksNothing,
+  openReviewFromList,
+  reviewHeadline,
   scheduledAuctionWithoutOfferRules,
   statusOf,
 } from './20-support';
@@ -20,7 +21,7 @@ import { seedRole, seedStaffUser } from './support/seed/users';
 
 const UNTIL_SO_LONG_BEFORE = 'People can enter until so long before the scheduled close';
 
-test('a scheduled auction is published from its row, once the auctioneer said until when people can enter', async ({
+test('a scheduled auction’s row leads to its review, where it is published once the auctioneer said until when people can enter', async ({
   page,
   browseAs,
   seed,
@@ -28,10 +29,15 @@ test('a scheduled auction is published from its row, once the auctioneer said un
   const auctioneer = await seed.auctioneer();
   await browseAs(auctioneer.session);
   const auction = await seed.auction('SCHEDULED');
-  await findInList(page, auction.title, 'draft');
 
-  await openMenuOf(page, auction.title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
+  // The list publishes nothing itself: the row opens the review, with no question asked yet.
+  await openReviewFromList(page, auction.title);
+  await expect(page).toHaveURL(new RegExp(`/admin/auctions/${auction.id}/edit\\?step=6$`));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(reviewHeadline(page)).toContainText('Ready to publish');
+  expect(await statusOf(auctioneer.session, auction.id)).toBe('SCHEDULED');
+
+  await page.getByRole('button', { name: 'Publish auction…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: `Publish “${auction.title}”?` })).toBeVisible();
 
@@ -60,35 +66,14 @@ test('a scheduled auction is published from its row, once the auctioneer said un
   expect(Object.keys(published.status.type)).toEqual(['PUBLISHED']);
   expect(published.settings?.entryClose).toMatchObject({ lead: 'PT30M' });
 
-  // It left the drafts: the list was read again, not patched by hand.
-  await expect(page.getByRole('row').filter({ hasText: auction.title })).toHaveCount(0);
+  // In the list it left the drafts, and its row offers no publishing any more.
   const row = await findInList(page, auction.title, 'upcoming');
   await expect(row.locator('[data-slot="auction-status-badge"]')).toHaveText('Published');
-});
-
-test('an auction whose step is due before the start is published without the question', async ({
-  page,
-  browseAs,
-  seed,
-}) => {
-  const auctioneer = await seed.auctioneer();
-  await browseAs(auctioneer.session);
-  const auction = await scheduledAuctionThatAsksNothing(seed);
-  await findInList(page, auction.title, 'draft');
-
   await openMenuOf(page, auction.title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
-  const dialog = page.getByRole('dialog');
-  const publish = dialog.getByRole('button', { name: 'Publish auction' });
-  await expect(publish).toBeEnabled();
-  await expect(dialog.getByRole('radio')).toHaveCount(0);
-
-  await publish.click();
-  await expect(page.getByText(`Published “${auction.title}”`)).toBeVisible();
-  expect(await statusOf(auctioneer.session, auction.id)).toBe('PUBLISHED');
+  await expect(page.getByRole('menuitem', { name: 'Review and publish' })).toHaveCount(0);
 });
 
-test('a scheduled auction with something missing is not published: the dialog says what, and leads to its screen', async ({
+test('a scheduled auction with something missing: its row leads to the review, which says what, and leads to its screen', async ({
   page,
   browseAs,
   seed,
@@ -96,18 +81,15 @@ test('a scheduled auction with something missing is not published: the dialog sa
   const auctioneer = await seed.auctioneer();
   await browseAs(auctioneer.session);
   const auction = await scheduledAuctionWithoutOfferRules(seed);
-  await findInList(page, auction.title, 'draft');
 
-  await openMenuOf(page, auction.title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
-  const dialog = page.getByRole('dialog');
+  await openReviewFromList(page, auction.title);
 
-  await expect(dialog.getByText('This auction can’t be published yet.')).toBeVisible();
-  await expect(dialog.getByText('Choose how offers are made')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Publish auction' })).toHaveCount(0);
+  await expect(reviewHeadline(page)).toContainText(/missing before the auction can be published/);
+  await expect(page.getByRole('button', { name: 'Publish auction…' })).toBeDisabled();
+  await expect(page.getByText('Complete what is missing to publish.')).toBeVisible();
 
-  await dialog.getByRole('link', { name: 'Offer rules' }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/auctions/${auction.id}/edit\\?step=2$`));
+  await page.getByRole('button', { name: 'Edit Offer rules' }).click();
+  await expect(page.getByText(/^step 2 of 7$/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
   expect(await statusOf(auctioneer.session, auction.id)).toBe('SCHEDULED');
 });
@@ -123,7 +105,7 @@ test('a draft: publishing waits for its schedule, "Set schedule" opens the sched
   await findInList(page, auction.title, 'draft');
 
   await openMenuOf(page, auction.title);
-  const publish = page.getByRole('menuitem', { name: /^Publish auction…/ });
+  const publish = page.getByRole('menuitem', { name: /^Review and publish/ });
   await expect(publish).toHaveAttribute('aria-disabled', 'true');
   // The reason is part of the item for a screen reader, and a tooltip for the eye.
   await expect(publish).toContainText('Set its schedule first');

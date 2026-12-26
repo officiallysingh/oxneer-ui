@@ -19,7 +19,7 @@ import { z } from 'zod';
 
 import { policyRefusalOf, type PolicyRefusals } from './policy-refusals';
 import { areSameLeads, reminderLeadsProblemOf } from './reminder-leads';
-import { secondsOf, timeWords } from './rule-words';
+import { secondsOf } from './rule-words';
 import {
   sentStepProblemOf,
   sentStepsRefusalOf,
@@ -213,13 +213,6 @@ export const TIE_CHOICES: { value: TieBreakingPolicyType; title: string; descrip
   },
 ];
 
-const TIE_SUMMARY: Record<TieBreakingPolicyType, string> = {
-  EARLIEST_OFFER_TIE_BREAKING_POLICY: 'The earliest offer wins a tie',
-  RANDOM_TIE_BREAKING_POLICY: 'A tie is broken at random',
-};
-
-export const tieBreakingSummary = (type: TieBreakingPolicyType): string => TIE_SUMMARY[type];
-
 export const LAPSE_CHOICES: { value: AwardLapseName; label: string; says: string }[] = [
   { value: 'FAIL', label: 'Fail', says: 'The auction ends without a winner.' },
   { value: 'AWARD', label: 'Award', says: 'The winner is awarded automatically.' },
@@ -230,17 +223,6 @@ export const NO_TIE_RULE = 'No tie rule is chosen.';
 export const TIE_RULE_LEFT_BEHIND = 'Offers can’t tie in this auction: delete the tie rule.';
 
 export const NO_CONFIRMATION = 'The winner is awarded at the close, without a confirmation';
-
-const AFTER_A_LAPSE: Record<AwardLapseName, string> = {
-  FAIL: 'an undecided award ends the auction without a winner',
-  AWARD: 'an undecided award goes to the winner',
-};
-
-/** "You confirm the award within 1 day of the close; an undecided award ends the auction without a winner". */
-export function confirmationSummary({ confirmWithin, onLapse }: Confirmation): string {
-  const within = timeWords(secondsOf(confirmWithin));
-  return `You confirm the award within ${within} of the close; ${AFTER_A_LAPSE[onLapse]}`;
-}
 
 /**
  * What each answer to a missed deadline means, said to the auctioneer. Which answers there are,

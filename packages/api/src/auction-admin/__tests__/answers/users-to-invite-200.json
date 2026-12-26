@@ -1,0 +1,18 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/summaries?phrases=e2e_invitee.qvpyfztt",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "username": "e2e_invitee.qvpyfztt",
+      "emailId": "e2e_invitee.qvpyfztt@oxneer.test",
+      "mobileNo": null,
+      "firstName": "Indu",
+      "lastName": "Invitee",
+      "profilePictureUrl": null,
+      "enabled": true,
+      "deleted": false
+    }
+  ]
+}

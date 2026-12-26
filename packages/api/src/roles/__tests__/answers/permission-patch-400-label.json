@@ -1,0 +1,24 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/permissions/6b2f543969c30fea3638b300",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/permissions/6b2f543969c30fea3638b300",
+    "method": "PATCH",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T12:26:01.235016+05:30",
+    "traceId": "ce864e40d7a79e736fceb522a9456483",
+    "violations": [
+      {
+        "code": "400",
+        "message": "size must be between 3 and 255",
+        "details": "Invalid value for property label"
+      }
+    ]
+  }
+}

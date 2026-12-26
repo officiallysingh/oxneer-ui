@@ -1,5 +1,7 @@
-import { CheckCircle2, KeyRound, Plus, SearchX } from 'lucide-react';
+import { CheckCircle2, KeyRound, SearchX } from 'lucide-react';
 import { Button, Skeleton } from '@oxneer/ui';
+
+import { ListEmptyState } from '@/components/common/admin/ListEmptyState';
 
 const SKELETON_WIDTHS = ['34%', '28%', '40%', '30%', '36%', '26%'];
 
@@ -11,73 +13,63 @@ export function PermissionsListSkeleton() {
       aria-label="Loading permissions"
       className="divide-y divide-border rounded-lg border border-border bg-card"
     >
-      {SKELETON_WIDTHS.map((w, i) => (
-        <div key={i} className="flex h-14 items-center gap-6 px-5">
+      {SKELETON_WIDTHS.map((width, index) => (
+        <div key={index} className="flex h-14 items-center gap-6 px-5">
           <div className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-2.5" style={{ width: w }} />
+            <Skeleton className="h-2.5" style={{ width }} />
             <Skeleton className="h-2 w-1/5" />
           </div>
-          <Skeleton className="h-2.5 flex-1" />
-          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="hidden h-2.5 flex-1 md:block" />
+          <Skeleton className="hidden h-5 w-24 rounded-full md:block" />
         </div>
       ))}
     </div>
   );
 }
 
+/** `no-results`: the search finds nothing. `none`: nothing was read. `all-used`: every permission is in a role. */
 type EmptyKind = 'no-results' | 'none' | 'all-used';
 
-/** Empty states: search with no matches, no permissions at all, or every permission is in a role. */
-export function PermissionsEmptyState({
-  kind,
-  query,
-  onClearSearch,
-  onAdd,
-}: {
+interface PermissionsEmptyStateProps {
   kind: EmptyKind;
   query: string;
   onClearSearch: () => void;
-  onAdd: () => void;
-}) {
+}
+
+/** The list with nothing to show. It offers no "add": permissions are part of the platform. */
+export function PermissionsEmptyState({ kind, query, onClearSearch }: PermissionsEmptyStateProps) {
   const content = {
     'no-results': {
-      Icon: SearchX,
+      icon: SearchX,
       title: `No permissions match “${query.trim()}”`,
-      body: 'Search covers the label, name and description in every resource group.',
+      hint: 'Search covers the label, name and description in every resource group.',
     },
     none: {
-      Icon: KeyRound,
-      title: 'No permissions yet',
-      body: 'Permissions are the individual actions that roles are built from.',
+      icon: KeyRound,
+      title: 'No permissions to show',
+      hint: 'Permissions are the individual actions that roles are built from.',
     },
     'all-used': {
-      Icon: CheckCircle2,
+      icon: CheckCircle2,
       title: 'Every permission is in a role',
-      body: 'Nothing to clean up.',
+      hint: 'There is none that only a user can be given directly.',
     },
   }[kind];
-  const { Icon } = content;
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-14 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <h3 className="font-display text-base font-semibold">{content.title}</h3>
-      <p className="max-w-[340px] text-[13px] text-muted-foreground">{content.body}</p>
-      {kind !== 'all-used' && (
-        <div className="mt-1.5 flex flex-wrap justify-center gap-2">
-          {kind === 'no-results' && (
+    <div className="rounded-lg border border-border bg-card">
+      <ListEmptyState
+        icon={content.icon}
+        title={content.title}
+        hint={content.hint}
+        action={
+          kind === 'no-results' && (
             <Button variant="outline" size="sm" onClick={onClearSearch}>
               Clear search
             </Button>
-          )}
-          <Button size="sm" onClick={onAdd}>
-            <Plus />
-            Add permission
-          </Button>
-        </div>
-      )}
+          )
+        }
+      />
     </div>
   );
 }

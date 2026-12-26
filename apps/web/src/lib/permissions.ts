@@ -144,44 +144,8 @@ export function viewerOf(user: SessionInfo | null): Viewer {
 export type ActionState<Action extends string = string> =
   { action: Action; enabled: true } | { action: Action; enabled: false; reason: string };
 
-/**
- * What opens each area of the admin: holding any one of these.
- *
- * An area is opened by its own permissions, except those that a permission of another area
- * brings along. The backend gives an auctioneer `security.users.read`, because an auction is
- * shown with its auctioneers; that does not make the auctioneer someone who manages users. A
- * permission that implies a listed one needs no entry of its own (`GET /users/me/info` lists
- * the implied ones). A test checks both rules against the `implied` lists of `GET /permissions`.
- */
-export const AREA_OPENED_BY = {
-  users: [
-    P.users.create,
-    P.users.updateBasic,
-    P.users.updateAccess,
-    P.users.enableDisable,
-    P.users.unlock,
-    P.users.promptPasswordChange,
-    P.users.resetPassword,
-    P.users.delete,
-    P.userBankDetails.create,
-    P.userBankDetails.update,
-    P.userBankDetails.delete,
-  ],
-  roles: [P.roles.create, P.roles.update, P.roles.delete],
-  permissions: [P.permissions.update],
-  categories: [P.categories.create, P.categories.update, P.categories.delete],
-  locations: [P.locations.read],
-  banks: [P.banks.read],
-  components: [P.components.create, P.components.update, P.components.delete],
-  managedTypes: [P.managedTypes.create, P.managedTypes.update, P.managedTypes.delete],
-  listings: [P.listings.create, P.listings.delete],
-  auctions: [P.auctions.read],
-} as const satisfies Record<string, readonly Permission[]>;
-
-export type AdminArea = keyof typeof AREA_OPENED_BY;
-
 /** The backend's prefix of each area's permission names. */
-export const AREA_PREFIX: Record<AdminArea, string> = {
+export const AREA_PREFIX = {
   users: 'security.users.',
   roles: 'security.roles.',
   permissions: 'security.permissions.',
@@ -192,10 +156,68 @@ export const AREA_PREFIX: Record<AdminArea, string> = {
   managedTypes: 'templates.managed-types.',
   listings: 'listings.',
   auctions: 'auctions.',
+} as const;
+
+export type AdminArea = keyof typeof AREA_PREFIX;
+
+/**
+ * What opens each area of the admin: its read permission.
+ *
+ * Decided on 2026-12-26: what the backend lets a person read or change is what the UI shows
+ * them. Every other permission of an area brings its read permission along, and
+ * `GET /users/me/info` lists what is brought along, so the read permission stands for "holds
+ * anything of this area". It does not matter how the person came to hold it: the backend gives
+ * an auctioneer `security.users.read`, because an auction is shown with its auctioneers, and so
+ * an auctioneer sees Users, as a list to read with no action they do not hold. A test checks
+ * the rule against the `implied` lists of `GET /permissions`.
+ */
+export const AREA_OPENED_BY = {
+  users: [P.users.read],
+  roles: [P.roles.read],
+  permissions: [P.permissions.read],
+  categories: [P.categories.read],
+  locations: [P.locations.read],
+  banks: [P.banks.read],
+  components: [P.components.read],
+  managedTypes: [P.managedTypes.read],
+  listings: [P.listings.read],
+  auctions: [P.auctions.read],
+} as const satisfies Record<AdminArea, readonly Permission[]>;
+
+const allOf = (...groups: Record<string, Permission>[]): Permission[] =>
+  groups.flatMap((group) => Object.values(group));
+
+/** Every permission of each area, the ones that change something included. */
+const AREA_PERMISSIONS: Record<AdminArea, readonly Permission[]> = {
+  users: allOf(P.users, P.userBankDetails),
+  roles: allOf(P.roles),
+  permissions: allOf(P.permissions),
+  categories: allOf(P.categories),
+  locations: allOf(P.locations),
+  banks: allOf(P.banks),
+  components: allOf(P.components),
+  managedTypes: allOf(P.managedTypes),
+  listings: allOf(P.listings),
+  auctions: allOf(
+    P.auctions,
+    P.auctionUnits,
+    P.auctionPolicies,
+    P.auctionWorkflow,
+    P.participants,
+    P.offers,
+  ),
 };
 
 export function canOpenArea(viewer: Viewer, area: AdminArea): boolean {
   return viewer.canAny(AREA_OPENED_BY[area]);
+}
+
+/**
+ * How many of an area's permissions the viewer holds: a measure of how much of their work is
+ * there. An auctioneer holds some thirty of the auctions and reads a few other lists besides.
+ */
+export function heldInArea(viewer: Viewer, area: AdminArea): number {
+  return AREA_PERMISSIONS[area].filter((permission) => viewer.can(permission)).length;
 }
 
 /** Whether the admin has anything for this person. A participant has nothing there. */

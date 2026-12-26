@@ -63,6 +63,22 @@ function badgeOf(row: Locator): Locator {
   return row.locator('[data-slot="auction-status-badge"]');
 }
 
+/**
+ * By how many pixels the row is wider than what shows of it: the most that a box around it which
+ * scrolls sideways, or the page itself, would have to be scrolled. 0 when the row fits.
+ */
+function sidewaysScrollNeededFor(row: Locator): Promise<number> {
+  return row.evaluate((element) => {
+    const page = document.documentElement;
+    let most = page.scrollWidth - page.clientWidth;
+    for (let box = element.parentElement; box; box = box.parentElement) {
+      const scrollsSideways = ['auto', 'scroll'].includes(getComputedStyle(box).overflowX);
+      if (scrollsSideways) most = Math.max(most, box.scrollWidth - box.clientWidth);
+    }
+    return most;
+  });
+}
+
 test('an auction about to start goes to Live and then to Failed on the list, without a reload', async ({
   page,
   browseAs,
@@ -234,8 +250,10 @@ test('the opening price shows in the auction’s currency, and the start in the 
     'title',
     labelOf(read.direction),
   );
-  // The row fits the table: its actions are on the screen without scrolling sideways.
-  await expect(row.getByRole('button', { name: /actions/i })).toBeInViewport({ ratio: 1 });
+  // The row fits the table: its actions are reached without scrolling sideways. How far down the
+  // row stands is no part of this: "Needs attention" above the table is as long as its entries.
+  await expect(row.getByRole('button', { name: /actions/i })).toBeVisible();
+  expect(await sidewaysScrollNeededFor(row)).toBe(0);
   const start = new Date(read.schedule?.startTime ?? '');
   const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   await expect(row).toContainText(day.format(start));

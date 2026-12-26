@@ -14,7 +14,6 @@ import {
   revisionsProblem,
   savedSealedOffersOf,
   sealedOfferInputOf,
-  sealedOffersSummary,
   sealedRefusalOf,
 } from '../sealed';
 
@@ -70,29 +69,6 @@ describe('how often a sealed offer may be replaced', () => {
       revisions: 2,
       improvingOnly: false,
     });
-  });
-
-  test.each([
-    ['0', true, 'One sealed offer each; it is final'],
-    ['0', false, 'One sealed offer each; it is final'],
-    ['1', true, 'One sealed offer each; it may be replaced once, by a higher offer'],
-    ['1', false, 'One sealed offer each; it may be replaced once'],
-    ['3', true, 'One sealed offer each; it may be replaced 3 times, each time by a higher offer'],
-    ['3', false, 'One sealed offer each; it may be replaced 3 times'],
-  ])('%s replacements, improving only %s, in a line', (revisions, improvingOnly, line) => {
-    expect(sealedOffersSummary({ revisions, improvingOnly }, 'FORWARD')).toBe(line);
-  });
-
-  test('in a purchase a better offer is a lower one', () => {
-    expect(sealedOffersSummary({ revisions: '1', improvingOnly: true }, 'REVERSE')).toBe(
-      'One sealed offer each; it may be replaced once, by a lower offer',
-    );
-  });
-
-  test('a number that is not one yet says so in the line', () => {
-    expect(sealedOffersSummary({ revisions: '', improvingOnly: true }, 'FORWARD')).toBe(
-      'One sealed offer each',
-    );
   });
 });
 

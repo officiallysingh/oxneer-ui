@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99/invitation/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-cancel-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99/invitation/cancel",
+    "method": "POST",
+    "code": "invitation-cancel-auction-not-published",
+    "title": "Conflict",
+    "detail": "An invitation can be cancelled only while the auction can be entered, currently it is Cancelled",
+    "timestamp": "2026-12-26T14:00:56.290794+05:30",
+    "traceId": "9952047dbbf8e433d1ee47a42e907f17"
+  }
+}

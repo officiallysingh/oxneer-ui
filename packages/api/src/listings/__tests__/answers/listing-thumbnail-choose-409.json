@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2f8c3d847646b18de60cc5",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#listing-thumbnail-not-an-image",
+    "status": 409,
+    "instance": "/api/v1/listings/6b2f8c3d847646b18de60cc5",
+    "method": "PATCH",
+    "code": "listing-thumbnail-not-an-image",
+    "title": "Conflict",
+    "detail": "The thumbnail is one of the listing's pictures: the file 6b2f8c73847646b18de60f57 is not kept as an image",
+    "timestamp": "2026-12-26T15:14:20.214998+05:30",
+    "traceId": "27fe0e61ec28ca9d41f332fd7ba65890"
+  }
+}

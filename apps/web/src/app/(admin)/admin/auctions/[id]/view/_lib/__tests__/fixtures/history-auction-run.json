@@ -1,0 +1,1007 @@
+[
+  {
+    "type": "ValueChange",
+    "propertyName": "status",
+    "left": {
+      "type": {
+        "LIVE": "Live"
+      },
+      "changedAt": "2026-12-26T13:43:51.678+05:30",
+      "changedBy": "system"
+    },
+    "right": {
+      "type": {
+        "SETTLED": "Settled"
+      },
+      "changedAt": "2026-12-26T13:44:06.668+05:30",
+      "changedBy": "system"
+    },
+    "commitMetadata": {
+      "author": "system",
+      "properties": {},
+      "commitDate": "2026-12-26T08:14:08.748",
+      "commitDateInstant": "2026-12-26T13:44:08.748+05:30",
+      "id": {
+        "majorId": 4939941811271743000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ValueChange",
+    "propertyName": "status",
+    "left": {
+      "type": {
+        "PUBLISHED": "Published"
+      },
+      "changedAt": "2026-12-26T13:43:43.71+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "right": {
+      "type": {
+        "LIVE": "Live"
+      },
+      "changedAt": "2026-12-26T13:43:51.678+05:30",
+      "changedBy": "system"
+    },
+    "commitMetadata": {
+      "author": "system",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:51.735",
+      "commitDateInstant": "2026-12-26T13:43:51.735+05:30",
+      "id": {
+        "majorId": 5696869020541928000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": {
+          "startTime": "2026-12-26T13:43:51.668+05:30",
+          "endTime": "2026-12-26T13:44:06.668+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "startedAt": null
+      }
+    ],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": {
+          "startTime": "2026-12-26T13:43:51.668+05:30",
+          "endTime": "2026-12-26T13:44:06.668+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "startedAt": "2026-12-26T13:43:51.668+05:30"
+      }
+    ],
+    "changes": [
+      {
+        "index": 0,
+        "leftValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+          "protocol": {
+            "mechanism": {
+              "OPEN": "Open offers, each beating the standing price"
+            },
+            "participantVisibility": {
+              "ALIAS": "Alias and avatar only"
+            },
+            "offerVisibility": {
+              "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+            }
+          },
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": {
+            "startTime": "2026-12-26T13:43:51.668+05:30",
+            "endTime": "2026-12-26T13:44:06.668+05:30",
+            "endMode": {
+              "DURATION": "Runs for a set time"
+            }
+          },
+          "startedAt": null
+        },
+        "rightValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+          "protocol": {
+            "mechanism": {
+              "OPEN": "Open offers, each beating the standing price"
+            },
+            "participantVisibility": {
+              "ALIAS": "Alias and avatar only"
+            },
+            "offerVisibility": {
+              "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+            }
+          },
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": {
+            "startTime": "2026-12-26T13:43:51.668+05:30",
+            "endTime": "2026-12-26T13:44:06.668+05:30",
+            "endMode": {
+              "DURATION": "Runs for a set time"
+            }
+          },
+          "startedAt": "2026-12-26T13:43:51.668+05:30"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "system",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:51.735",
+      "commitDateInstant": "2026-12-26T13:43:51.735+05:30",
+      "id": {
+        "majorId": 5696869020541928000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ValueChange",
+    "propertyName": "settings",
+    "left": {
+      "auctioneers": ["e2e_auctioneer.wcmkuaxw"],
+      "currency": "INR",
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "right": {
+      "auctioneers": ["e2e_auctioneer.wcmkuaxw"],
+      "currency": "INR",
+      "entryClose": {
+        "type": {
+          "AT_START": "Nobody enters once the auction has started"
+        }
+      },
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.724",
+      "commitDateInstant": "2026-12-26T13:43:43.724+05:30",
+      "id": {
+        "majorId": 4834779389924775000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ValueChange",
+    "propertyName": "status",
+    "left": {
+      "type": {
+        "SCHEDULED": "Scheduled"
+      },
+      "changedAt": "2026-12-26T13:43:43.674+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "right": {
+      "type": {
+        "PUBLISHED": "Published"
+      },
+      "changedAt": "2026-12-26T13:43:43.71+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.724",
+      "commitDateInstant": "2026-12-26T13:43:43.724+05:30",
+      "id": {
+        "majorId": 4834779389924775000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ValueChange",
+    "propertyName": "status",
+    "left": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-26T13:43:43.528+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "right": {
+      "type": {
+        "SCHEDULED": "Scheduled"
+      },
+      "changedAt": "2026-12-26T13:43:43.674+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.675",
+      "commitDateInstant": "2026-12-26T13:43:43.675+05:30",
+      "id": {
+        "majorId": 5998438153077990000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": {
+          "startTime": "2026-12-26T13:43:51.668+05:30",
+          "endTime": "2026-12-26T13:44:06.668+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "startedAt": null
+      }
+    ],
+    "changes": [
+      {
+        "index": 0,
+        "leftValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+          "protocol": {
+            "mechanism": {
+              "OPEN": "Open offers, each beating the standing price"
+            },
+            "participantVisibility": {
+              "ALIAS": "Alias and avatar only"
+            },
+            "offerVisibility": {
+              "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+            }
+          },
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        },
+        "rightValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+          "protocol": {
+            "mechanism": {
+              "OPEN": "Open offers, each beating the standing price"
+            },
+            "participantVisibility": {
+              "ALIAS": "Alias and avatar only"
+            },
+            "offerVisibility": {
+              "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+            }
+          },
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": {
+            "startTime": "2026-12-26T13:43:51.668+05:30",
+            "endTime": "2026-12-26T13:44:06.668+05:30",
+            "endMode": {
+              "DURATION": "Runs for a set time"
+            }
+          },
+          "startedAt": null
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.675",
+      "commitDateInstant": "2026-12-26T13:43:43.675+05:30",
+      "id": {
+        "majorId": 5998438153077990000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ValueChange",
+    "propertyName": "settings",
+    "left": {
+      "auctioneers": ["e2e_auctioneer.wcmkuaxw"],
+      "currency": "INR",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "right": {
+      "auctioneers": ["e2e_auctioneer.wcmkuaxw"],
+      "currency": "INR",
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.625",
+      "commitDateInstant": "2026-12-26T13:43:43.625+05:30",
+      "id": {
+        "majorId": 7827571935638734000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "SetChange",
+    "propertyName": "workflow",
+    "left": [],
+    "right": [
+      {
+        "cdoId": "6b2f7737847646b18de54e30",
+        "typeName": "TNC_FORM_STEP"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "cdoId": "6b2f7737847646b18de54e30",
+          "typeName": "TNC_FORM_STEP"
+        },
+        "index": null,
+        "value": {
+          "cdoId": "6b2f7737847646b18de54e30",
+          "typeName": "TNC_FORM_STEP"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.625",
+      "commitDateInstant": "2026-12-26T13:43:43.625+05:30",
+      "id": {
+        "majorId": 7827571935638734000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e1f"],
+        "protocol": null,
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "changes": [
+      {
+        "index": 0,
+        "leftValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e1f"],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        },
+        "rightValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e2b", "6b2f7737847646b18de54e1f"],
+          "protocol": {
+            "mechanism": {
+              "OPEN": "Open offers, each beating the standing price"
+            },
+            "participantVisibility": {
+              "ALIAS": "Alias and avatar only"
+            },
+            "offerVisibility": {
+              "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+            }
+          },
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.6",
+      "commitDateInstant": "2026-12-26T13:43:43.6+05:30",
+      "id": {
+        "majorId": 4849529142112073000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stagePolicies",
+    "left": [
+      {
+        "cdoId": "6b2f7737847646b18de54e1f",
+        "typeName": "WINNER_DETERMINATION_POLICY"
+      }
+    ],
+    "right": [
+      {
+        "cdoId": "6b2f7737847646b18de54e2b",
+        "typeName": "PRICE_PROGRESSION_POLICY"
+      },
+      {
+        "cdoId": "6b2f7737847646b18de54e1f",
+        "typeName": "WINNER_DETERMINATION_POLICY"
+      }
+    ],
+    "changes": [
+      {
+        "index": 0,
+        "leftValue": {
+          "cdoId": "6b2f7737847646b18de54e1f",
+          "typeName": "WINNER_DETERMINATION_POLICY"
+        },
+        "rightValue": {
+          "cdoId": "6b2f7737847646b18de54e2b",
+          "typeName": "PRICE_PROGRESSION_POLICY"
+        }
+      },
+      {
+        "addedValue": {
+          "cdoId": "6b2f7737847646b18de54e1f",
+          "typeName": "WINNER_DETERMINATION_POLICY"
+        },
+        "index": 1,
+        "value": {
+          "cdoId": "6b2f7737847646b18de54e1f",
+          "typeName": "WINNER_DETERMINATION_POLICY"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.6",
+      "commitDateInstant": "2026-12-26T13:43:43.6+05:30",
+      "id": {
+        "majorId": 4849529142112073000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [
+      {
+        "number": 1,
+        "policyIds": [],
+        "protocol": null,
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": ["6b2f7737847646b18de54e1f"],
+        "protocol": null,
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "changes": [
+      {
+        "index": 0,
+        "leftValue": {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        },
+        "rightValue": {
+          "number": 1,
+          "policyIds": ["6b2f7737847646b18de54e1f"],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.539",
+      "commitDateInstant": "2026-12-26T13:43:43.539+05:30",
+      "id": {
+        "majorId": 8455034889347731000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stagePolicies",
+    "left": [],
+    "right": [
+      {
+        "cdoId": "6b2f7737847646b18de54e1f",
+        "typeName": "WINNER_DETERMINATION_POLICY"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "cdoId": "6b2f7737847646b18de54e1f",
+          "typeName": "WINNER_DETERMINATION_POLICY"
+        },
+        "index": 0,
+        "value": {
+          "cdoId": "6b2f7737847646b18de54e1f",
+          "typeName": "WINNER_DETERMINATION_POLICY"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.539",
+      "commitDateInstant": "2026-12-26T13:43:43.539+05:30",
+      "id": {
+        "majorId": 8455034889347731000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "NewObject",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "type",
+    "left": null,
+    "right": {
+      "SIMPLE": "Simple"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "title",
+    "left": null,
+    "right": "Seeded SETTLED auction.kfjgyztq",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "description",
+    "left": null,
+    "right": "Seeded SETTLED auction.kfjgyztq, made by the seed",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "settings",
+    "left": null,
+    "right": {
+      "auctioneers": ["e2e_auctioneer.wcmkuaxw"],
+      "currency": "INR",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "roundingMode": "HALF_UP",
+      "timeZone": "Asia/Kolkata"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "categories",
+    "left": [],
+    "right": [
+      {
+        "id": "6b2f542469c30fea363629c9",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        },
+        "index": 0,
+        "value": {
+          "id": "6b2f542469c30fea363629c9",
+          "name": "Electronics",
+          "icon": "FaKeyboard"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "subCategories",
+    "left": [],
+    "right": [
+      {
+        "id": "6b2f542469c30fea363629ca",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "categoryId": "6b2f542469c30fea363629c9"
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        },
+        "index": 0,
+        "value": {
+          "id": "6b2f542469c30fea363629ca",
+          "name": "Mobile",
+          "icon": "FaMobileAlt",
+          "categoryId": "6b2f542469c30fea363629c9"
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "direction",
+    "left": null,
+    "right": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "accessibility",
+    "left": null,
+    "right": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ReferenceChange",
+    "propertyName": "unit",
+    "left": null,
+    "right": {
+      "cdoId": "6b2f7737847646b18de54e15",
+      "typeName": "SINGLE_UNIT"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "status",
+    "left": null,
+    "right": {
+      "type": {
+        "DRAFT": "Draft"
+      },
+      "changedAt": "2026-12-26T13:43:43.528+05:30",
+      "changedBy": "e2e_auctioneer.wcmkuaxw"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "ListChange",
+    "propertyName": "stages",
+    "left": [],
+    "right": [
+      {
+        "number": 1,
+        "policyIds": [],
+        "protocol": null,
+        "roundPlan": {
+          "type": "SINGLE"
+        },
+        "schedule": null,
+        "startedAt": null
+      }
+    ],
+    "changes": [
+      {
+        "addedValue": {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        },
+        "index": 0,
+        "value": {
+          "number": 1,
+          "policyIds": [],
+          "protocol": null,
+          "roundPlan": {
+            "type": "SINGLE"
+          },
+          "schedule": null,
+          "startedAt": null
+        }
+      }
+    ],
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "id",
+    "left": null,
+    "right": "6b2f7737847646b18de54e17",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.wcmkuaxw",
+      "properties": {},
+      "commitDate": "2026-12-26T08:13:43.531",
+      "commitDateInstant": "2026-12-26T13:43:43.531+05:30",
+      "id": {
+        "majorId": 6131292238030965000,
+        "minorId": 0
+      }
+    }
+  }
+]

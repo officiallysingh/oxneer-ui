@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+  "status": 409,
+  "etag": null,
+  "location": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#workflow-step-already-completed",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8a3a847646b18de606c4/participants/6b2f8a3b847646b18de606ea/workflow",
+    "method": "POST",
+    "code": "workflow-step-already-completed",
+    "title": "Conflict",
+    "detail": "This step is already completed",
+    "timestamp": "2026-12-26T15:04:52.710817+05:30",
+    "traceId": "138908bfd12a5eaf05ff392d1334bbb9"
+  }
+}

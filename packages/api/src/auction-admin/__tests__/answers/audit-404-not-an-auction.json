@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f77c9847646b18de54f7d/audit-logs",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f77c9847646b18de54f7d/audit-logs",
+    "method": "GET",
+    "code": "auction-not-found",
+    "title": "Not Found",
+    "detail": "Auction not found",
+    "timestamp": "2026-12-26T13:46:10.061572+05:30",
+    "traceId": "d25b0d425233d724e3c609be37bac1cb"
+  }
+}

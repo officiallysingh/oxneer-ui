@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participant-delete-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99",
+    "method": "DELETE",
+    "code": "participant-delete-auction-not-published",
+    "title": "Conflict",
+    "detail": "Participants can be removed only from Published Auctions, currently it is Cancelled",
+    "timestamp": "2026-12-26T14:00:56.370035+05:30",
+    "traceId": "d7402c765122bdbc8663c0a78a5ae829"
+  }
+}

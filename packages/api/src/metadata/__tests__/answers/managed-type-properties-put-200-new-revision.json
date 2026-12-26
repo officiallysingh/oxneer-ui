@@ -1,0 +1,10 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012/properties",
+  "status": 200,
+  "etag": "\"3\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012/revisions/2"
+}

@@ -1,13 +1,13 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Button, cn } from '@oxneer/ui';
 import { statusLabelOf } from '@/lib/auction/status';
 import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
-import { isByInvitation } from '../../../_lib/wizard/review';
+import { wayOnOf } from '../../../_lib/wizard/review';
 import { missingCount, warningCount } from '../../../_lib/wizard/setupMarks';
-
-const REVIEW_STEP = 6;
-const INVITE_STEP = 7;
+import { REVIEW_STEP } from '../../../_lib/wizard/steps';
 
 const count = (items: number, one: string, many: string) => `${items} ${items === 1 ? one : many}`;
 
@@ -38,42 +38,67 @@ function readinessOf(setup: AuctionSetup): Readiness {
   };
 }
 
-/** "Before you publish" in the sidebar: what still blocks publishing, or, once the setup is
- *  frozen, where invitations stand. */
+/**
+ * "Before you publish" in the sidebar: what still blocks publishing, with the way to the review.
+ * Once the setup is frozen the auction goes on at its own page: the card leads there, and to the
+ * invitations of an auction by invitation.
+ */
 export function PublishStatusCard() {
-  const { step, inviteStats, goToStep } = useAuctionWizard();
+  const { step, goToStep } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
-  const isPrivate = setup ? isByInvitation(setup.auction) : false;
-  const frozen = setup?.frozen ?? false;
-  const goInvite = frozen && isPrivate;
-  const target = goInvite ? INVITE_STEP : REVIEW_STEP;
 
-  const title = setup && frozen ? statusLabelOf(setup.auction.status) : 'Before you publish';
-  const invitations = `${inviteStats?.invited ?? 0} invited · ${inviteStats?.ready ?? 0} ready`;
-  const readiness: Readiness = !setup
-    ? { tone: 'text-muted-foreground', text: 'Save Basics and unit first' }
-    : frozen
-      ? { tone: 'text-muted-foreground', text: isPrivate ? invitations : 'Setup is frozen' }
-      : readinessOf(setup);
+  if (setup?.frozen) {
+    const wayOn = wayOnOf(setup.auctionId, setup.auction);
+    return (
+      <StatusCard
+        title={statusLabelOf(setup.auction.status)}
+        readiness={{ tone: 'text-muted-foreground', text: 'Setup is frozen' }}
+      >
+        <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
+          <Link href={wayOn.path}>{wayOn.label}</Link>
+        </Button>
+      </StatusCard>
+    );
+  }
 
+  const readiness: Readiness = setup
+    ? readinessOf(setup)
+    : { tone: 'text-muted-foreground', text: 'Save Basics and unit first' };
+
+  return (
+    <StatusCard title="Before you publish" readiness={readiness}>
+      {/* On the review itself the button would lead nowhere. */}
+      {step !== REVIEW_STEP && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => goToStep(REVIEW_STEP)}
+        >
+          Open review
+        </Button>
+      )}
+    </StatusCard>
+  );
+}
+
+function StatusCard({
+  title,
+  readiness,
+  children,
+}: {
+  title: string;
+  readiness: Readiness;
+  children: ReactNode;
+}) {
   return (
     <div data-slot="publish-status" className="rounded-none border border-border bg-card px-3 py-3">
       <p className="text-xs font-semibold text-foreground">{title}</p>
       <p className={cn('mt-0.5 text-xs font-semibold leading-snug', readiness.tone)}>
         {readiness.text}
       </p>
-      {/* On the screen it leads to, the button would lead nowhere. */}
-      {step !== target && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-2 w-full"
-          onClick={() => goToStep(target)}
-        >
-          {goInvite ? 'Invite participants' : 'Open review'}
-        </Button>
-      )}
+      {children}
     </div>
   );
 }

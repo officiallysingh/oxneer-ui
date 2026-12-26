@@ -19,7 +19,7 @@ jest.mock('@oxneer/api', () => ({
 jest.mock('@/lib/api', () => ({ api: {} }));
 // The frame around the panels: nobody is invited yet.
 jest.mock('../../../../_context/AuctionWizardContext', () => ({
-  useAuctionWizard: () => ({ inviteStats: null }),
+  useAuctionWizard: () => ({}),
 }));
 
 const summaryRead = jest.mocked(getSetupSummary);

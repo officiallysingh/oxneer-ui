@@ -1,40 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Lock, Users } from 'lucide-react';
+import { Loader2, Users } from 'lucide-react';
 import { Button } from '@oxneer/ui';
-import { statusLabelOf } from '@/lib/auction/status';
 import {
   useAuctionSetupIfCreated,
   useAuctionWizard,
   useBasicsScreen,
   type AuctionSetup,
 } from '../../../_context';
-import { isByInvitation } from '../../../_lib/wizard/review';
-import { frozenNote } from '../../../_lib/wizard/setupMarks';
 import { isSetupStep } from '../../../_lib/wizard/steps';
-
-/** Every setup screen is read-only from the publishing on, and says so with the way out. */
-function FrozenNotice({ setup }: { setup: AuctionSetup }) {
-  const { goToStep } = useAuctionWizard();
-  return (
-    <div
-      role="status"
-      data-slot="setup-frozen-notice"
-      className="flex flex-wrap items-center gap-3 rounded-none border border-border bg-muted/50 px-3 py-2.5"
-    >
-      <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
-        {frozenNote(setup.status, statusLabelOf(setup.auction.status))}
-      </p>
-      {isByInvitation(setup.auction) && (
-        <Button type="button" size="sm" onClick={() => goToStep(7)}>
-          Invite participants
-        </Button>
-      )}
-    </div>
-  );
-}
+import { FrozenSetupNotice } from './FrozenSetupNotice';
 
 /**
  * Someone else saved the setup since this wizard read it. Nothing is lost yet: the next save
@@ -87,7 +63,7 @@ export function StepNotices() {
 
   return (
     <>
-      {setup && frozen && <FrozenNotice setup={setup} />}
+      {setup && frozen && <FrozenSetupNotice setup={setup} />}
       {setup && !frozen && setup.changedElsewhere && <ChangedElsewhereNotice setup={setup} />}
 
       {step === 1 && unitNotice && (

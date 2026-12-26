@@ -110,13 +110,11 @@ describe('the way to another screen', () => {
     expect(result.current.busy).toBe('files');
   });
 
-  test('leads back to the list, and after the invitations to the auction’s view', () => {
-    const { result } = frame(7);
+  test('leads back to the list', () => {
+    const { result } = frame(6);
 
     act(() => result.current.exit());
     expect(mockRouter.push).toHaveBeenLastCalledWith('/admin/auctions');
-    act(() => result.current.finish());
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/admin/auctions/a1/view');
   });
 });
 

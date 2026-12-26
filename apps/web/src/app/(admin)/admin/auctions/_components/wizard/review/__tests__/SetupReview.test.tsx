@@ -348,23 +348,24 @@ describe('the review of a published auction', () => {
     expect(screen.queryByRole('button', { name: 'Edit Award' })).toBeNull();
   });
 
-  test('of a private auction leads on to its invitations; a public one has none to send', async () => {
+  test('of an auction by invitation leads on to its invitations, on the auction’s own page', async () => {
     answerSummary(READY);
-    const { user } = showReview({
-      ...PUBLISHED,
-      accessibility: { PRIVATE: 'Invited users only' },
-    } as Auction);
+    showReview({ ...PUBLISHED, accessibility: { PRIVATE: 'Invited users only' } } as Auction);
 
-    await user.click(await screen.findByRole('button', { name: 'Invite participants' }));
-
-    expect(openScreen).toHaveBeenLastCalledWith(7);
+    expect(await screen.findByRole('link', { name: 'Invite people' })).toHaveAttribute(
+      'href',
+      `/admin/auctions/${PUBLISHED.id}/view?tab=people&invite=1`,
+    );
   });
 
-  test('of a public auction offers no invitations', async () => {
+  test('of a public auction leads on to the auction’s own page, and offers no invitations', async () => {
     answerSummary(READY);
     showReview({ ...PUBLISHED, accessibility: { PUBLIC: 'Any registered user' } } as Auction);
 
-    await part('Award');
-    expect(screen.queryByRole('button', { name: 'Invite participants' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Open the auction' })).toHaveAttribute(
+      'href',
+      `/admin/auctions/${PUBLISHED.id}/view`,
+    );
+    expect(screen.queryByRole('link', { name: 'Invite people' })).toBeNull();
   });
 });

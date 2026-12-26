@@ -1,6 +1,12 @@
 import type { Auction, AuctionSetupSummary } from '@oxneer/api';
 
-import { isByInvitation, publishNoteOf, reviewHeadlineOf, reviewScreensOf } from '../review';
+import {
+  isByInvitation,
+  publishNoteOf,
+  reviewHeadlineOf,
+  reviewScreensOf,
+  wayOnOf,
+} from '../review';
 
 const NO_RESERVE = {
   code: 'setup.basics.reserve.price.not.set',
@@ -293,5 +299,21 @@ describe('what stands beside the publish button', () => {
     expect(publishNoteOf(ready, byInvitation)).toBe(
       'Publishing freezes the setup. Then you invite the participants.',
     );
+  });
+});
+
+describe('where a published auction goes on', () => {
+  it('is its own page', () => {
+    expect(wayOnOf('a1', { accessibility: { PUBLIC: 'Any registered user' } })).toEqual({
+      path: '/admin/auctions/a1/view',
+      label: 'Open the auction',
+    });
+  });
+
+  it('is its invitations, with the form open, when only invited people take part', () => {
+    expect(wayOnOf('a1', { accessibility: { PRIVATE: 'Invited users only' } })).toEqual({
+      path: '/admin/auctions/a1/view?tab=people&invite=1',
+      label: 'Invite people',
+    });
   });
 });

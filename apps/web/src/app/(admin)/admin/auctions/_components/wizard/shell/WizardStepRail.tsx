@@ -6,9 +6,7 @@ import type { SetupStepSummary } from '@oxneer/api';
 import { cn } from '@oxneer/ui';
 import { useAuctionSetupIfCreated, useAuctionWizard, type AuctionSetup } from '../../../_context';
 import Tip from '@/components/common/admin/Tip';
-import { isByInvitation } from '../../../_lib/wizard/review';
 import { markText, reviewMarkOf, setupMarkOf } from '../../../_lib/wizard/setupMarks';
-import type { InviteStats } from '../../../_lib/wizard/types';
 import {
   WIZARD_STEPS,
   isSetupStep,
@@ -27,39 +25,19 @@ interface RailState {
 const LOCKED_HINT = 'Available once Basics and unit is saved.';
 const LOCKED_HINT_ID = 'rail-locked-hint';
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
 /**
- * What the rail says of a step. Of the five setup screens and the review it says what the setup
- * summary says: nothing about them is worked out here. Of the invitations it says how many
- * people are invited, once the auction is published and is one by invitation.
+ * What the rail says of a step: of the five setup screens and of the review what the setup
+ * summary says. Nothing about them is worked out here.
  */
-function railState(
-  id: number,
-  inviteStats: InviteStats | null,
-  setup: AuctionSetup | null,
-): RailState {
-  const published = setup?.frozen ?? false;
-
+function railState(id: number, setup: AuctionSetup | null): RailState {
   if (isSetupStep(id)) {
     const name = setupStepNameOf(id);
     const mark = setupMarkOf(name ? setup?.summary?.steps?.[name] : undefined);
     return { tone: mark.tone, text: markText(mark) };
   }
 
-  if (id === 6) {
-    const mark = reviewMarkOf(setup?.summary, published);
-    return { tone: mark.tone, text: mark.text };
-  }
-
-  // Who can join is known once the auction is saved.
-  if (setup && !isByInvitation(setup.auction)) {
-    return { tone: 'muted', text: 'Not needed: public auction' };
-  }
-  if (!published) return { tone: 'muted', text: 'Opens after you publish' };
-  if (inviteStats?.review) return { tone: 'review', text: `${inviteStats.review} to review` };
-  if (!inviteStats?.invited) return { tone: 'todo', text: 'Nobody invited yet' };
-  return { tone: 'done', text: `${plural(inviteStats.invited, 'person', 'people')} invited` };
+  const mark = reviewMarkOf(setup?.summary, setup?.frozen ?? false);
+  return { tone: mark.tone, text: mark.text };
 }
 
 /** A screen left with something on it that is not saved. */
@@ -144,9 +122,7 @@ function RailItem({
   const wizard = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
   // What the person holds unsaved comes before what the backend says of what is saved.
-  const { tone, text } = wizard.unsavedSteps.has(meta.id)
-    ? NOT_SAVED
-    : railState(meta.id, wizard.inviteStats, setup);
+  const { tone, text } = wizard.unsavedSteps.has(meta.id) ? NOT_SAVED : railState(meta.id, setup);
   const current = meta.id === wizard.step;
   const alert = tone === 'fix' || tone === 'review';
   // Nothing past Basics and unit exists until that step creates the auction.
@@ -226,12 +202,9 @@ function RailItem({
   );
 }
 
-/** The seven-step rail. Step 7 sits under "After publishing". Each setup step
- *  the server has a summary for can be expanded to show it. */
+/** The six-step rail. Each setup step the server has a summary for can be expanded to show it. */
 export function WizardStepRail() {
   const { auctionId } = useAuctionWizard();
-  const setup = WIZARD_STEPS.filter((meta) => !meta.afterPublishing);
-  const after = WIZARD_STEPS.filter((meta) => meta.afterPublishing);
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const toggle = (id: number) =>
     setExpanded((prev) => {
@@ -255,18 +228,14 @@ export function WizardStepRail() {
       className="overflow-hidden rounded-none border border-border bg-card"
     >
       <p className="px-3 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Simple auction · 7 steps
+        Simple auction · {WIZARD_STEPS.length} steps
       </p>
       {!auctionId && (
         <p id={LOCKED_HINT_ID} className="sr-only">
           {LOCKED_HINT}
         </p>
       )}
-      <ol className="space-y-0.5 px-2 pb-2">{setup.map(item)}</ol>
-      <p className="border-t border-border px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        After publishing
-      </p>
-      <ol className="space-y-0.5 px-2 pb-2">{after.map(item)}</ol>
+      <ol className="space-y-0.5 px-2 pb-2">{WIZARD_STEPS.map(item)}</ol>
     </nav>
   );
 }

@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-28 (publishing leads to the auction view: answer 4). T20-27 is done. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
+- **Next task:** none. T20-27 and T20-28, made at the merge of lane 30 with answers 2 and 4, are done; what is left is the delete of shared changes 10 and 11, after lane 40. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -22,7 +22,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 - 1: the row leads to the review, T20-24.
 - 2: the one button stays; lane 30 lets its address name the participant and the step, and the button sends both since T20-27.
 - 3: the saved lines take the platform's words, T20-25.
-- 4: publishing leads to the auction view, made by the coordinator when lane 30 is merged.
+- 4: publishing leads to the auction view, T20-28.
 - 5: the preset goes until the backend has presets, T20-26.
 
 1. **Publishing from a row (T20-01).** This file says publish works from a row, "asking for the entry close when the setup summary requires it". The brief (A, "Actions") says: "Publish for a draft opens Review and publish (B6), never publishes from the row, since the review may have a question to ask". I followed this file: the row's "Publish auction…" opens a dialog that reads the setup summary, shows what is missing with the way to its screen, asks the question where the summary requires it, and publishes. For a draft (no schedule yet) the item is shown disabled with the reason. Should the row open the review screen instead? It is one handler in `page.tsx`; the dialog stays for the review (T20-22) either way.
@@ -591,6 +591,20 @@ Added on 2026-12-26, seen at the merge of lane 50; done at the merge of lane 30,
   - **Answer 2:** the one button stays, and "Decide on “<step>”" now opens the participant's detail on that step: `/admin/auctions/<id>/view?tab=people&participant=<participantId>&step=<stepId>`, the address lane 30 gave the view (`decisionPathOf` in `_lib/attention.ts`; a test holds it equal to the view's own `addressOfOpenedStep`). An entry that names no participant opens the participants as before.
 - **Files:** `_components/list/NeedsAttention.tsx`, `_lib/attention.ts`, their tests, `e2e/20-needs-attention.spec.ts` (opens the whole block before it looks for its own entries).
 - **Checked:** unit tests for three, four and twelve entries and for the three kinds of address; `npm run typecheck`, `npm run lint`, the UI rules (0 in 14 files), jest of the auctions feature (97 suites, 1,725 tests); `20-needs-attention.spec.ts` on the real backend. In the browser, dark at 1440 and light at 390, on the database with 12 entries: three entries and "Show all 12", the list on the first screen at 1440 (the block 448 px), no page wider than its window, no console error; "Decide on “Winning amount”" opened the winner's detail on that step.
+
+### T20-28 Publishing leads to the auction's own page; the wizard's invitations go
+
+Added on 2026-12-26 from answer 4, made at the merge of lane 30, whose view has the participants and "Invite people".
+
+- **Status:** done (2026-12-26)
+- **Decided:** publishing ends the setup, so the wizard leads on to where the auction is run. A public auction opens its page (`/admin/auctions/<id>/view`). An auction by invitation opens its participants with "Invite people" open (`?tab=people&invite=1`, the address lane 30 gave it): nobody can enter it until someone is invited, so that is the next thing to do. The wizard's own seventh screen, "Invite participants", is gone: it was a second place to invite, still on the old API, with its own list and review of participants that the view now has on the current one.
+- **Done:**
+  - `PublishFromReview` goes to `wayOnOf(auctionId, auction).path` once the publishing answered (`_lib/wizard/review.ts`: the path and its name, "Open the auction" or "Invite people"; `viewPath` and `invitePath` in `_lib/wizard/steps.ts`). A refused publishing leads nowhere.
+  - The setup of a published auction, opened again, says that it is frozen and leads on the same way: one notice for every setup screen and the review's headline (`shell/FrozenSetupNotice.tsx`, which replaces the two copies in `StepNotices` and `SetupReview`), and the card beside the screens (`PublishStatusCard`).
+  - The wizard has six steps (`WIZARD_STEPS`, the rail without "After publishing", "Step n of 6"); `?step=7` of an old link opens the first screen.
+  - Deleted: `wizard/steps/Step7Invite.tsx`, `wizard/invite/**` (six files), `_context/InviteAuctionContext.tsx`, `InviteStats`, the frame's `inviteStats` and `finish`: 1,800 lines, all of them on `@oxneer/api/legacy`.
+- **Left for the delete after lane 40** (shared changes 10 and 11): `savedShapesOf` still works out the minimum of participants and the start for the screen that is gone; only its schedule is read (the price rules' time track).
+- **Checked:** unit tests of the way on, the publish (public, by invitation, refused), the frozen review, the status card and the six steps; jest of the auctions feature (97 suites, 1,731 tests); `npm run typecheck`, `npm run lint` (no errors), the UI rules (0 in 93 files). On the real backend: the journeys that publish or read a frozen setup (`20-review`, `20-setup-open`, `20-setup-clock`, `20-setup-sealed`, `20-list-actions`, `20-setup-frame`, `20-clock`, `20-sealed`: 33 pass), which now expect the auction's page after a publish. In the browser, dark at 1440 and light at 390: a private auction published from the review opened its page with "Invite people" open and focused; its setup opened again shows six steps, the frozen notice and the card with "Invite people"; no page wider than its window, no console error.
 
 ## End-of-track review
 

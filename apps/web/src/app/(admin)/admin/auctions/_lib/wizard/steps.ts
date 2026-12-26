@@ -1,12 +1,10 @@
-export type WizardStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type WizardStepId = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface WizardStepMeta {
   id: WizardStepId;
   label: string;
   /** Lead paragraph under the step title. Some steps word it by direction. */
   lead: (ctx: { forward: boolean; isPrivate: boolean }) => string;
-  /** Step 7 sits under an "After publishing" heading in the rail. */
-  afterPublishing?: boolean;
 }
 
 export const WIZARD_STEPS: readonly WizardStepMeta[] = [
@@ -44,14 +42,7 @@ export const WIZARD_STEPS: readonly WizardStepMeta[] = [
     id: 6,
     label: 'Review and publish',
     lead: ({ isPrivate }) =>
-      `Check that every step is complete and the rules read right, then publish. Publishing locks the rules${isPrivate ? '. After that, you invite people.' : '.'}`,
-  },
-  {
-    id: 7,
-    label: 'Invite participants',
-    afterPublishing: true,
-    lead: () =>
-      'Invite the people who can take part, then check the details they send and approve or reject them.',
+      `Check that every step is complete and the rules read right, then publish. Publishing locks the rules${isPrivate ? '. After that, you invite people on the auction’s page.' : '.'}`,
   },
 ];
 
@@ -71,7 +62,7 @@ export function screenOf(name: string): WizardStepId | undefined {
   return index < 0 ? undefined : ((index + 1) as WizardStepId);
 }
 
-/** The part of the setup summary a screen of the wizard shows; none for the review and the invitations. */
+/** The part of the setup summary a screen of the wizard shows; none for the review. */
 export function setupStepNameOf(step: number): SetupStepName | undefined {
   return SETUP_STEP_NAMES[step - 1];
 }
@@ -89,6 +80,19 @@ export const REVIEW_STEP: WizardStepId = 6;
 export function setupPath(auctionId: string, step?: WizardStepId): string {
   const path = `/admin/auctions/${auctionId}/edit`;
   return step ? `${path}?step=${step}` : path;
+}
+
+/** The address of an auction's own page, where a published auction is run and looked at. */
+export function viewPath(auctionId: string): string {
+  return `/admin/auctions/${auctionId}/view`;
+}
+
+/**
+ * The auction's participants with "Invite people" open (the view's `?tab=people&invite=1`):
+ * nobody can enter an auction by invitation until someone is invited.
+ */
+export function invitePath(auctionId: string): string {
+  return `${viewPath(auctionId)}?tab=people&invite=1`;
 }
 
 export const STEP_LABELS: Record<number, string> = Object.fromEntries(

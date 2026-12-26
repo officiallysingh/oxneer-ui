@@ -5,12 +5,12 @@ describe('requestedStep', () => {
     ['1', 1],
     ['3', 3],
     ['6', 6],
-    ['7', 7],
-  ])('?step=%s opens step %i: a link names the wizard’s own seven numbers', (raw, step) => {
+  ])('?step=%s opens step %i: a link names the wizard’s own six numbers', (raw, step) => {
     expect(requestedStep(raw)).toBe(step);
   });
 
-  it.each([null, '', '0', '8', '2.5', 'schedule'])('%p opens the first step', (raw) => {
+  // 7 was the wizard's invitations, which are the view's now.
+  it.each([null, '', '0', '7', '8', '2.5', 'schedule'])('%p opens the first step', (raw) => {
     expect(requestedStep(raw)).toBe(1);
   });
 });

@@ -1,11 +1,12 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Send } from 'lucide-react';
 import { Button } from '@oxneer/ui';
 
 import { useAuctionSetup, useAuctionWizard } from '../../../_context';
-import { publishNoteOf } from '../../../_lib/wizard/review';
+import { publishNoteOf, wayOnOf } from '../../../_lib/wizard/review';
 import { STEP_LABELS } from '../../../_lib/wizard/steps';
 import { PublishDialog } from './PublishDialog';
 
@@ -23,8 +24,12 @@ function unsavedNoteOf(unsavedSteps: ReadonlySet<number>): string | null {
  * auction can be published, nothing of it is on its way to the backend and no screen holds
  * something that is not saved. The dialog asks first, and with it what the platform wants
  * answered. A published auction has none.
+ *
+ * Publishing ends the setup, so it leads on to the auction's own page, where the auction is run:
+ * for an auction by invitation with "Invite people" open, since nobody can enter it until then.
  */
 export function PublishFromReview() {
+  const router = useRouter();
   const setup = useAuctionSetup();
   const { unsavedSteps, goToStep } = useAuctionWizard();
   const noteId = useId();
@@ -59,9 +64,7 @@ export function PublishFromReview() {
         <PublishDialog
           auction={setup.auction}
           onClose={() => setAsking(false)}
-          // The publishing raised the auction's version: the wizard reads it, shows what was
-          // published and nothing else, and is frozen.
-          onPublished={() => void setup.reload('discard')}
+          onPublished={() => router.push(wayOnOf(setup.auctionId, setup.auction).path)}
           onOpenScreen={(screen) => {
             setAsking(false);
             goToStep(screen);

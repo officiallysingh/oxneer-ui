@@ -115,11 +115,11 @@ test('a draft is reviewed in the summary’s words: what each screen holds, what
   await part(page, 'Offer rules')
     .getByRole('button', { name: 'Steps of ₹500 (1, 2 or 5 steps), until the close' })
     .click();
-  await expect(page.getByText(/^step 2 of 7$/i)).toBeVisible();
+  await expect(page.getByText(/^step 2 of 6$/i)).toBeVisible();
   await expect(choice(page, 'Mechanism', 'Open')).toBeChecked();
   await openSetup(page, draft.id, REVIEW);
   await page.getByRole('button', { name: 'Edit Schedule and closing' }).click();
-  await expect(page.getByText(/^step 3 of 7$/i)).toBeVisible();
+  await expect(page.getByText(/^step 3 of 6$/i)).toBeVisible();
 });
 
 test('a published auction is reviewed as it was set up: frozen, with nothing left to do', async ({
@@ -191,8 +191,18 @@ test('a complete setup is published from the review, and the wizard is read-only
   await expect(page.getByText(`Published “${auction.title}”`)).toBeVisible();
   await expect(dialog).toBeHidden();
   expect(await statusOf(viewer, auction.id)).toBe('PUBLISHED');
-  // The wizard follows: frozen, nothing left to publish or to edit, and no word of a change made elsewhere.
+  // The setup is over: publishing leads on to the auction's own page, where it is run.
+  await expect(page).toHaveURL(new RegExp(`/admin/auctions/${auction.id}/view$`));
+  await expect(page.getByRole('heading', { level: 1, name: auction.title })).toBeVisible();
+
+  // Its setup, opened again, is frozen: nothing left to publish or to edit, no word of a change
+  // made elsewhere, and the way back to the auction's page.
+  await openSetup(page, auction.id, REVIEW);
   await expect(headline(page)).toContainText(/setup is frozen/);
+  await expect(headline(page).getByRole('link', { name: 'Open the auction' })).toHaveAttribute(
+    'href',
+    `/admin/auctions/${auction.id}/view`,
+  );
   await expect(page.locator('[data-slot="auction-status-badge"]')).toHaveAttribute(
     'data-status',
     'PUBLISHED',
@@ -204,7 +214,7 @@ test('a complete setup is published from the review, and the wizard is read-only
 
   // A screen opened now only shows what was set up.
   await page.getByRole('button', { name: 'View Offer rules' }).click();
-  await expect(page.getByText(/^step 2 of 7$/i)).toBeVisible();
+  await expect(page.getByText(/^step 2 of 6$/i)).toBeVisible();
   await expect(choice(page, 'Mechanism', 'Open')).toBeDisabled();
 });
 
@@ -230,7 +240,7 @@ test('where the platform asks until when people can enter, the review’s dialog
   await publish.click();
 
   await expect(page.getByText(`Published “${auction.title}”`)).toBeVisible();
-  await expect(headline(page)).toContainText(/setup is frozen/);
+  await expect(page).toHaveURL(new RegExp(`/admin/auctions/${auction.id}/view$`));
   const published = await held(viewer, auction.id);
   expect(Object.keys(published.status.type)).toEqual(['PUBLISHED']);
   const entryClose = published.settings?.entryClose;

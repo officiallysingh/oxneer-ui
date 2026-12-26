@@ -668,7 +668,14 @@ export async function publishFromReview(
   await publish.click();
 
   await expect(page.getByText(`Published “${title}”`)).toBeVisible();
-  // The wizard follows: frozen, with nothing left to publish.
-  await expect(reviewHeadline(page)).toContainText(/setup is frozen/);
-  await expect(page.getByRole('button', { name: 'Publish auction…' })).toHaveCount(0);
+  // The setup is over: the auction goes on at its own page, where it is run.
+  await expect(page).toHaveURL(AUCTION_PAGE_AFTER_PUBLISHING);
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 }
+
+/**
+ * Where publishing leads: the auction's own page, and for an auction by invitation its
+ * participants with "Invite people" open.
+ */
+export const AUCTION_PAGE_AFTER_PUBLISHING =
+  /\/admin\/auctions\/[^/?]+\/view(\?tab=people&invite=1)?$/;

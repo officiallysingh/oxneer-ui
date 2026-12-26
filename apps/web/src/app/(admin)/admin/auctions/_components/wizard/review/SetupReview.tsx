@@ -3,22 +3,17 @@
 import { useId, useState } from 'react';
 import type { AuctionSetupSummary } from '@oxneer/api';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, AlertTriangle, Loader2, Lock } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button, Skeleton, Switch, cn } from '@oxneer/ui';
 
 import { Pill, type PillTone } from '@/components/common/admin/Pill';
-import { statusLabelOf } from '@/lib/auction/status';
 
-import { useAuctionSetup, type AuctionSetup } from '../../../_context';
+import { useAuctionSetup } from '../../../_context';
 import { auctionSetupQueries } from '../../../_hooks/auctionSetupQueries';
-import {
-  isByInvitation,
-  reviewHeadlineOf,
-  reviewScreensOf,
-  type ReviewScreen,
-} from '../../../_lib/wizard/review';
-import { frozenNote, markText, type SetupMarkTone } from '../../../_lib/wizard/setupMarks';
+import { reviewHeadlineOf, reviewScreensOf, type ReviewScreen } from '../../../_lib/wizard/review';
+import { markText, type SetupMarkTone } from '../../../_lib/wizard/setupMarks';
 import { SETUP_STEP_NAMES, type WizardStepId } from '../../../_lib/wizard/steps';
+import { FrozenSetupNotice } from '../shell/FrozenSetupNotice';
 import { FindingList } from '../shell/SetupFindings';
 import { DescribedText } from '../ui/LiveDescription';
 import { ReadProblem } from '../ui/ReadProblem';
@@ -26,7 +21,6 @@ import { WizardSection } from '../ui/wizard-ui';
 
 const HEADLINE = 'Whether the auction can be published';
 const FULL_DESCRIPTIONS = 'Show full descriptions';
-const INVITATIONS: WizardStepId = 7;
 
 const PILL_OF: Record<SetupMarkTone, PillTone> = {
   done: 'success',
@@ -35,33 +29,6 @@ const PILL_OF: Record<SetupMarkTone, PillTone> = {
 };
 
 type OpenScreen = (screen: WizardStepId) => void;
-
-/** A published auction: nothing can be changed, and a private one is ready for its invitations. */
-function FrozenHeadline({
-  setup,
-  onOpenScreen,
-}: {
-  setup: AuctionSetup;
-  onOpenScreen: OpenScreen;
-}) {
-  return (
-    <div
-      role="status"
-      aria-label={HEADLINE}
-      className="flex flex-wrap items-center gap-3 rounded-none border border-border bg-muted/50 px-3 py-2.5"
-    >
-      <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
-        {frozenNote(setup.status, statusLabelOf(setup.auction.status))}
-      </p>
-      {isByInvitation(setup.auction) && (
-        <Button type="button" size="sm" onClick={() => onOpenScreen(INVITATIONS)}>
-          Invite participants
-        </Button>
-      )}
-    </div>
-  );
-}
 
 /** Whether the auction can be published, and how much stands in the way: the summary's verdict. */
 function Headline({ summary }: { summary: AuctionSetupSummary }) {
@@ -219,7 +186,7 @@ export function SetupReview({ onOpenScreen }: { onOpenScreen: OpenScreen }) {
   return (
     <div className="space-y-4">
       {setup.frozen ? (
-        <FrozenHeadline setup={setup} onOpenScreen={onOpenScreen} />
+        <FrozenSetupNotice setup={setup} aria-label={HEADLINE} />
       ) : (
         <Headline summary={summary} />
       )}

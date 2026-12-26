@@ -13,7 +13,7 @@ import {
 
 import { describedPolicy, describedStep, type Described } from './described';
 import { missingCount, setupMarkOf, warningCount, type SetupMark } from './setupMarks';
-import { SETUP_STEP_NAMES, WIZARD_STEPS, type WizardStepId } from './steps';
+import { SETUP_STEP_NAMES, WIZARD_STEPS, invitePath, viewPath, type WizardStepId } from './steps';
 
 type SetupPoint = NonNullable<SetupStepSummary['points']>[number];
 type SetupEvaluation = NonNullable<SetupStepSummary['evaluations']>[number];
@@ -88,6 +88,22 @@ export function reviewScreensOf(summary: AuctionSetupSummary): ReviewScreen[] {
 /** Only invited people take part: once published, the invitations are what comes next. */
 export function isByInvitation(auction: Pick<Auction, 'accessibility'>): boolean {
   return auction.accessibility ? nameOf(auction.accessibility) === 'PRIVATE' : false;
+}
+
+/** Where an auction goes on once it is published, and what the way there is called. */
+export interface WayOn {
+  path: string;
+  label: string;
+}
+
+/**
+ * Publishing ends the setup: the auction goes on at its own page, where it is run. An auction by
+ * invitation goes on at its invitations, since nobody can enter it until someone is invited.
+ */
+export function wayOnOf(auctionId: string, auction: Pick<Auction, 'accessibility'>): WayOn {
+  return isByInvitation(auction)
+    ? { path: invitePath(auctionId), label: 'Invite people' }
+    : { path: viewPath(auctionId), label: 'Open the auction' };
 }
 
 /** What stands beside the publish button: why it can't be pressed, or what pressing it means. */

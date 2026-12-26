@@ -10,7 +10,6 @@ import { ROUTES } from '@/lib/routes';
 import { useAuctionSetupIfCreated } from '../_context/AuctionSetupContext';
 import { SETUP_STEPS, isSetupStep } from '../_lib/wizard/steps';
 import { revealOpenEditor } from './useOpenEditor';
-import type { InviteStats } from '../_lib/wizard/types';
 
 const AUCTIONS = `${ROUTES.admin}/auctions`;
 
@@ -38,7 +37,6 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
   const [step, setStep] = useState(initialStep);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [inviteStats, setInviteStats] = useState<InviteStats | null>(null);
 
   const selfSavingScreens = useRef(new Map<number, SelfSavingScreen>());
   const [unsavedScreens, setUnsavedScreens] = useState<ReadonlySet<number>>(new Set());
@@ -138,7 +136,6 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
 
   const goBack = () => goToStep(Math.max(1, step - 1));
   const exit = () => router.push(AUCTIONS);
-  const finish = () => router.push(auctionId ? `${AUCTIONS}/${auctionId}/view` : AUCTIONS);
 
   return {
     auctionId,
@@ -148,9 +145,6 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
     savedAt,
     // The footer's buttons wait for a file as they wait for a save.
     busy: saving ? ('step' as const) : filesChanging ? ('files' as const) : null,
-    inviteStats,
-    // React state setters are stable, so children can list them as effect deps.
-    setInviteStats,
     hasUnsavedChanges,
     unsavedSteps,
     holdEditorOpen,
@@ -160,7 +154,6 @@ export function useWizardFrame({ initialStep = 1 }: { initialStep?: number } = {
     goNext,
     goBack,
     exit,
-    finish,
   };
 }
 

@@ -29,6 +29,8 @@ jest.mock('@oxneer/api', () => ({
   publishAuction: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
+const mockRouter = { push: jest.fn() };
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
 // The frame around the review: which screens hold something that is not saved.
 const mockWizard = { unsavedSteps: new Set<number>() };
 jest.mock('../../../../_context/AuctionWizardContext', () => ({
@@ -169,23 +171,52 @@ describe('publishing from the review', () => {
     expect(await askToPublish()).toBeEnabled();
   });
 
-  test('publishes, reads the auction again and offers no publishing of what is now frozen', async () => {
-    publish.mockImplementation(async () => {
-      auctionRead.mockResolvedValue({ data: PUBLISHED, etag: '"2"' });
-      return { etag: '"2"' };
-    });
-    const { user } = showPublishing();
+  test('publishes, and leads on to the auction’s own page, where it is run', async () => {
+    publish.mockResolvedValue({ etag: '"2"' });
+    const { user } = showPublishing({
+      ...DRAFT,
+      accessibility: { PUBLIC: 'Any registered user' },
+    } as Auction);
     await waitFor(async () => expect(await askToPublish()).toBeEnabled());
-    const readsBefore = auctionRead.mock.calls.length;
 
     await user.click(await askToPublish());
+    expect(mockRouter.push).not.toHaveBeenCalled();
     await user.click(await confirmIn(await question()));
 
     await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.anything(), 'a1', undefined));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Published “Vintage watch”'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.queryByRole('button', { name: ASK_TO_PUBLISH })).toBeNull());
-    expect(auctionRead.mock.calls.length).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/admin/auctions/a1/view'));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  test('an auction by invitation leads on to its invitations, with the form open', async () => {
+    publish.mockResolvedValue({ etag: '"2"' });
+    const { user } = showPublishing({
+      ...DRAFT,
+      accessibility: { PRIVATE: 'Invited users only' },
+    } as Auction);
+    await waitFor(async () => expect(await askToPublish()).toBeEnabled());
+
+    await user.click(await askToPublish());
+    await user.click(await confirmIn(await question()));
+
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith('/admin/auctions/a1/view?tab=people&invite=1'),
+    );
+  });
+
+  test('a refused publishing leads nowhere', async () => {
+    publish.mockRejectedValue(
+      refused(409, 'auction-publish-not-allowed', 'This auction can no longer be published.'),
+    );
+    const { user } = showPublishing();
+    await waitFor(async () => expect(await askToPublish()).toBeEnabled());
+
+    await user.click(await askToPublish());
+    await user.click(await confirmIn(await question()));
+
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
   test('where the platform asks until when people can enter, the answer is sent with it', async () => {

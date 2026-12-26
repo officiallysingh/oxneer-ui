@@ -13,7 +13,7 @@ jest.mock('@oxneer/api', () => ({
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 
-const mockWizard = { step: 2, inviteStats: null, goToStep: jest.fn() };
+const mockWizard = { step: 2, goToStep: jest.fn() };
 jest.mock('../../../../_context/AuctionWizardContext', () => ({
   useAuctionWizard: () => mockWizard,
 }));
@@ -23,6 +23,9 @@ const DRAFT = {
   id: 'a1',
   accessibility: { PUBLIC: 'Open to everyone' },
 } as unknown as Auction;
+
+// The backend says of a published auction that its setup takes no change any more.
+const PUBLISHED = { ...auctionIn('PUBLISHED', 'Vintage watch'), id: 'a1', updateAllowed: false };
 
 const READY: AuctionSetupSummary = {
   publishable: true,
@@ -38,9 +41,9 @@ const READY: AuctionSetupSummary = {
   },
 } as unknown as AuctionSetupSummary;
 
-function showOnScreen(step: number) {
+function showOnScreen(step: number, auction: Auction = DRAFT) {
   mockWizard.step = step;
-  const opened = { data: DRAFT, etag: '"1"' };
+  const opened = { data: auction, etag: '"1"' };
   jest.mocked(getAuction).mockResolvedValue(opened);
   renderOnPage(
     newQueryClient(),
@@ -70,5 +73,25 @@ describe('"Before you publish" beside the screens', () => {
 
     expect(await screen.findByText('Ready to publish · 1 warning')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open review' })).not.toBeInTheDocument();
+  });
+
+  test('of a published auction says that the setup is frozen and leads to the auction’s own page', async () => {
+    showOnScreen(2, { ...PUBLISHED, accessibility: { PUBLIC: 'Open to everyone' } } as Auction);
+
+    expect(await screen.findByText('Setup is frozen')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the auction' })).toHaveAttribute(
+      'href',
+      '/admin/auctions/a1/view',
+    );
+    expect(screen.queryByRole('button', { name: 'Open review' })).toBeNull();
+  });
+
+  test('of a published auction by invitation leads to its invitations', async () => {
+    showOnScreen(2, { ...PUBLISHED, accessibility: { PRIVATE: 'Invited users only' } } as Auction);
+
+    expect(await screen.findByRole('link', { name: 'Invite people' })).toHaveAttribute(
+      'href',
+      '/admin/auctions/a1/view?tab=people&invite=1',
+    );
   });
 });

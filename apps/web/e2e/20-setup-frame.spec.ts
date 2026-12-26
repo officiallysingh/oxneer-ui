@@ -196,8 +196,14 @@ test('a published auction opens read-only, with the reason and the way out', asy
     'data-status',
     'PUBLISHED',
   );
-  await expect(page.getByRole('status').filter({ hasText: 'setup is frozen' })).toHaveText(
+  const frozenNotice = page.getByRole('status').filter({ hasText: 'setup is frozen' });
+  await expect(frozenNotice.getByRole('paragraph')).toHaveText(
     'Published: setup is frozen. To change it, cancel the auction and set up a new one.',
+  );
+  // The auction goes on at its own page: a public one needs no invitations first.
+  await expect(frozenNotice.getByRole('link', { name: 'Open the auction' })).toHaveAttribute(
+    'href',
+    `/admin/auctions/${published.id}/view`,
   );
   await expect(page.getByLabel('Title', { exact: true })).toBeDisabled();
   await expect(page.locator('#openingPrice')).toBeDisabled();

@@ -149,13 +149,6 @@ export interface WizardState {
   award: AwardState;
 }
 
-/** Live counts from the Step 7 invitation workspace, used by the sidebar. */
-export interface InviteStats {
-  invited: number;
-  ready: number;
-  review: number;
-}
-
 export const DEFAULT_CLOCK_WINDOWS: PriceWindow[] = [
   {
     id: 'clock-1',

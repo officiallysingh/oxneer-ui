@@ -89,7 +89,7 @@ test('a scheduled auction with something missing: its row leads to the review, w
   await expect(page.getByText('Complete what is missing to publish.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit Offer rules' }).click();
-  await expect(page.getByText(/^step 2 of 7$/i)).toBeVisible();
+  await expect(page.getByText(/^step 2 of 6$/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Offer rules', level: 2 })).toBeVisible();
   expect(await statusOf(auctioneer.session, auction.id)).toBe('SCHEDULED');
 });

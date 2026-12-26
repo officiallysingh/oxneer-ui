@@ -15,7 +15,6 @@ jest.mock('@/lib/api', () => ({ api: {} }));
 const mockWizard = {
   step: 6,
   auctionId: 'a1',
-  inviteStats: null,
   unsavedSteps: new Set<number>(),
   goToStep: jest.fn(),
 };

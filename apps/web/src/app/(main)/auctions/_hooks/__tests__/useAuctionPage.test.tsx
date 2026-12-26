@@ -5,6 +5,7 @@ import {
   getSession,
   getVisibleAuction,
   joinAuction,
+  skipOwnStep,
   type SessionInfo,
 } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
@@ -18,6 +19,7 @@ import { at, auctionWith, NOW, recordWith, TERMS, DEPOSIT } from '../../_testing
 import { publicAuctionQueries } from '../publicAuctionQueries';
 import { useAuctionPage, type AuctionPage } from '../useAuctionPage';
 import { useJoinAuction } from '../useJoinAuction';
+import { useSkipStep } from '../useSkipStep';
 
 jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
@@ -25,6 +27,7 @@ jest.mock('@oxneer/api', () => ({
   getVisibleAuction: jest.fn(),
   getOwnParticipant: jest.fn(),
   joinAuction: jest.fn(),
+  skipOwnStep: jest.fn(),
 }));
 jest.mock('@oxneer/ui', () => ({
   ...jest.requireActual('@oxneer/ui'),
@@ -37,6 +40,7 @@ const readAuction = jest.mocked(getVisibleAuction);
 const readRecord = jest.mocked(getOwnParticipant);
 const readSession = jest.mocked(getSession);
 const sendJoin = jest.mocked(joinAuction);
+const sendSkip = jest.mocked(skipOwnStep);
 
 const problem = (status: number, code: string, detail = code) =>
   new ApiProblem({ status, code, title: code, detail });
@@ -75,6 +79,7 @@ beforeEach(() => {
   readRecord.mockReset();
   readSession.mockReset();
   sendJoin.mockReset();
+  sendSkip.mockReset();
   jest.mocked(toast.success).mockReset();
   jest.mocked(toast.error).mockReset();
   jest.mocked(toast.info).mockReset();
@@ -467,6 +472,151 @@ describe('how often the auction page reads again', () => {
     expect(interval({ state: { data: recordWith('NA') } })).toBe(POLL.steps);
     expect(interval({ state: { data: null } })).toBe(false);
     expect(interval({ state: { data: undefined } })).toBe(false);
+  });
+});
+
+describe('the checklist of the page', () => {
+  // A step's deadline is asked of the clock: the fixture's auction starts two hours after NOW.
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+
+  it('says what each step is to the person who looks', async () => {
+    signIn('bela');
+    readAuction.mockResolvedValue(auctionWith());
+    readRecord.mockResolvedValue(recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' }));
+
+    const { shown } = await shownPage();
+
+    const [terms, deposit] = shown().checklist.before;
+    expect(terms).toMatchObject({
+      state: 'COMPLETED',
+      work: { how: 'NONE', why: 'NOT_CHANGEABLE' },
+    });
+    expect(deposit).toMatchObject({ state: 'PENDING', work: { how: 'COMPLETE' } });
+    expect(shown().checklist.after.map((entry) => entry.state)).toEqual([null]);
+  });
+
+  it('a visitor reads the steps with nothing to do about them', async () => {
+    readAuction.mockResolvedValue(auctionWith());
+
+    const { shown } = await shownPage();
+
+    expect(shown().checklist.before.map((entry) => entry.work)).toEqual([
+      { how: 'NONE', why: 'NOT_TAKING_PART' },
+      { how: 'NONE', why: 'NOT_TAKING_PART' },
+    ]);
+  });
+
+  it('closes a step at its deadline while the page is open, without a read', async () => {
+    jest.useFakeTimers({ now: NOW });
+    signIn('bela');
+    const auction = auctionWith();
+    // The deposit is due five seconds from now: two hours before the start, less five seconds.
+    const dueInFiveSeconds = { ...auction.workflow![1]!, deadline: 'PT1H59M55S' };
+    readAuction.mockResolvedValue({
+      ...auction,
+      workflow: [auction.workflow![0]!, dueInFiveSeconds],
+    });
+    readRecord.mockResolvedValue(recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' }));
+    const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    const deposit = () => (result.current as Shown).checklist.before[1]!;
+    expect(deposit().work).toEqual({ how: 'COMPLETE' });
+    const reads = readAuction.mock.calls.length;
+
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+
+    expect(deposit().work).toEqual({ how: 'NONE', why: 'DEADLINE_PASSED' });
+    expect(readAuction).toHaveBeenCalledTimes(reads);
+  });
+
+  it('follows the auctioneer’s work on a step: the record is read again every 30 seconds', async () => {
+    jest.useFakeTimers({ now: NOW });
+    signIn('bela');
+    readAuction.mockResolvedValue(auctionWith());
+    readRecord.mockResolvedValue(
+      recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'SUBMITTED' }),
+    );
+    const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    const deposit = () => (result.current as Shown).checklist.before[1]!;
+    expect(deposit().state).toBe('SUBMITTED');
+
+    readRecord.mockResolvedValue(
+      recordWith(
+        'NA',
+        { [TERMS]: 'COMPLETED', [DEPOSIT]: 'REJECTED' },
+        { [DEPOSIT]: 'The receipt cannot be read' },
+      ),
+    );
+    await act(() => jest.advanceTimersByTimeAsync(POLL.steps + 100));
+
+    expect(deposit()).toMatchObject({
+      state: 'REJECTED',
+      rejectionReason: 'The receipt cannot be read',
+      work: { how: 'COMPLETE' },
+    });
+  });
+});
+
+describe('useSkipStep', () => {
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+
+  const OPTIONAL = { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' } as const;
+
+  async function pageWithOptionalDeposit() {
+    signIn('bela');
+    const auction = auctionWith();
+    const optional = { ...auction.workflow![1]!, mandatory: false };
+    readAuction.mockResolvedValue({ ...auction, workflow: [auction.workflow![0]!, optional] });
+    readRecord.mockResolvedValue(recordWith('NA', OPTIONAL));
+    const page = await shownPage();
+    const { result } = renderHook(() => useSkipStep('a1'), { wrapper });
+    return { page, result };
+  }
+
+  it('skips the step, says that it can still be done, and reads the record again', async () => {
+    const { page, result } = await pageWithOptionalDeposit();
+    expect(page.shown().checklist.before[1]!.canSkip).toBe(true);
+    sendSkip.mockResolvedValue(undefined);
+    readRecord.mockResolvedValue(recordWith('NA', { ...OPTIONAL, [DEPOSIT]: 'SKIPPED' }));
+
+    act(() => result.current.skip(DEPOSIT));
+
+    await waitFor(() => expect(page.shown().checklist.before[1]!.state).toBe('SKIPPED'));
+    expect(sendSkip).toHaveBeenCalledWith({}, 'a1', DEPOSIT);
+    expect(toast.success).toHaveBeenCalledWith('Step skipped. You can still complete it.');
+    expect(page.shown().checklist.before[1]!.canSkip).toBe(false);
+    expect(result.current.skippingStepId).toBeNull();
+  });
+
+  it('names the step it is skipping while the backend has not answered', async () => {
+    const { result } = await pageWithOptionalDeposit();
+    let answer: () => void = () => {};
+    sendSkip.mockReturnValue(new Promise<void>((resolve) => (answer = resolve)));
+    expect(result.current.skippingStepId).toBeNull();
+
+    act(() => result.current.skip(DEPOSIT));
+
+    await waitFor(() => expect(result.current.skippingStepId).toBe(DEPOSIT));
+    await act(async () => answer());
+    await waitFor(() => expect(result.current.skippingStepId).toBeNull());
+  });
+
+  it('a refusal is said in the backend’s sentence, and the record is read again: the step moved on', async () => {
+    const { page, result } = await pageWithOptionalDeposit();
+    const recordReads = readRecord.mock.calls.length;
+    sendSkip.mockRejectedValue(
+      problem(409, 'workflow-step-already-completed', 'This step is already completed'),
+    );
+    // The auctioneer completed it for them in the meantime.
+    readRecord.mockResolvedValue(recordWith('NA', { ...OPTIONAL, [DEPOSIT]: 'COMPLETED' }));
+
+    act(() => result.current.skip(DEPOSIT));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This step is already completed'));
+    await waitFor(() => expect(page.shown().checklist.before[1]!.state).toBe('COMPLETED'));
+    expect(readRecord.mock.calls.length).toBeGreaterThan(recordReads);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
 

@@ -1,7 +1,10 @@
 /** What the specs of track 40 share: auctions the seed has no recipe for, and the browse grid. */
 import {
   addPolicy,
+  addStep,
+  changeOwnStep,
   changeStep,
+  completeOwnStep,
   createAuction,
   filesOfAuction,
   filesOfListing,
@@ -16,7 +19,9 @@ import {
   workflowFilesOfAuction,
   type AuctionChange,
   type OfferRulesInput,
+  type OwnStepRequest,
 } from '@oxneer/api';
+import { uniqueName } from '@oxneer/api/testing';
 import type { Locator, Page } from '@playwright/test';
 
 import { ONE_DOT_PNG } from './support/pictures';
@@ -373,6 +378,219 @@ export async function join(participant: ApiSession, auctionId: string): Promise<
   if (!data?.id) throw new Error(`Joining the auction ${auctionId} answered no participant.`);
   return data.id;
 }
+
+// ---------- an auction that asks for a step of every kind
+
+/** The steps of `publishedAuctionWithSteps`, by the names a participant reads. */
+export const STEP_NAMES = {
+  terms: 'Terms and Conditions',
+  profile: 'Who is bidding',
+  company: 'About your company',
+  bank: 'Refund account',
+  deposit: 'Deposit',
+} as const;
+
+export type SeededStep = keyof typeof STEP_NAMES;
+
+/** What the two forms of the seeded steps ask, answered. */
+export const FORM_ANSWERS = { company: 'Acme Traders', staff: 4 } as const;
+
+/** The bank details step of the seeded steps is due this long before the start. */
+export const BANK_STEP_DEADLINE = 'PT30M';
+export const BANK_STEP_DEADLINE_MS = 30 * 60_000;
+
+/** A form of two fields, made as an administrator makes one under Metadata. */
+async function seedFormTypeId(administrator: ApiSession): Promise<string> {
+  const name = `Bidder profile ${uniqueName('form')}`;
+  const made = await administrator.api.POST('/api/v1/meta-data/managed-types', {
+    body: {
+      name,
+      // The backend takes a description only once (BF-20-22), so it carries the run's name too.
+      description: `Who is bidding: ${name}`,
+      type: 'FORM',
+      properties: [
+        { name: 'company', label: 'Company', dataType: 'STRING' },
+        { name: 'staff', label: 'Staff', dataType: 'INTEGER' },
+      ],
+    },
+  });
+  if (!made.data?.id) throw new Error('The backend answered no id for the new form.');
+  return made.data.id;
+}
+
+export interface AuctionWithSteps extends SeededAuction {
+  /** When the auction starts, as the backend keeps it. */
+  startTime: string;
+}
+
+/**
+ * A published auction that asks for a step of every kind before it, in this order: the seed's
+ * terms (mandatory), a participation form the auctioneer approves (mandatory), a custom form
+ * (optional), bank details (optional, due half an hour before the start) and a deposit paid
+ * outside the platform (mandatory). A step is added only until the auction is published.
+ */
+export async function publishedAuctionWithSteps(
+  seed: Seed,
+  seededAdministrator: ApiSession,
+): Promise<AuctionWithSteps> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const typeId = await seedFormTypeId(seededAdministrator);
+  const before = { phase: 'PRE_AUCTION' } as const;
+
+  await addStep(auctioneer.api, scheduled.id, {
+    ...before,
+    type: 'PARTICIPATION_FORM_STEP',
+    name: STEP_NAMES.profile,
+    description: 'The auctioneer checks what you give here.',
+    mandatory: true,
+    manualApproval: true,
+    typeId,
+    revision: 1,
+  });
+  await addStep(auctioneer.api, scheduled.id, {
+    ...before,
+    type: 'FORM_STEP',
+    name: STEP_NAMES.company,
+    description: 'A few facts about your company.',
+    mandatory: false,
+    typeId,
+    revision: 1,
+  });
+  await addStep(auctioneer.api, scheduled.id, {
+    ...before,
+    type: 'BANK_DETAIL_FORM_STEP',
+    name: STEP_NAMES.bank,
+    description: 'Where a deposit goes back to.',
+    mandatory: false,
+    deadline: BANK_STEP_DEADLINE,
+  });
+  await addStep(auctioneer.api, scheduled.id, {
+    ...before,
+    type: 'PRE_AUCTION_PAYMENT_STEP',
+    name: STEP_NAMES.deposit,
+    description: 'A deposit to take part.',
+    mandatory: true,
+    mode: 'OFFLINE',
+    heads: [
+      {
+        name: 'Deposit',
+        description: 'Returned to who does not win',
+        value: 500,
+        type: 'DEPOSIT',
+        basis: 'FIXED_AMOUNT',
+        refundTerms: {
+          noAward: 'REFUNDABLE',
+          settlement: 'REFUNDABLE',
+          unfulfilment: 'NON_REFUNDABLE',
+        },
+      },
+    ],
+  });
+
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
+  const { data } = await getAuction(auctioneer.api, scheduled.id, []);
+  return { ...scheduled, status: 'PUBLISHED', startTime: data.schedule?.startTime ?? '' };
+}
+
+/** The ids of the seeded steps, as the auction's page names them to the participant. */
+export async function stepIdsOf(
+  participant: ApiSession,
+  auctionId: string,
+): Promise<Record<SeededStep, string>> {
+  const { data } = await participant.api.GET('/api/v1/auctions/{id}/visible', {
+    params: { path: { id: auctionId } },
+  });
+  const idOf = (name: string) => {
+    const id = data?.workflow?.find((step) => step.name === name)?.id;
+    if (!id) throw new Error(`The auction ${auctionId} shows no step “${name}”.`);
+    return id;
+  };
+  return {
+    terms: idOf(STEP_NAMES.terms),
+    profile: idOf(STEP_NAMES.profile),
+    company: idOf(STEP_NAMES.company),
+    bank: idOf(STEP_NAMES.bank),
+    deposit: idOf(STEP_NAMES.deposit),
+  };
+}
+
+/** The participant completes a step of theirs, or changes one, as the checklist sends it. */
+export async function sendStep(
+  participant: ApiSession,
+  auctionId: string,
+  step: OwnStepRequest,
+  how: 'COMPLETE' | 'CHANGE' = 'COMPLETE',
+): Promise<void> {
+  const send = how === 'COMPLETE' ? completeOwnStep : changeOwnStep;
+  await send(participant.api, auctionId, step);
+}
+
+/** A moment ago, as the backend takes an instant: a payment is never made in the future. */
+const aMomentAgo = () => new Date(Date.now() - 60_000).toISOString().replace('Z', '+00:00');
+
+/** One step of one participant, as the auctioneer's calls name it. */
+export interface StepOfParticipant {
+  auctionId: string;
+  participantId: string;
+  stepId: string;
+}
+
+const pathOf = ({ auctionId, participantId, stepId }: StepOfParticipant) => ({
+  id: auctionId,
+  participantId,
+  stepId,
+});
+
+/** The auctioneer rejects a submitted step, with the reason the participant reads. */
+export async function rejectStep(
+  auctioneer: ApiSession,
+  step: StepOfParticipant,
+  reason: string,
+): Promise<void> {
+  await auctioneer.api.POST(
+    '/api/v1/auctions/{id}/participants/{participantId}/workflow/{stepId}/reject',
+    { params: { path: pathOf(step) }, body: { reason } },
+  );
+}
+
+/** The auctioneer confirms a submitted step: it is completed. */
+export async function confirmStep(auctioneer: ApiSession, step: StepOfParticipant): Promise<void> {
+  await auctioneer.api.POST(
+    '/api/v1/auctions/{id}/participants/{participantId}/workflow/{stepId}/confirm',
+    { params: { path: pathOf(step) } },
+  );
+}
+
+/** The auctioneer skips an optional step in the participant's place. */
+export async function skipStepFor(auctioneer: ApiSession, step: StepOfParticipant): Promise<void> {
+  await auctioneer.api.POST(
+    '/api/v1/auctions/{id}/participants/{participantId}/workflow/{stepId}/skip',
+    { params: { path: pathOf(step) } },
+  );
+}
+
+/** The auctioneer records a deposit the participant paid at the office: the step is completed for them. */
+export async function recordDepositFor(
+  auctioneer: ApiSession,
+  { auctionId, participantId, stepId }: StepOfParticipant,
+  reference: string,
+): Promise<void> {
+  await auctioneer.api.POST('/api/v1/auctions/{id}/participants/{participantId}/workflow', {
+    params: { path: { id: auctionId, participantId } },
+    body: { id: stepId, type: 'PRE_AUCTION_PAYMENT_STEP', reference, paidAt: aMomentAgo() },
+  });
+}
+
+/** The row of a step in the steps section of the auction page, by the step's name. */
+export const stepRow = (page: Page, name: string): Locator =>
+  page.locator('[data-slot="auction-step"]').filter({
+    // By its own name only: another step's note may name this one too.
+    has: page.locator('[data-slot="step-name"]').getByText(name, { exact: true }),
+  });
+
+/** What is left before the first offer, as the steps section says it. */
+export const stepsLeft = (page: Page): Locator => page.locator('[data-slot="steps-left"]');
 
 /** The browse grid of the home page. */
 export const browseGrid = (page: Page): Locator => page.locator('#auctions');

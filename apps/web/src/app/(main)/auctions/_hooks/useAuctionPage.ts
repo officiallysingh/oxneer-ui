@@ -10,6 +10,7 @@ import { isFinalStatus, statusNameOf } from '@/lib/auction/status';
 import { P } from '@/lib/permissions';
 import { POLL } from '@/lib/polling';
 
+import { checklistOf, type Checklist } from '../_lib/step-checklist';
 import { viewerStateOf, type Viewer, type ViewerState } from '../_lib/viewer-state';
 import { isAuctionGone, publicAuctionQueries, type Reader } from './publicAuctionQueries';
 import { useReader } from './useReader';
@@ -32,6 +33,8 @@ export type AuctionPage =
       record: OwnParticipant | null;
       viewer: Viewer;
       state: ViewerState;
+      /** Every step of the auction with what it is to this person, at this moment. */
+      checklist: Checklist;
       /** A later read failed: what is shown is what was read last. */
       isStale: boolean;
     };
@@ -64,7 +67,7 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     refetchInterval: status && isFinalStatus(status) ? false : ownRecord.refetchInterval,
   });
   useRecordReadAgainWhenStatusMoves(status, auctionId, reader);
-  // Only whether a live auction's entry has closed is asked of the clock.
+  // The clock is asked whether a live auction's entry has closed, and whether a step's deadline has passed.
   const now = useNow(POLL.clock).getTime();
 
   const auction = auctionRead.data;
@@ -92,6 +95,7 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     record,
     viewer,
     state: viewerStateOf(auction, record, viewer, now),
+    checklist: checklistOf(auction, record, now),
     isStale: auctionRead.isError || (hasRecordToRead && recordRead.isError),
   };
 }

@@ -1,0 +1,249 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f7765847646b18de54f01/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f7765847646b18de54f01",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded SCHEDULED auction.zkkhedqw",
+    "description": "Seeded SCHEDULED auction.zkkhedqw, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": []
+      },
+      "entryClose": {
+        "type": {
+          "AT_START": "Nobody enters once the auction has started"
+        }
+      }
+    },
+    "categories": [
+      {
+        "id": "6b2f542469c30fea363629c9",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2f542469c30fea363629ca",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2f542469c30fea363629c9"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "ALIAS": "Alias and avatar only"
+      },
+      "offerVisibility": {
+        "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+      }
+    },
+    "unit": {
+      "id": "6b2f7765847646b18de54f00",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for SCHEDULED lot.seskzuox",
+      "item": {
+        "id": "6b2f7765847646b18de54efe",
+        "name": "Phone for SCHEDULED lot.seskzuox",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "PUBLISHED": "Published"
+      },
+      "changedAt": "2026-12-26T13:44:30.153+05:30"
+    },
+    "schedule": {
+      "startTime": "2026-12-26T14:44:29.909+05:30",
+      "endTime": "2026-12-26T15:44:29.909+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-26T15:44:29.909+05:30",
+    "latestPossibleClose": null,
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-26T14:44:29.909+05:30",
+    "policies": [
+      {
+        "id": "6b2f7765847646b18de54f09",
+        "name": "Price progression policy",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "6b2f7765847646b18de54f08",
+            "name": "Steps",
+            "description": "Step Based Offer Price Policy",
+            "order": 1,
+            "type": {
+              "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "steps": [1, 2, 5],
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "6b2f7765847646b18de54f05",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "6b2f7765847646b18de54f0d",
+        "type": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "name": "Terms and Conditions",
+        "description": "TnC Form Step",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "tncText": "Offer only what you will pay.",
+        "tncBlobId": null,
+        "participantOnly": true
+      },
+      {
+        "id": "6b2f7766847646b18de54f20",
+        "type": {
+          "PARTICIPATION_FORM_STEP": "Participation Form Step"
+        },
+        "name": "Who is bidding",
+        "description": "Checked by the auctioneer",
+        "order": 2,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "manualApproval": true,
+        "typeId": "6b2f7765847646b18de54f11",
+        "revision": 1,
+        "participantOnly": false
+      },
+      {
+        "id": "6b2f7766847646b18de54f1b",
+        "type": {
+          "FORM_STEP": "Custom Form Step"
+        },
+        "name": "About your company",
+        "description": "A few facts",
+        "order": 3,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": false,
+        "typeId": "6b2f7765847646b18de54f11",
+        "revision": 1,
+        "participantOnly": false
+      },
+      {
+        "id": "6b2f7765847646b18de54f15",
+        "type": {
+          "BANK_DETAIL_FORM_STEP": "Bank Detail Form Step"
+        },
+        "name": "Refund account",
+        "description": "Where a deposit goes back to",
+        "order": 4,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": false,
+        "deadline": "PT30M",
+        "participantOnly": false
+      },
+      {
+        "id": "6b2f7766847646b18de54f18",
+        "type": {
+          "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+        },
+        "name": "Deposit",
+        "description": "A deposit to take part",
+        "order": 5,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "mode": {
+          "OFFLINE": "Offline"
+        },
+        "heads": [
+          {
+            "name": "Deposit",
+            "description": "Returned to who does not win",
+            "type": {
+              "DEPOSIT": "Deposit"
+            },
+            "basis": {
+              "FIXED_AMOUNT": "Fixed Amount"
+            },
+            "value": 500,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": {
+                "REFUNDABLE": "Refundable"
+              },
+              "settlement": {
+                "REFUNDABLE": "Refundable"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      }
+    ],
+    "updateAllowed": false
+  }
+}

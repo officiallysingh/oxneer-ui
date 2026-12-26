@@ -66,11 +66,15 @@ const KIND_IN_WORDS: Record<StepKind, string> = {
   POST_AUCTION_PAYMENT_STEP: 'Payment',
 };
 
+/** Which kind of step it is: `TNC_FORM_STEP`. */
+export function kindOf(step: Pick<Step, 'type'>): StepKind {
+  // Each kind of step names its own type, so the name is read off the one entry there is.
+  return Object.keys(step.type)[0] as StepKind;
+}
+
 /** What kind of step it is, in the words of a participant: "Bank details". */
 export function kindInWords(step: Pick<Step, 'type'>): string {
-  // Each kind of step names its own type, so the name is read off the one entry there is.
-  const kind = Object.keys(step.type)[0] as StepKind;
-  return KIND_IN_WORDS[kind];
+  return KIND_IN_WORDS[kindOf(step)];
 }
 
 export interface StateWords {
@@ -78,15 +82,11 @@ export interface StateWords {
   tone: 'muted' | 'info' | 'destructive' | 'success';
 }
 
-const STATE_IN_WORDS: Record<OwnStepState, StateWords> = {
+/** How far a person is with a step, as they read it. */
+export const STATE_IN_WORDS: Record<OwnStepState, StateWords> = {
   PENDING: { text: 'To do', tone: 'muted' },
   SUBMITTED: { text: 'Waiting for the auctioneer', tone: 'info' },
   REJECTED: { text: 'Rejected', tone: 'destructive' },
   SKIPPED: { text: 'Skipped', tone: 'muted' },
   COMPLETED: { text: 'Done', tone: 'success' },
 };
-
-/** How far the participant is with a step, as they read it. */
-export function stateInWords(progress: OwnStepProgress): StateWords {
-  return STATE_IN_WORDS[stateOf(progress)];
-}

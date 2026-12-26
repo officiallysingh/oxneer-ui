@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow/6b2f7765847646b18de54f0d/skip",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#mandatory-step-not-skippable",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow/6b2f7765847646b18de54f0d/skip",
+    "method": "POST",
+    "code": "mandatory-step-not-skippable",
+    "title": "Conflict",
+    "detail": "Terms and Conditions is mandatory and can't be skipped",
+    "timestamp": "2026-12-26T13:44:30.762561+05:30",
+    "traceId": "2281185f4bb82fafeb64c3f72507e343"
+  }
+}

@@ -4,7 +4,7 @@ import {
   hasCompletedMandatorySteps,
   kindInWords,
   progressOn,
-  stateInWords,
+  STATE_IN_WORDS,
   stepsOfPhase,
 } from '../step-progress';
 
@@ -130,8 +130,6 @@ describe('the words of a step', () => {
     ['SKIPPED', 'Skipped'],
     ['COMPLETED', 'Done'],
   ])('progress that is %s reads "%s"', (state, words) => {
-    const [progress] = recordWith({ terms: state }).stepProgress!;
-
-    expect(stateInWords(progress!).text).toBe(words);
+    expect(STATE_IN_WORDS[state].text).toBe(words);
   });
 });

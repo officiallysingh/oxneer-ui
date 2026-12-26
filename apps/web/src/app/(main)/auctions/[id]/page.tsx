@@ -15,12 +15,13 @@ import { AuctionHeader } from '../_components/AuctionHeader';
 import { AuctionItems } from '../_components/AuctionItems';
 import { AuctionPageSkeleton } from '../_components/AuctionPageSkeleton';
 import { AuctionGone, AuctionProblem } from '../_components/AuctionUnavailable';
-import { AuctionSteps } from '../_components/PublicAuctionSections';
+import { AuctionSteps } from '../_components/AuctionSteps';
 import { StepsDialog } from '../_components/StepsDialog';
 import { publicAuctionQueries } from '../_hooks/publicAuctionQueries';
 import { useAuctionFiles } from '../_hooks/useAuctionFiles';
 import { useAuctionPage } from '../_hooks/useAuctionPage';
 import { useJoinAuction } from '../_hooks/useJoinAuction';
+import { useSkipStep } from '../_hooks/useSkipStep';
 import { mediaOf } from '../_lib/auction-files';
 
 export default function PublicAuctionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -28,6 +29,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
   const page = useAuctionPage(id);
   const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
+  const { skip, skippingStepId } = useSkipStep(id);
   const queryClient = useQueryClient();
   const [stepsOpen, setStepsOpen] = useState(false);
 
@@ -39,7 +41,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
     return <AuctionProblem problem={page.problem} onRetry={page.readAgain} />;
   }
 
-  const { auction, record, state } = page;
+  const { auction, state } = page;
   const closeSteps = () => {
     setStepsOpen(false);
     // What was done in the dialog shows on the page: the record's steps, and with them the state.
@@ -85,7 +87,13 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
               subject={auction.title ?? 'This auction'}
             />
             <AuctionItems auction={auction} />
-            <AuctionSteps auction={auction} record={record} state={state} />
+            <AuctionSteps
+              auction={auction}
+              checklist={page.checklist}
+              state={state}
+              onSkip={skip}
+              skippingStepId={skippingStepId}
+            />
             <AuctionFacts auction={auction} />
             <AuctionDocuments documents={files.files.documents} place={files.place} />
           </div>

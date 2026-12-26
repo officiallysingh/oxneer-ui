@@ -880,6 +880,15 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** the pictures of all items are one gallery, a listing's document says "About the item", and each item shows its listing's own picture (`GET /listings/{id}/thumbnail/content`, which anyone may read).
 - **status:** open
 
+### BF-40-06
+
+- **found:** 2026-12-26, T40-07, reading the steps of a published auction as a participant (`GET /auctions/{id}/visible`, `GET /auctions/{id}/participants/me`). A step before the auction carries its `deadline` as a length ("PT30M") and no instant; `participant.md`, "Deadlines, reminders and eligibility", says so: "the backend gives no due instant on the participant's own calls: compute it". For the winner's steps after the auction the view does carry `mySettlements[].steps[].dueAt` and `missed`, with "never compare `dueAt` with the device's clock".
+- **kind:** something a screen needs that no call gives.
+- **change:** give the steps before the auction what the steps after it have: on the view of someone who takes part, for each of their steps, `dueAt` (start less the deadline, or the time the entry closes) and whether it has passed, worked out by the backend's clock.
+- **why:** the page tells a participant until when a step can be done and closes it at that time. Today it works the instant out itself and asks the device's clock whether it has passed, so a device whose clock is wrong offers a step the backend refuses (`workflow-step-deadline-passed`), or closes one that is still open.
+- **meanwhile:** the page computes start less `deadline`, and `entryClosesAt` for a step without one; a call the backend refuses is said in its sentence and the page reads again.
+- **status:** open
+
 ## Track 50
 
 (none yet)

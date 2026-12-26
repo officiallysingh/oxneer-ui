@@ -5,9 +5,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { BACKEND_HOME } from './backend-home';
 
-const MAIL_FOLDER =
-  process.env.OXNEER_MAIL_DIR ?? path.join(__dirname, '..', '..', '..', '..', '.backend', 'mail');
+const MAIL_FOLDER = process.env.OXNEER_MAIL_DIR ?? path.join(BACKEND_HOME, 'mail');
 
 const WAIT_FOR_A_MAIL_MS = 30_000;
 const LOOK_AGAIN_AFTER_MS = 250;
@@ -17,6 +17,8 @@ export interface Mail {
   subject: string;
   /** What a person reads: the message without its markup, in one line. */
   text: string;
+  /** Where the message's links and buttons lead, in the order they stand in it. */
+  links: string[];
 }
 
 export interface Inbox {
@@ -69,6 +71,31 @@ export function passwordIn(mail: Mail): string {
   return password;
 }
 
+/**
+ * A link of a mail, as this run opens it: `page.goto(onThisApp(link))`.
+ *
+ * The backend writes every link with the one address it knows the UI by (`oxneer.frontend-url`,
+ * `http://localhost:3000`). A run whose app is served elsewhere, as a lane's is, would leave its
+ * own app by following it. What says where to go is the path with its query; the browser opens it
+ * at the run's own `baseURL`.
+ */
+export function onThisApp(link: string): string {
+  const { pathname, search, hash } = new URL(link);
+  return `${pathname}${search}${hash}`;
+}
+
+/** The first link of a mail whose address holds these words, for instance a path's beginning. */
+export function linkIn(mail: Mail, addressHas: string): string {
+  const link = mail.links.find((address) => address.includes(addressHas));
+  if (!link) {
+    throw new Error(
+      `No link with "${addressHas}" in the mail "${mail.subject}" to ${mail.to}. ` +
+        `Its links: ${mail.links.join(', ') || 'none'}.`,
+    );
+  }
+  return link;
+}
+
 /** The files of the mails to an address, oldest first (a file's name starts with its time). */
 function filesTo(recipient: string): string[] {
   if (!fs.existsSync(MAIL_FOLDER)) return [];
@@ -92,7 +119,8 @@ interface MessagePart {
 function mailOf(recipient: string, raw: string): Mail {
   const message = headersAndContentOf(raw);
   const subject = /^Subject:\s*(.*)$/im.exec(message.headers)?.[1]?.trim() ?? '';
-  return { to: recipient, subject, text: textOf(readablePartOf(raw)) };
+  const readable = readablePartOf(raw);
+  return { to: recipient, subject, text: textOf(readable), links: linksOf(readable) };
 }
 
 function headersAndContentOf(part: string): MessagePart {
@@ -129,6 +157,13 @@ function readablePartOf(raw: string): MessagePart {
 
 function escapedForPattern(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** The addresses of the links of an HTML part; a part of plain text has none marked as such. */
+function linksOf(part: MessagePart): string[] {
+  return [...decoded(part).matchAll(/<a\b[^>]*?\bhref="([^"]+)"/gi)].flatMap((match) =>
+    match[1] ? [withoutEntities(match[1])] : [],
+  );
 }
 
 function textOf(part: MessagePart): string {

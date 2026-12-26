@@ -1194,7 +1194,7 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
 
 ### T00-28 A lane uses the backend of the main checkout
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** `README.md`, "Running the lanes"; `scripts/backend.mjs` (`STATE_DIR`, `isStillOurs`, `start`); `apps/web/e2e/support/{global-setup.ts,mail.ts}`.
 - **Files:** `scripts/backend.mjs`, `apps/web/e2e/support/mail.ts`, a test of the address mapping.
 - **Do:**
@@ -1202,6 +1202,15 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
   - `stop`, `reset` and `build` refuse with a clear sentence when `OXNEER_BACKEND_HOME` points outside the checkout the script is in: only the main checkout ends, resets or rebuilds the backend.
   - A link taken from a mail names `http://localhost:3000` (the backend's `oxneer.frontend-url`). Whoever follows one in a journey opens its path and query at the run's own `baseURL`: one helper in `mail.ts`. No spec follows a link yet (track 10's take the code out of the mail); the first that do are T30-12, T40-05 and T40-06.
 - **Done when:** from a second worktree with the three variables set, `node scripts/backend.mjs status` says the backend was started by this script, `stop` and `reset` refuse and the backend still answers, and `npm run e2e -w @oxneer/web -- 10-sign-in-code` passes on port 3030 (the port, the session and the shared mail folder in one run). In the main checkout without the variables everything behaves as before.
+- **Done:**
+  - `scripts/backend.mjs`: the state folder is `OXNEER_BACKEND_HOME` when it is set. A checkout that uses another one's folder gets `status`, and "already running" from `start`; `stop`, `reset`, `build`, and a `start` while no backend runs, refuse with one sentence that names the folder and says to tell the user.
+  - `apps/web/e2e/support/backend-home.ts` (new): that folder, for the mail (`mail.ts`; `OXNEER_MAIL_DIR` still comes first), the demo seed's file (`seed/demo.ts`) and the kept sessions (`session.ts`).
+  - `mail.ts`: a mail has its `links`; `linkIn(mail, words)` takes one and `onThisApp(link)` gives its path, query and fragment, which `page.goto` opens at the run's own `baseURL`.
+  - `e2e/00-lanes.spec.ts` (new): the address mapping, the links of a real mail of the backend opened on the run's own app, and the one session below.
+- **Not in the task, and without it the lanes do not work: one session of the seeded administrator for every run.** The backend allows a user one session (`maximumSessions(1)` in its `SecurityConfig`), and each Playwright run signed `superadmin` in anew in its global setup. A lane that started a run would have ended the session under the runs of the other two; every seed works with that session. Now `seededAdministratorSession()` (`session.ts`) keeps the session in `<backend home>/e2e`, which the lanes share, and takes it from there for as long as the backend knows it; only when it has ended is the user signed in again, by one process at a time (a lock file). The global setup, the worker fixture and the demo seed all use it, and the demo seed no longer signs the administrator out. A worker that Playwright starts after a failure gets the live session by itself.
+  - **What still ends that session:** `npm run test:live -w @oxneer/api` (each file signs the administrator in) and a person who signs in as `superadmin` in a browser. Journeys under way then fail with 401 until their workers start anew; the next run is whole again. So the live tests are run at a merge only, as "Running the lanes" says, and the lanes are told when.
+- **Checked,** from `../oxneer-ui-30` with `OXNEER_WEB_PORT=3030`, `OXNEER_BACKEND_HOME` and `PW_WORKERS=3`: `status` says the backend was started by this script and counts the mails of the main checkout's folder; `stop`, `reset` and `build` refuse (exit 1) and the backend still answers; `start` says it is running. `10-sign-in-code` passes on 3030 at the same time as on 3000 (in the 25 of T00-27). In the main checkout without the variables `status`, `stop`, `start` and `npm run seed:demo` (every user and auction "kept") behave as before.
+- `npm run typecheck`, `npm run lint` (0 errors, 41 warnings), `npm run api:check`, `npx jest` in `apps/web` (2,501) and every journey of tracks 00 to 20 on port 3000 (`npm run e2e -w @oxneer/web`: 187 passed in 4.3 minutes, 6 workers) pass with T00-27 and T00-28 together.
 
 ### T00-29 What three lanes would write into the same lines
 

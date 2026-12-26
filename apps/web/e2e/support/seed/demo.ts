@@ -10,8 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isApiProblem, signOut } from '@oxneer/api';
-import { BASE_URL, seedAdmin } from '@oxneer/api/testing';
-import { type ApiSession, signedInSession, userOf } from '../session';
+import { BASE_URL } from '@oxneer/api/testing';
+import { BACKEND_HOME } from '../backend-home';
+import { type ApiSession, seededAdministratorSession, signedInSession, userOf } from '../session';
 import { seedAuction, statusOfSeeded } from './auctions';
 import {
   createSeed,
@@ -25,17 +26,7 @@ import {
   type SeedTimes,
 } from './index';
 
-const KEPT_FILE = path.join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  '..',
-  '.backend',
-  'seed',
-  'demo.json',
-);
+const KEPT_FILE = path.join(BACKEND_HOME, 'seed', 'demo.json');
 
 const DEMO_NAMES: SeedNames = { auctioneer: 'demo_auctioneer', participant: 'demo_bidder' };
 
@@ -132,7 +123,7 @@ async function stillInTheirStatus(
 
 async function signedInAsSeededAdministrator(): Promise<ApiSession> {
   try {
-    return await signedInSession(seedAdmin());
+    return await seededAdministratorSession();
   } catch (problem) {
     // The status is 0 when no answer came at all.
     if (isApiProblem(problem) && problem.status !== 0) throw problem;
@@ -182,12 +173,9 @@ export async function seedDemo(report: (line: string) => void): Promise<DemoSeed
   }
   report(`Each user signed in just now. Their passwords are in ${KEPT_FILE}`);
 
-  // The sessions were only needed to make and to check; nobody stays signed in.
-  const sessions = [
-    seededAdministrator,
-    demo.auctioneer.session,
-    ...demo.participants.map((user) => user.session),
-  ];
+  // The sessions were only needed to make and to check; the demo users do not stay signed in.
+  // The administrator does: the journeys that run now work with that same session.
+  const sessions = [demo.auctioneer.session, ...demo.participants.map((user) => user.session)];
   await Promise.all(sessions.map((session) => signOut(session.api)));
   return demo;
 }

@@ -10,6 +10,9 @@
  *
  * It changes no file of the backend project. It reads no secrets file. It never ends a
  * backend it did not start (one run from an IDE is the developer's own).
+ *
+ * With OXNEER_BACKEND_HOME set to the .backend folder of another checkout, only "status" and
+ * "start" of a backend that already runs are answered: see USES_ANOTHER_CHECKOUTS_BACKEND.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +22,17 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BACKEND_DIR = path.resolve(REPO_ROOT, '..', 'oxneer');
-const STATE_DIR = path.join(REPO_ROOT, '.backend');
+const OWN_STATE_DIR = path.join(REPO_ROOT, '.backend');
+/**
+ * A lane (plans/ui/README.md, "Running the lanes") has no backend of its own: it is started with
+ * OXNEER_BACKEND_HOME, the state folder of the main checkout. It then sees the one running
+ * backend as started by this script and reads the mail of the one sink, and it may not start,
+ * stop, reset or rebuild what every lane shares (see refuseInALane).
+ */
+const STATE_DIR = process.env.OXNEER_BACKEND_HOME
+  ? path.resolve(process.env.OXNEER_BACKEND_HOME)
+  : OWN_STATE_DIR;
+const USES_ANOTHER_CHECKOUTS_BACKEND = STATE_DIR !== OWN_STATE_DIR;
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 const BACKEND_LOG = path.join(STATE_DIR, 'backend.log');
 const SINK_LOG = path.join(STATE_DIR, 'mail-sink.log');
@@ -270,6 +283,18 @@ function mailCount() {
   }
 }
 
+// ---------- a lane ----------
+
+/** Only the checkout the backend belongs to starts, stops, resets or rebuilds it. */
+function refuseInALane(what) {
+  if (!USES_ANOTHER_CHECKOUTS_BACKEND) return;
+  throw new Refusal(
+    `This checkout uses the backend of another one (OXNEER_BACKEND_HOME is ${STATE_DIR}). ` +
+      `Only that checkout may ${what} the backend: the lanes share it and its data. ` +
+      'Tell the user if it has to be done.',
+  );
+}
+
 // ---------- the mail sink ----------
 
 async function ensureMailSink() {
@@ -338,6 +363,7 @@ async function start() {
         'A backend started without the test arguments sends real mail.',
     );
   }
+  refuseInALane('start');
   if (!fs.existsSync(path.join(BACKEND_DIR, 'pom.xml'))) {
     throw new Refusal(`No backend project at ${BACKEND_DIR}`);
   }
@@ -379,6 +405,7 @@ async function runBackend() {
 }
 
 async function stop() {
+  refuseInALane('stop');
   const state = readState();
   const before = await describe();
 
@@ -413,6 +440,7 @@ async function dropDatabase() {
 }
 
 async function reset() {
+  refuseInALane('reset');
   await stop();
   if (await isPortOpen(API_PORT)) {
     throw new Refusal(
@@ -426,6 +454,7 @@ async function reset() {
 
 /** Builds the backend; ends the build at once if an integration test starts all the same. */
 async function build() {
+  refuseInALane('rebuild');
   if (await isPortOpen(API_PORT)) {
     throw new Refusal(
       'Stop the backend before building: a build rewrites the classes it runs from.',

@@ -165,16 +165,16 @@ test('who may not read the participants is told why the step of the address is n
   await expect(detailOf(page)).toHaveCount(0);
 });
 
-test('nobody signed in: the address leads to the sign-in, which knows the view to come back to', async ({
+test('nobody signed in: the address leads to the sign-in, which knows the whole address to come back to', async ({
   page,
   seed,
 }) => {
   const auction = await seed.auction('PUBLISHED');
+  const address = `${viewOf(auction.id)}?participant=p1&step=s1`;
 
-  await page.goto(`${viewOf(auction.id)}?participant=p1&step=s1`);
+  await page.goto(address);
 
   await expect(page).toHaveURL(/\/sign-in\?/);
-  // The guard of the administration (track 00's) keeps the path; see "Shared changes needed"
-  // for the participant and the step it drops.
-  expect(new URL(page.url()).searchParams.get('callbackUrl')).toContain(viewOf(auction.id));
+  // With the participant and the step: the sign-in leads back to the detail the link named.
+  expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe(address);
 });

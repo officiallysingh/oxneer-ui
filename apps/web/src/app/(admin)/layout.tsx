@@ -29,7 +29,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   React.useEffect(() => {
     // After a sign-out the person is already on the way to the sign-in page, with no page to return to.
     if (isLoading || isError || hasSignedOut) return;
-    if (!user) router.replace(signInUrl(pathname));
+    // The whole address, with its query: a link that names a participant and a step comes back
+    // to them after the sign-in. Read where the effect runs, in the browser.
+    if (!user) router.replace(signInUrl(window.location.pathname + window.location.search));
     else if (!mayEnter) router.replace(ROUTES.home);
   }, [isLoading, isError, hasSignedOut, user, mayEnter, pathname, router]);
 

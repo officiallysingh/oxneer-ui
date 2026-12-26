@@ -4,7 +4,8 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** none until a lane reports. **Lane 50 is merged** (2026-12-26, "Merges" below); lanes 30 and 40 run. This session is the coordinator (`README.md`, "Running the lanes" and prompt A): it merges at checkpoint 1 and at the end of lanes 30 and 40, then deletes the files of track 20 that only track 30 imported, then does T00-90. T00-27 to T00-31 are done; the worktree `../oxneer-ui-50` and its branch are still there (nothing is deleted without the user's word).
+- **Next task:** none until a lane reports. **Lane 50 is merged** (2026-12-26, "Merges" below); lanes 30 and 40 run. This session is the coordinator (`README.md`, "Running the lanes" and prompt A): it merges at checkpoint 1 and at the end of lanes 30 and 40, then deletes the files of track 20 that only track 30 imported, then does T00-90. T00-27 to T00-32 are done; the worktrees and branches of the lanes are still there (nothing is deleted without the user's word).
+- **The journeys' browser on this machine:** Playwright's own Chromium is installed since 2026-12-26 (`~/Library/Caches/ms-playwright`), so `PW_CHANNEL=chrome`, which the track files of lanes 30 and 50 name, is no longer needed; it still works.
 - **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-26. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
@@ -1260,6 +1261,15 @@ Added on 2026-12-26, at the merge of lane 50: the two failed in the run after th
   - **The users export.** One file holds at most 5,000 users (`EXPORT_LIMIT`), and the database held 5,669. The test expected everybody; worse, the screen said "Exported 5000 users" and nothing of the 669 left out. `exportUsersCsv` now answers what the file holds and how many users the backend counts for the filters, and a file that was cut off is said as a warning: "Exported the first 5,000 of 5,669 users. Search or filter the list to export the others." The journey expects the smaller of the two numbers, and that sentence when the database holds more than the limit.
   - **The auctions list.** "The row fits the table" was asserted as "its actions button is wholly on the screen", which also asks that the row is not below the fold. "Needs attention" above the table had grown to several entries (seeded auctions of earlier runs that wait for a decision; a viewer who reads every auction sees them all) and the first row stood 900 px down a window of 720. The test now asks what it means: no box around the row that scrolls sideways, nor the page, has anything to scroll (`sidewaysScrollNeededFor`). That the block can push the list off the first screen is a matter of the screen: T20-27.
 - **Checked:** both journeys failed before (twice, alone too) and pass now; `npm run typecheck`, `npm run lint` (no errors), the unit tests of Users (7 suites, 98 tests, 5 of them new) and every journey (236) pass.
+
+### T00-32 The administration's guard keeps the whole address through the sign-in
+
+Added on 2026-12-26, at the merge of lane 30 (its shared change, T30-12).
+
+- **Status:** done (2026-12-26)
+- **Files:** `apps/web/src/app/(admin)/layout.tsx`, `e2e/30-email-link.spec.ts`.
+- **Done:** someone not signed in who opens an address of the administration was sent to the sign-in with the path alone, so `/admin/auctions/<id>/view?participant=…&step=…` came back as the view without the participant and the step. The guard now names the path with its query, as `lib/query-client.ts` does for a session that ended.
+- **Checked:** the last test of `30-email-link.spec.ts` asks for the whole address in `callbackUrl`: it failed before the change (the path alone) and passes after it, with the other four of the spec; `npx tsc`, eslint on the file.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

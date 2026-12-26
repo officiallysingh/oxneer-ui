@@ -5,7 +5,7 @@ import { DetailRow } from '@/components/common/admin/SectionCard';
 import { DateTime } from '@/components/common/DateTime';
 
 import { closeOf, entryOf, timesInWords, type CloseFacts } from '../../_lib/overview';
-import { OverviewCard, RowNote } from './OverviewCard';
+import { ViewCard, RowNote } from '../ViewCard';
 
 function whatMovedTheClose(close: CloseFacts): string {
   if (close.movedBy === 'late-start') return 'The auction started late, and its whole run moved.';
@@ -23,7 +23,7 @@ export function ScheduleCard({ auction }: { auction: Auction }) {
   const start = auction.schedule?.startTime;
 
   return (
-    <OverviewCard title="Schedule" icon={CalendarClock}>
+    <ViewCard title="Schedule" icon={CalendarClock}>
       {!start && (
         <p className="px-4 py-3 text-sm text-muted-foreground">
           This auction has no dates yet. They are set on the schedule screen of its setup.
@@ -58,6 +58,6 @@ export function ScheduleCard({ auction }: { auction: Auction }) {
         </DetailRow>
       )}
       {auctionZone && <DetailRow label="Auction time zone">{auctionZone}</DetailRow>}
-    </OverviewCard>
+    </ViewCard>
   );
 }

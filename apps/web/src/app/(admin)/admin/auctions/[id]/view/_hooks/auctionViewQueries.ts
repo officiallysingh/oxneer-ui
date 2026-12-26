@@ -2,7 +2,7 @@
  * What the view of one auction reads from the backend. The keys start with `auctions`, so a
  * change of an auction reads them again with everything else about auctions.
  */
-import { getAuction } from '@oxneer/api';
+import { getAuction, getSetupSummary } from '@oxneer/api';
 import { queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -22,5 +22,24 @@ export const auctionViewQueries = {
       queryKey: ['auctions', 'view', auctionId, 'auction'] as const,
       queryFn: async () => (await getAuction(api, auctionId, [])).data,
       refetchInterval: (read) => auctionViewInterval(read.state.data, Date.now()),
+    }),
+  /**
+   * The auction's setup in the platform's words: the setup summary with the evaluation of every
+   * rule and step. The tabs "Item and price", "Rules" and "Dates and steps" are written from it.
+   * It is read when one of them is opened; publishing freezes the setup, and before that a
+   * colleague changes it elsewhere, so each opening reads it anew.
+   */
+  setup: (auctionId: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'setup'] as const,
+      queryFn: () => getSetupSummary(api, auctionId, { withEvaluations: true }),
+      staleTime: 0,
+    }),
+  /** The auction with its unit: what it sells or buys, for the "Item and price" tab. */
+  unit: (auctionId: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'unit'] as const,
+      queryFn: async () => (await getAuction(api, auctionId, ['unit'])).data,
+      staleTime: 0,
     }),
 };

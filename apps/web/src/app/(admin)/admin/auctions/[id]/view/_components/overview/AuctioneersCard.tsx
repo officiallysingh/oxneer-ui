@@ -7,7 +7,7 @@ import { UserAvatar } from '@/components/common/admin/UserAvatar';
 import { nameOfAuctioneer } from '../../../../_lib/auction-display';
 import { auctioneersOf, notEmailedBecause } from '../../../../_lib/wizard/auctioneers';
 import { capitalised, emailingOf, type Emailing } from '../../_lib/overview';
-import { OverviewCard } from './OverviewCard';
+import { ViewCard } from '../ViewCard';
 
 /** What the card says when the list alone does not: nobody is named, or nobody is emailed any more. */
 const NOTICE: Partial<Record<Emailing, { text: string; isWarning: boolean }>> = {
@@ -30,7 +30,7 @@ export function AuctioneersCard({ auction }: { auction: Auction }) {
   const notice = NOTICE[emailingOf(auction)];
 
   return (
-    <OverviewCard
+    <ViewCard
       title="Auctioneers"
       icon={Mail}
       aside={
@@ -61,7 +61,7 @@ export function AuctioneersCard({ auction }: { auction: Auction }) {
         They are emailed when something in this auction waits for a decision. Being named gives
         nobody a right they don’t have.
       </p>
-    </OverviewCard>
+    </ViewCard>
   );
 }
 

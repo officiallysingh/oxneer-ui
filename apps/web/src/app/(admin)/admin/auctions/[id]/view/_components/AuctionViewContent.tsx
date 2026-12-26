@@ -15,8 +15,11 @@ import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
+import { ItemTab } from './item/ItemTab';
 import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
+import { RulesTab } from './rules/RulesTab';
+import { StepsTab } from './steps/StepsTab';
 import { TabToCome } from './TabToCome';
 
 interface AuctionViewContentProps {
@@ -29,9 +32,20 @@ interface AuctionViewContentProps {
 
 /** What a tab holds. A tab not rebuilt on the current API yet says so. */
 function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
-  if (tab === 'overview') return <OverviewTab auction={auction} />;
-  if (tab === 'people') return <PeopleTab auction={auction} />;
-  return <TabToCome tab={tab} />;
+  switch (tab) {
+    case 'overview':
+      return <OverviewTab auction={auction} />;
+    case 'item':
+      return <ItemTab auction={auction} />;
+    case 'rules':
+      return <RulesTab auction={auction} />;
+    case 'steps':
+      return <StepsTab auction={auction} />;
+    case 'people':
+      return <PeopleTab auction={auction} />;
+    default:
+      return <TabToCome tab={tab} />;
+  }
 }
 
 /** The view of an auction that was read: its header, its tabs and what each tab holds. */

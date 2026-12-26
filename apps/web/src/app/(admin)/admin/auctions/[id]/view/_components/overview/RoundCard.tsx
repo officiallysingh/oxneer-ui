@@ -7,7 +7,7 @@ import { DateTime } from '@/components/common/DateTime';
 import { Money } from '@/components/common/Money';
 
 import { capitalised, timesInWords, type RoundClock, type RoundFacts } from '../../_lib/overview';
-import { OverviewCard, RowNote } from './OverviewCard';
+import { ViewCard, RowNote } from '../ViewCard';
 
 interface RoundCardProps {
   round: RoundFacts;
@@ -25,7 +25,7 @@ export function RoundCard({ round, auction }: RoundCardProps) {
   const isOver = round.state !== null && round.state.name !== 'ACTIVE';
 
   return (
-    <OverviewCard
+    <ViewCard
       title="Round"
       icon={Activity}
       aside={round.state && <Pill tone={round.state.tone}>{round.state.label}</Pill>}
@@ -47,7 +47,7 @@ export function RoundCard({ round, auction }: RoundCardProps) {
         </DetailRow>
       )}
       {round.clock && <ClockRows clock={round.clock} currency={currency} zone={auctionZone} />}
-    </OverviewCard>
+    </ViewCard>
   );
 }
 

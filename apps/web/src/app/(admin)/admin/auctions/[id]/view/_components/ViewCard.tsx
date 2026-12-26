@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SectionCard } from '@/components/common/admin/SectionCard';
 
-interface OverviewCardProps {
+interface ViewCardProps {
   title: string;
   icon: React.ElementType;
   /** Beside the title: a count, a state. */
@@ -11,10 +11,10 @@ interface OverviewCardProps {
 }
 
 /**
- * A card of the overview. It stands directly on the page, so its corners are sharp
+ * A card of a tab of the view. It stands directly on the page, so its corners are sharp
  * (design/DESIGN.md, "Radius"), and it is not clickable, so it does not lift on hover.
  */
-export function OverviewCard({ title, icon, aside, children }: OverviewCardProps) {
+export function ViewCard({ title, icon, aside, children }: ViewCardProps) {
   return (
     <SectionCard title={title} icon={icon} actions={aside} className="rounded-none hover:shadow-xs">
       {children}

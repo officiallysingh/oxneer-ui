@@ -1,0 +1,262 @@
+{
+  "publishable": true,
+  "entryCloseRequired": false,
+  "steps": {
+    "BASICS_AND_UNIT": {
+      "step": "BASICS_AND_UNIT",
+      "name": "Basics and unit",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.basics.reserve.price.not.set",
+          "message": "No reserve price, so any final price is accepted"
+        }
+      ],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "DIRECTION",
+          "text": "Forward auction, selling"
+        },
+        {
+          "kind": "SETTING",
+          "type": "ACCESSIBILITY",
+          "text": "Open to everyone"
+        },
+        {
+          "kind": "SETTING",
+          "type": "UNIT",
+          "text": "Single unit: Phone for PUBLISHED lot.blbxinvh, opening price ₹10,000"
+        },
+        {
+          "kind": "SETTING",
+          "type": "AUCTIONEERS",
+          "text": "Told by email of what waits for a decision: e2e_auctioneer.pcdxdkcz"
+        },
+        {
+          "kind": "POLICY",
+          "type": "RESERVE_PRICE_POLICY",
+          "text": "No reserve price"
+        }
+      ],
+      "evaluations": []
+    },
+    "OFFER_RULES": {
+      "step": "OFFER_RULES",
+      "name": "Offer rules",
+      "complete": true,
+      "missing": [],
+      "warnings": [],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "MECHANISM",
+          "text": "Open bids, each must beat the standing price"
+        },
+        {
+          "kind": "SETTING",
+          "type": "PARTICIPANT_VISIBILITY",
+          "text": "Participants see each other only by alias"
+        },
+        {
+          "kind": "SETTING",
+          "type": "OFFER_VISIBILITY",
+          "text": "Participants see each other's best bid with its rank, afterwards the winning price and the winner"
+        }
+      ],
+      "evaluations": [
+        {
+          "kind": "POLICY",
+          "type": "PRICE_PROGRESSION_POLICY",
+          "id": "6b2f7214847646b18de51a43",
+          "evaluation": {
+            "subject": {
+              "description": "Price Progression Policy",
+              "name": "Price progression policy"
+            },
+            "result": null,
+            "description": "Price Progression Policy runs its price rule policies one after another. See the evaluation of each price rule policy",
+            "details": {}
+          }
+        },
+        {
+          "kind": "POLICY",
+          "type": "STEP_BASED_OFFER_PRICE_POLICY",
+          "id": "6b2f7214847646b18de51a42",
+          "parentId": "6b2f7214847646b18de51a43",
+          "evaluation": {
+            "subject": {
+              "id": "6b2f7214847646b18de51a42",
+              "name": "Steps",
+              "description": "Step Based Offer Price Policy",
+              "order": 1,
+              "type": {
+                "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+              },
+              "phase": {
+                "AUCTION": "Applies while the auction is in running"
+              },
+              "windowDuration": "PT0S",
+              "steps": [1, 2, 5],
+              "value": 100
+            },
+            "result": "Bids are increased by selected multiplier from 1,2,5 where 1 step = ₹100.",
+            "description": "For example if Standing Price is ₹10000 the next Bid could be ₹10100 (10000 + 1×100), ₹10200 (10000 + 2×100), .... ₹10500 (10000 + 5×100)",
+            "details": {
+              "timeWindow": {
+                "26 Dec, 2026 2:21PM IST": "26 Dec, 2026 3:21PM IST"
+              },
+              "timeWindowDescription": "Applicable from 26 Dec, 2026 2:21PM IST till 26 Dec, 2026 3:21PM IST"
+            }
+          }
+        }
+      ]
+    },
+    "SCHEDULE_AND_CLOSING": {
+      "step": "SCHEDULE_AND_CLOSING",
+      "name": "Schedule and closing",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.schedule.soft.close.not.set",
+          "message": "No soft close, so offers in the last moments do not extend the auction"
+        }
+      ],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "START_TIME",
+          "text": "Starts 26 Dec, 2026 2:21PM IST"
+        },
+        {
+          "kind": "SETTING",
+          "type": "END_TIME",
+          "text": "Runs for 1 Hour, until 26 Dec, 2026 3:21PM IST"
+        },
+        {
+          "kind": "POLICY",
+          "type": "SOFT_CLOSE_POLICY",
+          "text": "No soft close"
+        }
+      ],
+      "evaluations": []
+    },
+    "PARTICIPATION": {
+      "step": "PARTICIPATION",
+      "name": "Participation",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.participation.minimum.participants.not.set",
+          "message": "The auction runs with any number of participants"
+        }
+      ],
+      "points": [
+        {
+          "kind": "SETTING",
+          "type": "ENTRY_CLOSE",
+          "text": "Nobody enters once the auction has started"
+        },
+        {
+          "kind": "POLICY",
+          "type": "MINIMUM_PARTICIPANTS_REQUIREMENT_POLICY",
+          "text": "No minimum number of participants"
+        }
+      ],
+      "evaluations": [
+        {
+          "kind": "STEP",
+          "type": "TNC_FORM_STEP",
+          "id": "6b2f7214847646b18de51a47",
+          "evaluation": {
+            "subject": {
+              "id": "6b2f7214847646b18de51a47",
+              "type": {
+                "TNC_FORM_STEP": "TnC Form Step"
+              },
+              "name": "Terms and Conditions",
+              "description": "TnC Form Step",
+              "order": 1,
+              "phase": {
+                "PRE_AUCTION": "Pre Auction"
+              },
+              "mandatory": true,
+              "tncText": "Offer only what you will pay.",
+              "tncBlobId": null,
+              "participantOnly": true
+            },
+            "result": "Terms and Conditions",
+            "description": "Participants are required to accept the Terms and Conditions to join the Auction",
+            "details": {
+              "type": "Text",
+              "tnc": "Offer only what you will pay.",
+              "deadline": "26 Dec, 2026 2:21PM IST",
+              "deadlineDescription": "Accept the terms anytime on or before Auction start time 26 Dec, 2026 2:21PM IST"
+            }
+          }
+        }
+      ]
+    },
+    "AWARD": {
+      "step": "AWARD",
+      "name": "Award",
+      "complete": true,
+      "missing": [],
+      "warnings": [
+        {
+          "code": "setup.award.price.heads.not.set",
+          "message": "The price is not collected through the platform"
+        }
+      ],
+      "points": [
+        {
+          "kind": "POLICY",
+          "type": "AWARD_CONFIRMATION_POLICY",
+          "text": "The winner is awarded at the close, without a confirmation"
+        },
+        {
+          "kind": "STEP",
+          "type": "POST_AUCTION_PAYMENT_STEP",
+          "text": "The price is collected outside the platform"
+        }
+      ],
+      "evaluations": [
+        {
+          "kind": "POLICY",
+          "type": "WINNER_DETERMINATION_POLICY",
+          "id": "6b2f7214847646b18de51a3a",
+          "evaluation": {
+            "subject": {
+              "id": "6b2f7214847646b18de51a3a",
+              "name": "Winner Determination Policy",
+              "description": "Winner Determination Policy",
+              "order": 1,
+              "type": {
+                "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+              },
+              "phase": {
+                "CLEARING": "Applies after the auction has completed"
+              },
+              "pricing": {
+                "FIRST_PRICE": "First price"
+              }
+            },
+            "result": "Highest Bid wins and pays its own price",
+            "description": "The highest Bid wins. The winner pays the price of the highest Bid",
+            "details": {
+              "winner": null,
+              "winnerDescription": "The winner is determined when the auction closes",
+              "payment": {
+                "description": "The winner's price is known when the auction closes",
+                "amount": ""
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

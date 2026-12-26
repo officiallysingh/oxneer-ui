@@ -283,8 +283,8 @@ test('someone who may change users but not delete them sees no delete', async ({
 });
 
 /**
- * The Users pages open to who holds a permission that changes users. The least of them: mailing a
- * new password. Everything else that changes a user is not offered, inside the menu and outside.
+ * Of the permissions that change users the least is mailing a new password. Everything else
+ * that changes a user is not offered, inside the menu and outside.
  */
 test('someone who may only mail a new password is offered nothing else that changes a user', async ({
   page,
@@ -491,4 +491,46 @@ test('several users are disabled at once, the change is undone, and a role is gi
     );
     expect(names).toContain(AUCTIONS_ADMIN_ROLE);
   }
+});
+
+/**
+ * What the backend lets a person read, the admin shows them: an auctioneer holds
+ * `security.users.read`, because an auction is shown with its auctioneers. They read the list and
+ * a user's page, and are offered nothing that changes a user.
+ */
+test('an auctioneer starts at the auctions, reads the users, and is offered no change of one', async ({
+  page,
+  browseAs,
+  seed,
+  seededAdministrator,
+}) => {
+  const auctioneer = await seed.auctioneer();
+  const user = await newUser(seededAdministrator, { firstName: 'Read', lastName: 'Only' });
+  await browseAs(auctioneer.session);
+  const refusedToThePage: string[] = [];
+  page.on('response', (answer) => {
+    if (answer.status() >= 400) refusedToThePage.push(`${answer.status()} ${answer.url()}`);
+  });
+
+  // Their work is the auctions, so the admin opens there, though Users comes first.
+  await page.goto(ROUTES.admin);
+  await expect(page).toHaveURL(/\/admin\/auctions$/);
+
+  await findInList(page, user.username);
+  await expect(page.getByRole('button', { name: 'Add user' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Edit ${user.username}` })).toHaveCount(0);
+  const menu = await openMenuOf(page, user.username);
+  expect(await namesOfItems(menu)).toEqual(['View details']);
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${USERS}/${user.id}/view`);
+  await expect(page.getByRole('heading', { name: 'Read Only' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit user' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reset password' })).toHaveCount(0);
+  expect(refusedToThePage).toEqual([]);
+
+  // The form to add a user is not theirs.
+  await page.goto(`${USERS}/new`);
+  await expect(page.getByText('You don’t have access to this page')).toBeVisible();
+  await expect(page.getByLabel(/^First name/)).toHaveCount(0);
 });

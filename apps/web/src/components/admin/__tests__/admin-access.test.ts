@@ -7,10 +7,10 @@ import { P, viewerOf } from '@/lib/permissions';
 import { adminAccess } from '../admin-access';
 import {
   allNavItems,
-  firstNavItemFor,
   navEntries,
   navEntriesFor,
   navItemOfPath,
+  startNavItemFor,
   type NavEntry,
 } from '../nav-config';
 
@@ -38,12 +38,23 @@ describe('the navigation', () => {
     expect(navEntriesFor(viewerOf(superadmin))).toEqual(navEntries);
   });
 
-  test('an auctioneer sees Auctions, and no Users entry', () => {
-    expect(labelsOf(navEntriesFor(viewerOf(auctioneer)))).toEqual(['Auctions']);
+  test('an auctioneer sees every list the backend lets them read, not only Auctions', () => {
+    expect(labelsOf(navEntriesFor(viewerOf(auctioneer)))).toEqual([
+      'Users',
+      'Roles',
+      'Permissions',
+      'Categories',
+      'Listing Catalogs',
+      'Custom Forms',
+      'Listings',
+      'Auctions',
+    ]);
   });
 
   test('a group with nothing to open is left out, a group with something keeps only that', () => {
-    const banksAndListings = viewerOf(withPermissions(P.banks.read, P.listings.create));
+    const banksAndListings = viewerOf(
+      withPermissions(P.banks.read, P.listings.read, P.listings.create),
+    );
     const entries = navEntriesFor(banksAndListings);
 
     expect(entries.map((entry) => entry.label)).toEqual(['Master Data', 'Listings']);
@@ -84,7 +95,7 @@ describe('the navigation', () => {
     expect(subLabels(navEntriesFor(viewerOf(withPermissions(P.banks.read)), places))).toEqual([
       'Banks',
     ]);
-    expect(navEntriesFor(viewerOf(auctioneer), places)).toEqual([]);
+    expect(navEntriesFor(viewerOf(withPermissions(P.listings.read)), places)).toEqual([]);
   });
 
   test('a participant sees none of it', () => {
@@ -110,11 +121,23 @@ describe('navItemOfPath', () => {
   });
 });
 
-describe('firstNavItemFor', () => {
-  test('is the first entry the viewer may open', () => {
-    expect(firstNavItemFor(viewerOf(superadmin))?.href).toBe('/admin/users');
-    expect(firstNavItemFor(viewerOf(auctioneer))?.href).toBe('/admin/auctions');
-    expect(firstNavItemFor(viewerOf(participant))).toBeNull();
+describe('startNavItemFor', () => {
+  test('someone who holds everything starts at the first entry', () => {
+    expect(startNavItemFor(viewerOf(superadmin))?.href).toBe('/admin/users');
+  });
+
+  test('an auctioneer starts at the auctions, though Users comes first among what they may open', () => {
+    expect(startNavItemFor(viewerOf(auctioneer))?.href).toBe('/admin/auctions');
+  });
+
+  test('of two areas held alike the earlier entry counts', () => {
+    const reader = viewerOf(withPermissions(P.banks.read, P.roles.read));
+
+    expect(startNavItemFor(reader)?.href).toBe('/admin/roles');
+  });
+
+  test('there is none for someone the admin has nothing for', () => {
+    expect(startNavItemFor(viewerOf(participant))).toBeNull();
   });
 });
 
@@ -132,12 +155,16 @@ describe('adminAccess', () => {
     expect(adminAccess(viewer, '/admin/auctions/a1/view')).toEqual({ kind: 'open' });
   });
 
-  test('an auctioneer has no access to the users, and is shown the way to the auctions', () => {
-    const access = adminAccess(viewerOf(auctioneer), '/admin/users/new');
+  test('an auctioneer opens the users the backend lets them read', () => {
+    expect(adminAccess(viewerOf(auctioneer), '/admin/users')).toEqual({ kind: 'open' });
+  });
+
+  test('an auctioneer has no access to the banks, and is shown the way to the auctions', () => {
+    const access = adminAccess(viewerOf(auctioneer), '/admin/master/banks');
 
     expect(access).toMatchObject({
       kind: 'no-access',
-      page: { label: 'Users' },
+      page: { label: 'Banks' },
       goTo: { href: '/admin/auctions', label: 'Auctions' },
     });
   });

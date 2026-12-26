@@ -11,8 +11,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Questions for the user
 
-- **T00-11: which permissions open an area of the admin.** The design says "a permission per entry"; the task says an auctioneer sees no Users entry. But the backend gives every auctioneer `security.users.read` (and `security.roles.read`, `security.permissions.read`, `listings.read`, `listings.update`, `master.data.categories.read`, `templates.managed-types.read`), because an auction shows its auctioneers and its listing. So a read permission cannot be what opens Users. I built this rule, and a test holds it against the `implied` lists of `GET /permissions`: **an area is opened by its own permissions, except those that a permission of another area brings along.** What follows from it today: a user with only `auctions.admin` sees Auctions and nothing else, so **not Listings** either (they hold `listings.read` and `listings.update` only through the auction permissions); someone given only `security.users.read` by hand sees no Users entry. If you want Listings open to auctioneers, or read-only holders let in, say so: it is one line per area in `AREA_OPENED_BY` (`apps/web/src/lib/permissions.ts`). Nothing waits for this answer.
-- **T00-01:** `shadcn` and `context7` are switched off in your `.claude/settings.local.json` (`disabledMcpjsonServers`). Both work on this machine. Enable them with `/mcp` if you want sessions to use them; no task of this track depends on them.
+(none open. Answered on 2026-12-26: which permissions open an area of the admin, see T00-30. The MCP servers `shadcn`, `context7` and `playwright` are connected, and `.mcp.json` starts them on macOS as on Windows.)
 
 ## Shared changes needed
 
@@ -1233,6 +1232,19 @@ Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine woul
 - **Looked at,** dark at 1440 and light at 390: on `/sign-in` "Forgot password?" and "Sign up" are in the primary colour (`rgb(230, 176, 51)` dark, `rgb(204, 151, 25)` light; the heading beside them `rgb(239, 236, 231)` and `rgb(20, 24, 31)`), not underlined, as before the rule; "Edit user" on a user's page, a primary `Button asChild` around a `Link`, has the dark text on gold in both; a toast ("A new password was emailed to …") sits at the top in the middle (16 px from the top on the phone, as wide as the screen less its margins) and covers no footer; the page is not wider than the screen and the console is empty. "Edit" and "Manage access" on that page, links with `text-primary`, are gold now as they were written to be. The status badge of an entry that needs attention is drawn by the same component as before; `20-needs-attention` passes.
 - **Every link of the app with a colour utility changes with shared change 2,** as that change said: it now has the colour it was given. The lanes see it on their screens; none was worked around but the three marks above.
 - `npm run typecheck`, `npm run lint` (0 errors, 41 warnings), `npm run api:check`, `npm test -w @oxneer/api` (590), `npx jest` in `apps/web` (2,501) and every journey of tracks 00 to 20 (`npm run e2e -w @oxneer/web`: 187 passed in 4.2 minutes) pass.
+
+### T00-30 An area of the admin opens for whoever may read it
+
+Added on 2026-12-26, from the user's answer to the question of T00-11: "it depends on if the user has a read, write, delete or any other permission for a resource from the backend; the same should reflect on the UI".
+
+- **Status:** done (2026-12-26)
+- **Files:** `apps/web/src/lib/permissions.ts`, `components/admin/{nav-config.ts,admin-access.ts}` and their tests, `app/(admin)/admin/page.tsx` (lane 50's until T50-13: one name changed), `e2e/00-users.spec.ts`.
+- **Done:**
+  - `AREA_OPENED_BY`: each area is opened by its read permission. Every other permission of an area brings its read along, and `GET /users/me/info` lists what is brought along, so the read stands for "holds anything of this area". How the person came to hold it no longer matters. A test holds this against the `implied` lists of `GET /permissions`, for each of the backend's 76 permissions of the ten areas.
+  - So an auctioneer (`auctions.admin`) now sees Users, Roles, Permissions, Categories, Listing Catalogs, Custom Forms and Listings beside Auctions; a participant still sees nothing of the admin.
+  - `startNavItemFor` (was `firstNavItemFor`): a person starts in the area they hold the most permissions of, since Users would otherwise be where an auctioneer lands. Someone who holds everything starts at the first entry, as before. T50-13 gives the admin a home page; this rule holds until then.
+- **For lane 50:** its lists (roles, permissions, categories, managed types, listings) are now opened by people who may only read them. A screen offers such a reader the list and the view, and no action they do not hold, as Users does (`_lib/user-actions.ts`); a page that only changes something (`new`, `edit`) shows `NoAccess`.
+- **Checked:** the new journey in `00-users.spec.ts` on the real backend: an auctioneer opens `/admin` and is at the auctions; the users list shows them no "Add user" and no "Edit", the row's menu holds "View details" alone, a user's page has no "Edit user" and no "Reset password", no call of these pages is refused, and `/admin/users/new` says "You don't have access to this page". `npm run typecheck`, `npm run lint` (0 errors, 41 warnings), `npx jest` in `apps/web` (2,506) and every journey pass.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

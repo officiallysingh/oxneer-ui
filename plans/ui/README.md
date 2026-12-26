@@ -333,6 +333,18 @@ Read the ones a task names under "Sources". All are in `../oxneer/docs/`:
 - `UI-CHANGES.md`: what changed in the API, newest first. Read the entries after 2026-12-24 before starting a task.
 - `ui-integration/build-workflow.md`: the prompts that start each session, and how the tracks run in parallel.
 
+## Answers of 2026-12-26
+
+The user answered the seven open questions of tracks 00, 10 and 20. On questions of design the user's rule is: the design brief was written by Claude and is not the last word; decide what is best for the person using the screen, read the backend for it where needed, and build that.
+
+1. **Who sees an area of the admin (T00-11):** whoever the backend lets read it. Made: T00-30. Lane 50's lists are opened by readers too: a reader gets the list and the view, and no action they do not hold.
+2. **A real sign-in with Google (T10-05):** the user tries it by hand when the tracks are built, and says what they saw.
+3. **Publishing from a row of the list (T20-01):** decided for the review. The row leads to "Review and publish"; an auction is published in one place, where everything that is frozen by it can be read first. Task T20-24.
+4. **The buttons of "Needs attention" (T20-03):** decided for the one button that leads to the People tab. A step is confirmed or rejected where what the participant handed in can be seen, not from a list of titles. For lane 30 (T30-10): the address the button opens names the participant and the step, and the tab opens with that step in view.
+5. **The lines of saved rules and steps (T20-20):** decided for the platform's words. A rule reads the same while it is filled in, once it is saved, on the review and for the participant. Task T20-25.
+6. **After publishing (T20-22):** decided for the auction view. The setup is finished then, and what follows (invitations, participants, the run) is on the view; a frozen wizard is a dead end. Made when lane 30 is merged, by the coordinator, with shared changes 10 and 11: publishing leads to the view, and to its invitations for an auction by invitation.
+7. **The preset on Basics (T20-21c):** it goes. Presets are not built in the backend; they come there first, then here. Task T20-26.
+
 ## Questions for the user
 
-(none yet)
+(none open)

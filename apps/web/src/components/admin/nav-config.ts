@@ -15,7 +15,7 @@ import {
   Gavel,
 } from 'lucide-react';
 
-import { canOpenArea, type AdminArea, type Viewer } from '@/lib/permissions';
+import { canOpenArea, heldInArea, type AdminArea, type Viewer } from '@/lib/permissions';
 
 // ── Nav structure ─────────────────────────────────────────────────────────────
 
@@ -337,9 +337,23 @@ export function navEntriesFor(viewer: Viewer, entries: NavEntry[] = navEntries):
   });
 }
 
-/** The first page of the admin this viewer may open, or null when there is none. */
-export function firstNavItemFor(viewer: Viewer): FlatNavItem | null {
-  return allNavItems.find((item) => item.href && mayOpen(viewer, item)) ?? null;
+/**
+ * The page of the admin a person starts on, or null when they may open none.
+ *
+ * It is the area they hold the most of, since that is where their work is: an auctioneer may
+ * read the users, the roles and the listings, and starts at the auctions all the same. Of two
+ * areas held alike the earlier entry counts. Someone who holds everything starts at the first.
+ */
+export function startNavItemFor(viewer: Viewer): FlatNavItem | null {
+  const open = allNavItems.filter((item) => item.href && mayOpen(viewer, item));
+  if (viewer.canGiveAccess) return open[0] ?? null;
+
+  const heldAt = (item: FlatNavItem) => (item.area ? heldInArea(viewer, item.area) : 0);
+  let start: FlatNavItem | null = null;
+  for (const item of open) {
+    if (!start || heldAt(item) > heldAt(start)) start = item;
+  }
+  return start;
 }
 
 export function resolveTitle(pathname: string): { label: string; description: string } {

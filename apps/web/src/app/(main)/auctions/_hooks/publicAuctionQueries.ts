@@ -62,7 +62,8 @@ export const publicAuctionQueries = {
   /**
    * The reader's own record in an auction, or null while they have none. Only for someone signed
    * in who may take part: anyone else is refused. The auctioneer confirms and rejects steps
-   * under the screen, so a record is read again every 30 seconds; no record is not.
+   * under the screen, so a record is read again every 30 seconds; no record is not. The page
+   * stops it once the auction has ended for good (`useAuctionPage`).
    */
   ownRecord: (auctionId: string, reader: Reader) =>
     queryOptions({

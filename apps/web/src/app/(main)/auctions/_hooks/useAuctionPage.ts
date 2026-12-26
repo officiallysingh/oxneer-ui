@@ -1,15 +1,17 @@
 'use client';
 
-import type { Auction, OwnParticipant } from '@oxneer/api';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import type { Auction, AuctionStatusName, OwnParticipant } from '@oxneer/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useNow } from '@/hooks/useNow';
 import { useSession } from '@/hooks/useSession';
+import { isFinalStatus, statusNameOf } from '@/lib/auction/status';
 import { P } from '@/lib/permissions';
 import { POLL } from '@/lib/polling';
 
 import { viewerStateOf, type Viewer, type ViewerState } from '../_lib/viewer-state';
-import { isAuctionGone, publicAuctionQueries } from './publicAuctionQueries';
+import { isAuctionGone, publicAuctionQueries, type Reader } from './publicAuctionQueries';
 import { useReader } from './useReader';
 
 /** What the auction page shows: one of these, never two. */
@@ -51,12 +53,17 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     ...publicAuctionQueries.detail(auctionId, reader),
     enabled: isKnown,
   });
+  const status = auctionRead.data ? statusNameOf(auctionRead.data.status) : undefined;
   // An account that may not take part is refused its record: it has none to ask for.
   const hasRecordToRead = isKnown && viewer.mayTakePart;
+  const ownRecord = publicAuctionQueries.ownRecord(auctionId, reader);
   const recordRead = useQuery({
-    ...publicAuctionQueries.ownRecord(auctionId, reader),
+    ...ownRecord,
     enabled: hasRecordToRead,
+    // Nothing changes a record once its auction has ended for good.
+    refetchInterval: status && isFinalStatus(status) ? false : ownRecord.refetchInterval,
   });
+  useRecordReadAgainWhenStatusMoves(status, auctionId, reader);
   // Only whether a live auction's entry has closed is asked of the clock.
   const now = useNow(POLL.clock).getTime();
 
@@ -87,4 +94,27 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     state: viewerStateOf(auction, record, viewer, now),
     isStale: auctionRead.isError || (hasRecordToRead && recordRead.isError),
   };
+}
+
+/**
+ * An award gives the winner steps to do, and an ending closes them: the record says so, and it is
+ * otherwise read only twice a minute. So it is read again when the auction's status moves under
+ * the page. Not at the first read, where both are fresh.
+ */
+function useRecordReadAgainWhenStatusMoves(
+  status: AuctionStatusName | undefined,
+  auctionId: string,
+  reader: Reader,
+): void {
+  const queryClient = useQueryClient();
+  const statusBefore = useRef(status);
+
+  useEffect(() => {
+    const hasMoved = statusBefore.current !== undefined && statusBefore.current !== status;
+    statusBefore.current = status;
+    if (!hasMoved) return;
+    // A record nobody may ask for is not enabled, and stays unread.
+    const { queryKey } = publicAuctionQueries.ownRecord(auctionId, reader);
+    void queryClient.invalidateQueries({ queryKey });
+  }, [status, auctionId, reader, queryClient]);
 }

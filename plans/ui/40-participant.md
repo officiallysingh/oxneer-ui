@@ -16,9 +16,9 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-12 (T40-04 waits on BF-40-04 for the rules in words).
+- **Next task:** T40-07 (T40-04 waits on BF-40-04 for the rules in words).
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
-- **State:** T40-01, T40-02 and T40-03 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
+- **State:** T40-01, T40-02, T40-03 and T40-12 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
 - **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
 - **What later tasks find already there (T40-01):** `components/common/auction/{direction-words.ts,own-invitation.ts,auction-unit.ts,browse-timing.ts,PublicStatusBadge.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts` (add the auction page's reads to it; the `Reader` in a key), `e2e/40-support.ts` (`publishedAuctionWith`, `join`, the grid's locators). `components/common/auction/auction-timing.ts` and its test are the old helper: `AuctionActionPanel` is its last user, and it goes when T40-03 rebuilds the panel.
 - **What later tasks find already there (T40-02):** `auctions/_lib/viewer-state.ts` (every screen of the page asks `viewerStateOf`; T40-12 refines `ENDED` and `RESULT_AWAITED` in the panel, not here), `auctions/_lib/step-progress.ts` (T40-07 builds on it), `auctions/_hooks/{useAuctionPage.ts,useJoinAuction.ts}`, `auctions/_testing/auction-fixture.ts` (an auction and a record for component and hook tests), `e2e/40-support.ts` (`join`, `acceptTerms`, `tellAbout`, `revoke`, `cancelAuction`, `actionPanel`, `stepRows`), and 18 recorded answers of this task in `packages/api/src/auction-public/__tests__/answers` (the five refusals of a join among them).
@@ -245,10 +245,32 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-12 Ended auctions
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** K.3; participant.md, "After the close"; guide, "Statuses and who sees what".
 - **Files:** `app/(main)/auctions/_components/AuctionActionPanel.tsx`, `_lib/viewer-state.ts`.
 - **Done when:** CLOSED shows "the result is being confirmed"; CANCELLED its reason; FAILED its cause; UNFULFILLED and SETTLED their plain text; the page polls every 2 to 3 seconds after the close until the status leaves LIVE and stops on a final status.
+- **Checked first, against the running backend** (the answers T40-02's probe kept): of a FAILED auction a participant reads `details.cause`; of AWARDED and SETTLED the winner reads `result.won: true`, everyone else who took part `won: false`; of UNFULFILLED the one who lost the award reads `details.stepId` and `won: false`, everyone else no detail; of CLOSED nobody reads a detail or a result; of CANCELLED whoever had joined reads `details.reason`.
+- **Done:**
+  - **The words** (`_lib/ended-words.ts`, `endedInWords`): one function gives the panel a title, a sentence and a tone for every status that takes no more offers, and says no more than the backend tells this person:
+    - CLOSED: "The auction has closed. The result is being confirmed."
+    - CANCELLED: "This auction was cancelled", and the auctioneer's reason as written.
+    - FAILED: "This auction ended without a winner", and the cause: "No bid was made." (or "ask"), "The reserve price was not met.", "There was no second bid to take the price from.", "The auctioneer did not confirm the award.", "The award was not confirmed in time." The reason of a rejected award is never shown, and a cause this version does not know says nothing.
+    - AWARDED, to the winner: "You won this auction. The award is yours. Complete the steps after the auction to settle it." SETTLED: "… Every step after the auction is done: it is settled." To everyone else who took part: "This auction has ended. You did not win it."
+    - UNFULFILLED, to the one who missed the step: "The award is no longer yours. You missed the deadline of “<step>”, and the auction has ended."; to everyone else: "This auction has ended. The winner missed a deadline after the auction, so nobody was awarded."
+  - **Named places for track 60:** the panel's ended state is `data-slot="auction-ended-slot"` with `data-status`, its live state `data-slot="auction-live-slot"`: the result (O) and the offer panel (N) take them.
+  - **Polling** (`_hooks/useAuctionPage.ts`): the auction was read every 3 seconds while LIVE, also past its close, and not at all on a final status since T40-02 (`auctionViewInterval`). New: the person's record stops being read with it (it was read every 30 seconds for ever), and is read once more at every change of the auction's status, so an award's steps and an ending are on the page at once.
+- **`_lib/viewer-state.ts` is unchanged:** its three states (result awaited, ended as winner, ended) were enough; what differs between the endings is words, not what the person can do.
+- **Not built, on purpose:** the prices and the ranking of the result (`result.winningPrice`, `rank`, `ranking`) are the result screen's, track 60 (O). `POLL.afterClose` (2.5 s) of track 00's table is not used: the page cannot tell "past the close" from "live" better than the status does, and 3 seconds is within what the task asks.
+- **Files beyond the task's list:** `_lib/ended-words.ts`, `_hooks/useAuctionPage.ts`, `e2e/40-ended.spec.ts`; the journey "the page follows the auction from its start to its end" moved there from `40-auction-page.spec.ts`.
+- **Checked in the browser against the real backend** (Chrome, port 3040):
+  - `e2e/40-ended.spec.ts`, 2 tests: a participant watches an auction start and fail without a reload, reads "This auction ended without a winner. No bid was made.", the record is read again at the start, and in the 33 seconds after the end neither the auction nor the record is asked for again; the five ended statuses on a phone, nothing wider than the screen.
+  - `e2e/40-auction-page.spec.ts` (13): the words of each status for the participant who was outbid and for the winner (won, settled, the missed step by its name, no bid made, did not win, nobody awarded), and the reason of a cancellation for someone who had joined.
+- **Looked at** dark at 1440 and light at 390: CLOSED, AWARDED, SETTLED, FAILED and UNFULFILLED as the winner, AWARDED and UNFULFILLED as the one outbid, CANCELLED with a reason of three lines. No console errors; nothing wider than the screen.
+- **Tests:** `_lib/__tests__/ended-words.test.ts` (23), `AuctionActionPanel.test.tsx` (52: the slots, every ending, the mark), `useAuctionPage.test.tsx` (36: the record once at the start, again when the status moves, nobody's where there is none, no read after each of the four final statuses, both still read while CLOSED and AWARDED, every 3 seconds past the close).
+- **Mutations:** 30 wrong lines planted one at a time: 28 caught at once; two survived (which mark stands beside the words) and are caught by a test added for them.
+- **Not checked in a browser:** FAILED for a reserve not met, a rejected and a lapsed award, and a second price without a second offer (the seed's failed auction is one without offers; each sentence is in the unit tests); an auction where the auctioneer buys.
+- **Test data left in the database `oxneer`:** per run of `40-ended.spec.ts` one auction that failed; from the looks one cancelled auction and a participant "Kiran".
+- `npm run typecheck`, `npm run lint` (0 errors; the same 40 warnings), `npx jest` in `apps/web` (2,850), the five specs of the track (35) and `check-ui-rules` (the one hex colour of the earlier wizard) pass.
 
 ### T40-13 Journeys
 

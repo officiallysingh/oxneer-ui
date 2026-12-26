@@ -41,8 +41,10 @@ const ENTRY_CLOSED: Shown = {
   panel: 'ENTRY_CLOSED',
   says: 'This auction can no longer be entered',
 };
-const ENDED: Shown = { panel: 'ENDED', says: 'This auction has ended' };
-const WON: Shown = { panel: 'ENDED_AS_WINNER', says: 'You won this auction' };
+const ended = (says: string): Shown => ({ panel: 'ENDED', says });
+const won = (says: string): Shown => ({ panel: 'ENDED_AS_WINNER', says });
+/** The seed's auction that fails is one nobody made an offer in. */
+const FAILED_WITHOUT_OFFERS = ended('This auction ended without a winner' + 'No bid was made.');
 const AWAITED: Shown = { panel: 'RESULT_AWAITED', says: 'The result is being confirmed' };
 
 test.describe('one auction of each status', () => {
@@ -95,12 +97,13 @@ test.describe('one auction of each status', () => {
       PUBLISHED: { panel: 'CAN_JOIN', says: 'Join auction' },
       LIVE: { panel: 'LIVE', says: 'you can bid' },
       CLOSED: AWAITED,
-      AWARDED: ENDED,
-      SETTLED: ENDED,
+      AWARDED: ended('This auction has ended' + 'You did not win it.'),
+      SETTLED: ended('This auction has ended' + 'You did not win it.'),
       // Cancelled before anyone joined: it concerns nobody.
       CANCELLED: 'gone',
-      FAILED: ENDED,
-      UNFULFILLED: ENDED,
+      FAILED: FAILED_WITHOUT_OFFERS,
+      // Which step the winner missed is told to the winner alone.
+      UNFULFILLED: ended('The winner missed a deadline after the auction, so nobody was awarded.'),
     };
 
     for (const status of SEEDABLE_STATUSES) {
@@ -115,12 +118,21 @@ test.describe('one auction of each status', () => {
     const [, winner] = await seed.participants();
     await browseAs(winner.session);
 
-    await expectShown(page, auctions.AWARDED.id, WON);
-    await expectShown(page, auctions.SETTLED.id, WON);
-    // Still to be decided, and an award that fell through: nobody has won.
+    await expectShown(
+      page,
+      auctions.AWARDED.id,
+      won('You won this auction' + 'The award is yours.'),
+    );
+    await expectShown(page, auctions.SETTLED.id, won('You won this auction' + 'Every step'));
+    // Still to be decided: nobody has won.
     await expectShown(page, auctions.CLOSED.id, AWAITED);
-    await expectShown(page, auctions.UNFULFILLED.id, ENDED);
-    await expectShown(page, auctions.FAILED.id, ENDED);
+    // An award that fell through, said to the one who lost it with the step they missed.
+    await expectShown(
+      page,
+      auctions.UNFULFILLED.id,
+      ended('The award is no longer yours' + 'You missed the deadline of “Winning amount”'),
+    );
+    await expectShown(page, auctions.FAILED.id, FAILED_WITHOUT_OFFERS);
   });
 
   test('someone who takes part in none of them sees the two that are open', async ({
@@ -298,6 +310,9 @@ test('someone who joined an auction that is then cancelled still reads it, as en
   await expect(actionPanel(page).locator('[data-slot="auction-status-badge"]')).toHaveText(
     'Cancelled',
   );
+  // The reason is the auctioneer's own, as they wrote it for the participants.
+  await expect(actionPanel(page)).toContainText('This auction was cancelled');
+  await expect(actionPanel(page)).toContainText('The lot was withdrawn');
   await expect(actionPanel(page).getByRole('button')).toHaveCount(0);
 });
 
@@ -322,32 +337,6 @@ test('an account that may not take part reads the auction and is told so, with n
   // The record would be refused (403), and the app would take that for a page they may not open.
   expect(recordWasAsked).toBe(false);
   await expect(page.getByRole('heading', { level: 1, name: auction.title })).toBeVisible();
-});
-
-test('the page follows the auction from its start to its end, without a reload', async ({
-  page,
-  seed,
-  browseAs,
-}) => {
-  const auction = await seed.auctionAboutToRun();
-  // The seed's participants joined it and accepted its terms.
-  const [participant] = await seed.participants();
-  await browseAs(participant.session);
-
-  await page.goto(auctionPagePath(auction.id));
-  const panel = actionPanel(page);
-  await expect(panel).toHaveAttribute('data-state', 'READY');
-  await expect(panel).toContainText('Starts in');
-
-  // The backend's clock opens it; the page reads every three seconds near the start.
-  await expect(panel).toHaveAttribute('data-state', 'LIVE', { timeout: 30_000 });
-  await expect(panel.locator('[data-slot="auction-status-badge"]')).toHaveText('Live');
-  await expect(panel).toContainText('Closes in');
-
-  // No offer is made, so it fails at its close. Who took part still reads it.
-  await expect(panel).toHaveAttribute('data-state', 'ENDED', { timeout: 40_000 });
-  await expect(panel.locator('[data-slot="auction-status-badge"]')).toHaveText('Failed');
-  await expect(panel.getByRole('timer')).toHaveCount(0);
 });
 
 test('a visitor who watches an auction to its end is told that it has ended', async ({

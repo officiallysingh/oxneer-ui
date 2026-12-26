@@ -222,6 +222,117 @@ describe('the panel of the auction page', () => {
     });
   });
 
+  describe('once the auction takes no more offers', () => {
+    const TOOK_PART = { won: false };
+    const ended = (name: string, part: Record<string, unknown> = {}) => {
+      const { details, ...rest } = part;
+      return auctionWith({
+        status: { type: { [name]: name }, changedAt: at(-1), details },
+        schedule: { startTime: at(-3), endTime: at(-2) },
+        closesAt: at(-2),
+        ...rest,
+      });
+    };
+    const slot = () => document.querySelector<HTMLElement>('[data-slot="auction-ended-slot"]');
+
+    test('the place of the result is named, with the status it stands for', () => {
+      show({ kind: 'ENDED' }, ended('FAILED'));
+
+      expect(slot()).toHaveAttribute('data-status', 'FAILED');
+      expect(document.querySelector('[data-slot="auction-live-slot"]')).toBeNull();
+    });
+
+    test('closed: the result is being confirmed', () => {
+      show({ kind: 'RESULT_AWAITED' }, ended('CLOSED'));
+
+      expect(slot()).toHaveAttribute('data-status', 'CLOSED');
+      expect(slot()).toHaveTextContent('The auction has closed');
+      expect(slot()).toHaveTextContent('The result is being confirmed.');
+    });
+
+    test('cancelled: the reason the auctioneer gave', () => {
+      show({ kind: 'ENDED' }, ended('CANCELLED', { details: { reason: 'The lot was withdrawn' } }));
+
+      expect(slot()).toHaveTextContent('This auction was cancelled');
+      expect(slot()).toHaveTextContent('The lot was withdrawn');
+    });
+
+    test('failed: why nobody was awarded, in the word of the auction’s direction', () => {
+      const noOffers = { details: { cause: 'NO_OFFERS' }, result: TOOK_PART };
+      const selling = show({ kind: 'ENDED' }, ended('FAILED', noOffers));
+      expect(slot()).toHaveTextContent('This auction ended without a winner');
+      expect(slot()).toHaveTextContent('No bid was made.');
+      selling.unmount();
+
+      show({ kind: 'ENDED' }, ended('FAILED', { ...noOffers, direction: { REVERSE: 'Reverse' } }));
+      expect(slot()).toHaveTextContent('No ask was made.');
+    });
+
+    test.each(['AWARDED', 'SETTLED'])('%s, to the winner: that they won', (status) => {
+      show({ kind: 'ENDED_AS_WINNER' }, ended(status, { result: { won: true } }));
+
+      expect(slot()).toHaveTextContent('You won this auction');
+      expect(slot()).not.toHaveTextContent('has ended');
+    });
+
+    test('awarded and settled say different things to the winner', () => {
+      const awarded = show({ kind: 'ENDED_AS_WINNER' }, ended('AWARDED'));
+      expect(slot()).toHaveTextContent('Complete the steps after the auction to settle it.');
+      awarded.unmount();
+
+      show({ kind: 'ENDED_AS_WINNER' }, ended('SETTLED'));
+      expect(slot()).toHaveTextContent('Every step after the auction is done: it is settled.');
+    });
+
+    test('settled, to someone who took part: it has ended, and they did not win it', () => {
+      show({ kind: 'ENDED' }, ended('SETTLED', { result: TOOK_PART }));
+
+      expect(slot()).toHaveTextContent('This auction has ended');
+      expect(slot()).toHaveTextContent('You did not win it.');
+      expect(slot()).not.toHaveTextContent('You won');
+    });
+
+    test('unfulfilled, to the winner who missed a step: which one', () => {
+      const missed = ended('UNFULFILLED', {
+        details: { stepId: 'step-payment' },
+        workflow: [{ id: 'step-payment', name: 'Winning amount' }],
+      });
+      show({ kind: 'ENDED' }, missed);
+
+      expect(slot()).toHaveTextContent('The award is no longer yours');
+      expect(slot()).toHaveTextContent('You missed the deadline of “Winning amount”');
+    });
+
+    test('unfulfilled, to everyone else: nobody was awarded', () => {
+      show({ kind: 'ENDED' }, ended('UNFULFILLED', { result: TOOK_PART }));
+
+      expect(slot()).toHaveTextContent('This auction has ended');
+      expect(slot()).toHaveTextContent('so nobody was awarded');
+    });
+
+    test('the mark beside the words: a trophy for the winner alone, the wait’s, the cancellation’s', () => {
+      const markOf = (state: ViewerState, auction: ReturnType<typeof ended>) => {
+        const shown = show(state, auction);
+        const mark = slot()?.querySelector('svg')?.getAttribute('class') ?? '';
+        shown.unmount();
+        return mark;
+      };
+
+      expect(markOf({ kind: 'ENDED_AS_WINNER' }, ended('AWARDED'))).toContain('lucide-trophy');
+      expect(markOf({ kind: 'ENDED' }, ended('AWARDED'))).toContain('lucide-info');
+      expect(markOf({ kind: 'RESULT_AWAITED' }, ended('CLOSED'))).toContain('lucide-hourglass');
+      expect(markOf({ kind: 'ENDED' }, ended('CANCELLED'))).toContain('lucide-ban');
+    });
+
+    test('nothing is left to do or to count down to', () => {
+      show({ kind: 'ENDED' }, ended('FAILED', { details: { cause: 'NO_OFFERS' } }));
+
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    });
+  });
+
   describe('for a viewer whose clock is not the auction’s', () => {
     const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
     // Fourteen hours ahead of UTC: no device this runs on keeps that time.
@@ -378,22 +489,12 @@ describe('the panel of the auction page', () => {
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
-    test('a closed auction waits for its result', () => {
-      show({ kind: 'RESULT_AWAITED' }, auctionWith({ status: { type: { CLOSED: 'Closed' } } }));
+    test('while it runs, the place of the offer panel is named', () => {
+      show({ kind: 'LIVE' }, live());
 
-      expect(panel()).toHaveTextContent('The auction has closed');
-      expect(panel()).toHaveTextContent('The result is being confirmed.');
-    });
-
-    test('the winner of an ended auction reads that they won; everyone else that it has ended', () => {
-      const awarded = auctionWith({ status: { type: { AWARDED: 'Awarded' } } });
-      const won = show({ kind: 'ENDED_AS_WINNER' }, awarded);
-      expect(panel()).toHaveTextContent('You won this auction');
-      won.unmount();
-
-      show({ kind: 'ENDED' }, awarded);
-      expect(panel()).toHaveTextContent('This auction has ended');
-      expect(panel()).not.toHaveTextContent('You won');
+      const slot = document.querySelector('[data-slot="auction-live-slot"]');
+      expect(slot).toHaveTextContent('The auction is live');
+      expect(document.querySelector('[data-slot="auction-ended-slot"]')).toBeNull();
     });
 
     test.each([

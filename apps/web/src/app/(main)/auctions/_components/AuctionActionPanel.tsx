@@ -16,7 +16,7 @@ import {
   Trophy,
   type LucideIcon,
 } from 'lucide-react';
-import type { Auction } from '@oxneer/api';
+import type { Auction, AuctionStatusName } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 
 import { browseTimingOf, TIMING_LABEL } from '@/components/common/auction/browse-timing';
@@ -31,6 +31,7 @@ import { statusNameOf } from '@/lib/auction/status';
 import { POLL } from '@/lib/polling';
 import { signInUrl } from '@/lib/routes';
 
+import { endedInWords } from '../_lib/ended-words';
 import { panelPriceOf } from '../_lib/panel-price';
 import { lateEntryUntil, type EndedInvitation, type ViewerState } from '../_lib/viewer-state';
 
@@ -241,9 +242,12 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
       );
     case 'LIVE':
       return (
-        <PanelNote icon={Gavel} tone="success" title="The auction is live">
-          You take part, and you can {words.offer}.
-        </PanelNote>
+        // The offer panel takes this place (track 60).
+        <div data-slot="auction-live-slot">
+          <PanelNote icon={Gavel} tone="success" title="The auction is live">
+            You take part, and you can {words.offer}.
+          </PanelNote>
+        </div>
       );
     case 'ENTRY_CLOSED':
       return (
@@ -258,19 +262,9 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
         </PanelNote>
       );
     case 'RESULT_AWAITED':
-      return (
-        <PanelNote icon={Hourglass} title="The auction has closed">
-          The result is being confirmed.
-        </PanelNote>
-      );
     case 'ENDED_AS_WINNER':
-      return (
-        <PanelNote icon={Trophy} tone="success" title="You won this auction">
-          The auction has ended, and the award went to you.
-        </PanelNote>
-      );
     case 'ENDED':
-      return <PanelNote icon={Info} title="This auction has ended" />;
+      return <EndedNote auction={auction} won={state.kind === 'ENDED_AS_WINNER'} words={words} />;
     case 'OUT':
       return (
         <PanelNote icon={Ban} tone="destructive" title={OUT_IN_WORDS[state.why]}>
@@ -301,6 +295,38 @@ function StillOpenUntil({ auction }: { auction: Auction }) {
     <p data-slot="late-entry" className="text-center text-xs text-muted-foreground">
       You can still join until <DateTime value={until} auctionZone={auction.settings.timeZone} />.
     </p>
+  );
+}
+
+/** The mark beside an ended auction's words: the winner's, the wait's, the cancellation's. */
+function endedIconOf(status: AuctionStatusName, won: boolean): LucideIcon {
+  if (won) return Trophy;
+  if (status === 'CLOSED') return Hourglass;
+  if (status === 'CANCELLED') return Ban;
+  return Info;
+}
+
+interface EndedNoteProps {
+  auction: Auction;
+  /** The backend's answer to "did I win?". */
+  won: boolean;
+  words: DirectionWords;
+}
+
+/**
+ * An auction that takes no more offers, in plain words: what happened, and what this person is
+ * told of it. The result screen takes this place (track 60).
+ */
+function EndedNote({ auction, won, words }: EndedNoteProps) {
+  const status = statusNameOf(auction.status);
+  const ended = endedInWords(auction, won, words);
+
+  return (
+    <div data-slot="auction-ended-slot" data-status={status}>
+      <PanelNote icon={endedIconOf(status, won)} tone={ended.tone} title={ended.title}>
+        {ended.text}
+      </PanelNote>
+    </div>
   );
 }
 

@@ -293,6 +293,111 @@ describe('useAuctionPage', () => {
     });
   });
 
+  describe('when the auction’s status moves under the page', () => {
+    const SECOND = 1_000;
+    const running = auctionWith({
+      status: { type: { LIVE: 'Live' } },
+      schedule: { startTime: at(-1), endTime: at(1) },
+    });
+    const withStatus = (name: string) =>
+      auctionWith({
+        status: { type: { [name]: name } },
+        schedule: { startTime: at(-2), endTime: at(-1) },
+      });
+
+    async function watch(first = running) {
+      jest.useFakeTimers({ now: NOW });
+      readAuction.mockResolvedValue(first);
+      const view = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await act(() => jest.advanceTimersByTimeAsync(100));
+      return view;
+    }
+    const statusShown = (view: { result: { current: AuctionPage } }) =>
+      Object.keys((view.result.current as Shown).auction.status.type)[0];
+
+    it('reads the person’s record once at the start', async () => {
+      signIn('bela');
+      readRecord.mockResolvedValue(recordWith('NA'));
+
+      await watch();
+
+      expect(readRecord).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the record again at once: an award and an ending change it', async () => {
+      signIn('bela');
+      readRecord.mockResolvedValue(recordWith('NA'));
+      const view = await watch();
+
+      readAuction.mockResolvedValue(withStatus('AWARDED'));
+      await act(() => jest.advanceTimersByTimeAsync(POLL.liveView + 100));
+
+      expect(statusShown(view)).toBe('AWARDED');
+      expect(readRecord).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks for nobody’s record where there is none to read', async () => {
+      const view = await watch();
+
+      readAuction.mockResolvedValue(withStatus('CLOSED'));
+      await act(() => jest.advanceTimersByTimeAsync(POLL.liveView + 100));
+
+      expect(statusShown(view)).toBe('CLOSED');
+      expect(readRecord).not.toHaveBeenCalled();
+    });
+
+    it.each(['FAILED', 'CANCELLED', 'SETTLED', 'UNFULFILLED'])(
+      'once it is %s neither the auction nor the record is read again',
+      async (ending) => {
+        signIn('bela');
+        readRecord.mockResolvedValue(recordWith('NA'));
+        const view = await watch();
+        readAuction.mockResolvedValue(withStatus(ending));
+        await act(() => jest.advanceTimersByTimeAsync(POLL.liveView + 100));
+        expect(statusShown(view)).toBe(ending);
+        const auctionReads = readAuction.mock.calls.length;
+        const recordReads = readRecord.mock.calls.length;
+
+        await act(() => jest.advanceTimersByTimeAsync(120 * SECOND));
+
+        expect(readAuction).toHaveBeenCalledTimes(auctionReads);
+        expect(readRecord).toHaveBeenCalledTimes(recordReads);
+      },
+    );
+
+    it.each(['CLOSED', 'AWARDED'])(
+      'while it is %s both are still read: the award, and the winner’s steps, are to come',
+      async (waiting) => {
+        signIn('bela');
+        readRecord.mockResolvedValue(recordWith('NA'));
+        await watch(withStatus(waiting));
+        expect(readRecord).toHaveBeenCalledTimes(1);
+
+        await act(() => jest.advanceTimersByTimeAsync(POLL.steps + 100));
+
+        expect(readAuction).toHaveBeenCalledTimes(2);
+        expect(readRecord).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('after the close it reads every three seconds until the status has left “Live”', async () => {
+      const closing = auctionWith({
+        status: { type: { LIVE: 'Live' } },
+        schedule: { startTime: at(-1), endTime: new Date(NOW - SECOND).toISOString() },
+      });
+      const view = await watch(closing);
+      expect(readAuction).toHaveBeenCalledTimes(1);
+
+      await act(() => jest.advanceTimersByTimeAsync(POLL.liveView + 100));
+      expect(readAuction).toHaveBeenCalledTimes(2);
+      readAuction.mockResolvedValue(withStatus('FAILED'));
+      await act(() => jest.advanceTimersByTimeAsync(POLL.liveView));
+
+      expect(readAuction).toHaveBeenCalledTimes(3);
+      expect(statusShown(view)).toBe('FAILED');
+    });
+  });
+
   it('asks the clock whether a live auction’s entry has closed, and follows it', async () => {
     jest.useFakeTimers({ now: NOW });
     signIn('bela');

@@ -6,7 +6,6 @@ import { Tabs, TabsContent } from '@oxneer/ui';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { useSession } from '@/hooks/useSession';
 
-import { auctionTitle } from '../../../_lib/auction-display';
 import { useAuctionViewActions } from '../_hooks/useAuctionViewActions';
 import { useViewTab } from '../_hooks/useViewTab';
 import { auctionViewActions } from '../_lib/auction-view-actions';
@@ -54,6 +53,8 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
   const tabs = offeredTabs(auction, viewer);
   const { tab, setTab } = useViewTab(tabs);
   const actions = useAuctionViewActions(auction, onDeleted);
+  const offeredActions = auctionViewActions(auction, viewer);
+  const canCancel = offeredActions.some((state) => state.action === 'cancel' && state.enabled);
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-4 pb-12">
@@ -62,7 +63,7 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
         actions={
           <AuctionViewActionsBar
             auctionId={auction.id}
-            actions={auctionViewActions(auction, viewer)}
+            actions={offeredActions}
             onCancel={actions.askToCancel}
             onDelete={actions.askToDelete}
             busy={actions.isBusy}
@@ -81,7 +82,7 @@ export function AuctionViewContent({ auction, isStale, onDeleted }: AuctionViewC
         </TabsContent>
       ))}
 
-      <AuctionViewDialogs name={auctionTitle(auction)} actions={actions} />
+      <AuctionViewDialogs auction={auction} canCancel={canCancel} actions={actions} />
     </Tabs>
   );
 }

@@ -856,6 +856,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the invite form words these three codes, and `participation-revoked`, itself (`inviteRefusalOf` in `_lib/invite.ts`); every other refusal is shown in the backend's sentence.
 - **status:** open
 
+### BF-30-04
+
+- **found:** 2026-12-26, T30-04. `POST /auctions/{id}/cancel` counts the spaces around a reason: `{"reason": "  ab  "}` is taken (200), kept as `status.details.reason: "  ab  "` and emailed to every participant, though the reason has two characters. A reason of only spaces is refused ("Give a reason"), one of four letters too ("A reason has 5 to 255 characters").
+- **kind:** a validation that can be passed with padding; the stored value is not trimmed.
+- **change:** trim the reason before it is measured and kept.
+- **why:** the reason is the one thing every participant reads about why the auction ended; the rule "5 to 255 characters" is there so that it says something.
+- **meanwhile:** the cancel dialog of the view trims the reason and measures what is left (`reasonOf`, `reasonProblemOf` in `_lib/end-auction.ts`), so the UI never sends such a reason. The list's dialog (track 20) trims too.
+- **status:** open
+
+### BF-30-05
+
+- **found:** 2026-12-26, T30-04. `DELETE /auctions/{id}` of an auction that is published (or cancelled, or in any later status) answers 409 `auction-setup-frozen` with the `detail` "Auction update not allowed at this stage". The person asked to delete, not to update, and is not told what stage that is or what can be done instead. The cancel call beside it says both: "Only Published or Live Auctions can be cancelled, currently it is Closed".
+- **kind:** a detail that does not fit the call it answers.
+- **change:** a sentence of its own for the delete, with the status in it, for example "Only an Auction that is still set up can be deleted, currently it is Published. A published Auction is cancelled instead".
+- **why:** the UI shows `detail` as it comes. It is seen when a colleague publishes the auction while the delete dialog is open (journey `30-cancel-delete.spec.ts`).
+- **meanwhile:** the view shows the backend's sentence and reads the auction again, so the header shows the new status and offers "Cancel auction…" in place of "Delete auction…".
+- **status:** open
+
 ## Track 40
 
 (none yet)

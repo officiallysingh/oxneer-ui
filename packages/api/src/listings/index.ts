@@ -2,3 +2,4 @@
 export * from './auction-listings';
 export * from './listings';
 export * from './files';
+export * from './catalog';

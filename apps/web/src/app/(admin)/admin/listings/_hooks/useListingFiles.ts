@@ -13,17 +13,14 @@ import { toast } from '@oxneer/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useFileUploads } from '@/hooks/useFiles';
-import type { VersionedEdit } from '@/hooks/useVersionedEdit';
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 import { fileQueries } from '@/queries/files';
 
 import { roomLeft } from '../_lib/listing-files';
 import { listingQueries, readListingsAgain } from './listingQueries';
+import type { ActBeside } from './useListingEdit';
 import { useStandingPictureId } from './useStandingPicture';
-
-/** Runs a change of the listing beside its forms, which take the listing's new version after it. */
-export type ActBeside = VersionedEdit<never>['actBeside'];
 
 /**
  * The files of a listing on its edit page: uploading, deleting, and choosing the picture that

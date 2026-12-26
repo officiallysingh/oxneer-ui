@@ -956,6 +956,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the pictures are loaded only when they are seen (`loading="lazy"` in track 00's `Picture`); `chooseListingThumbnail` in `packages/api/src/listings/files.ts` sends `null` past the generated type, with a comment. The screen has no "take the choice back": choosing another picture replaces it.
 - **status:** open
 
+### BF-50-14
+
+- **found:** 2026-12-26, T50-12. A listing's catalogue values (`PATCH /api/v1/listings/{id}` with `properties`), on the running backend. (1) No call takes the values off a listing: `{"properties": null}` alone is 400 `empty-update-request`, and `properties` must name a catalogue. A listing that was once described by a catalogue can be given another, never none. (2) `PropertyValuesRQ.revision` is described as "the latest for something new, else the one the record already uses or a newer one the user moves it to"; the backend also takes an older one: a listing saved with revision 2 was saved again with revision 1 (200), and the file its revision-2 value named was deleted.
+- **kind:** something a screen needs that no call gives (1), a document and the backend disagree (2).
+- **change:** read `"properties": null` as "no catalogue values" (as `"thumbnailId": null` is read); and either refuse a revision older than the one the listing uses (409) or say in the document that any revision of the catalogue is taken.
+- **why:** a catalogue chosen by mistake stays on the listing for good, with whatever its fields require; and a screen that trusted the document would not expect a record to go back.
+- **meanwhile:** the catalogue form of a listing offers no "no catalogue": a chosen one can be replaced by another, and before the first save the choice is dropped with "Discard". The form only ever sends the revision the listing has or the latest one.
+- **status:** open
+
 ## Track 60
 
 (none yet)

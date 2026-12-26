@@ -13,7 +13,8 @@ import { FileList, FileListSkeleton } from '@/components/common/files/FileList';
 import { FileUpload } from '@/components/common/files/FileUpload';
 import { API_URL } from '@/lib/api';
 
-import { useListingFiles, type ActBeside } from '../../_hooks/useListingFiles';
+import type { ActBeside } from '../../_hooks/useListingEdit';
+import { useListingFiles } from '../../_hooks/useListingFiles';
 import { otherFilesOf, picturesOf } from '../../_lib/listing-files';
 import { ListingPictures } from '../ListingPictures';
 

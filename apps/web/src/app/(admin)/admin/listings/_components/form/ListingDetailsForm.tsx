@@ -16,6 +16,8 @@ interface ListingDetailsFormProps {
   edit: VersionedEdit<ListingDetailsValues>;
   /** The listing as it is saved. */
   listing: Listing;
+  /** Another form of the page saves: this one waits for the listing's new version. */
+  waits: boolean;
 }
 
 function savedSubCategoryOf(listing: Listing): SubCategoryChoice | null {
@@ -29,9 +31,9 @@ function savedSubCategoryOf(listing: Listing): SubCategoryChoice | null {
 }
 
 /** Name, description, sub-category and tags of a listing, saved on their own. */
-export function ListingDetailsForm({ edit, listing }: ListingDetailsFormProps) {
+export function ListingDetailsForm({ edit, listing, waits }: ListingDetailsFormProps) {
   const { errors, isSubmitted } = edit.form.formState;
-  const busy = edit.isSaving || edit.isActingBeside;
+  const busy = waits || edit.isSaving || edit.isActingBeside;
 
   return (
     <form noValidate onSubmit={(event) => void edit.submit(event)} className="space-y-4">
@@ -65,7 +67,7 @@ export function ListingDetailsForm({ edit, listing }: ListingDetailsFormProps) {
           <SaveButton
             saving={edit.isSaving}
             label="Save details"
-            disabled={edit.isActingBeside || !edit.isDirty}
+            disabled={waits || edit.isActingBeside || !edit.isDirty}
           />
         </div>
       </FormSection>

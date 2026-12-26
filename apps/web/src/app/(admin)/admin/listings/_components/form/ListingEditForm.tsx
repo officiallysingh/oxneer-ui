@@ -10,6 +10,7 @@ import { FormSection } from '@/components/common/admin/FormSection';
 import { listingQueries } from '../../_hooks/listingQueries';
 import { useListingEdit } from '../../_hooks/useListingEdit';
 import { StockFigures } from '../ListingStock';
+import { ListingCatalogueForm } from './ListingCatalogueForm';
 import { ListingDetailsForm } from './ListingDetailsForm';
 import { ListingFilesSection } from './ListingFilesSection';
 
@@ -19,23 +20,33 @@ interface ListingEditFormProps {
   opened: Versioned<Listing>;
 }
 
-/** What changes a listing: each part is saved by its own call, with the listing's version. */
+/**
+ * What changes a listing: its details, its files and its catalogue values. Each part is saved by
+ * its own call, with the one version the listing has.
+ */
 export function ListingEditForm({ id, opened }: ListingEditFormProps) {
-  const { details, actBeside, isBusy } = useListingEdit(id, opened);
+  const edit = useListingEdit(id, opened);
+  const { details, catalogue } = edit;
   // What the form does not edit (the stock) is shown as it is now.
   const listing = useQuery(listingQueries.detail(id)).data?.data ?? opened.data;
 
   return (
     <div className="space-y-6">
-      {details.changedElsewhere && !details.conflict && (
+      {edit.changedElsewhere && !edit.conflict && (
         <ChangedElsewhereNotice
           what="listing"
-          onReload={details.reload}
-          onReloadKeepingMine={details.isDirty ? details.reloadKeepingTyped : undefined}
+          onReload={edit.reload}
+          onReloadKeepingMine={edit.hasTyped ? edit.reloadKeepingTyped : undefined}
         />
       )}
-      <ListingDetailsForm edit={details} listing={listing} />
-      <ListingFilesSection listingId={id} actBeside={actBeside} waits={isBusy} />
+      <ListingDetailsForm edit={details} listing={listing} waits={catalogue.edit.isSaving} />
+      <ListingFilesSection listingId={id} actBeside={edit.actBeside} waits={edit.isBusy} />
+      <ListingCatalogueForm
+        listingId={id}
+        catalogue={catalogue}
+        saved={listing.catalogueValues}
+        waits={details.isSaving || details.isActingBeside}
+      />
       <FormSection
         title="Stock"
         description="What is free and what auctions hold. It changes as auctions take and give back units."
@@ -43,10 +54,10 @@ export function ListingEditForm({ id, opened }: ListingEditFormProps) {
         <StockFigures stock={listing.quantity} />
       </FormSection>
       <ConflictDialog
-        open={details.conflict}
+        open={edit.conflict}
         what="listing"
-        onReloadKeepingMine={details.reloadKeepingTyped}
-        onDiscardMine={details.reload}
+        onReloadKeepingMine={edit.reloadKeepingTyped}
+        onDiscardMine={edit.reload}
       />
     </div>
   );

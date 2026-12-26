@@ -4,6 +4,8 @@ import {
   getManagedType,
   listManagedTypeRevisions,
   listManagedTypes,
+  listManagedTypeSummaries,
+  type ManagedTypeKind,
   type ManagedTypeQuery,
 } from '@oxneer/api';
 import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
@@ -22,6 +24,12 @@ export const managedTypeQueries = {
       queryFn: () => listManagedTypes(api, query),
       placeholderData: keepPreviousData,
       refetchInterval: POLL.adminList,
+    }),
+  /** The types of one kind to choose from, whole: each with its latest revision, none deleted. */
+  summaries: (kind: ManagedTypeKind) =>
+    queryOptions({
+      queryKey: ['managed-types', 'summaries', kind] as const,
+      queryFn: () => listManagedTypeSummaries(api, { type: kind }),
     }),
   /** One type with its version and the fields of its latest revision. */
   detail: (id: string) =>

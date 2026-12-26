@@ -3,24 +3,20 @@
 import { useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-export const VIEW_TABS = ['overview', 'item', 'rules', 'steps', 'people'] as const;
-export type ViewTab = (typeof VIEW_TABS)[number];
+import { openTab, type ViewTab } from '../_lib/stage';
 
-function isViewTab(value: string | null): value is ViewTab {
-  return VIEW_TABS.includes(value as ViewTab);
-}
-
-/** The open tab lives in `?tab=` so a section can be linked and survives reload. */
-export function useViewTab() {
+/**
+ * The open tab lives in `?tab=`, so a part of the view can be linked to and survives a reload.
+ * Only a tab the view offers now opens: any other address shows the overview.
+ */
+export function useViewTab(offered: readonly ViewTab[]) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const raw = searchParams.get('tab');
-  const tab: ViewTab = isViewTab(raw) ? raw : 'overview';
+  const tab = openTab(searchParams.get('tab'), offered);
 
   const setTab = useCallback(
     (next: string) => {
-      if (!isViewTab(next)) return;
       const params = new URLSearchParams(searchParams.toString());
       if (next === 'overview') params.delete('tab');
       else params.set('tab', next);

@@ -14,9 +14,11 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 ## Resume here
 
-- **Next task:** T30-01.
+- **Next task:** T30-06.
 - **Order (2026-12-26):** T30-01, T30-06, T30-07, then T30-02 to T30-05 and T30-08 to T30-13. T30-07 comes early because lane 40 waits for it: its commit is **checkpoint 1**. Say so to the user in one line when it is made, and go on.
-- **State:** nothing started.
+- **State:** T30-01 is done. The tabs Overview, Item and price, Rules, Dates and steps, Participants and History show `TabToCome` until their task replaces it.
+- **On this machine:** Playwright's own Chromium is not installed (`~/Library/Caches/ms-playwright` is empty), so the journeys of this lane run with the installed Google Chrome: `PW_CHANNEL=chrome npm run e2e -w @oxneer/web -- <spec>`. Nothing was installed.
+- **A look:** a temporary `apps/web/e2e/zz-look.spec.ts` as the `run-web` skill writes it, never committed.
 
 ## Questions for the user
 
@@ -25,6 +27,7 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 ## Shared changes needed
 
 - The invite and participants code under `admin/auctions/_components/wizard/steps/Step7Invite.tsx` and `wizard/invite/**` belongs to track 20's folder. Track 30 builds its own under the view and tells the user when the old files can be deleted by track 20.
+- **From T30-01 on the view imports nothing of the old wizard** (2026-12-26): `review/timeline.ts`, `review/FormFields.tsx`, `_lib/wizard/editWizardMapping.ts`, `types.ts`, `summary.ts`, `workflow.ts`, `deadlines.ts`, `_components/PolicyShared.tsx`, `wizard/invite/invite.ts` and `wizard/invite/useParticipants.ts` are no longer read from `[id]/view/**`. What track 20's shared changes 10 and 11 wait for is there: the coordinator can delete what nothing else imports once this lane is merged. The view still imports from track 20: `_lib/auction-actions.ts`, `_lib/auction-display.ts`, `_lib/wizard/steps.ts` (`setupPath`), `_hooks/useAuctionActions.ts`, `_components/CancelAuctionDialog.tsx` and `DeleteAuctionDialog.tsx` (the last two until T30-04).
 
 ## Tasks
 
@@ -32,10 +35,22 @@ Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration
 
 ### T30-01 View shell on ten statuses
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** C.2, C.3, C.5, part 1 S1, S4, S5; auctioneer.md, "The auction page", "Status → actions → endpoints"; guide, "Statuses and who sees what"; brief C.
 - **Files:** `page.tsx`, `_components/{AuctionViewHeader.tsx,AuctionViewContent.tsx}`, `_lib/{stage.ts,auction-view-actions.ts}` with tests, `_hooks/auctionViewQueries.ts`, `_hooks/useAuctionViewModel.ts` (deleted), `packages/api/src/auction-admin/auction.ts`.
 - **Done when:** each of the ten seeded auctions opens with the right header, tabs and actions for its status and the viewer's permissions; "Edit setup" and "Delete" show only for DRAFT and SCHEDULED; the view polls by its status and stops on a final one; a PUBLISHED auction with its start in 10 seconds turns Live on screen.
+- **Built:**
+  - **The read:** `_hooks/auctionViewQueries.ts`: the auction without its unit, rules and steps (they are frozen at publishing and belong to the tabs' own reads), read again by `auctionViewInterval` of track 00: every 3 s while it is live or in its last minute before the start, every 30 s otherwise, not at all in a final status. `page.tsx` picks skeleton, `ProblemState` (also when a later read answers 404: someone deleted the draft) or the content; a later read that fails otherwise keeps what was read and says so.
+  - **`_lib/stage.ts`** (rewritten, 37 tests): the tabs by status and permission (`tabsOf`), the tab an address opens (`openTab`: one that is not offered opens the overview), what the header counts down to (the start, the current close, the decide-by time) and who set the status ("the platform" for `system`). No stage of the view's own is left.
+  - **`_lib/auction-view-actions.ts`** (15 tests): the list's table (`auctionActions` of track 20) without "View details" and "Set schedule", so a row and the view never disagree. "Edit setup" and "Review and publish" are buttons (the second leads to the wizard's review and is disabled with its reason on a draft), "Cancel auction…" and "Delete auction…" are in the "More actions" menu.
+  - **The header:** title, the platform's status badge with since when, by whom and the cause of a cancellation or a failure, direction, access, reference, the id to copy, the countdown box.
+  - **Track 60's places:** the tabs `live`, `result` and `ledger` are named in `VIEW_TABS` with their rules (tested), and listed in `TABS_TO_COME`: a tab is offered once its name is taken out of that list and its panel is added to `AuctionViewContent`.
+- **Deviations:**
+  1. The old tabs and their `_lib` (`facts`, `rules`, `steps`, `people`, `now`, `phrase`) were deleted here and not in T30-02, T30-03 and T30-06: all of them read `useAuctionViewModel`, which this task deletes. Until its task each tab shows `_components/TabToCome.tsx` ("is being rebuilt"); the file goes with the last of them.
+  2. `packages/api/src/auction-admin/auction.ts` is not made: the shell needs no call beyond `getAuction` of track 00. T30-02 adds it if the overview needs one.
+  3. Cancel and delete already work, through track 20's `useAuctionActions` and its two dialogs. T30-04 gives the view its own dialog (the warning for a live auction, the refusals by `code`).
+  4. `_hooks/useViewTab.ts`, `_components/AuctionViewTabs.tsx`, `AuctionViewActionsBar.tsx`, `AuctionViewDialogs.tsx` and `AuctionViewSkeleton.tsx` are part of the shell too, beside the files named above.
+- **Checked:** `npm run typecheck`; `npm run lint` (41 warnings, no error, none in the view); `check-ui-rules` on the view, 0; jest of the auctions feature, 1,212 passed. On the real backend, `e2e/30-view-shell.spec.ts`, 7 tests: each of the ten statuses with its badge, tabs, buttons and menu for the seeded administrator; the cause and who set the status, the three countdowns, the disabled publishing of a draft with its reason, the way to the review; a viewer with `auctions.basic.read` alone sees only the overview and nothing is refused to the page; an auction about to start turns Live and then Failed without a reload, read at least three times while live and not once in the 33 seconds after its end; an unknown id; the skeleton and a cut connection (made in the browser, said in the test); a phone. Looked at in dark at 1440 and light at 390 for seven statuses: no overflow, no console error.
 
 ### T30-02 Overview
 

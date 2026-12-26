@@ -5,27 +5,26 @@ import { DeleteAuctionDialog } from '../../../_components/DeleteAuctionDialog';
 import type { AuctionViewActions } from '../_hooks/useAuctionViewActions';
 
 interface AuctionViewDialogsProps {
-  title: string;
+  /** The auction's title, which the person types to confirm. */
+  name: string;
   actions: AuctionViewActions;
 }
 
-/** Cancel and delete both end the auction for everyone, so both ask the admin
- *  to type the auction's name first. */
-export function AuctionViewDialogs({ title, actions }: AuctionViewDialogsProps) {
-  const name = title || 'Untitled auction';
+/** Cancelling and deleting both end the auction for everyone, so both ask first. */
+export function AuctionViewDialogs({ name, actions }: AuctionViewDialogsProps) {
   return (
     <>
       <CancelAuctionDialog
-        open={actions.pending === 'cancel'}
+        open={actions.askedAbout === 'cancel'}
         name={name}
         onCancel={actions.closeDialog}
-        onConfirm={actions.cancelAuction}
+        onConfirm={actions.cancel}
       />
       <DeleteAuctionDialog
-        open={actions.pending === 'delete'}
+        open={actions.askedAbout === 'delete'}
         name={name}
         onCancel={actions.closeDialog}
-        onConfirm={actions.deleteAuction}
+        onConfirm={actions.remove}
       />
     </>
   );

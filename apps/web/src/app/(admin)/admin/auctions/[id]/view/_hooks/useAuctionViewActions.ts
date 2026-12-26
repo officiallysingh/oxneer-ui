@@ -1,97 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { auctionsApi, participantsApi } from '@oxneer/api/legacy';
-import { toast } from '@oxneer/ui';
-import { parseApiError } from '@/lib/api-errors';
-import type { ParticipantView } from '../../../_components/wizard/invite/invite';
 
-export type PendingAction = 'cancel' | 'delete' | null;
+import { useAuctionActions, type ActedOn } from '../../../_hooks/useAuctionActions';
 
-function errorMessage(err: unknown, fallback: string): string {
-  return parseApiError(err).general ?? fallback;
-}
+/** The dialog that is open: each of the two actions asks before it ends the auction. */
+export type AskedAbout = 'cancel' | 'delete' | null;
 
-/** Header and participant actions on the view page, with their busy state. */
-export function useAuctionViewActions(auctionId: string, onChanged: () => void) {
-  const router = useRouter();
-  const [pending, setPending] = useState<PendingAction>(null);
-  const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
+/**
+ * Cancelling and deleting the auction from its view. Both are the list's own actions
+ * (`useAuctionActions`): the same calls, messages and re-reads, whichever screen they start on.
+ */
+export function useAuctionViewActions(auction: ActedOn, onDeleted: () => void) {
+  const actions = useAuctionActions();
+  const [askedAbout, setAskedAbout] = useState<AskedAbout>(null);
 
-  const copyId = async () => {
-    try {
-      await navigator.clipboard.writeText(auctionId);
-      toast.success('Copied the auction ID');
-    } catch {
-      toast.error('Couldn’t copy the ID. Select it and copy it by hand.');
-    }
-  };
-
-  const cancelAuction = async (reason: string): Promise<boolean> => {
-    try {
-      await auctionsApi.cancelAuction(auctionId, reason);
-      toast.success('Cancelled the auction');
-      setPending(null);
-      onChanged();
-      return true;
-    } catch (err) {
-      toast.error(errorMessage(err, 'Couldn’t cancel the auction. Please try again.'));
-      return false;
-    }
-  };
-
-  const deleteAuction = async (): Promise<boolean> => {
-    try {
-      await auctionsApi.deleteAuction(auctionId);
-      toast.success('Deleted the auction');
-      router.push('/admin/auctions');
-      return true;
-    } catch (err) {
-      toast.error(errorMessage(err, 'Couldn’t delete the auction. Please try again.'));
-      return false;
-    }
-  };
-
-  /** Sends the invitation again to people who haven't replied: one request
-   *  each (the API invites one person at a time), reported once. */
-  const resendInvitations = async (views: ParticipantView[]) => {
-    const ids = views.map((view) => view.participant.id);
-    setResendingIds((current) => new Set([...current, ...ids]));
-    const results = await Promise.allSettled(
-      views.map((view) =>
-        participantsApi.inviteParticipant(auctionId, {
-          emailId: view.email,
-          mobileNo: view.mobile,
-          forceReInvite: true,
-        }),
-      ),
-    );
-    setResendingIds((current) => {
-      const next = new Set(current);
-      ids.forEach((id) => next.delete(id));
-      return next;
-    });
-    const failed = results.filter((result) => result.status === 'rejected').length;
-    const sent = results.length - failed;
-    if (sent)
-      toast.success(`Sent the invitation again to ${sent === 1 ? '1 person' : `${sent} people`}`);
-    if (failed)
-      toast.error(
-        `Couldn’t resend to ${failed === 1 ? '1 person' : `${failed} people`}. Please try again.`,
-      );
+  /** Resolves true when the auction was deleted: it is gone, so the view is left. */
+  const remove = async (): Promise<boolean> => {
+    const done = await actions.remove(auction);
+    if (done) onDeleted();
+    return done;
   };
 
   return {
-    pending,
-    resendInvitations,
-    requestCancel: () => setPending('cancel'),
-    requestDelete: () => setPending('delete'),
-    closeDialog: () => setPending(null),
-    cancelAuction,
-    deleteAuction,
-    copyId,
-    resendingIds,
+    askedAbout,
+    askToCancel: () => setAskedAbout('cancel'),
+    askToDelete: () => setAskedAbout('delete'),
+    closeDialog: () => setAskedAbout(null),
+    /** Resolves true when the auction was cancelled. */
+    cancel: (reason: string) => actions.cancel(auction, reason),
+    remove,
+    isBusy: actions.busyIds.has(auction.id),
   };
 }
 

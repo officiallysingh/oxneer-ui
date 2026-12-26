@@ -1,38 +1,51 @@
 'use client';
 
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@oxneer/ui';
-import ErrorAlert from '@/components/common/admin/ErrorAlert';
-import { useAuctionView } from './_hooks/useAuctionView';
+import { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { isApiProblem } from '@oxneer/api';
+
+import { ProblemState } from '@/components/common/admin/ProblemState';
+
 import { AuctionViewContent } from './_components/AuctionViewContent';
 import { AuctionViewSkeleton } from './_components/AuctionViewSkeleton';
+import { auctionViewQueries } from './_hooks/auctionViewQueries';
+
+const AUCTIONS = '/admin/auctions';
+const BACK_TO_AUCTIONS = { href: AUCTIONS, label: 'Back to auctions' };
+
+/** The auction is no longer there: a draft someone deleted while the view was open. */
+function isGone(problem: unknown): boolean {
+  return isApiProblem(problem) && problem.status === 404;
+}
 
 export default function AuctionViewPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, loading, error, participants, reload } = useAuctionView(id);
+  const router = useRouter();
+  const read = useQuery(auctionViewQueries.auction(id));
+  const [wasDeleted, setWasDeleted] = useState(false);
 
-  if (loading) return <AuctionViewSkeleton />;
+  const leaveForTheList = () => {
+    setWasDeleted(true);
+    router.replace(AUCTIONS);
+  };
 
-  if (error || !data) {
+  // The viewer deleted it: the list opens, and the read that now answers "not found" is not shown.
+  if (wasDeleted) return <AuctionViewSkeleton />;
+
+  if (read.isError && (!read.data || isGone(read.error))) {
     return (
-      <div className="mx-auto max-w-lg space-y-4 py-16">
-        <ErrorAlert message={error ?? 'Could not load the auction.'} />
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={reload}>
-            Try again
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/admin/auctions">
-              <ArrowLeft />
-              Back to auctions
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <ProblemState
+        problem={read.error}
+        what="auction"
+        onRetry={() => void read.refetch()}
+        back={BACK_TO_AUCTIONS}
+      />
     );
   }
+  if (!read.data) return <AuctionViewSkeleton />;
 
-  return <AuctionViewContent data={data} participants={participants} reload={reload} />;
+  return (
+    <AuctionViewContent auction={read.data} isStale={read.isError} onDeleted={leaveForTheList} />
+  );
 }

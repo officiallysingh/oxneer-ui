@@ -1,0 +1,135 @@
+import type { ReactNode } from 'react';
+import { ApiProblem, changeOwnStep, completeOwnStep } from '@oxneer/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+
+import { publicAuctionQueries } from '../publicAuctionQueries';
+import { useStepWork } from '../useStepWork';
+
+jest.mock('@oxneer/api', () => ({
+  ...jest.requireActual('@oxneer/api'),
+  completeOwnStep: jest.fn(),
+  changeOwnStep: jest.fn(),
+}));
+jest.mock('@/lib/api', () => ({ api: {} }));
+
+const sendComplete = jest.mocked(completeOwnStep);
+const sendChange = jest.mocked(changeOwnStep);
+
+const TERMS = { id: 'step-terms', type: 'TNC_FORM_STEP' } as const;
+const REFUSED = new ApiProblem({
+  status: 409,
+  code: 'workflow-step-deadline-passed',
+  title: 'Conflict',
+  detail: 'The deadline of Terms has passed',
+});
+
+let client: QueryClient;
+/** How often the page's reads were told to run again. */
+let readsAgain: jest.SpyInstance;
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const stepWork = () => renderHook(() => useStepWork('a1'), { wrapper }).result;
+
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  readsAgain = jest.spyOn(client, 'invalidateQueries');
+  sendComplete.mockReset();
+  sendChange.mockReset();
+});
+
+describe('which step is open', () => {
+  test('none at first; a step opens by its id, and closes', () => {
+    const work = stepWork();
+    expect(work.current.openStepId).toBeNull();
+
+    act(() => work.current.open('step-terms'));
+    expect(work.current.openStepId).toBe('step-terms');
+
+    act(() => work.current.open('step-deposit'));
+    expect(work.current.openStepId).toBe('step-deposit');
+
+    act(() => work.current.close());
+    expect(work.current.openStepId).toBeNull();
+  });
+});
+
+describe('sending a step', () => {
+  test('a step to complete is sent with POST, and the page reads again', async () => {
+    sendComplete.mockResolvedValue(undefined);
+    const work = stepWork();
+
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+
+    await waitFor(() => expect(sendComplete).toHaveBeenCalledWith({}, 'a1', TERMS));
+    await waitFor(() => expect(work.current.isSending).toBe(false));
+    expect(sendChange).not.toHaveBeenCalled();
+    expect(readsAgain).toHaveBeenCalledWith({ queryKey: publicAuctionQueries.all });
+    expect(work.current.problem).toBeNull();
+  });
+
+  test('a step that was sent before is changed with PATCH', async () => {
+    sendChange.mockResolvedValue(undefined);
+    const work = stepWork();
+    const answers = { id: 'step-form', type: 'FORM_STEP', answers: { company: 'Acme' } } as const;
+
+    act(() => work.current.send(answers, 'CHANGE'));
+
+    await waitFor(() => expect(sendChange).toHaveBeenCalledWith({}, 'a1', answers));
+    expect(sendComplete).not.toHaveBeenCalled();
+  });
+
+  test('it is sending until the record has been read again', async () => {
+    sendComplete.mockResolvedValue(undefined);
+    let read: () => void = () => {};
+    readsAgain.mockReturnValue(new Promise<void>((resolve) => (read = resolve)));
+    const work = stepWork();
+
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+
+    await waitFor(() => expect(readsAgain).toHaveBeenCalled());
+    expect(work.current.isSending).toBe(true);
+    await act(async () => read());
+    await waitFor(() => expect(work.current.isSending).toBe(false));
+  });
+
+  test('a refusal is kept to be said, and the page reads again: the step moved on', async () => {
+    sendComplete.mockRejectedValue(REFUSED);
+    const work = stepWork();
+
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+
+    await waitFor(() => expect(work.current.problem).toBe(REFUSED));
+    expect(readsAgain).toHaveBeenCalledWith({ queryKey: publicAuctionQueries.all });
+    expect(work.current.isSending).toBe(false);
+  });
+
+  test('the next send forgets the refusal', async () => {
+    sendComplete.mockRejectedValueOnce(REFUSED).mockResolvedValue(undefined);
+    const work = stepWork();
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+    await waitFor(() => expect(work.current.problem).toBe(REFUSED));
+
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+
+    await waitFor(() => expect(work.current.problem).toBeNull());
+  });
+
+  test.each([
+    ['opening another step', (work: ReturnType<typeof stepWork>) => work.current.open('other')],
+    ['closing the dialog', (work: ReturnType<typeof stepWork>) => work.current.close()],
+  ])('%s forgets the refusal: it was said about that step', async (_what, move) => {
+    sendComplete.mockRejectedValue(REFUSED);
+    const work = stepWork();
+    act(() => work.current.open('step-terms'));
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+    await waitFor(() => expect(work.current.problem).toBe(REFUSED));
+
+    act(() => move(work));
+
+    await waitFor(() => expect(work.current.problem).toBeNull());
+  });
+});

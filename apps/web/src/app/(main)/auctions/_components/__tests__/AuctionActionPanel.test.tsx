@@ -462,6 +462,25 @@ describe('the panel of the auction page', () => {
       expect(screen.queryByRole('button', { name: 'Join auction' })).not.toBeInTheDocument();
     });
 
+    test('with no step to complete now there is no button, and the panel points to the steps', () => {
+      render(
+        <AuctionActionPanel
+          auction={auctionWith()}
+          state={{ kind: 'STEPS_OPEN' }}
+          onJoin={jest.fn()}
+          isJoining={false}
+          onOpenSteps={null}
+        />,
+      );
+
+      expect(panel()).toHaveTextContent('You take part in this auction');
+      expect(panel()).toHaveTextContent(
+        'No step is open for you to do right now. The steps say what they wait for.',
+      );
+      expect(panel()).not.toHaveTextContent('Complete the steps');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
     test('someone ready is ready to bid, or to ask where the auctioneer buys', () => {
       const selling = show({ kind: 'READY' });
       expect(panel()).toHaveTextContent('Ready to bid');

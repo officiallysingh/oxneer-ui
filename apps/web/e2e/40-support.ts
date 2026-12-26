@@ -127,14 +127,35 @@ export async function publishedAuctionWithFiles(
 
 /** The seed's terms step keeps its text and takes a document beside it. */
 async function giveTermsDocument(auctioneer: ApiSession, auctionId: string): Promise<void> {
-  const uploaded = await uploadFile(
-    auctioneer.api,
-    workflowFilesOfAuction(auctionId),
-    pdfNamed(SEEDED_FILES.termsDocument),
-  );
+  await giveTerms(auctioneer, auctionId, { text: SEEDED_TERMS, asDocument: true });
+}
+
+/** The words of the seed's terms step. */
+export const SEEDED_TERMS = 'Offer only what you will pay.';
+
+/** How an auction's terms are given: written, as a document (`terms.pdf`), or both. */
+export interface TermsGiven {
+  text?: string;
+  asDocument?: boolean;
+}
+
+/** The auctioneer gives the seed's terms step other terms. Only until the auction is published. */
+async function giveTerms(
+  auctioneer: ApiSession,
+  auctionId: string,
+  { text, asDocument = false }: TermsGiven,
+): Promise<void> {
+  const uploaded = asDocument
+    ? await uploadFile(
+        auctioneer.api,
+        workflowFilesOfAuction(auctionId),
+        pdfNamed(SEEDED_FILES.termsDocument),
+      )
+    : null;
+  // Read after the upload: a file added to the auction is a change of the auction.
   const { data: auction, etag } = await getAuction(auctioneer.api, auctionId, ['workflow']);
   const terms = auction.workflow?.[0];
-  if (!terms?.id || !uploaded.id) throw new Error(`The auction ${auctionId} has no terms step.`);
+  if (!terms?.id) throw new Error(`The auction ${auctionId} has no terms step.`);
 
   await changeStep(
     auctioneer.api,
@@ -145,12 +166,27 @@ async function giveTermsDocument(auctioneer: ApiSession, auctionId: string): Pro
       name: terms.name,
       mandatory: true,
       phase: 'PRE_AUCTION',
-      tncText: 'Offer only what you will pay.',
-      tncBlobId: uploaded.id,
+      ...(text === undefined ? {} : { tncText: text }),
+      ...(uploaded?.id ? { tncBlobId: uploaded.id } : {}),
     },
     etag,
   );
 }
+
+/** A published auction whose one step is the terms, given as the test says. */
+export async function publishedAuctionWithTerms(
+  seed: Seed,
+  terms: TermsGiven,
+): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  await giveTerms(auctioneer, scheduled.id, terms);
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
+  return { ...scheduled, status: 'PUBLISHED' };
+}
+
+/** The bytes of the document `terms.pdf`, to hold a download against. */
+export const TERMS_DOCUMENT_TEXT = ONE_PAGE_PDF;
 
 /** A clock that ends at its first acceptance: from the opening price down 100 every ten seconds. */
 export const FALLING_CLOCK: OfferRulesInput = {
@@ -668,4 +704,20 @@ export async function cancelAuction(
     params: { path: { id: auctionId } },
     body: { reason },
   });
+}
+
+/** The dialog of one step of the checklist. */
+export const stepDialog = (page: Page): Locator => page.locator('[data-slot="step-dialog"]');
+
+/** How far the participant is with a step, as the backend keeps it. */
+export async function stateOfStep(
+  participant: ApiSession,
+  auctionId: string,
+  stepId: string,
+): Promise<string | undefined> {
+  const { data } = await participant.api.GET('/api/v1/auctions/{id}/participants/me', {
+    params: { path: { id: auctionId } },
+  });
+  const state = data?.stepProgress?.find((progress) => progress.stepId === stepId)?.state;
+  return state ? Object.keys(state)[0] : undefined;
 }

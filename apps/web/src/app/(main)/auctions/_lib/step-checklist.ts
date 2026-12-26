@@ -265,3 +265,10 @@ export function nextToDo(checklist: Checklist): ChecklistStep | null {
     null
   );
 }
+
+/** The step with this id as the checklist has it now, or null: the dialog follows every read. */
+export function entryOf(checklist: Checklist, stepId: string | null): ChecklistStep | null {
+  if (!stepId) return null;
+  const all = [...checklist.before, ...checklist.after];
+  return all.find((entry) => entry.step.id === stepId) ?? null;
+}

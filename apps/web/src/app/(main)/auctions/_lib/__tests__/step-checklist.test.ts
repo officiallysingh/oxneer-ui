@@ -1,7 +1,7 @@
 import type { Auction, OwnParticipant, OwnStepState } from '@oxneer/api';
 
 import { at, NOW } from '../../_testing/auction-fixture';
-import { checklistOf, nextToDo, stepsLeftOf, type ChecklistStep } from '../step-checklist';
+import { checklistOf, entryOf, nextToDo, stepsLeftOf, type ChecklistStep } from '../step-checklist';
 
 const TERMS = 'terms';
 const PROFILE = 'profile';
@@ -594,5 +594,26 @@ describe('where "Complete the steps" leads', () => {
 
   test('nowhere for someone who only reads the steps', () => {
     expect(nextToDo(checklistOf(auction(), null, NOW))).toBeNull();
+  });
+});
+
+describe('a step of the checklist by its id', () => {
+  const checklist = checklistOf(auction(), record(ALL_PENDING), NOW);
+
+  test('a step before the auction and one after it are found', () => {
+    expect(entryOf(checklist, DEPOSIT)?.step.id).toBe(DEPOSIT);
+    expect(entryOf(checklist, PRICE)?.step.id).toBe(PRICE);
+  });
+
+  test('no id finds nothing, not even a step that has none', () => {
+    const [first, ...rest] = STEPS;
+    const withoutId = auction({ workflow: [{ ...first, id: null }, ...rest] });
+
+    expect(entryOf(checklistOf(withoutId, null, NOW), null)).toBeNull();
+  });
+
+  test('no id, or one the auction does not have, finds nothing', () => {
+    expect(entryOf(checklist, null)).toBeNull();
+    expect(entryOf(checklist, 'gone')).toBeNull();
   });
 });

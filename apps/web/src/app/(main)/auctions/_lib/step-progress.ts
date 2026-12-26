@@ -90,3 +90,17 @@ export const STATE_IN_WORDS: Record<OwnStepState, StateWords> = {
   SKIPPED: { text: 'Skipped', tone: 'muted' },
   COMPLETED: { text: 'Done', tone: 'success' },
 };
+
+/** The terms of a terms step: written in the step, given as a document, or both. */
+export interface Terms {
+  text: string | null;
+  /** The id of the document among the auction's files. */
+  documentId: string | null;
+}
+
+export function termsOf(step: Step): Terms {
+  return {
+    text: 'tncText' in step ? (step.tncText ?? null) : null,
+    documentId: 'tncBlobId' in step ? (step.tncBlobId ?? null) : null,
+  };
+}

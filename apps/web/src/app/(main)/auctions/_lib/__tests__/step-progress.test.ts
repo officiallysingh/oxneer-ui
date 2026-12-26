@@ -6,6 +6,7 @@ import {
   progressOn,
   STATE_IN_WORDS,
   stepsOfPhase,
+  termsOf,
 } from '../step-progress';
 
 function step(
@@ -131,5 +132,38 @@ describe('the words of a step', () => {
     ['COMPLETED', 'Done'],
   ])('progress that is %s reads "%s"', (state, words) => {
     expect(STATE_IN_WORDS[state].text).toBe(words);
+  });
+});
+
+describe('the terms of a terms step', () => {
+  const terms = (part: Record<string, unknown>) =>
+    ({ ...step('terms', 'PRE_AUCTION', 1), ...part }) as Step;
+
+  test('written in the step', () => {
+    expect(termsOf(terms({ tncText: '<p>Pay on time.</p>', tncBlobId: null }))).toEqual({
+      text: '<p>Pay on time.</p>',
+      documentId: null,
+    });
+  });
+
+  test('given as a document', () => {
+    expect(termsOf(terms({ tncText: null, tncBlobId: 'file-1' }))).toEqual({
+      text: null,
+      documentId: 'file-1',
+    });
+  });
+
+  test('both', () => {
+    expect(termsOf(terms({ tncText: 'Pay on time.', tncBlobId: 'file-1' }))).toEqual({
+      text: 'Pay on time.',
+      documentId: 'file-1',
+    });
+  });
+
+  test('a step of another kind has none', () => {
+    expect(termsOf(step('deposit', 'PRE_AUCTION', 2, true, 'PRE_AUCTION_PAYMENT_STEP'))).toEqual({
+      text: null,
+      documentId: null,
+    });
   });
 });

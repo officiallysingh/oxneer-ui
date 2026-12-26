@@ -61,9 +61,11 @@ test('someone who has not joined reads the steps, until when each is due, and ha
     start - BANK_STEP_DEADLINE_MS,
   );
 
-  // Nobody's progress, nothing to skip, nothing said of what is left.
+  // Nobody's progress, nothing to skip, nothing said of what is left: each step can be looked at.
   await expect(page.locator('[data-slot="auction-step"][data-state]')).toHaveCount(0);
-  await expect(page.locator('[data-slot="auction-steps"]').getByRole('button')).toHaveCount(0);
+  const buttons = page.locator('[data-slot="auction-steps"]').getByRole('button');
+  await expect(buttons).toHaveCount(5);
+  await expect(buttons.filter({ hasText: 'View' })).toHaveCount(5);
   await expect(stepsLeft(page)).toHaveCount(0);
 });
 
@@ -243,7 +245,12 @@ test('the winner of an awarded auction reads the steps after it as theirs, with 
   );
   // The steps before the auction are closed: what was done is shown, nothing is offered.
   await expect(stepRow(page, 'Terms and Conditions')).toHaveAttribute('data-state', 'COMPLETED');
-  await expect(page.locator('[data-slot="auction-steps"]').getByRole('button')).toHaveCount(0);
+  const stepButtons = page.locator('[data-slot="auction-steps"]').getByRole('button');
+  await expect(
+    stepButtons.filter({ hasNotText: 'View' }).filter({ hasNotText: 'Complete' }),
+  ).toHaveCount(0);
+  await expect(stepRow(page, 'Terms and Conditions').getByRole('button')).toHaveText('View');
+  await expect(stepRow(page, 'Winning amount').getByRole('button')).toHaveText('Complete');
   await expect(stepsLeft(page)).toHaveCount(0);
 
   await browseAs(outbid.session);

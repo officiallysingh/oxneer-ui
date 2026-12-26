@@ -1,24 +1,25 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { labelOf, type Auction } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 import { Loader2 } from 'lucide-react';
 
 import { Pill } from '@/components/common/admin/Pill';
 import { wordsOf } from '@/components/common/auction/direction-words';
-import { DateTime } from '@/components/common/DateTime';
 
-import { stepsLeftOf, type Checklist, type ChecklistStep } from '../_lib/step-checklist';
+import { nextToDo, stepsLeftOf, type Checklist, type ChecklistStep } from '../_lib/step-checklist';
 import { kindInWords, STATE_IN_WORDS } from '../_lib/step-progress';
-import { missedDeadlineInWords, stepsLeftInWords } from '../_lib/step-words';
+import { missedDeadlineInWords, openInWords, stepsLeftInWords } from '../_lib/step-words';
 import type { ViewerState } from '../_lib/viewer-state';
+import { DoneByAuctioneer, DueTime, WhyClosed } from './steps/StepNotes';
 
 interface AuctionStepsProps {
   auction: Auction;
   /** Every step with what it is to the person who looks. */
   checklist: Checklist;
   state: ViewerState;
+  /** Opens a step: to work on it, or only to read what it asks. */
+  onOpen: (stepId: string) => void;
   onSkip: (stepId: string) => void;
   /** The step being skipped right now, or null. */
   skippingStepId: string | null;
@@ -42,6 +43,7 @@ export function AuctionSteps({
   auction,
   checklist,
   state,
+  onOpen,
   onSkip,
   skippingStepId,
 }: AuctionStepsProps) {
@@ -49,7 +51,9 @@ export function AuctionSteps({
   const zone = auction.settings.timeZone;
   const hint = readOnlyHintOf(state);
   const isTheWinners = checklist.after.some((entry) => entry.state !== null);
-  const list = { zone, onSkip, skippingStepId };
+  // The one step the list leads to: the first the person can complete now.
+  const nextStepId = nextToDo(checklist)?.step.id ?? null;
+  const list = { zone, nextStepId, onOpen, onSkip, skippingStepId };
 
   return (
     <section aria-labelledby="auction-steps" data-slot="auction-steps" className="space-y-5">
@@ -118,11 +122,23 @@ interface StepListProps {
   note?: string | null;
   steps: ChecklistStep[];
   zone: string;
+  nextStepId: string | null;
+  onOpen: (stepId: string) => void;
   onSkip: (stepId: string) => void;
   skippingStepId: string | null;
 }
 
-function StepList({ title, none, note, steps, zone, onSkip, skippingStepId }: StepListProps) {
+function StepList({
+  title,
+  none,
+  note,
+  steps,
+  zone,
+  nextStepId,
+  onOpen,
+  onSkip,
+  skippingStepId,
+}: StepListProps) {
   return (
     <div>
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
@@ -135,6 +151,8 @@ function StepList({ title, none, note, steps, zone, onSkip, skippingStepId }: St
               key={entry.step.id ?? entry.number}
               entry={entry}
               zone={zone}
+              isNext={nextStepId !== null && nextStepId === entry.step.id}
+              onOpen={onOpen}
               onSkip={onSkip}
               isSkipping={skippingStepId !== null && skippingStepId === entry.step.id}
             />
@@ -161,15 +179,19 @@ function descriptionOf({ step }: ChecklistStep): string | null {
 interface StepRowProps {
   entry: ChecklistStep;
   zone: string;
+  /** The step the list leads to: its button stands out. */
+  isNext: boolean;
+  onOpen: (stepId: string) => void;
   onSkip: (stepId: string) => void;
   isSkipping: boolean;
 }
 
-function StepRow({ entry, zone, onSkip, isSkipping }: StepRowProps) {
+function StepRow({ entry, zone, isNext, onOpen, onSkip, isSkipping }: StepRowProps) {
   const { step, state } = entry;
   const kind = kindInWords(step);
   const description = descriptionOf(entry);
   const stateWords = state ? STATE_IN_WORDS[state] : null;
+  const open = openInWords(entry);
 
   return (
     <li data-slot="auction-step" data-state={state ?? undefined} className="flex gap-3 p-4">
@@ -199,118 +221,31 @@ function StepRow({ entry, zone, onSkip, isSkipping }: StepRowProps) {
         )}
         <DoneByAuctioneer entry={entry} zone={zone} />
         <WhyClosed entry={entry} zone={zone} />
-        {entry.canSkip && step.id && (
-          <div className="pt-1">
+        {step.id && (
+          <div className="flex flex-wrap gap-2 pt-1">
             <Button
-              variant="outline"
+              variant={isNext ? 'default' : 'outline'}
               size="sm"
-              onClick={() => onSkip(step.id!)}
-              disabled={isSkipping}
-              aria-label={`Skip “${step.name}”`}
+              onClick={() => onOpen(step.id!)}
+              aria-label={`${open} “${step.name}”`}
             >
-              {isSkipping && <Loader2 className="animate-spin" aria-hidden />}
-              {isSkipping ? 'Skipping…' : 'Skip'}
+              {open}
             </Button>
+            {entry.canSkip && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSkip(step.id!)}
+                disabled={isSkipping}
+                aria-label={`Skip “${step.name}”`}
+              >
+                {isSkipping && <Loader2 className="animate-spin" aria-hidden />}
+                {isSkipping ? 'Skipping…' : 'Skip'}
+              </Button>
+            )}
           </div>
         )}
       </div>
     </li>
-  );
-}
-
-interface EntryProps {
-  entry: ChecklistStep;
-  zone: string;
-}
-
-/** Until when the step can be done. Not for a step that is done, nor one whose time has passed. */
-function DueTime({ entry, zone }: EntryProps) {
-  const isDone = entry.state === 'COMPLETED';
-  const isOver =
-    entry.work.how === 'NONE' &&
-    entry.work.why !== 'NOT_TAKING_PART' &&
-    entry.work.why !== 'WAITS_FOR_EARLIER';
-  if (!entry.dueAt || isDone || isOver) return null;
-
-  return (
-    <p data-slot="step-due" className="text-xs text-muted-foreground">
-      Due <DateTime value={entry.dueAt} auctionZone={zone} />
-    </p>
-  );
-}
-
-/** The mark of a step the auctioneer did in the person's place, which the backend asks for. */
-function DoneByAuctioneer({ entry, zone }: EntryProps) {
-  if (!entry.doneOnBehalfAt) return null;
-  const when = <DateTime value={entry.doneOnBehalfAt} auctionZone={zone} />;
-  const cannotCorrect = entry.work.how === 'NONE';
-
-  return (
-    <StepNote slot="step-done-for-you" tone="info">
-      {entry.state === 'SKIPPED' ? (
-        <>Skipped for you by the auctioneer on {when}.</>
-      ) : (
-        <>Entered by the auctioneer on {when}. Please check it.</>
-      )}
-      {cannotCorrect && ' Contact the auctioneer if something is wrong.'}
-    </StepNote>
-  );
-}
-
-/** Why a step the person has cannot be worked on now, where that is not plain from its state. */
-function WhyClosed({ entry, zone }: EntryProps) {
-  if (entry.work.how !== 'NONE') return null;
-
-  switch (entry.work.why) {
-    case 'DEADLINE_PASSED':
-      return (
-        <StepNote slot="step-closed" tone="muted">
-          The deadline for this step passed at <DateTime value={entry.dueAt} auctionZone={zone} />.
-        </StepNote>
-      );
-    case 'MISSED':
-      return (
-        <StepNote slot="step-closed" tone="destructive">
-          Deadline missed. The auctioneer now decides: they can complete this step for you or end
-          the auction. Contact them if you have already paid.
-        </StepNote>
-      );
-    case 'WAITS_FOR_EARLIER':
-      return (
-        <StepNote slot="step-closed" tone="muted">
-          Complete {inWords(entry.waitsFor.map((step) => `“${step.name}”`))} before making this
-          payment.
-        </StepNote>
-      );
-    default:
-      return null;
-  }
-}
-
-/** "A", "A and B", "A, B and C". */
-function inWords(names: string[]): string {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
-const NOTE_TONE = {
-  info: 'text-info',
-  muted: 'text-muted-foreground',
-  destructive: 'text-destructive',
-} as const;
-
-function StepNote({
-  slot,
-  tone,
-  children,
-}: {
-  slot: string;
-  tone: keyof typeof NOTE_TONE;
-  children: ReactNode;
-}) {
-  return (
-    <p data-slot={slot} className={cn('text-sm', NOTE_TONE[tone])}>
-      {children}
-    </p>
   );
 }

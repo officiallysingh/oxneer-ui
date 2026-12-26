@@ -1,9 +1,8 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 
@@ -16,13 +15,14 @@ import { AuctionItems } from '../_components/AuctionItems';
 import { AuctionPageSkeleton } from '../_components/AuctionPageSkeleton';
 import { AuctionGone, AuctionProblem } from '../_components/AuctionUnavailable';
 import { AuctionSteps } from '../_components/AuctionSteps';
-import { StepsDialog } from '../_components/StepsDialog';
-import { publicAuctionQueries } from '../_hooks/publicAuctionQueries';
+import { StepDialog } from '../_components/steps/StepDialog';
 import { useAuctionFiles } from '../_hooks/useAuctionFiles';
 import { useAuctionPage } from '../_hooks/useAuctionPage';
 import { useJoinAuction } from '../_hooks/useJoinAuction';
 import { useSkipStep } from '../_hooks/useSkipStep';
+import { useStepWork } from '../_hooks/useStepWork';
 import { mediaOf } from '../_lib/auction-files';
+import { entryOf, nextToDo } from '../_lib/step-checklist';
 
 export default function PublicAuctionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -30,8 +30,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
   const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
   const { skip, skippingStepId } = useSkipStep(id);
-  const queryClient = useQueryClient();
-  const [stepsOpen, setStepsOpen] = useState(false);
+  const stepWork = useStepWork(id);
 
   if (page.kind === 'LOADING') return <AuctionPageSkeleton />;
   if (page.kind === 'GONE') {
@@ -41,12 +40,8 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
     return <AuctionProblem problem={page.problem} onRetry={page.readAgain} />;
   }
 
-  const { auction, state } = page;
-  const closeSteps = () => {
-    setStepsOpen(false);
-    // What was done in the dialog shows on the page: the record's steps, and with them the state.
-    void queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all });
-  };
+  const { auction, state, checklist } = page;
+  const nextStepId = nextToDo(checklist)?.step.id ?? null;
   return (
     <>
       <div className="container mx-auto px-4 py-8 md:px-6 md:py-10">
@@ -75,7 +70,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
               state={state}
               onJoin={join}
               isJoining={isJoining}
-              onOpenSteps={() => setStepsOpen(true)}
+              onOpenSteps={nextStepId ? () => stepWork.open(nextStepId) : null}
             />
           </div>
           <div className="min-w-0 space-y-10 lg:col-start-1">
@@ -89,8 +84,9 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
             <AuctionItems auction={auction} />
             <AuctionSteps
               auction={auction}
-              checklist={page.checklist}
+              checklist={checklist}
               state={state}
+              onOpen={stepWork.open}
               onSkip={skip}
               skippingStepId={skippingStepId}
             />
@@ -100,11 +96,16 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <StepsDialog
-        auctionId={id}
-        steps={auction.workflow ?? []}
-        open={stepsOpen}
-        onClose={closeSteps}
+      <StepDialog
+        auction={auction}
+        checklist={checklist}
+        entry={entryOf(checklist, stepWork.openStepId)}
+        files={files}
+        onSend={stepWork.send}
+        isSending={stepWork.isSending}
+        problem={stepWork.problem}
+        onOpenStep={stepWork.open}
+        onClose={stepWork.close}
       />
     </>
   );

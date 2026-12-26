@@ -1,6 +1,6 @@
 import type { Auction } from '@oxneer/api';
 
-import { missedDeadlineInWords, stepsLeftInWords } from '../step-words';
+import { closedInWords, missedDeadlineInWords, openInWords, stepsLeftInWords } from '../step-words';
 
 describe('how far a person is from their first offer', () => {
   test('nothing left: ready, in the auction’s word for an offer', () => {
@@ -60,4 +60,41 @@ describe('what a missed deadline after the auction does', () => {
   test('nothing where the auction has no step after it', () => {
     expect(missedDeadlineInWords(auctionThat(null))).toBeNull();
   });
+});
+
+describe('what opening a step is called', () => {
+  test.each([
+    ['a step to do', { how: 'COMPLETE' }, 'PENDING', 'Complete'],
+    ['a skipped step', { how: 'COMPLETE' }, 'SKIPPED', 'Complete'],
+    ['a rejected step', { how: 'COMPLETE' }, 'REJECTED', 'Send again'],
+    ['a step that waits for the auctioneer', { how: 'CHANGE' }, 'SUBMITTED', 'Change'],
+    ['a step that is done and can be changed', { how: 'CHANGE' }, 'COMPLETED', 'Change'],
+    ['a step that is done for good', { how: 'NONE', why: 'NOT_CHANGEABLE' }, 'COMPLETED', 'View'],
+    [
+      'a rejected step past its deadline',
+      { how: 'NONE', why: 'DEADLINE_PASSED' },
+      'REJECTED',
+      'View',
+    ],
+    ['a step someone only reads', { how: 'NONE', why: 'NOT_TAKING_PART' }, null, 'View'],
+  ] as const)('%s: %s', (_what, work, state, expected) => {
+    expect(openInWords({ work, state })).toBe(expected);
+  });
+});
+
+describe('why nothing can be done in an open step', () => {
+  test.each([
+    ['NOT_TAKING_PART', 'You can do this step once you take part in the auction.'],
+    ['NOT_OPENED', 'This step is for the winner of the auction.'],
+    ['PHASE_OVER', 'The time for this step is over.'],
+  ] as const)('%s', (why, expected) => {
+    expect(closedInWords(why)).toBe(expected);
+  });
+
+  test.each(['DEADLINE_PASSED', 'MISSED', 'WAITS_FOR_EARLIER', 'NOT_CHANGEABLE'] as const)(
+    '%s has a sentence of its own, or its kind says it',
+    (why) => {
+      expect(closedInWords(why)).toBeNull();
+    },
+  );
 });

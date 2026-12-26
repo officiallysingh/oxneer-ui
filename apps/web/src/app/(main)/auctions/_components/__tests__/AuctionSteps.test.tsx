@@ -15,6 +15,8 @@ import {
 } from '../../_testing/auction-fixture';
 
 const onSkip = jest.fn();
+const onOpen = jest.fn();
+const skips = () => screen.queryAllByRole('button', { name: /^Skip / });
 
 const rows = () => [...document.querySelectorAll('[data-slot="auction-step"]')];
 const rowOf = (name: string) =>
@@ -44,6 +46,7 @@ function show({
       auction={auction}
       checklist={checklistOf(auction, record, now)}
       state={state}
+      onOpen={onOpen}
       onSkip={onSkip}
       skippingStepId={skippingStepId}
     />,
@@ -75,6 +78,7 @@ function recordWithProgress(
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   onSkip.mockReset();
+  onOpen.mockReset();
 });
 
 afterEach(() => {
@@ -269,7 +273,7 @@ describe('until when a step can be done', () => {
     expect(slotIn(rowOf('Security deposit'), 'step-due')).toBeNull();
   });
 
-  test('past its deadline a step says when it passed, and offers nothing', () => {
+  test('past its deadline a step says when it passed, and can only be looked at', () => {
     const optional = auctionWithStep(DEPOSIT, { deadline: 'PT30M', mandatory: false });
     const record = recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' });
 
@@ -279,7 +283,8 @@ describe('until when a step can be done', () => {
     expect(slotIn(row, 'step-closed')).toHaveTextContent('The deadline for this step passed at');
     expect(slotIn(row, 'step-closed')!.querySelector('time')).toHaveAttribute('datetime', at(1.5));
     expect(slotIn(row, 'step-due')).toBeNull();
-    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    // It can still be looked at, and no longer done or skipped.
+    expect(within(row).getByRole('button')).toHaveAccessibleName('View “Security deposit”');
   });
 
   test('once the auction can no longer be entered, no step names a due time', () => {
@@ -425,19 +430,20 @@ describe('skipping', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip “Security deposit”' }));
 
     expect(onSkip).toHaveBeenCalledWith(DEPOSIT);
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(skips()).toHaveLength(1);
   });
 
   test('a mandatory step offers no skip', () => {
     show({ record: pending(), state: TAKES_PART });
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(skips()).toHaveLength(0);
   });
 
   test('someone who only reads the steps is offered none', () => {
     show({ auction: optional() });
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(skips()).toHaveLength(0);
   });
 
   test('while it is being skipped the button says so and cannot be pressed again', () => {
@@ -452,6 +458,70 @@ describe('skipping', () => {
     show({ auction: optional(), record: pending(), state: TAKES_PART, skippingStepId: 'another' });
 
     expect(screen.getByRole('button', { name: 'Skip “Security deposit”' })).toBeEnabled();
+  });
+});
+
+describe('opening a step', () => {
+  const opens = (name: string) =>
+    within(rowOf(name))
+      .getAllByRole('button')
+      .filter((button) => !button.getAttribute('aria-label')?.startsWith('Skip'));
+
+  test('someone who only reads the steps can view each of them', () => {
+    show();
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['View “Terms and Conditions”', 'View “Security deposit”', 'View “Winning amount”']);
+    fireEvent.click(screen.getByRole('button', { name: 'View “Security deposit”' }));
+
+    expect(onOpen).toHaveBeenCalledWith(DEPOSIT);
+  });
+
+  test('a step to do is completed, a rejected one sent again, one that was sent changed', () => {
+    const offline = auctionWithStep(DEPOSIT, { mode: { OFFLINE: 'Offline' } });
+    const { unmount } = show({
+      auction: offline,
+      record: recordWith('NA', { [TERMS]: 'PENDING', [DEPOSIT]: 'SUBMITTED' }),
+      state: TAKES_PART,
+    });
+    expect(opens('Terms and Conditions')[0]).toHaveAccessibleName(
+      'Complete “Terms and Conditions”',
+    );
+    expect(opens('Security deposit')[0]).toHaveAccessibleName('Change “Security deposit”');
+    unmount();
+
+    show({
+      auction: offline,
+      record: recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'REJECTED' }),
+      state: TAKES_PART,
+    });
+
+    expect(opens('Security deposit')[0]).toHaveAccessibleName('Send again “Security deposit”');
+    // Accepted terms stay as they are: they can only be read again.
+    expect(opens('Terms and Conditions')[0]).toHaveAccessibleName('View “Terms and Conditions”');
+  });
+
+  test('only the step to do next stands out', () => {
+    show({
+      record: recordWith('NA', { [TERMS]: 'PENDING', [DEPOSIT]: 'PENDING' }),
+      state: TAKES_PART,
+    });
+
+    expect(opens('Terms and Conditions')[0]).toHaveClass('bg-primary');
+    expect(opens('Security deposit')[0]).not.toHaveClass('bg-primary');
+    expect(opens('Winning amount')[0]).not.toHaveClass('bg-primary');
+  });
+
+  test('with nothing left to complete, no step stands out', () => {
+    show({
+      record: recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'COMPLETED' }),
+      state: { kind: 'READY' },
+    });
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) expect(button).not.toHaveClass('bg-primary');
   });
 });
 

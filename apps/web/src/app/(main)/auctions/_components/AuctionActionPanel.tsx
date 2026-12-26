@@ -41,7 +41,8 @@ interface AuctionActionPanelProps {
   state: ViewerState;
   onJoin: () => void;
   isJoining: boolean;
-  onOpenSteps: () => void;
+  /** Opens the step to do next; null while no step can be completed (they wait, or are over). */
+  onOpenSteps: (() => void) | null;
 }
 
 /**
@@ -173,7 +174,7 @@ interface PanelActionProps {
   words: DirectionWords;
   onJoin: () => void;
   isJoining: boolean;
-  onOpenSteps: () => void;
+  onOpenSteps: (() => void) | null;
 }
 
 /** The next thing to do for each state of the viewer, or what there is to know instead. */
@@ -226,12 +227,16 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
       return (
         <div className="space-y-3">
           <PanelNote icon={CheckCircle2} tone="success" title="You take part in this auction">
-            Complete the steps to make {words.offer}s.
+            {onOpenSteps
+              ? `Complete the steps to make ${words.offer}s.`
+              : 'No step is open for you to do right now. The steps say what they wait for.'}
           </PanelNote>
-          <Button size="lg" className="w-full" onClick={onOpenSteps}>
-            <ClipboardList aria-hidden />
-            Complete the steps
-          </Button>
+          {onOpenSteps && (
+            <Button size="lg" className="w-full" onClick={onOpenSteps}>
+              <ClipboardList aria-hidden />
+              Complete the steps
+            </Button>
+          )}
         </div>
       );
     case 'READY':

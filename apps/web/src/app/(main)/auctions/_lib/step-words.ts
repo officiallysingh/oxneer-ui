@@ -1,7 +1,7 @@
 /** The sentences of the steps checklist that are more than a label. */
 import { nameOf, type Auction, type NameOf } from '@oxneer/api';
 
-import type { StepsLeft } from './step-checklist';
+import type { ChecklistStep, StepClosedWhy, StepsLeft } from './step-checklist';
 
 export interface StepsLeftWords {
   text: string;
@@ -42,4 +42,29 @@ const AFTER_A_MISSED_DEADLINE: Record<MissedDeadlineAction, string> = {
 export function missedDeadlineInWords(auction: Pick<Auction, 'settings'>): string | null {
   const action = auction.settings.missedDeadlineAction;
   return action ? AFTER_A_MISSED_DEADLINE[nameOf(action)] : null;
+}
+
+/**
+ * What opening a step is called, by what can be done in it: a step to do is completed, a rejected
+ * one sent again, one that was sent is changed, and any other can only be looked at.
+ */
+export function openInWords({ work, state }: Pick<ChecklistStep, 'work' | 'state'>): string {
+  if (work.how === 'CHANGE') return 'Change';
+  if (work.how === 'NONE') return 'View';
+  return state === 'REJECTED' ? 'Send again' : 'Complete';
+}
+
+const CLOSED_IN_WORDS: Partial<Record<StepClosedWhy, string>> = {
+  NOT_TAKING_PART: 'You can do this step once you take part in the auction.',
+  NOT_OPENED: 'This step is for the winner of the auction.',
+  PHASE_OVER: 'The time for this step is over.',
+};
+
+/**
+ * Why nothing can be done in an open step, where the checklist's row leaves it unsaid because the
+ * list says it once for all. A deadline, a missed step and a payment that waits have sentences of
+ * their own, with a time or with names in them.
+ */
+export function closedInWords(why: StepClosedWhy): string | null {
+  return CLOSED_IN_WORDS[why] ?? null;
 }

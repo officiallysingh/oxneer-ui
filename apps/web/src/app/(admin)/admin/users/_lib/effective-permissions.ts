@@ -1,4 +1,4 @@
-import type { PermissionVM, RoleVM } from '@oxneer/api/legacy';
+import type { Permission, Role } from '@oxneer/api';
 
 export interface EffectivePermission {
   id: string;
@@ -13,11 +13,11 @@ export const DIRECT_SOURCE = 'direct';
 export function effectivePermissions(
   roleIds: string[],
   permissionIds: string[],
-  roles: RoleVM[],
-  permissions: PermissionVM[],
+  roles: Role[],
+  permissions: Permission[],
 ): EffectivePermission[] {
   const byId = new Map<string, EffectivePermission>();
-  const add = (p: Pick<PermissionVM, 'id' | 'label'>, source: string) => {
+  const add = (p: Pick<Permission, 'id' | 'label'>, source: string) => {
     const entry = byId.get(p.id) ?? { id: p.id, label: p.label, sources: [] };
     if (!entry.sources.includes(source)) entry.sources.push(source);
     byId.set(p.id, entry);

@@ -26,8 +26,7 @@ declare module '@tanstack/react-query' {
 export const SESSION_KEY = ['session'] as const;
 
 /**
- * Where the sign-in page finds why the session ended. Kept for the tab only. The legacy client
- * (`@oxneer/api/legacy`) writes the same key, so the page shows the reason whichever client met it.
+ * Where the sign-in page finds why the session ended. Kept for the tab only.
  */
 const SIGN_IN_NOTICE = 'oxneer.session-error';
 

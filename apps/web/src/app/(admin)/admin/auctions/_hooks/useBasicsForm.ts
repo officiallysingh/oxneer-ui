@@ -7,7 +7,6 @@ import { toast } from '@oxneer/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
-import { parseApiError } from '@/lib/api-errors';
 import { tellProblem } from '@/lib/forms/show-problem';
 import { isRoutedProblem } from '@/lib/problem-routing';
 import { ROUTES } from '@/lib/routes';
@@ -147,11 +146,9 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
       if (!refusal.allShown) toast.error(error.detail);
       return;
     }
-    const parsed = parseApiError(error);
-    // The summary names every violation, e.g. "Sub categories must not be empty."
-    const message = parsed.summary || COULD_NOT_SAVE;
-    setErrors({ ...parsed.fieldErrors, general: message });
-    toast.error(message);
+    // No answer of the backend: something broke on this side.
+    setErrors({ general: COULD_NOT_SAVE });
+    toast.error(COULD_NOT_SAVE);
   };
 
   /** Checks and saves the screen. Answers whether the wizard may open the next one. */

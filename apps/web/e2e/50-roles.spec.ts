@@ -232,8 +232,16 @@ test('a label another role has is refused at its field, before anything is sent'
   const role = await newRole(seededAdministrator, 'Unique role');
   const other = await newRole(seededAdministrator, 'Other role');
   await browseAs(seededAdministrator);
+  // The form is read by its own call: the list of all roles, which names the others, may come later.
+  const everyRoleRead = page.waitForResponse(
+    (answer) =>
+      answer.request().method() === 'GET' &&
+      new URL(answer.url()).pathname === '/api/v1/roles' &&
+      answer.ok(),
+  );
   await page.goto(`${ROLES}?edit=${role.id}`);
   await expect(label(page)).toHaveValue(role.label);
+  await everyRoleRead;
 
   const sent: string[] = [];
   page.on('request', (request) => {

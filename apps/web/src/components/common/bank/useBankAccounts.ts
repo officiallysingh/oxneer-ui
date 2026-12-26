@@ -45,11 +45,7 @@ export function useBankAccounts(source: BankAccountsSource) {
   const isActing = useRef(false);
 
   const accounts = useMemo<ListedBankAccount[]>(
-    () =>
-      sortAccounts(accountsQuery.data ?? []).map((account) => ({
-        ...account,
-        cancelCheck: account.cancelCheckUrl,
-      })),
+    () => sortAccounts(accountsQuery.data ?? []),
     [accountsQuery.data],
   );
 

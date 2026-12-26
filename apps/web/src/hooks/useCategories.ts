@@ -1,21 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { masterApi, type CategoryVM } from '@oxneer/api/legacy';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
-/** Categories with their sub-categories, for list filters. Empty while
- *  loading or if the call fails: the filters then just offer nothing to pick. */
-export function useCategories(): CategoryVM[] {
-  const [categories, setCategories] = useState<CategoryVM[]>([]);
-  useEffect(() => {
-    let active = true;
-    masterApi
-      .getCategories(true)
-      .then((list) => active && setCategories(list))
-      .catch(() => active && setCategories([]));
-    return () => {
-      active = false;
-    };
-  }, []);
-  return categories;
+import { categoryTree, type CategoryRow } from '@/components/common/category-tree';
+
+import { categoryQueries } from './categoryQueries';
+
+const NONE: CategoryRow[] = [];
+
+/**
+ * Categories with their sub-categories, for list filters. A visitor reads them too. Empty while
+ * they are read or when they cannot be: the filters then offer nothing to pick, and the list
+ * itself works without them.
+ */
+export function useCategories(): CategoryRow[] {
+  // A filter does not need the master data's 30 seconds: it is read when the list opens.
+  const categories = useQuery({ ...categoryQueries.list(), refetchInterval: false }).data;
+  const subCategories = useQuery({
+    ...categoryQueries.subCategories(),
+    refetchInterval: false,
+  }).data;
+
+  return useMemo(
+    () => (categories ? categoryTree(categories, subCategories ?? []) : NONE),
+    [categories, subCategories],
+  );
 }

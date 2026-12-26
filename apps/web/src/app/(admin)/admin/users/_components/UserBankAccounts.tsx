@@ -1,8 +1,12 @@
 'use client';
 
-import type { BankDetailVM } from '@oxneer/api/legacy';
 import { FileCheck2, Landmark, Loader2 } from 'lucide-react';
-import { BankAccountSummary, hasCheque, useBankAccounts } from '@/components/common/bank';
+import {
+  BankAccountSummary,
+  hasCheque,
+  useBankAccounts,
+  type ListedBankAccount,
+} from '@/components/common/bank';
 import { cn } from '@oxneer/ui';
 
 /** Read-only bank accounts for a user, loading them itself (details drawer). */
@@ -12,7 +16,7 @@ export function UserBankAccounts({ username }: { username: string }) {
 }
 
 interface UserBankAccountListProps {
-  accounts: BankDetailVM[];
+  accounts: ListedBankAccount[];
   isLoading: boolean;
   error: string | null;
 }

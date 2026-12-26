@@ -1,4 +1,4 @@
-import type { CategoryVM } from '@oxneer/api/legacy';
+import type { FilterCategory } from '@/components/common/category-options';
 
 import { AUCTION_STATUSES } from '@/lib/auction/status';
 
@@ -25,7 +25,7 @@ const CATEGORIES = [
     ],
   },
   { id: 'property', name: 'Property', subCategories: [{ id: 'land', name: 'Land' }] },
-] as CategoryVM[];
+] as FilterCategory[];
 
 describe('auctions filters', () => {
   it('round-trips every filter through the URL', () => {

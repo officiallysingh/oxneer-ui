@@ -22,7 +22,6 @@ import {
   protocolOnlyRules,
   type OfferRulesValues,
 } from '../offer-rules';
-import { mapAuctionToWizardState } from '../editWizardMapping';
 import { secondsOf, shortTimeOf, timeWords } from '../rule-words';
 import { windowSummary } from '../summary';
 import type { PriceWindow } from '../types';
@@ -465,10 +464,7 @@ describe('what the backend refuses of a clock, by the field it is shown at', () 
 });
 
 describe('a saved clock rule on the timeline and in the summary panel', () => {
-  // The panel still reads the auction through the old wizard's mapping.
-  const policies = SAVED_FIRST_ACCEPTANCE.policies as never;
-  const windows = mapAuctionToWizardState(SAVED_FIRST_ACCEPTANCE as never, policies).state.offer
-    .clockWindows;
+  const windows = offerRulesValuesOf(SAVED_FIRST_ACCEPTANCE).clockRules;
 
   test('says what the rule moves by and its tick', () => {
     const byPlace = [...windows].sort((one, other) => one.id.localeCompare(other.id));

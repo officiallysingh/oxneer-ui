@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { categoryTree } from '../_lib/category-tree';
-import { categoryQueries } from './categoryQueries';
+import { categoryQueries } from '@/hooks/categoryQueries';
 
 /**
  * Every category with its sub-categories. The backend answers them as two lists and takes no

@@ -7,7 +7,7 @@ import { Combobox, Label } from '@oxneer/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useController, type Control } from 'react-hook-form';
 
-import { categoryQueries } from '@/app/(admin)/admin/master/categories/_hooks/categoryQueries';
+import { categoryQueries } from '@/hooks/categoryQueries';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import { TextAction } from '@/components/common/admin/TextAction';
 

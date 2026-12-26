@@ -1,4 +1,7 @@
-/** What the Categories screens read from the backend. Every key starts with `categories`. */
+/**
+ * What the screens read about categories: the Categories screens, and every filter and picker
+ * that offers them. Every key starts with `categories`.
+ */
 import { listCategories, listSubCategories } from '@oxneer/api';
 import { queryOptions } from '@tanstack/react-query';
 

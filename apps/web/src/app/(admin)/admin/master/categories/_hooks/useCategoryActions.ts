@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 
 import type { CategoryRow, SubCategoryRow } from '../_lib/category-tree';
-import { categoryQueries } from './categoryQueries';
+import { categoryQueries } from '@/hooks/categoryQueries';
 
 /** What is done from the list: deleting a category or a sub-category. The lists are read again afterwards. */
 export function useCategoryActions() {

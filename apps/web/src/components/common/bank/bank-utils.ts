@@ -6,12 +6,8 @@ export const ACCOUNT_NO_PATTERN = /^\d{9,18}$/;
 export const IFSC_ERROR = 'IFSC has 11 characters: 4 letters, 0, then 6 letters or digits';
 export const ACCOUNT_NO_ERROR = 'Account number must be 9–18 digits, numbers only';
 
-/**
- * An account as `useBankAccounts` gives it. `cancelCheck` repeats `cancelCheckUrl` under the name
- * the legacy type has: two screens of other tracks still type their accounts with that type (see
- * "Shared changes needed" of track 10). It goes when they take `BankAccount`.
- */
-export type ListedBankAccount = BankAccount & { cancelCheck: string };
+/** An account as `useBankAccounts` gives it, in the list's order. */
+export type ListedBankAccount = BankAccount;
 
 /** "•••• 4521": a whole account number is never shown after saving. */
 export function maskAccountNo(accountNo: string) {
@@ -66,12 +62,9 @@ export function sortAccounts<Account extends Pick<BankAccount, 'bank' | 'primary
 
 /**
  * Whether the account has an image of a cancelled cheque. Every account has one since the
- * backend asks for it; the address says so. (`cancelCheck` is the legacy name of that field.)
+ * backend asks for it; the address says so.
  */
-export function hasCheque(account: {
-  cancelCheckUrl?: string | null;
-  cancelCheck?: string | null;
-}) {
-  const cheque = account.cancelCheckUrl ?? account.cancelCheck;
+export function hasCheque(account: { cancelCheckUrl?: string | null }) {
+  const cheque = account.cancelCheckUrl;
   return !!cheque && cheque !== 'false';
 }

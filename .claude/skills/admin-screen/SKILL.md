@@ -43,7 +43,7 @@ Add the route to `apps/web/src/components/admin/nav-config.ts`, and what opens t
 
 ## 2. The data pattern (the real files of Users)
 
-The backend is called through `@oxneer/api` (generated types, `api` from `@/lib/api`), never through `@oxneer/api/legacy`. A failure is an `ApiProblem` (`status`, `code`, `title`, `detail`, `violations`); show its `detail`, never parse it. A named value comes as `{"LIVE": "Live"}`: read it with `nameOf` and `labelOf`.
+The backend is called through `@oxneer/api` (generated types, `api` from `@/lib/api`). A failure is an `ApiProblem` (`status`, `code`, `title`, `detail`, `violations`); show its `detail`, never parse it. A named value comes as `{"LIVE": "Live"}`: read it with `nameOf` and `labelOf`.
 
 | For                      | Mirror                                                                                                                                       | What it holds                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

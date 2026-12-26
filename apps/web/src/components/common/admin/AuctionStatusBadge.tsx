@@ -19,7 +19,6 @@ import type { AuctionStatus, AuctionStatusName } from '@oxneer/api';
 
 import { statusLabelOf, statusNameOf } from '@/lib/auction/status';
 
-import { formatLabel, resolveStr } from './format';
 import { Pill, type PillTone } from './Pill';
 
 interface StatusLook {
@@ -110,22 +109,4 @@ export function AuctionStatusBadge({
       showIcon={showIcon}
     />
   );
-}
-
-/**
- * The badge for the screens that still read an auction through the legacy client, where the
- * status is untyped. Their tracks move them to `AuctionStatusBadge`; T00-90 deletes this.
- */
-export function StatusBadge({
-  value,
-  size = 'md',
-  showIcon = true,
-}: {
-  value?: unknown;
-  size?: BadgeSize;
-  showIcon?: boolean;
-}) {
-  const name = resolveStr(value);
-  if (!name) return <span className="text-xs text-muted-foreground">—</span>;
-  return <StatusPill name={name} label={formatLabel(name)} size={size} showIcon={showIcon} />;
 }

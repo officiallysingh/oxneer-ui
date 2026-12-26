@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, X } from 'lucide-react';
-import type { RoleVM } from '@oxneer/api/legacy';
+import type { Role } from '@oxneer/api';
 
 import type { UserBulkAction } from '../_lib/user-actions';
 import {
@@ -19,11 +19,11 @@ interface UsersBulkBarProps {
   count: number;
   /** What the signed-in user may do to several users at once. */
   actions: readonly UserBulkAction[];
-  roles: RoleVM[];
+  roles: Role[];
   busy: boolean;
   onEnable: () => void;
   onDisable: () => void;
-  onAssignRole: (role: RoleVM) => void;
+  onAssignRole: (role: Role) => void;
   onClear: () => void;
 }
 

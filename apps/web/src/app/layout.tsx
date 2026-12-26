@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { ThemeProvider, TooltipProvider, Toaster, cn } from '@oxneer/ui';
-import { ApiSessionWatcher } from '@/components/common/ApiSessionWatcher';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -36,7 +35,6 @@ export default function RootLayout({
           storageKey="theme"
         >
           <TooltipProvider delayDuration={300}>
-            <ApiSessionWatcher />
             <Providers>{children}</Providers>
             {/* At the top: at the bottom a toast lay over the footer a form keeps its Save button in. */}
             <Toaster richColors position="top-center" />

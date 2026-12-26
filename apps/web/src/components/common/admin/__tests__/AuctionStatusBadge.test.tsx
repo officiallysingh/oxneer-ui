@@ -4,7 +4,7 @@ import { recordedAnswer } from '@oxneer/api/testing';
 
 import { AUCTION_STATUSES, statusNameOf } from '@/lib/auction/status';
 
-import { AuctionStatusBadge, StatusBadge } from '../AuctionStatusBadge';
+import { AuctionStatusBadge } from '../AuctionStatusBadge';
 
 /** One recorded auction per status, as the auctioneer reads it. */
 const RECORDED_IN = {
@@ -110,25 +110,5 @@ describe('AuctionStatusBadge', () => {
     render(<AuctionStatusBadge status={recordedAuction('CLOSED').status} />);
 
     expect(pillOf('Closed').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-  });
-});
-
-describe('StatusBadge, for the screens on the legacy client', () => {
-  test('reads the status from the object the backend sends', () => {
-    render(<StatusBadge value={{ UNFULFILLED: 'Unfulfilled' }} />);
-
-    expect(pillOf('Unfulfilled')).toHaveClass('text-destructive');
-  });
-
-  test('a status that no longer exists gets no meaning of its own', () => {
-    render(<StatusBadge value="COMPLETED" />);
-
-    expect(pillOf('Completed')).toHaveClass('text-muted-foreground');
-  });
-
-  test('nothing to show is a dash', () => {
-    render(<StatusBadge value={undefined} />);
-
-    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

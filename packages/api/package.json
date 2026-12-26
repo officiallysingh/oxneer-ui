@@ -4,7 +4,6 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./legacy": "./src/legacy/index.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
@@ -17,7 +16,6 @@
     "api:check": "node openapi/generate.mjs --check"
   },
   "dependencies": {
-    "axios": "^1.21.1",
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {

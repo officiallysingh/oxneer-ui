@@ -3,7 +3,7 @@ import { Star } from 'lucide-react';
 
 import { bankShortName, maskAccountNo } from './bank-utils';
 
-/** What the summary shows of an account. An account typed the legacy way has all of it too. */
+/** What the summary shows of an account. */
 type SummarisedAccount = Pick<BankAccount, 'bank' | 'accountNo' | 'ifscCode' | 'primary'>;
 
 /** Bank tile + name + masked number + Primary badge, with the IFSC underneath. */

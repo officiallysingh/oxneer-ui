@@ -1,8 +1,6 @@
 /**
  * The API layer: types generated from the backend's document, the helpers that read its wire
- * forms, and (task by task) the client and the endpoint functions.
- *
- * Today's axios modules are in `@oxneer/api/legacy` until every screen has moved off them.
+ * forms, the client and the endpoint functions.
  */
 export * from './account';
 export * from './auction-admin';

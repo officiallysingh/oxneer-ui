@@ -76,12 +76,9 @@ describe('hasCheque', () => {
     );
   });
 
-  test('an account typed the legacy way is read by its old field', () => {
-    expect(hasCheque({ cancelCheck: '/api/v1/users/x/bank-details/1/cancel-check?v=1' })).toBe(
-      true,
-    );
-    expect(hasCheque({ cancelCheck: 'false' })).toBe(false);
-    expect(hasCheque({ cancelCheck: '' })).toBe(false);
+  test('an account without the address of an image has none', () => {
+    expect(hasCheque({ cancelCheckUrl: 'false' })).toBe(false);
+    expect(hasCheque({ cancelCheckUrl: '' })).toBe(false);
     expect(hasCheque({})).toBe(false);
   });
 });

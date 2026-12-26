@@ -1,10 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { AuctionVM, PolicyItemRQ } from '@oxneer/api/legacy';
 
 import { AuctionWizardProvider, useAuctionSetup } from '../../_context';
-import { mapAuctionToWizardState } from '../../_lib/wizard/editWizardMapping';
+import { savedBasicsOf } from '../../_lib/wizard/savedShapes';
 import type { WizardStepId } from '../../_lib/wizard/steps';
 import { AuctionWizard } from './AuctionWizard';
 
@@ -16,15 +15,7 @@ export function EditAuctionWizard({ initialStep }: { initialStep: WizardStepId }
   const setup = useAuctionSetup();
   const { filledFrom } = setup;
 
-  const opened = useMemo(() => {
-    // The Basics form's values are still read through the old wizard's mapping.
-    const policies = (filledFrom.policies ?? []) as unknown as PolicyItemRQ[];
-    const snapshot = mapAuctionToWizardState(filledFrom as unknown as AuctionVM, policies);
-    return {
-      basics: snapshot.state.basics,
-      unit: { rawType: snapshot.rawUnitType, supported: snapshot.unitSupported },
-    };
-  }, [filledFrom]);
+  const opened = useMemo(() => savedBasicsOf(filledFrom), [filledFrom]);
 
   return (
     <AuctionWizardProvider initialStep={initialStep}>

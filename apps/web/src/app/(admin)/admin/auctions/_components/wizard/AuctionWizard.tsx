@@ -13,7 +13,7 @@ import {
   useAuctionWizard,
   useBasicsScreen,
 } from '../../_context';
-import { savedShapesOf } from '../../_lib/wizard/editWizardMapping';
+import { savedScheduleOf } from '../../_lib/wizard/savedShapes';
 import { isSetupStep } from '../../_lib/wizard/steps';
 import type { BasicsState } from '../../_lib/wizard/types';
 import { AuctionWizardShell } from './shell/AuctionWizardShell';
@@ -26,12 +26,9 @@ import { Step4Participation } from './steps/Step4Participation';
 import { Step5Award } from './steps/Step5Award';
 import { Step6Review } from './steps/Step6Review';
 
-/**
- * The time track of the price rules still reads the schedule in the old wizard's shape. It is
- * worked out here, from the auction as it is saved.
- */
-function useOldShapesOf(auction: Auction | undefined) {
-  return useMemo(() => (auction ? savedShapesOf(auction) : null), [auction]);
+/** The saved schedule, in the shape the time track of the price rules reads. */
+function useSavedSchedule(auction: Auction | undefined) {
+  return useMemo(() => (auction ? savedScheduleOf(auction) : null), [auction]);
 }
 
 /** The open setup screen. Basics is a plain form editor that gets its values and a patch
@@ -39,7 +36,7 @@ function useOldShapesOf(auction: Auction | undefined) {
 function SetupStep() {
   const { step } = useAuctionWizard();
   const setup = useAuctionSetupIfCreated();
-  const saved = useOldShapesOf(setup?.auction);
+  const schedule = useSavedSchedule(setup?.auction);
   const { basics, patch, prefill, errors } = useBasicsScreen();
 
   switch (step) {
@@ -47,9 +44,9 @@ function SetupStep() {
       return <Step1BasicsUnit form={basics} onChange={patch} onPrefill={prefill} errors={errors} />;
     case 2:
       // Its form lives on a created auction (`ScreensWithOwnForms`).
-      return !setup || !saved ? null : (
+      return !setup || !schedule ? null : (
         <Step2OfferRules
-          schedule={saved.schedule}
+          schedule={schedule}
           currencyUnit={setup.auction.settings?.currency ?? basics.currencyUnit}
         />
       );

@@ -3,7 +3,6 @@ import type { DefinitionRevision, PropertyDefinition } from '@oxneer/api';
 import { recordedAnswer } from '@oxneer/api/testing';
 
 import { shapeOf } from '../definition';
-import { shapeOfLegacyType } from '../legacy';
 import {
   ATTRIBUTE_PROTOCOL,
   ATTR_PROTOCOL_MAP,
@@ -152,21 +151,5 @@ describe('inactiveReason', () => {
     expect(inactiveReason('form:size', {}, 'VALUE')).toBeNull();
     expect(inactiveReason('list:composite.layout', {}, 'GROUP')).toBeNull();
     expect(inactiveReason('', {}, 'VALUE')).toBeNull();
-  });
-});
-
-describe('the screens still on the old model', () => {
-  test.each([
-    ['SIMPLE_PROPERTY', 'VALUE'],
-    ['COMPLEX_PROPERTY', 'VALUE'],
-    ['COMPOSITE_PROPERTY', 'GROUP'],
-    ['LIST_PROPERTY', 'LIST'],
-    ['SET_PROPERTY', 'LIST'],
-  ] as const)('%s is read as a %s', (legacyType, shape) => {
-    expect(shapeOfLegacyType(legacyType)).toBe(shape);
-  });
-
-  test('no type is no shape', () => {
-    expect(shapeOfLegacyType(undefined)).toBeUndefined();
   });
 });

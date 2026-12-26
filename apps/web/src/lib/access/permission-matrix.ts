@@ -1,4 +1,4 @@
-import type { PermissionVM } from '@oxneer/api/legacy';
+import type { Permission } from '@oxneer/api';
 
 /**
  * Permission names follow `<resource>.<action>`, e.g. `master.data.categories.view`.
@@ -34,12 +34,12 @@ export interface ResourceRow {
   /** Name prefix shared by the row's permissions, e.g. `master.data.categories`. */
   key: string;
   label: string;
-  cells: Partial<Record<PermissionAction, PermissionVM>>;
+  cells: Partial<Record<PermissionAction, Permission>>;
 }
 
 export interface PermissionGroups {
   rows: ResourceRow[];
-  other: PermissionVM[];
+  other: Permission[];
   /** Permission id → the resource label it belongs to (its own label for `other`). */
   resourceOf: Map<string, string>;
 }
@@ -57,7 +57,7 @@ function humanize(segment: string): string {
 }
 
 /** "View Categories" → "Categories"; falls back to the last name segment. */
-function resourceLabel(key: string, perms: PermissionVM[]): string {
+function resourceLabel(key: string, perms: Permission[]): string {
   for (const p of perms) {
     const stripped = p.label?.replace(VERB_PREFIX, '').trim();
     if (stripped && stripped !== p.label?.trim()) return stripped;
@@ -65,9 +65,9 @@ function resourceLabel(key: string, perms: PermissionVM[]): string {
   return humanize(key.slice(key.lastIndexOf('.') + 1));
 }
 
-export function groupPermissions(permissions: PermissionVM[]): PermissionGroups {
+export function groupPermissions(permissions: Permission[]): PermissionGroups {
   const byKey = new Map<string, ResourceRow>();
-  const other: PermissionVM[] = [];
+  const other: Permission[] = [];
 
   for (const p of permissions) {
     const parsed = parseName(p.name);
@@ -87,7 +87,7 @@ export function groupPermissions(permissions: PermissionVM[]): PermissionGroups 
   const rows = [...byKey.values()];
   const resourceOf = new Map<string, string>();
   for (const row of rows) {
-    const perms = Object.values(row.cells) as PermissionVM[];
+    const perms = Object.values(row.cells) as Permission[];
     row.label = resourceLabel(row.key, perms);
     perms.forEach((p) => resourceOf.set(p.id, row.label));
   }
@@ -97,7 +97,7 @@ export function groupPermissions(permissions: PermissionVM[]): PermissionGroups 
 }
 
 export function rowPermissionIds(row: ResourceRow): string[] {
-  return (Object.values(row.cells) as PermissionVM[]).map((p) => p.id);
+  return (Object.values(row.cells) as Permission[]).map((p) => p.id);
 }
 
 /** Unique resource labels covered by a set of permission ids, in first-seen order. */
@@ -116,7 +116,7 @@ export interface ResourceGroup {
   /** Name prefix, e.g. `master.data.banks`; '' for permissions whose name has no dot. */
   key: string;
   label: string;
-  permissions: PermissionVM[];
+  permissions: Permission[];
 }
 
 /** Resource prefix of a permission name: everything before the last dot ('' if none). */
@@ -131,8 +131,8 @@ export function actionOf(name: string): PermissionAction | null {
 }
 
 /** All permissions grouped by resource prefix (any action), sorted by group label then label. */
-export function groupByResource(permissions: PermissionVM[]): ResourceGroup[] {
-  const byKey = new Map<string, PermissionVM[]>();
+export function groupByResource(permissions: Permission[]): ResourceGroup[] {
+  const byKey = new Map<string, Permission[]>();
   for (const p of permissions) {
     const key = resourceKeyOf(p.name);
     byKey.set(key, [...(byKey.get(key) ?? []), p]);
@@ -150,7 +150,7 @@ export function groupByResource(permissions: PermissionVM[]): ResourceGroup[] {
  * The name segment used for an action, following what the catalog already uses
  * (e.g. `read` vs `view`); falls back to `read` for view and the action itself otherwise.
  */
-export function actionSegment(action: PermissionAction, permissions: PermissionVM[]): string {
+export function actionSegment(action: PermissionAction, permissions: Permission[]): string {
   for (const p of permissions) {
     if (actionOf(p.name) === action) return p.name.slice(p.name.lastIndexOf('.') + 1).toLowerCase();
   }

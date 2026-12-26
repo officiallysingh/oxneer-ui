@@ -10,13 +10,13 @@ import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { FormSection } from '@/components/common/admin/FormSection';
 import { MultiSelect } from '@/components/common/admin/MultiSelect';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
-import { useAccessCatalog } from '@/hooks/admin';
 
 import {
   DIRECT_SOURCE,
   effectivePermissions,
   redundantDirectPermissions,
 } from '../../_lib/effective-permissions';
+import { useAccessCatalog } from '../../_hooks/useAccessCatalog';
 import { fieldId, FIELD_LABELS, type UserFormValues } from '../../_lib/user-form';
 
 /** Section id used by "Manage access" links (`/edit#access`). */

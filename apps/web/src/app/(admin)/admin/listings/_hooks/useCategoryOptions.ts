@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { categoryQueries } from '@/app/(admin)/admin/master/categories/_hooks/categoryQueries';
+import { categoryQueries } from '@/hooks/categoryQueries';
 import type { CheckListOption } from '@/components/common/admin/SearchableCheckList';
 
 const NONE: CheckListOption[] = [];

@@ -28,7 +28,7 @@ import {
   type CategoryFormValues,
 } from '../_lib/category-form';
 import type { CategoryFormTarget, CategoryRow } from '../_lib/category-tree';
-import { categoryQueries } from './categoryQueries';
+import { categoryQueries } from '@/hooks/categoryQueries';
 
 export interface CategoryForm {
   form: UseFormReturn<CategoryFormValues>;

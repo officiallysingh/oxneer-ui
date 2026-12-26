@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e00/participants/me",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#auction-entry-closed",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f6611847646b18de49e00/participants/me",
+    "method": "POST",
+    "code": "auction-entry-closed",
+    "title": "Conflict",
+    "detail": "This Auction can no longer be entered: its entry closed at 26 Dec, 2026 12:30PM IST",
+    "timestamp": "2026-12-26T12:30:59.432874+05:30",
+    "traceId": "c91f4f9c5e49a6e6c94d0631c831d6ef"
+  }
+}

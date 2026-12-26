@@ -1,0 +1,117 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49dff/participants/me",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f6611847646b18de49e6b",
+    "auctionId": "6b2f6611847646b18de49dff",
+    "emailId": "e2e_bidder.hdyjguqg@oxneer.test",
+    "username": "e2e_bidder.hdyjguqg",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Chetan Bidder",
+    "profilePictureUrl": "/api/v1/auctions/6b2f6611847646b18de49dff/participants/6b2f6611847646b18de49e6b/picture",
+    "alias": "Loyd Kovacek",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-2",
+    "bankDetail": null,
+    "invitation": {
+      "code": null,
+      "comments": null,
+      "count": 0,
+      "expiresAt": null,
+      "issuedAt": null,
+      "status": {
+        "NA": "Not Applicable"
+      },
+      "statusChangedAt": "2026-12-26T12:30:33.903+05:30",
+      "validity": null
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": {
+          "type": "TERMS_ACCEPTED"
+        },
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T12:30:33.903+05:30",
+            "actor": "e2e_bidder.hdyjguqg",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          },
+          {
+            "action": {
+              "COMPLETED": "Completed"
+            },
+            "from": {
+              "PENDING": "Pending"
+            },
+            "to": {
+              "COMPLETED": "Completed"
+            },
+            "actedAt": "2026-12-26T12:30:33.935+05:30",
+            "actor": "e2e_bidder.hdyjguqg",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": {
+              "type": "TERMS_ACCEPTED"
+            }
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T12:30:33.903+05:30",
+        "rejectionReason": null,
+        "state": {
+          "COMPLETED": "Completed"
+        },
+        "stepId": "6b2f6611847646b18de49e32",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T12:30:33.935+05:30"
+      },
+      {
+        "awardId": "6b2f662a847646b18de49e8f",
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T12:30:56.753+05:30",
+            "actor": "system",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T12:30:56.753+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f6611847646b18de49e3b",
+        "stepType": {
+          "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+        },
+        "updatedAt": "2026-12-26T12:30:56.753+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

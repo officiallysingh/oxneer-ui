@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#workflow-step-already-submitted",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow",
+    "method": "POST",
+    "code": "workflow-step-already-submitted",
+    "title": "Conflict",
+    "detail": "This step is submitted and waits for the Auctioneer: change it instead",
+    "timestamp": "2026-12-26T13:44:31.018974+05:30",
+    "traceId": "297f7ef6dbba1c555e36595c31a9973b"
+  }
+}

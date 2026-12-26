@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2fae9d847646b18de8301b/invitations/accept",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-expired",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2fae9d847646b18de8301b/invitations/accept",
+    "method": "POST",
+    "code": "invitation-expired",
+    "title": "Conflict",
+    "detail": "Invitation has Expired",
+    "timestamp": "2026-12-26T17:40:34.971679+05:30",
+    "traceId": "5449aaa0bacceae554bfa6bb6a816637"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/accept",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-code-wrong",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/accept",
+    "method": "POST",
+    "code": "invitation-code-wrong",
+    "title": "Bad Request",
+    "detail": "Invalid invitation code",
+    "timestamp": "2026-12-26T17:40:03.475612+05:30",
+    "traceId": "e313dfa81eb1dffbad75603e34a550c8"
+  }
+}

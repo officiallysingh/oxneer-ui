@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/decline",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/decline",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T17:40:03.736681+05:30",
+    "traceId": "785ac75460ef51a9704e70ca422fd084",
+    "violations": [
+      {
+        "code": "400",
+        "message": "size must be between 5 and 255",
+        "details": "Invalid value for property comments"
+      }
+    ]
+  }
+}

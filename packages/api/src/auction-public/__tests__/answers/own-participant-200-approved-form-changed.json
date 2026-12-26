@@ -1,0 +1,197 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f8344847646b18de5ab09",
+    "auctionId": "6b2f8341847646b18de5aae0",
+    "emailId": "e2e_bidder.elixgfjq@oxneer.test",
+    "username": "e2e_bidder.elixgfjq",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Probe Form",
+    "profilePictureUrl": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/6b2f8344847646b18de5ab09/picture",
+    "alias": "Valeria Labadie",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+    "bankDetail": null,
+    "invitation": {
+      "code": null,
+      "comments": null,
+      "count": 0,
+      "expiresAt": null,
+      "issuedAt": null,
+      "status": {
+        "NA": "Not Applicable"
+      },
+      "statusChangedAt": "2026-12-26T14:35:08.183+05:30",
+      "validity": null
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.183+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.183+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f8341847646b18de5aaec",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:08.183+05:30"
+      },
+      {
+        "duplicatePayment": null,
+        "evidence": {
+          "type": "FORM_ANSWERS",
+          "formDataId": "6b2f8347847646b18de5ab48"
+        },
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.183+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          },
+          {
+            "action": {
+              "SUBMITTED": "Submitted"
+            },
+            "from": {
+              "PENDING": "Pending"
+            },
+            "to": {
+              "SUBMITTED": "Submitted"
+            },
+            "actedAt": "2026-12-26T14:35:11.829+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": {
+              "type": "FORM_ANSWERS",
+              "formDataId": "6b2f8347847646b18de5ab48"
+            }
+          },
+          {
+            "action": {
+              "CHANGED": "Changed"
+            },
+            "from": {
+              "SUBMITTED": "Submitted"
+            },
+            "to": {
+              "SUBMITTED": "Submitted"
+            },
+            "actedAt": "2026-12-26T14:35:12.013+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          },
+          {
+            "action": {
+              "CONFIRMED": "Confirmed"
+            },
+            "from": {
+              "SUBMITTED": "Submitted"
+            },
+            "to": {
+              "COMPLETED": "Completed"
+            },
+            "actedAt": "2026-12-26T14:35:12.108+05:30",
+            "actor": "e2e_auctioneer.wnpcqhon",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          },
+          {
+            "action": {
+              "CHANGED": "Changed"
+            },
+            "from": {
+              "COMPLETED": "Completed"
+            },
+            "to": {
+              "SUBMITTED": "Submitted"
+            },
+            "actedAt": "2026-12-26T14:35:12.153+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.183+05:30",
+        "rejectionReason": null,
+        "state": {
+          "SUBMITTED": "Submitted"
+        },
+        "stepId": "6b2f8342847646b18de5aaf4",
+        "stepType": {
+          "PARTICIPATION_FORM_STEP": "Participation Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:12.153+05:30"
+      },
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.183+05:30",
+            "actor": "e2e_bidder.elixgfjq",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.183+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f8342847646b18de5aaf7",
+        "stepType": {
+          "FORM_STEP": "Custom Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:08.183+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

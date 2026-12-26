@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#validation-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow",
+    "method": "POST",
+    "code": "validation-exception",
+    "title": "Bad Request",
+    "detail": "Some details are missing or invalid: check the highlighted fields",
+    "timestamp": "2026-12-26T13:44:30.909733+05:30",
+    "traceId": "9add64520d1f57f496f0c9a4cdd112ec",
+    "violations": [
+      {
+        "code": "metadata.property.violation.other",
+        "message": "Property at path: 'other' is not defined by its managed type",
+        "details": "Property at path: 'other' is not defined by its managed type"
+      },
+      {
+        "code": "metadata.property.violation.staff",
+        "message": "Property 'Staff' at path: 'staff' must be a Whole Number (-2B to 2B), but found as 'many'",
+        "details": "Property 'Staff' at path: 'staff' must be a Whole Number (-2B to 2B), but found as 'many'"
+      }
+    ]
+  }
+}

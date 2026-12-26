@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow/6b2f8341847646b18de5aaec/form",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-has-no-form",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow/6b2f8341847646b18de5aaec/form",
+    "method": "GET",
+    "code": "step-has-no-form",
+    "title": "Conflict",
+    "detail": "Terms and Conditions is not a form step",
+    "timestamp": "2026-12-26T14:35:08.451201+05:30",
+    "traceId": "0593f90884165695517cee5163955dce"
+  }
+}

@@ -1,87 +1,37 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId } from 'react';
 import { ChevronLeft, ChevronRight, Gavel, Search, SearchX, X } from 'lucide-react';
-import { Button, DatePicker, Input } from '@oxneer/ui';
+import { Button, cn, DatePicker, Input } from '@oxneer/ui';
+
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { FacetFilter } from '@/components/common/admin/FacetFilter';
 import { ListEmptyState } from '@/components/common/admin/ListEmptyState';
+import { ProblemState } from '@/components/common/admin/ProblemState';
+import { SegmentedControl, type SegmentOption } from '@/components/common/admin/SegmentedControl';
 import {
   categoryOptions as toCategoryOptions,
   pruneSubCategories,
   subCategoryOptions as toSubCategoryOptions,
 } from '@/components/common/category-options';
 import { useCategories } from '@/hooks/useCategories';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { usePublicAuctions } from '@/hooks/usePublicAuctions';
+
+import { MAX_SEARCH_LENGTH, type AuctionBrowse, type DirectionFilter } from './browse-filters';
+import { wordsOfDirection } from './direction-words';
 import { PublicAuctionCard, PublicAuctionCardSkeleton } from './PublicAuctionCard';
 
-const PAGE_SIZE = 12;
-/** The API accepts search phrases of up to 100 characters. */
-const MAX_SEARCH_LENGTH = 100;
+const DIRECTIONS: readonly SegmentOption<DirectionFilter>[] = [
+  { value: 'ANY', label: 'All' },
+  { value: 'FORWARD', label: wordsOfDirection('FORWARD').side },
+  { value: 'REVERSE', label: wordsOfDirection('REVERSE').side },
+];
 
-interface GridFilters {
-  search: string;
-  categories: string[];
-  subCategories: string[];
-  /** "yyyy-MM-dd"; '' when unset. */
-  fromDate: string;
-  tillDate: string;
-}
+/** As many places as a first page of cards fills at full width. */
+const CARDS_WHILE_LOADING = 6;
 
-const NO_FILTERS: GridFilters = {
-  search: '',
-  categories: [],
-  subCategories: [],
-  fromDate: '',
-  tillDate: '',
-};
-
-function hasFilters(filters: GridFilters): boolean {
-  return (
-    !!filters.search.trim() ||
-    filters.categories.length > 0 ||
-    filters.subCategories.length > 0 ||
-    !!filters.fromDate ||
-    !!filters.tillDate
-  );
-}
-
-/** Start and end of the chosen days, as instants. */
-function dayStartIso(date: string) {
-  return date ? new Date(`${date}T00:00:00`).toISOString() : undefined;
-}
-function dayEndIso(date: string) {
-  return date ? new Date(`${date}T23:59:59`).toISOString() : undefined;
-}
-
-/** The browse section of the home page: filters that apply as you type, then the grid. */
-export default function AuctionGrid() {
-  const categories = useCategories();
-  const [filters, setFilters] = useState<GridFilters>(NO_FILTERS);
-  const search = useDebouncedValue(filters.search.trim());
-
-  const query = useMemo(
-    () => ({
-      phrases: search ? [search] : undefined,
-      categories: filters.categories,
-      subCategories: filters.subCategories,
-      fromTime: dayStartIso(filters.fromDate),
-      tillTime: dayEndIso(filters.tillDate),
-      size: PAGE_SIZE,
-    }),
-    [search, filters.categories, filters.subCategories, filters.fromDate, filters.tillDate],
-  );
-  const list = usePublicAuctions(query);
-
-  const update = (patch: Partial<GridFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
-  const setCategories = (ids: string[]) =>
-    update({
-      categories: ids,
-      subCategories: pruneSubCategories(categories, ids, filters.subCategories),
-    });
-  const clearFilters = () => setFilters(NO_FILTERS);
-  const filtered = hasFilters(filters);
+/** The browse section of the home page: filters that apply as they are set, then the grid. */
+export default function AuctionGrid({ browse }: { browse: AuctionBrowse }) {
+  const hasAnswer = !browse.isLoading && (!browse.problem || browse.hasCardsReadBefore);
 
   return (
     <section id="auctions" className="scroll-mt-20 py-20">
@@ -95,139 +45,152 @@ export default function AuctionGrid() {
               Live and upcoming auctions you can take part in.
             </p>
           </div>
-          {!list.isLoading && !list.error && (
-            <p className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
-              {list.totalRecords === 1 ? '1 auction' : `${list.totalRecords} auctions`}
+          {hasAnswer && (
+            <p
+              data-slot="auction-grid-count"
+              className="text-sm tabular-nums text-muted-foreground"
+              aria-live="polite"
+            >
+              {browse.totalRecords === 1 ? '1 auction' : `${browse.totalRecords} auctions`}
             </p>
           )}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-[1_1_260px]">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={filters.search}
-              onChange={(e) => update({ search: e.target.value })}
-              maxLength={MAX_SEARCH_LENGTH}
-              placeholder="Search by title, reference or item"
-              aria-label="Search auctions"
-              className="h-10 pl-9"
-            />
-          </div>
-          <FacetFilter
-            label="Categories"
-            options={toCategoryOptions(categories)}
-            value={filters.categories}
-            onChange={setCategories}
-            emptyMessage="No categories found"
-          />
-          <FacetFilter
-            label="Sub-categories"
-            options={toSubCategoryOptions(categories, filters.categories)}
-            value={filters.subCategories}
-            onChange={(subCategories) => update({ subCategories })}
-            emptyMessage="No sub-categories found"
-          />
-          <div className="flex items-center gap-2">
-            <DatePicker
-              value={filters.fromDate}
-              onChange={(fromDate) => update({ fromDate })}
-              placeholder="Starts from"
-              className="w-[150px]"
-            />
-            <DatePicker
-              value={filters.tillDate}
-              onChange={(tillDate) => update({ tillDate })}
-              placeholder="Starts by"
-              className="w-[150px]"
-            />
-          </div>
-          {filtered && (
-            <Button variant="ghost" onClick={clearFilters}>
-              <X />
-              Clear
-            </Button>
+        <GridFilters browse={browse} />
+
+        <div className="mt-8 space-y-4">
+          {Boolean(browse.problem) && browse.hasCardsReadBefore && (
+            <ErrorAlert message="The auctions could not be read again. This is what was read last." />
           )}
+          <GridBody browse={browse} />
         </div>
 
-        <div className="mt-8">
-          <GridBody list={list} filtered={filtered} onClearFilters={clearFilters} />
-        </div>
-
-        {list.totalPages > 1 && (
-          <nav aria-label="Auction pages" className="mt-10 flex items-center justify-center gap-3">
-            <Button
-              variant="outline"
-              onClick={() => list.goToPage(list.page - 1)}
-              disabled={list.page === 0 || list.isLoading}
-            >
-              <ChevronLeft />
-              Previous
-            </Button>
-            <span className="text-sm tabular-nums text-muted-foreground">
-              Page {list.page + 1} of {list.totalPages}
-            </span>
-            <Button
-              variant="outline"
-              onClick={() => list.goToPage(list.page + 1)}
-              disabled={list.page + 1 >= list.totalPages || list.isLoading}
-            >
-              Next
-              <ChevronRight />
-            </Button>
-          </nav>
-        )}
+        {hasAnswer && browse.totalPages > 1 && <GridPages browse={browse} />}
       </div>
     </section>
   );
 }
 
-function GridBody({
-  list,
-  filtered,
-  onClearFilters,
-}: {
-  list: ReturnType<typeof usePublicAuctions>;
-  filtered: boolean;
-  onClearFilters: () => void;
-}) {
-  if (list.isLoading) {
+function GridFilters({ browse }: { browse: AuctionBrowse }) {
+  const categories = useCategories();
+  const { filters, changeFilters } = browse;
+
+  const setCategories = (ids: string[]) =>
+    changeFilters({
+      categories: ids,
+      subCategories: pruneSubCategories(categories, ids, filters.subCategories),
+    });
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-2">
+      <div className="relative min-w-0 flex-[1_1_260px]">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          value={filters.search}
+          onChange={(event) => changeFilters({ search: event.target.value })}
+          maxLength={MAX_SEARCH_LENGTH}
+          placeholder="Search by title, reference or item"
+          aria-label="Search auctions"
+          className="h-10 pl-9"
+        />
+      </div>
+      <SegmentedControl
+        label="Selling or buying"
+        options={DIRECTIONS}
+        value={filters.direction}
+        onChange={(direction) => changeFilters({ direction })}
+      />
+      <FacetFilter
+        label="Categories"
+        options={toCategoryOptions(categories)}
+        value={filters.categories}
+        onChange={setCategories}
+        emptyMessage="No categories found"
+      />
+      <FacetFilter
+        label="Sub-categories"
+        options={toSubCategoryOptions(categories, filters.categories)}
+        value={filters.subCategories}
+        onChange={(subCategories) => changeFilters({ subCategories })}
+        emptyMessage="No sub-categories found"
+      />
+      <DateFilter
+        name="Starts from"
+        value={filters.fromDate}
+        onChange={(fromDate) => changeFilters({ fromDate })}
+      />
+      <DateFilter
+        name="Starts by"
+        value={filters.tillDate}
+        onChange={(tillDate) => changeFilters({ tillDate })}
+      />
+      {browse.isFiltered && (
+        <Button variant="ghost" onClick={browse.clearFilters}>
+          <X />
+          Clear
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface DateFilterProps {
+  name: string;
+  value: string;
+  onChange: (date: string) => void;
+}
+
+/**
+ * One date of the filters, with its name beside it. A set date takes the place of the picker's
+ * own hint, so the name stands outside: two dates side by side would not say which is which.
+ */
+function DateFilter({ name, value, onChange }: DateFilterProps) {
+  const nameId = useId();
+
+  return (
+    <div role="group" aria-labelledby={nameId} className="flex items-center gap-2">
+      <span id={nameId} className="text-sm text-muted-foreground">
+        {name}
+      </span>
+      {/* As wide as its date: a long month does not fit a fixed width. */}
+      <DatePicker value={value} onChange={onChange} placeholder="Any date" className="w-auto" />
+    </div>
+  );
+}
+
+function GridBody({ browse }: { browse: AuctionBrowse }) {
+  if (browse.problem && !browse.hasCardsReadBefore) {
+    return (
+      <ProblemState problem={browse.problem} what="list of auctions" onRetry={browse.readAgain} />
+    );
+  }
+
+  if (browse.isLoading) {
     return (
       <div
         aria-busy="true"
         aria-label="Loading auctions"
         className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {Array.from({ length: 6 }, (_, i) => (
-          <PublicAuctionCardSkeleton key={i} />
+        {Array.from({ length: CARDS_WHILE_LOADING }, (_, place) => (
+          <PublicAuctionCardSkeleton key={place} />
         ))}
       </div>
     );
   }
 
-  if (list.error) {
-    return (
-      <div className="space-y-3">
-        <ErrorAlert message={list.error} />
-        <Button variant="outline" onClick={list.retry}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (list.auctions.length === 0) {
-    return filtered ? (
+  if (browse.auctions.length === 0) {
+    return browse.isFiltered ? (
       <ListEmptyState
         icon={SearchX}
         title="No auctions match your search"
         hint="Try fewer words, another category or a wider date range."
         action={
-          <Button variant="outline" onClick={onClearFilters}>
+          <Button variant="outline" onClick={browse.clearFilters}>
             Clear filters
           </Button>
         }
@@ -242,10 +205,48 @@ function GridBody({
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {list.auctions.map((auction) => (
-        <PublicAuctionCard key={auction.id} auction={auction} />
+    <ul
+      aria-label="Auctions"
+      // Another page or filter is on its way: these cards are still the ones before.
+      aria-busy={browse.isReadingAnother}
+      className={cn(
+        'grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3',
+        browse.isReadingAnother && 'opacity-60',
+      )}
+    >
+      {browse.auctions.map((auction) => (
+        <li key={auction.id}>
+          <PublicAuctionCard auction={auction} />
+        </li>
       ))}
-    </div>
+    </ul>
+  );
+}
+
+function GridPages({ browse }: { browse: AuctionBrowse }) {
+  const { pageIndex, totalPages, setPageIndex } = browse;
+
+  return (
+    <nav aria-label="Auction pages" className="mt-10 flex items-center justify-center gap-3">
+      <Button
+        variant="outline"
+        onClick={() => setPageIndex(pageIndex - 1)}
+        disabled={pageIndex === 0}
+      >
+        <ChevronLeft />
+        Previous
+      </Button>
+      <span className="text-sm tabular-nums text-muted-foreground">
+        Page {pageIndex + 1} of {totalPages}
+      </span>
+      <Button
+        variant="outline"
+        onClick={() => setPageIndex(pageIndex + 1)}
+        disabled={pageIndex + 1 >= totalPages}
+      >
+        Next
+        <ChevronRight />
+      </Button>
+    </nav>
   );
 }

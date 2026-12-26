@@ -942,7 +942,137 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 40
 
-(none yet)
+Found by lane 40 against the backend the main checkout runs (`http://localhost:8090`), from 2026-12-26 on.
+
+### BF-40-01
+
+- **found:** 2026-12-26, T40-01, reading the list a visitor browses. `GET /api/v1/auctions/visible?size=30` with 58 auctions to see: the latest start comes first (`Sorting.tieBreakers(sort, start time desc)`, `AuctionRepositoryImpl.java:227`), so the first pages hold the auctions that start furthest in the future, and the live ones (their start is past) are on the last page. `sort` takes `title` only (`invalid-sort-property` otherwise), and participant.md, "Discovering auctions", says "No `statuses` or `accessibility` filter". UI-DESIGN-BRIEF.md, J, asks for no order; a person who browses wants what is live now and what starts next.
+- **kind:** something a screen needs that no call gives: the list in the order a visitor reads it, or a way to ask for it.
+- **change:** order the visible list by what is nearest: live auctions first (the soonest close first), then the published ones by their start, the soonest first. Or let `sort` take `startTime` (and a `statuses` filter), so the UI can ask for "live" and "upcoming" itself.
+- **why:** with more auctions than one page holds, the grid opens on auctions that start in weeks, and a live auction is found only by paging to the end or by searching for its title. The preview beside the page's headline ("Latest auctions") shows the same four far-off auctions.
+- **meanwhile:** no workaround: the grid and the preview show the backend's order. (`tillTime` = now would answer exactly the auctions that have started, but a filter on the start time is not a filter on the status, and the grid does not use it so.)
+- **status:** open
+
+### BF-40-02
+
+- **found:** 2026-12-26, T40-01, the card's picture. The visible list names a unit's listings by `id`, `name`, `description` and `quantity` (`Item`), and nothing says whether a listing has a picture. The picture is read at `GET /api/v1/listings/{id}/thumbnail/content`, which answers 404 (`application/problem+json`) for a listing without one (tried on a listing of a seeded auction, not signed in).
+- **kind:** something a screen needs that no call gives.
+- **change:** say on the item whether there is a picture, best as its address: `pictureUrl` on `Item` (with `?v=` as the profile pictures have it), left out when the listing has none.
+- **why:** every card of a listing without a picture costs a request that fails, on every page of the grid, and the browser's network log fills with 404s that are no faults. With the address in the answer, the card would ask only for pictures that exist, and a changed picture would be read anew by its version.
+- **meanwhile:** the card asks for the picture of the unit's first listing and shows a placeholder when the address answers none (`Picture` with its `fallback`, in `apps/web/src/components/common/auction/PublicAuctionCard.tsx`; the address is `pictureAddressOfListing` in `packages/api/src/auction-public/auctions.ts`).
+- **status:** open
+
+### BF-40-03
+
+- **found:** 2026-12-26, T40-02, opening the auction page for each of the ten seeded statuses as a visitor, as a participant and as someone who takes part in none. `GET /api/v1/auctions/{id}/visible` answers the same 404 `auction-not-found` ("Auction not found") for an auction that has ended (a FAILED one read by a visitor), for one that is not published (a SCHEDULED one), for a private one, and for an id no auction has (`000000000000000000000000`, `not-an-id`). participant.md, "Edge cases and gotchas", and UI-DESIGN-BRIEF.md, K, ask the UI to say "This auction has ended, not a generic not-found" for the first.
+- **kind:** something a screen needs that no call gives: the answer does not say which of the four it is.
+- **change:** tell an ended public auction apart: `410` with a code of its own (`auction-ended`) for a **public** auction that has ended, to whoever asks. It gives nothing away (the auction was shown to everyone until its end). A private auction, a draft and an unknown id stay 404.
+- **why:** a person who follows a link to an auction that ended last week reads the same page as one whose link is broken. The page cannot say "This auction has ended" without also saying it of a link that never worked.
+- **meanwhile:** the page says "This auction has ended" only when it showed the auction until then (it was open on the screen at its end). A page that opens on the 404 says "This auction is not open: it has ended, or it is private", and offers someone who is not signed in to sign in, since an ended or private auction is shown to the people it concerns (`AuctionGone` in `apps/web/src/app/(main)/auctions/_components/AuctionUnavailable.tsx`).
+- **status:** open
+
+### BF-40-04
+
+- **found:** 2026-12-26, T40-04, asking for the rules of a published public auction as a visitor and as a participant who may read it. `GET /api/v1/auctions/{id}/policies/evaluations` and `GET /api/v1/auctions/{id}/workflow/evaluations` answer 401 `insufficient-authentication-exception` to a visitor and 403 `authorization-denied-exception` to a participant. `GET /auctions/{id}/visible` carries each policy with a `name` and a `description` that are the kind's own label where the auctioneer wrote none ("Price Progression Policy", "Step Based Offer Price Policy"), and no evaluation; the header `X-Expand: true` changes nothing there.
+- **kind:** something a screen needs that no call gives. ui-status.md, K, names "the rules in plain words (the `policies` the page always carries, each with its evaluation text)" and UI-DESIGN-BRIEF.md, K, "the rules in plain words (policies' descriptions)": the text exists (setup.md, "An evaluation describes a policy in words": `result`, `description`), but only for `auctions.basic.read`.
+- **change:** give whoever may read `GET /auctions/{id}/visible` the evaluation of each policy and of each step it shows them: either on the view itself (`policies[].evaluation`, `workflow[].evaluation`, each `{result, description}`), or by opening the two evaluation calls to that reader, limited to the policies and steps the view shows them.
+- **why:** before joining, a participant reads by how much a bid has to beat the standing one, whether a late bid moves the close, who wins and what the winner pays. The platform writes these sentences already; the UI would have to write them a second time from the policies' fields, and the two would drift.
+- **meanwhile:** the page says how the auction works in the sentences the view does carry (the mechanism and the two visibilities of `protocol`, the direction, who can join) and shows no list of rules. T40-04 is blocked on this for "the rules are told in words"; everything else of the task is done.
+- **status:** open
+
+### BF-40-05
+
+- **found:** 2026-12-26, T40-04, reading `GET /api/v1/auctions/{id}/blobs` as a visitor and as a participant. A listing's file reads `{"id", "fileName", "mediaType", "type", "classifier": "LISTING_FILE"}`: nothing names the listing it belongs to (`entityId` is not sent to them), and no `size`.
+- **kind:** something a screen needs that no call gives (small).
+- **change:** send `entityId` (the listing's id) with a `LISTING_FILE` and a `LISTING_PROPERTY_FILE` in this list, and `size` with every file.
+- **why:** in a bundle the page cannot put a picture or a manual beside the item it belongs to; and a person on a phone does not see how large a document is before downloading it.
+- **meanwhile:** the pictures of all items are one gallery, a listing's document says "About the item", and each item shows its listing's own picture (`GET /listings/{id}/thumbnail/content`, which anyone may read).
+- **status:** open
+
+### BF-40-06
+
+- **found:** 2026-12-26, T40-07, reading the steps of a published auction as a participant (`GET /auctions/{id}/visible`, `GET /auctions/{id}/participants/me`). A step before the auction carries its `deadline` as a length ("PT30M") and no instant; `participant.md`, "Deadlines, reminders and eligibility", says so: "the backend gives no due instant on the participant's own calls: compute it". For the winner's steps after the auction the view does carry `mySettlements[].steps[].dueAt` and `missed`, with "never compare `dueAt` with the device's clock".
+- **kind:** something a screen needs that no call gives.
+- **change:** give the steps before the auction what the steps after it have: on the view of someone who takes part, for each of their steps, `dueAt` (start less the deadline, or the time the entry closes) and whether it has passed, worked out by the backend's clock.
+- **why:** the page tells a participant until when a step can be done and closes it at that time. Today it works the instant out itself and asks the device's clock whether it has passed, so a device whose clock is wrong offers a step the backend refuses (`workflow-step-deadline-passed`), or closes one that is still open.
+- **meanwhile:** the page computes start less `deadline`, and `entryClosesAt` for a step without one; a call the backend refuses is said in its sentence and the page reads again.
+- **status:** open
+
+### BF-40-07
+
+- **found:** 2026-12-26, T40-08, a probe on a scheduled auction. The auctioneer changed the terms step with `tncText` `<p onclick="…">…</p><script>window.__pwned = 1</script><img src="x" onerror="…"><a href="javascript:…">…</a>` (`PATCH /api/v1/auctions/{id}/workflow/{stepId}`): 200. After the publish a participant read `GET /api/v1/auctions/{id}/visible`: `workflow[0].tncText` is that text, character for character. A visitor reads it too.
+- **kind:** the backend looks wrong (security).
+- **change:** clean `tncText` when it is written: keep what the editor writes (paragraphs, headings, bold, italic, strike, lists, quotes, code, links to `http(s)` and `mailto`), drop every other element and every attribute, or refuse a text that holds more (400 with a violation on `tncText`). The same for any other field a screen shows as written with the editor.
+- **why:** the terms are written by an auctioneer and read by every participant, every visitor of a public auction, and every administrator who opens the auction. A screen that puts the text into the page as HTML runs the auctioneer's script in the reader's session. The earlier steps wizard did so until T40-08; the admin's `WorkflowStepDetails.tsx` still does (shared change 14 of track 40). The backend is the one place that protects every client, a mail and an export included.
+- **meanwhile:** the auction page never puts the text into the page as HTML. `components/common/auction/rich-text.ts` parses it apart from the page and keeps only the kinds of text the editor writes, as data; `RichText` shows that. A journey holds it (`e2e/40-terms.spec.ts`, "terms written to run code in the reader's browser…").
+- **status:** open
+
+### BF-40-08
+
+- **found:** 2026-12-26, T40-09, a probe on a published auction with a form step. A participant sent the step with no answer at all (`POST /api/v1/auctions/{id}/participants/me/workflow`, `{ "id": …, "type": "PARTICIPATION_FORM_STEP", "answers": {} }`): 400 `method-argument-not-valid-exception`, detail "Request validation failed", one violation with the code `400` and the message "must not be empty", no field named. The same form sent with one answer and its required fields missing answers 400 `validation-exception`, "Some details are missing or invalid: check the highlighted fields", with a violation at each field in the form designer's own sentence (`metadata.property.violation.occupation`: "Enter your occupation").
+- **kind:** the backend looks wrong (the words of a refusal).
+- **change:** judge an empty `answers` as any other: by the form's own rules, with a violation at each required field. A form whose fields are all optional would then be sent empty, which is what its designer allowed.
+- **why:** "Request validation failed" and "must not be empty" tell a participant nothing, and name no field for the form to mark. And a form with only optional fields cannot be completed without inventing an answer.
+- **meanwhile:** the form does not send an empty answer: it says "Answer the form before you send it." (`_lib/step-form.ts`, `answersToSend`). So a form of only optional fields needs one answer on this page too.
+- **status:** open
+
+### BF-40-09
+
+- **found:** 2026-12-26, T40-11, a probe on a published auction with an online and an offline payment before it, and on awarded auctions (`GET /api/v1/auctions/{id}/participants/me/workflow/{stepId}/payment`; the answers are kept in `packages/api/src/auction-public/__tests__/answers/payment-due-*.json`). The answer's `amount` and `evaluation.result` are numbers. Everything else a payer reads stands in `evaluation.details`, a free map:
+  - **the heads and four other things share one map.** Each head is a key by its name (`"EMD": { description, type, amount, terms }`), beside the keys `deadline`, `deadlineDescription` and, after the award, `credited` and `payable`. A head an auctioneer names "deadline" or "credited" takes the place of that entry, and a client tells a head from the rest only by reading the step's heads again.
+  - **the amounts are texts in a format of the backend's own:** `"amount": "₹10200.00"`, `"credited": "₹500.00"`, `"payable": "₹9600.00"`: a symbol, no digit grouping. No number says what one head costs, nor what was credited.
+  - **the deadline is a text too:** `"deadline": "29 Dec, 2026 3:38PM IST"`, no instant. And `deadlineDescription` loses a time under a day: with the step's deadline `PT3S` (the seed's UNFULFILLED auction) it reads `Pay within  after the Award, by 26 Dec, 2026 3:24PM IST` (nothing where the time was).
+  - **a paid step answers as an unpaid one.** After the auctioneer entered the payment (the step COMPLETED, the record's evidence `OFFLINE_PAYMENT`), the answer is the same to the letter: `amount` 818, no `payment`, nothing that says it is paid.
+- **kind:** the backend's answer is hard to use, and wrong in one sentence (the lost duration).
+- **change:** answer the heads as a list of their own, in the step's order, each with its amount as a number and its terms; `credited` and `payable` as numbers beside `amount`; the deadline as an instant (the record's step already has one for a step after the award); say in the answer what was paid and how once the step is paid or reported.
+- **why:** a screen that shows money formats it once, the same way everywhere, and it cannot from a text; a head's name must not be able to collide with the answer's own fields; and "to pay ₹818.00" on a step that is paid is wrong.
+- **meanwhile:** `_lib/payment-due.ts` reads a head's entry by the head's name from the step's own list, writes a text that is plainly an amount again as this app writes money (`moneyOfText`; any other text is shown as it came), and takes the sum from `amount`. The due time is the one the checklist already shows (the record's `dueAt`, or the auction's start); the answer's two deadline texts are not shown. Whether a step is paid is read from the person's record: the sum is called "Paid" or "Reported as paid" by the step's state, with the reference and the day from its evidence.
+- **status:** open
+
+### BF-40-10
+
+- **found:** 2026-12-26, T40-11. A payment step was added with its heads in the order EMD, Bid security, Participation fee, GST (GST a percentage of the fee). `GET /auctions/{id}/visible` and the payment-due answer both give them as EMD, Bid security, GST, Participation fee: the heads are kept as a set (`PaymentStep.heads` is a `Set<PaymentHead>`), so the order an auctioneer gave is lost and a tax can stand before the head it is taken of.
+- **kind:** the backend looks wrong.
+- **change:** keep the heads in the order they were given (a list, their names still unique), and answer them so everywhere.
+- **why:** an auctioneer orders the parts of a payment as a payer should read them: the deposit first, a tax under its fee. The auctioneer's own setup screens (track 20) show the same shuffled order.
+- **meanwhile:** the auction page keeps the backend's order but puts a head taken of another directly after that head (`headsOf` in `_lib/payment-due.ts`).
+- **status:** open
+
+### BF-40-11
+
+- **found:** 2026-12-26, T40-11. The payment-due call answers only for a participant the step is open for: a visitor gets 401, someone signed in who has not joined 404 `participant-not-found`, a participant who is not the winner 404 `workflow-step-not-found` for a step after the auction. `GET /auctions/{id}/visible` gives a step's heads as they are defined (`basis`, `value`, `baseHead`), no amount.
+- **kind:** a screen needs something no call gives.
+- **change:** let someone who can read the auction read what a payment before it costs before they join: the amounts of the heads and their sum, either in `/visible` or from the payment-due call without a record. (The opening price they are taken of is public.)
+- **why:** what it costs to take part is the first thing a person weighs before joining, and joining is what the page asks them to do first.
+- **meanwhile:** a reader who has not joined reads each head as it is defined: a fixed amount in money, "2% of the opening price", "18% of Participation fee", with the refund terms in the backend's own sentences (written again in `termsAsDefined`, since only the payment-due answer carries them), and no sum. The page works nothing out itself.
+- **status:** open
+
+### BF-40-12
+
+- **found:** 2026-12-26, T40-06, reading the mail sink. The auctioneer told a registered user about a public auction (`POST /api/v1/auctions/{id}/invitations` with their `loginName`). The mail "You're invited to an auction on Oxneer" says "No code needed: you can join this auction directly", lists the steps "on the auction page", and carries no link to that page: its only links lead to the site's front page. Its first sentence still reads "Review the details, then accept or decline the invitation", though there is nothing to accept or decline. The same mail for a private auction carries both its links (`/auctions/invitations/{auctionId}/{code}/accept` and `…/{emailId}/{code}/decline`).
+- **kind:** the backend looks wrong (a mail).
+- **change:** give the mail about a public auction the link every other auction mail has (`/auctions/{auctionId}`, as Base64), on a button "View the auction", and drop "accept or decline" from its text.
+- **why:** the mail invites a person to an auction and gives them no way to it; they would have to search the site for its title.
+- **meanwhile:** nothing on the UI's side: the landing route follows `/auctions/{auctionId}` as soon as a mail carries it.
+- **status:** open
+
+### BF-40-13
+
+- **found:** 2026-12-26, T40-05, with a private auction whose invitations stand for 25 seconds (a mandatory step due that long from the invitation). Three things about an invitation past its `expiresAt`. (1) participant.md, "Accepting a private invitation", says of `invitation-expired`: "ask the auctioneer to invite you again", and the brief's accept refusals (K) repeat it. Seen: after that time `POST /api/v1/auctions/{id}/invitations` answers 409 `invite-too-late` for the same person and for anyone else ("Invitations are sent only until …, when the first mandatory pre-auction step is due or, without one, the auction can no longer be entered"), as the brief's own section on inviting says ("an expired one can't"). (2) `POST /api/v1/auctions/{id}/invitations/decline` answers 200 for such an invitation, and the person's record then reads `DECLINED` with the comment; participant.md names `invalid-invitation-status-to-decline` (409) for "accepted, expired". (3) Until the hourly housekeeping the person's own record (`GET …/participants/me`) reads `INVITED` with an `expiresAt` in the past, while `GET …/visible` already answers 404; participant.md says this of `/visible` only (`packages/api/src/auction-public/__tests__/answers/own-participant-200-invited-expired.json`, `invitation-accept-409-expired.json`).
+- **kind:** two documents that disagree with each other and with the backend (1); the backend differs from its document (2); a document that is silent (3).
+- **change:** (1) in participant.md and the brief, say of `invitation-expired` that nothing can be done: invitations to that auction are no longer sent. (2) Refuse a decline past `expiresAt` (with `invitation-expired`), or say in participant.md that it is taken until the housekeeping. (3) Say in participant.md that the own record reads `INVITED` until the housekeeping and that `expiresAt` decides, or answer `EXPIRED` from the moment it has passed.
+- **why:** (1) a page built from the document sends the person to ask for what the auctioneer cannot do. (2) The auctioneer's list shows "Declined" with a comment for an invitation that had run out. (3) A client that trusts the status alone shows "invited" for an auction it cannot open.
+- **meanwhile:** the page says "Your invitation to this auction has expired. Invitations to this auction are no longer sent." and reads an `INVITED` past its `expiresAt` as expired (`endingOf` in `apps/web/src/app/(main)/auctions/_lib/viewer-state.ts`); the decline page shows what the backend answers.
+- **status:** open
+
+### BF-40-14
+
+- **found:** 2026-12-26, T40-05, building the page the decline link of an invitation mail lands on (brief Q: "a small page, no sign-in: comment and Decline"). No call gives someone who is not signed in anything about the invitation the link names: `GET /api/v1/auctions/{id}/visible` answers 404 for a private auction, and only `POST …/invitations/decline` itself reads the address and the code. So the page cannot name the auction that is declined (the mail does, the page does not), and it learns that the invitation was cancelled, sent again, accepted or declined before only after the person has written a reason and sent it.
+- **kind:** a screen needs something no call gives.
+- **change:** a read for the link's holder, proven as the decline is: for instance `GET /api/v1/auctions/{id}/invitations/{emailId}/{code}`, answering the auction's title, its start and the invitation's status and `expiresAt`, and `invitation-code-wrong` for anything that does not match (one answer, as on the decline).
+- **why:** a person who declines should read what they decline, and should not be asked for a reason that is then refused.
+- **meanwhile:** the page names the invited address ("You were invited to an auction on Oxneer at …") and says each refusal in its own sentence once the decline is sent (`declineRefusalOf` in `apps/web/src/app/(main)/auctions/_lib/decline-invitation.ts`). Nothing is blocked.
+- **status:** open
 
 ## Track 50
 

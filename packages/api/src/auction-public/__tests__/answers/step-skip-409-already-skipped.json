@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow/6b2f7765847646b18de54f15/skip",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#workflow-step-already-skipped",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7765847646b18de54f01/participants/me/workflow/6b2f7765847646b18de54f15/skip",
+    "method": "POST",
+    "code": "workflow-step-already-skipped",
+    "title": "Conflict",
+    "detail": "This step is already skipped",
+    "timestamp": "2026-12-26T13:44:30.881974+05:30",
+    "traceId": "5a6b61a38332d92e4d62b36502367551"
+  }
+}

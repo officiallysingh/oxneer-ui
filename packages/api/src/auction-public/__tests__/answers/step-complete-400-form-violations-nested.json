@@ -1,0 +1,39 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#validation-exception",
+    "status": 400,
+    "instance": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow",
+    "method": "POST",
+    "code": "validation-exception",
+    "title": "Bad Request",
+    "detail": "Some details are missing or invalid: check the highlighted fields",
+    "timestamp": "2026-12-26T14:35:11.747462+05:30",
+    "traceId": "017e1a6e8b4fe174f8568150b96898af",
+    "violations": [
+      {
+        "code": "metadata.property.violation.occupation",
+        "message": "Enter your occupation",
+        "details": "Enter your occupation"
+      },
+      {
+        "code": "metadata.property.violation.sector",
+        "message": "Choose a sector",
+        "details": "Choose a sector"
+      },
+      {
+        "code": "metadata.property.violation.company.name",
+        "message": "Enter the company name",
+        "details": "Enter the company name"
+      },
+      {
+        "code": "metadata.property.violation.company.size",
+        "message": "Property 'Employees' at path: 'company.size' must be a Whole Number (-2B to 2B), but found as 'many'",
+        "details": "Property 'Employees' at path: 'company.size' must be a Whole Number (-2B to 2B), but found as 'many'"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participant-already-exists",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+    "method": "POST",
+    "code": "participant-already-exists",
+    "title": "Conflict",
+    "detail": "Participant already exists",
+    "timestamp": "2026-12-26T12:30:59.263251+05:30",
+    "traceId": "100756d3e6c93f9629ec26fb7d29ea95"
+  }
+}

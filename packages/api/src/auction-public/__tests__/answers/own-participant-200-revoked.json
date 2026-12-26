@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f662b847646b18de49e9d",
+    "auctionId": "6b2f6611847646b18de49e05",
+    "emailId": "e2e_bidder.hndcctld@oxneer.test",
+    "username": "e2e_bidder.hndcctld",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Ravi Revoked",
+    "profilePictureUrl": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/6b2f662b847646b18de49e9d/picture",
+    "alias": "Bertram Gutkowski",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-2",
+    "bankDetail": null,
+    "invitation": {
+      "code": null,
+      "comments": "The company registration could not be verified",
+      "count": 0,
+      "expiresAt": null,
+      "issuedAt": null,
+      "status": {
+        "REVOKED": "Revoked"
+      },
+      "statusChangedAt": "2026-12-26T12:30:59.31+05:30",
+      "validity": null
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T12:30:59.283+05:30",
+            "actor": "e2e_bidder.hndcctld",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T12:30:59.283+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f6611847646b18de49e30",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T12:30:59.283+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

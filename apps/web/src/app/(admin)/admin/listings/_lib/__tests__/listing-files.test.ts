@@ -1,6 +1,6 @@
 import type { StoredFile } from '@oxneer/api';
 
-import { otherFilesOf, picturesOf, standingPictureId } from '../listing-files';
+import { otherFilesOf, picturesOf, roomLeft } from '../listing-files';
 
 const file = (id: string, type: StoredFile['type']): StoredFile => ({ id, type, fileName: id });
 
@@ -16,15 +16,8 @@ test('pictures are told from videos and documents by what the backend read them 
   expect(otherFilesOf(files).map((other) => other.id)).toEqual(['certificate', 'tour']);
 });
 
-test('the chosen picture stands for the listing', () => {
-  expect(standingPictureId(files, 'back')).toBe('back');
-});
-
-test('with none chosen, or one that is gone, the first picture uploaded stands for it', () => {
-  expect(standingPictureId(files, null)).toBe('front');
-  expect(standingPictureId(files, 'deleted')).toBe('front');
-});
-
-test('a listing without a picture has none to stand for it', () => {
-  expect(standingPictureId([file('certificate', 'DOCUMENT')], null)).toBeNull();
+test('a listing takes files until it is full', () => {
+  expect(roomLeft(files, 50)).toBe(46);
+  expect(roomLeft(files, 4)).toBe(0);
+  expect(roomLeft(files, 3)).toBe(0);
 });

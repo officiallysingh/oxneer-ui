@@ -31,5 +31,11 @@ export function useListingEdit(id: string, opened: Versioned<Listing>) {
     saved: 'Details saved',
   });
 
-  return { details };
+  return {
+    details,
+    /** A change of the listing beside its forms (a thumbnail, a file), which then take its new version. */
+    actBeside: details.actBeside,
+    /** A form saves or takes a new version: nothing else changes the listing meanwhile. */
+    isBusy: details.isSaving || details.isActingBeside,
+  };
 }

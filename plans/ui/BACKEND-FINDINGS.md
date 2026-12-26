@@ -947,6 +947,15 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the quantity is a field only of the form that creates, which says it is set once; the edit page shows the stock read-only (`ListingEditForm.tsx`, `StockFigures`). A listing saved with a description must keep one, said at the field before sending (`descriptionRule` in `apps/web/src/app/(admin)/admin/listings/_lib/listing-form.ts`). On a 409 `conflict` the form searches the listings for the name and the description and names the taken field (`namingTheRefusedField` in `_hooks/listingRefusals.ts`, on `namingWhatIsTaken` of the templates); a 404 `sub-category-not-found` is put at the sub-category.
 - **status:** open
 
+### BF-50-13
+
+- **found:** 2026-12-26, T50-11. A listing's thumbnail, on the running backend. (1) `GET /api/v1/listings/{id}/thumbnail/content` answers `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` and no `ETag`: the picture is fetched whole every time a screen shows it. (2) `PATCH /api/v1/listings/{id}` takes `{"thumbnailId": null}` (200, the choice is gone; `setup.md` says so), but the OpenAPI document gives `thumbnailId` as a string that may be left out, not as one that may be `null`.
+- **kind:** something a screen needs that no call gives (1), a document that is wrong (2).
+- **change:** send the picture with an `ETag` (the file's id) and `Cache-Control: private, no-cache`, so that the browser asks again and is answered 304, or give the address a version (`?v=<blobId>`) that may be kept for long; mark `thumbnailId` nullable in `ListingUpdationRQ`.
+- **why:** a list of 20 listings loads 20 pictures again on every visit, and so does the public catalogue; and the generated type refuses the one value that takes a choice back.
+- **meanwhile:** the pictures are loaded only when they are seen (`loading="lazy"` in track 00's `Picture`); `chooseListingThumbnail` in `packages/api/src/listings/files.ts` sends `null` past the generated type, with a comment. The screen has no "take the choice back": choosing another picture replaces it.
+- **status:** open
+
 ## Track 60
 
 (none yet)

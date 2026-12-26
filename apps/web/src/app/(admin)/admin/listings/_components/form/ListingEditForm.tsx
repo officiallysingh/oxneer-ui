@@ -11,6 +11,7 @@ import { listingQueries } from '../../_hooks/listingQueries';
 import { useListingEdit } from '../../_hooks/useListingEdit';
 import { StockFigures } from '../ListingStock';
 import { ListingDetailsForm } from './ListingDetailsForm';
+import { ListingFilesSection } from './ListingFilesSection';
 
 interface ListingEditFormProps {
   id: string;
@@ -20,7 +21,7 @@ interface ListingEditFormProps {
 
 /** What changes a listing: each part is saved by its own call, with the listing's version. */
 export function ListingEditForm({ id, opened }: ListingEditFormProps) {
-  const { details } = useListingEdit(id, opened);
+  const { details, actBeside, isBusy } = useListingEdit(id, opened);
   // What the form does not edit (the stock) is shown as it is now.
   const listing = useQuery(listingQueries.detail(id)).data?.data ?? opened.data;
 
@@ -34,6 +35,7 @@ export function ListingEditForm({ id, opened }: ListingEditFormProps) {
         />
       )}
       <ListingDetailsForm edit={details} listing={listing} />
+      <ListingFilesSection listingId={id} actBeside={actBeside} waits={isBusy} />
       <FormSection
         title="Stock"
         description="What is free and what auctions hold. It changes as auctions take and give back units."

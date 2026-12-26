@@ -1,11 +1,5 @@
 /** What the screens of listings read from the backend. Every key starts with `listings`. */
-import {
-  filesOfListing,
-  getListing,
-  listFiles,
-  listListings,
-  type ListingQuery,
-} from '@oxneer/api';
+import { getListing, getListingThumbnail, listListings, type ListingQuery } from '@oxneer/api';
 import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { readAgain } from '@/app/(admin)/admin/master/_hooks/readAgain';
@@ -39,11 +33,15 @@ export const listingQueries = {
       queryKey: ['listings', 'detail', id] as const,
       queryFn: () => getListing(api, id),
     }),
-  /** The listing's own files: pictures, videos and documents, the oldest first. */
-  files: (id: string) =>
+  /**
+   * The picture that stands for the listing, without its content: the chosen thumbnail, else the
+   * first picture uploaded. Null without a picture. The files themselves are read at their own
+   * place (`fileQueries.list(filesOfListing(id))`).
+   */
+  thumbnail: (id: string) =>
     queryOptions({
-      queryKey: ['listings', 'files', id] as const,
-      queryFn: () => listFiles(api, filesOfListing(id)),
+      queryKey: ['listings', 'thumbnail', id] as const,
+      queryFn: () => getListingThumbnail(api, id),
     }),
 };
 

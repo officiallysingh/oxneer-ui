@@ -1,31 +1,29 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
-  fileContentAddress,
   filesOfListing,
   propertyFilesOfListing,
   type CatalogueValues,
   type Listing,
-  type StoredFile,
 } from '@oxneer/api';
 import { Boxes, FileText, ImageIcon, Info, ListChecks, Lock } from 'lucide-react';
 import { Skeleton } from '@oxneer/ui';
 import { useQuery } from '@tanstack/react-query';
 
 import { managedTypeQueries } from '@/app/(admin)/admin/metadata/managed-types/_hooks/managedTypeQueries';
-import { Pill } from '@/components/common/admin/Pill';
 import { ProblemState } from '@/components/common/admin/ProblemState';
 import { SectionCard } from '@/components/common/admin/SectionCard';
 import { AttrValues } from '@/components/common/attributes/AttrValues';
 import { FileList } from '@/components/common/files/FileList';
-import { Picture } from '@/components/common/files/Picture';
 import { useSession } from '@/hooks/useSession';
 import { P } from '@/lib/permissions';
+import { fileQueries } from '@/queries/files';
 
-import { listingQueries } from '../../_hooks/listingQueries';
+import { useStandingPictureId } from '../../_hooks/useStandingPicture';
 import { READ_ONLY_REASON, USED_BY_PUBLISHED_AUCTION } from '../../_lib/listing-actions';
-import { otherFilesOf, picturesOf, standingPictureId } from '../../_lib/listing-files';
+import { otherFilesOf, picturesOf } from '../../_lib/listing-files';
+import { ListingPictures } from '../ListingPictures';
 import { StockFigures } from '../ListingStock';
 import { ListingTags } from '../ListingTags';
 
@@ -84,9 +82,11 @@ export function StockSection({ listing }: { listing: Listing }) {
   );
 }
 
-/** The listing's own files, read from their own address: pictures, then videos and documents. */
+/** The listing's own files, read at their own place: pictures, then videos and documents. */
 export function FilesSections({ listing }: { listing: Listing }) {
-  const read = useQuery(listingQueries.files(listing.id));
+  const place = useMemo(() => filesOfListing(listing.id), [listing.id]);
+  const read = useQuery(fileQueries.list(place));
+  const standingId = useStandingPictureId(listing.id, read.data);
 
   if (read.isError) {
     return (
@@ -106,11 +106,7 @@ export function FilesSections({ listing }: { listing: Listing }) {
       <SectionCard title="Pictures" icon={ImageIcon}>
         <div className="px-4 py-3">
           {files ? (
-            <Pictures
-              listingId={listing.id}
-              pictures={picturesOf(files)}
-              standingId={standingPictureId(files, listing.thumbnailId)}
-            />
+            <ListingPictures place={place} pictures={picturesOf(files)} standingId={standingId} />
           ) : (
             <div
               aria-busy="true"
@@ -128,7 +124,7 @@ export function FilesSections({ listing }: { listing: Listing }) {
           {files ? (
             <FileList
               files={otherFilesOf(files)}
-              place={filesOfListing(listing.id)}
+              place={place}
               emptyText="No videos or documents yet."
             />
           ) : (
@@ -139,48 +135,6 @@ export function FilesSections({ listing }: { listing: Listing }) {
         </div>
       </SectionCard>
     </>
-  );
-}
-
-interface PicturesProps {
-  listingId: string;
-  pictures: StoredFile[];
-  /** The picture that stands for the listing in lists and in an auction. */
-  standingId: string | null;
-}
-
-function Pictures({ listingId, pictures, standingId }: PicturesProps) {
-  if (pictures.length === 0) {
-    return <p className="py-4 text-center text-sm text-muted-foreground">No pictures yet.</p>;
-  }
-  const place = filesOfListing(listingId);
-
-  return (
-    <ul aria-label="Pictures" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {pictures.map((picture) => (
-        <li key={picture.id} className="space-y-1.5">
-          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-muted">
-            <Picture
-              address={picture.id ? fileContentAddress(place, picture.id) : null}
-              alt={picture.fileName ?? 'Picture of the listing'}
-              className="h-full w-full"
-              fallback={<ImageIcon aria-hidden className="h-6 w-6 text-muted-foreground" />}
-            />
-            {picture.id === standingId && (
-              <Pill tone="info" className="absolute left-2 top-2">
-                Thumbnail
-              </Pill>
-            )}
-          </div>
-          <p
-            className="truncate text-xs text-muted-foreground"
-            title={picture.fileName ?? undefined}
-          >
-            {picture.fileName}
-          </p>
-        </li>
-      ))}
-    </ul>
   );
 }
 

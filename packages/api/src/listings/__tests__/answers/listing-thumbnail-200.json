@@ -1,0 +1,13 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings/6b2f8c3d847646b18de60cc5/thumbnail",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f8c73847646b18de60f53",
+    "fileName": "front.png",
+    "mediaType": "image/png",
+    "type": "IMAGE",
+    "classifier": "LISTING_FILE"
+  }
+}

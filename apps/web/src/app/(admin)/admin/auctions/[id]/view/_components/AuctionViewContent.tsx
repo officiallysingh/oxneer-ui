@@ -14,12 +14,12 @@ import { AuctionViewActionsBar } from './AuctionViewActionsBar';
 import { AuctionViewDialogs } from './AuctionViewDialogs';
 import { AuctionViewHeader } from './AuctionViewHeader';
 import { AuctionViewTabs } from './AuctionViewTabs';
+import { HistoryTab } from './history/HistoryTab';
 import { ItemTab } from './item/ItemTab';
 import { OverviewTab } from './overview/OverviewTab';
 import { PeopleTab } from './people/PeopleTab';
 import { RulesTab } from './rules/RulesTab';
 import { StepsTab } from './steps/StepsTab';
-import { TabToCome } from './TabToCome';
 
 interface AuctionViewContentProps {
   auction: Auction;
@@ -29,7 +29,7 @@ interface AuctionViewContentProps {
   onDeleted: () => void;
 }
 
-/** What a tab holds. A tab not rebuilt on the current API yet says so. */
+/** What a tab holds. */
 function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
   switch (tab) {
     case 'overview':
@@ -42,8 +42,8 @@ function TabContent({ tab, auction }: { tab: ViewTab; auction: Auction }) {
       return <StepsTab auction={auction} />;
     case 'people':
       return <PeopleTab auction={auction} />;
-    default:
-      return <TabToCome tab={tab} />;
+    case 'history':
+      return <HistoryTab auction={auction} />;
   }
 }
 

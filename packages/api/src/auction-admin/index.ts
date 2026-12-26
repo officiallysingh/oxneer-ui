@@ -5,5 +5,6 @@
  * already exports the folder, so no two lanes write into the same lines.
  */
 export * from './auction';
+export * from './audit';
 export * from './invitations';
 export * from './participants';

@@ -1,0 +1,165 @@
+[
+  {
+    "type": "NewObject",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "reference",
+    "left": null,
+    "right": {
+      "FROM_AUCTION_END_TIME": "From Auction End Time"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "duration",
+    "left": null,
+    "right": "PT5M",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "limit",
+    "left": null,
+    "right": 3,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "name",
+    "left": null,
+    "right": "Soft Close Policy",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "description",
+    "left": null,
+    "right": "Soft Close Policy",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "order",
+    "left": null,
+    "right": 2,
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "type",
+    "left": null,
+    "right": {
+      "SOFT_CLOSE_POLICY": "Soft Close Policy"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "phase",
+    "left": null,
+    "right": {
+      "AUCTION": "Applies while the auction is in running"
+    },
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  },
+  {
+    "type": "InitialValueChange",
+    "propertyName": "id",
+    "left": null,
+    "right": "6b2f77c9847646b18de54f82",
+    "commitMetadata": {
+      "author": "e2e_auctioneer.dikapajc",
+      "properties": {},
+      "commitDate": "2026-12-26T08:16:09.675",
+      "commitDateInstant": "2026-12-26T13:46:09.675+05:30",
+      "id": {
+        "majorId": 5706508832285584000,
+        "minorId": 0
+      }
+    }
+  }
+]

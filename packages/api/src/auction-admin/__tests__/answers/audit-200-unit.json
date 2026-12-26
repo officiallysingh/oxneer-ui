@@ -1,0 +1,169 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/units/6b2f77c9847646b18de54f70/audit-logs?page=0&size=4",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "type": "NewObject",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "item",
+      "propertyNameWithPath": "item",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "id": "6b2f77c9847646b18de54f6e",
+        "name": "Phone for SCHEDULED lot.icynfrqi",
+        "description": null,
+        "quantity": 1
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "openingPrice",
+      "propertyNameWithPath": "openingPrice",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": 10000
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "id",
+      "propertyNameWithPath": "id",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "6b2f77c9847646b18de54f70"
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "type",
+      "propertyNameWithPath": "type",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      }
+    },
+    {
+      "type": "InitialValueChange",
+      "affectedGlobalId": {
+        "cdoId": "6b2f77c9847646b18de54f70",
+        "typeName": "SINGLE_UNIT"
+      },
+      "affectedLocalId": "6b2f77c9847646b18de54f70",
+      "affectedObject": null,
+      "changeType": "PROPERTY_VALUE_CHANGED",
+      "commitMetadata": {
+        "author": "e2e_auctioneer.dikapajc",
+        "properties": {},
+        "commitDate": "2026-12-26T08:16:09.399",
+        "commitDateInstant": "2026-12-26T13:46:09.399+05:30",
+        "id": {
+          "majorId": 7390650669315310000,
+          "minorId": 0
+        }
+      },
+      "left": null,
+      "propertyAdded": false,
+      "propertyName": "name",
+      "propertyNameWithPath": "name",
+      "propertyRemoved": false,
+      "propertyValueChanged": true,
+      "right": "Phone for SCHEDULED lot.icynfrqi"
+    }
+  ]
+}

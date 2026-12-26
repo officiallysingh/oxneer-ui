@@ -2,11 +2,21 @@
  * What the view of one auction reads from the backend. The keys start with `auctions`, so a
  * change of an auction reads them again with everything else about auctions.
  */
-import { getAuction, getSetupSummary } from '@oxneer/api';
-import { queryOptions } from '@tanstack/react-query';
+import {
+  commitsIn,
+  getAuction,
+  getSetupSummary,
+  listAuditLog,
+  listPolicies,
+  type AuditedRecord,
+} from '@oxneer/api';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { auctionViewInterval } from '@/lib/polling';
+
+/** How many saves a page of the history holds. The backend counts a page in saves, not in changes. */
+export const HISTORY_PAGE_SIZE = 20;
 
 export const auctionViewQueries = {
   /** Everything the view reads about this auction. */
@@ -40,6 +50,27 @@ export const auctionViewQueries = {
     queryOptions({
       queryKey: ['auctions', 'view', auctionId, 'unit'] as const,
       queryFn: async () => (await getAuction(api, auctionId, ['unit'])).data,
+      staleTime: 0,
+    }),
+  /** The auction's policies, for the History tab: each has a history of its own. */
+  policies: (auctionId: string) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'policies'] as const,
+      queryFn: () => listPolicies(api, auctionId),
+      staleTime: 0,
+    }),
+  /**
+   * The history of the auction or of one of its parts, the newest saves first, a page at a time.
+   * The backend answers no total: a page with fewer saves than were asked for is the last.
+   */
+  history: (auctionId: string, record: AuditedRecord, id: string) =>
+    infiniteQueryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'history', record, id] as const,
+      queryFn: ({ pageParam }) =>
+        listAuditLog(api, record, id, { page: pageParam, size: HISTORY_PAGE_SIZE }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        commitsIn(last) < HISTORY_PAGE_SIZE ? undefined : pages.length,
       staleTime: 0,
     }),
 };

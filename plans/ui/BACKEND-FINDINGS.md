@@ -874,6 +874,24 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the view shows the backend's sentence and reads the auction again, so the header shows the new status and offers "Cancel auction…" in place of "Delete auction…".
 - **status:** open
 
+### BF-30-06
+
+- **found:** 2026-12-26, T30-05. The OpenAPI document describes the answer of the four audit-log calls (`GET /auctions/{id}/audit-logs`, `/auctions/policies/{id}/audit-logs`, `/auctions/workflow/steps/{id}/audit-logs`, `/auctions/units/{id}/audit-logs`) as the schema `Changes`: an object with `changes`, `empty`, `first`, `last` and `valuePrinter` (the audit library's own class). The backend answers a bare list of changes, as the guide says (recorded: `audit-200-auction.json` and five more). The schema `Change` names only `affectedCdo`, `affectedGlobalId`, `affectedLocalId`, `affectedObject` and `commitMetadata`: `type`, `propertyName`, `left`, `right` and `changes`, which every reader needs, are not in it.
+- **kind:** the document and the backend disagree; the backend is right.
+- **change:** document the answer as a list, and a change with the properties it carries (`type`, `propertyName`, `left`, `right`, `changes`, `commitMetadata` with `author`, `commitDateInstant`, `commitDate`, `id`).
+- **why:** the generated type is wrong, so the client has to type the answer by hand and cast (`listAuditLog` in `packages/api/src/auction-admin/audit.ts`).
+- **meanwhile:** `AuditChange` is written by hand from the recorded answers, and the contract tests replay them.
+- **status:** open
+
+### BF-30-07
+
+- **found:** 2026-12-26, T30-05. The audit-log calls are paged without saying where a page stands. `size` counts saves (commits), not changes: `size=5` answered 5 saves with 9 changes; a call without `size` answers the 16 newest saves; a page behind the end is an empty list. Nothing in the answer or its headers says how many saves there are or whether an older page exists, and the guide says only "and paging".
+- **kind:** something a screen needs that no call gives (the end of a list), and a gap in the guide.
+- **change:** answer a page as every other list does (`content` and `page` with the totals), or add a header that says whether an older page exists; in the guide, say that a page is counted in saves and what the default is.
+- **why:** "Show older changes" has to be offered or not. The UI works it out by counting the saves of the page it got: fewer than it asked for means the end. When the history has exactly a multiple of the page size, the button is offered once more and the next read comes back empty.
+- **meanwhile:** the History tab asks for 20 saves a page and counts them (`commitsIn` in `packages/api/src/auction-admin/audit.ts`, `getNextPageParam` in `_hooks/auctionViewQueries.ts`).
+- **status:** open
+
 ## Track 40
 
 (none yet)

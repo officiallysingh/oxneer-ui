@@ -1,0 +1,34 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2f8e47847646b18de62337",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#validation-exception",
+    "status": 400,
+    "instance": "/api/v1/listings/6b2f8e47847646b18de62337",
+    "method": "PATCH",
+    "code": "validation-exception",
+    "title": "Bad Request",
+    "detail": "Some details are missing or invalid: check the highlighted fields",
+    "timestamp": "2026-12-26T15:24:15.271122+05:30",
+    "traceId": "fbe5f31dcacb046f95bb976f73be1a3c",
+    "violations": [
+      {
+        "code": "metadata.property.violation.brand",
+        "message": "Enter the brand",
+        "details": "Enter the brand"
+      },
+      {
+        "code": "metadata.property.violation.year",
+        "message": "Property 'Year' at path: 'year' must be a Whole Number (-2B to 2B), but found as 'abc'",
+        "details": "Property 'Year' at path: 'year' must be a Whole Number (-2B to 2B), but found as 'abc'"
+      },
+      {
+        "code": "metadata.property.violation.colour",
+        "message": "Enter the colour",
+        "details": "Enter the colour"
+      }
+    ]
+  }
+}

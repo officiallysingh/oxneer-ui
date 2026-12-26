@@ -1,7 +1,6 @@
-/**
- * The calls of track 50: components and managed types.
- *
- * Nothing yet. The track adds its files to this folder and exports them here; the package's own
- * `index.ts` already exports the folder, so no two lanes write into the same lines.
- */
-export {};
+/** The calls of track 50: components and managed types. */
+export * from './components';
+export * from './definition-requests';
+export * from './model';
+export * from './form-types';
+export * from './managed-types';

@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/master/banks/6b2f731c847646b18de52291",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/master/banks/6b2f731c847646b18de52291"
+}

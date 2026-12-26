@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/model/data-types/STRING/validators",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "NOT_NULL": "Not Null or Required"
+    },
+    {
+      "SIZE": "Size"
+    },
+    {
+      "EMAIL": "Email"
+    },
+    {
+      "NOT_EMPTY": "Not Null or Empty (whitespace is allowed)"
+    },
+    {
+      "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+    },
+    {
+      "REGEX_PATTERN": "Regular Expression Pattern"
+    },
+    {
+      "URL": "URL"
+    },
+    {
+      "ONE_OF": "One of the Options"
+    }
+  ]
+}

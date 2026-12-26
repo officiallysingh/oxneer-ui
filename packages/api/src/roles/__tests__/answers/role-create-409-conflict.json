@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/roles",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/roles",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "The request conflicts with existing data",
+    "timestamp": "2026-12-26T12:08:07.904121+05:30",
+    "traceId": "4f64a3b9c1e04816352544a4168e34f1"
+  }
+}

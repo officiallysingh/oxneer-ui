@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/roles/6b2f60cf847646b18de46deb",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#resource-changed",
+    "status": 409,
+    "instance": "/api/v1/roles/6b2f60cf847646b18de46deb",
+    "method": "PATCH",
+    "code": "resource-changed",
+    "title": "Conflict",
+    "detail": "This was changed after you opened it. Reload it and make your change again",
+    "timestamp": "2026-12-26T12:08:08.329578+05:30",
+    "traceId": "d61f7e2f2598cf6f1aa5a7f376eecc0a"
+  }
+}

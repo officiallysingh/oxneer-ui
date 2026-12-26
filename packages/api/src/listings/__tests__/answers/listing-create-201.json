@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/listings",
+  "status": 201,
+  "etag": "\"0\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f8994847646b18de60531"
+  },
+  "location": "http://localhost:8090/api/v1/listings/6b2f8994847646b18de60531"
+}

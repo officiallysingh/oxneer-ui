@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/6b2f7bf8847646b18de575fa",
+  "status": 200,
+  "etag": "\"0\"",
+  "body": {
+    "id": "6b2f7bf8847646b18de575fa",
+    "name": "Lane fifty phone catalogue",
+    "description": "What is said of a phone that is sold",
+    "type": "CATALOGUE",
+    "tags": ["lane50", "phone"],
+    "deleted": false,
+    "latestRevision": 1,
+    "properties": [
+      {
+        "name": "brand",
+        "label": "Brand",
+        "dataType": {
+          "STRING": "Text"
+        },
+        "required": true,
+        "validators": [
+          {
+            "type": {
+              "NOT_BLANK": "Not Blank, Empty Null or Whitespace not allowed"
+            },
+            "message": "Property '${label}' at path: '${path}' must not be null, empty or whitespaces only"
+          }
+        ]
+      },
+      {
+        "name": "display",
+        "label": "Display",
+        "dataType": {
+          "GROUP": "Group of Properties"
+        },
+        "required": false,
+        "properties": [
+          {
+            "name": "size",
+            "label": "Size",
+            "dataType": {
+              "BIG_DECIMAL": "Exact Decimal Number, recommended for Money, Tax etc."
+            },
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "colours",
+        "label": "Colours",
+        "dataType": {
+          "LIST": "List of Values"
+        },
+        "required": false,
+        "items": {
+          "dataType": {
+            "STRING": "Text"
+          },
+          "required": false
+        }
+      }
+    ]
+  }
+}

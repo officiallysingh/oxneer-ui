@@ -1,105 +1,167 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { Plus, RefreshCw, Tag } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Plus, RefreshCw } from 'lucide-react';
 import { Button, cn } from '@oxneer/ui';
-import { PhraseSearchBar } from '@/components/common/admin/PhraseSearchBar';
-import PageHeader from '@/components/common/admin/PageHeader';
-import ErrorAlert from '@/components/common/admin/ErrorAlert';
+
 import ConfirmDialog from '@/components/common/admin/ConfirmDialog';
-import { LoadingBlock, EmptyState } from '@/components/common/admin/ListState';
-import { useConfirmDialog } from '@/hooks/admin';
-import { CategoryCard } from './_components/CategoryCard';
+import ErrorAlert from '@/components/common/admin/ErrorAlert';
+import PageHeader from '@/components/common/admin/PageHeader';
+import { ProblemState } from '@/components/common/admin/ProblemState';
+import { QuickSearchInput } from '@/components/common/admin/QuickSearchInput';
+import Tip from '@/components/common/admin/Tip';
+
+import {
+  CategoriesEmptyState,
+  CategoriesListSkeleton,
+  CATEGORY_GRID,
+} from './_components/CategoriesListStates';
+import { CategoryCard, type CategoryCardHandlers } from './_components/CategoryCard';
+import { useOpenRows } from '../_hooks/useOpenRows';
 import { useCategoriesList } from './_hooks/useCategoriesList';
+import { useCategoryActions } from './_hooks/useCategoryActions';
+import { useCategoryActionStates } from './_hooks/useCategoryActionStates';
+import {
+  categoryHref,
+  deleteCategoryWarning,
+  deleteSubCategoryWarning,
+} from './_lib/category-actions';
+import {
+  countSubCategories,
+  isFoundBySubCategory,
+  searchedTree,
+  type CategoryRow,
+  type SubCategoryRow,
+} from './_lib/category-tree';
+
+/** What the delete confirmation is open for. */
+type Deleting =
+  { kind: 'category'; row: CategoryRow } | { kind: 'subCategory'; row: SubCategoryRow };
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export default function CategoriesPage() {
-  const router = useRouter();
   const list = useCategoriesList();
-  const { confirm, openConfirm, closeConfirm } = useConfirmDialog();
-  const { subCategories } = list;
+  const actions = useCategoryActionStates();
+  const { deleteCategory, deleteSubCategory } = useCategoryActions();
+  const [query, setQuery] = useState('');
+  const openRows = useOpenRows();
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
 
-  const renderContent = () => {
-    if (list.isLoading) return <LoadingBlock message="Loading categories..." />;
-    if (list.categories.length === 0) {
-      return list.hasSearch ? (
-        <EmptyState icon={Tag} message="No categories match your search." />
-      ) : (
-        <EmptyState icon={Tag} message="No categories yet." hint="Add one to get started." />
-      );
-    }
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {list.categories.map((category) => (
-          <CategoryCard
-            key={category.id}
-            category={category}
-            expanded={subCategories.isExpanded(category.id)}
-            loadingSubs={subCategories.isLoading(category.id)}
-            subCategories={subCategories.childrenOf(category.id)}
-            onToggle={() => subCategories.toggle(category.id)}
-            onDelete={() =>
-              openConfirm({
-                title: 'Delete category?',
-                description:
-                  'This will permanently remove the category and all its sub-categories.',
-                onConfirm: () => void list.deleteCategory(category),
-              })
-            }
-            onDeleteSubCategory={(sub) =>
-              openConfirm({
-                title: 'Delete sub-category?',
-                description: 'This will permanently remove the sub-category.',
-                onConfirm: () => void list.deleteSubCategory(category.id, sub),
-              })
-            }
-          />
-        ))}
-      </div>
-    );
+  const shown = searchedTree(list.tree, query);
+  const handlers: CategoryCardHandlers = {
+    onDelete: (row) => setDeleting({ kind: 'category', row }),
+    onDeleteSubCategory: (row) => setDeleting({ kind: 'subCategory', row }),
   };
 
+  const confirmDelete = () => {
+    if (deleting?.kind === 'category') void deleteCategory(deleting.row);
+    if (deleting?.kind === 'subCategory') void deleteSubCategory(deleting.row);
+    setDeleting(null);
+  };
+
+  const counts = `${plural(list.tree.length, 'category', 'categories')}, ${plural(countSubCategories(list.tree), 'sub-category', 'sub-categories')}`;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Categories"
-        description="Manage auction item categories and sub-categories"
+        description={
+          list.isLoading
+            ? 'What listings and auctions are filed under'
+            : `What listings and auctions are filed under · ${counts}`
+        }
         actions={
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => router.push('/admin/master/categories/new')}>
-              <Plus className="h-4 w-4 mr-1" />
-              Add category
-            </Button>
-            <Button variant="outline" size="sm" onClick={list.refresh} disabled={list.isLoading}>
-              <RefreshCw className={cn('h-4 w-4 mr-1', list.isLoading && 'animate-spin')} />
-              Refresh
-            </Button>
+          <div className="flex items-center gap-2">
+            <Tip label="Refresh">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={list.refresh}
+                disabled={list.isReading}
+                aria-label="Refresh"
+              >
+                <RefreshCw className={cn(list.isReading && 'animate-spin')} />
+              </Button>
+            </Tip>
+            {actions.mayAddCategory && (
+              <Button asChild>
+                <Link href={categoryHref.new}>
+                  <Plus />
+                  Add category
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
 
-      {list.error && <ErrorAlert message={list.error} />}
-
-      <PhraseSearchBar
-        phrases={list.phrases}
-        onPhrasesChange={list.setPhrases}
-        onSearch={list.search}
-        onReset={list.reset}
-        placeholder="Search categories..."
+      <QuickSearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Search categories and sub-categories"
+        ariaLabel="Search categories"
+        shortcutKey="/"
+        className="max-w-[520px]"
       />
 
-      {renderContent()}
+      {list.problem && list.hasRowsReadBefore && (
+        <ErrorAlert message="The list could not be read again. It shows what was read last." />
+      )}
+
+      <CategoriesBody list={list}>
+        {shown.length === 0 ? (
+          <CategoriesEmptyState
+            query={query}
+            onClearSearch={() => setQuery('')}
+            mayAdd={actions.mayAddCategory}
+          />
+        ) : (
+          <div className={CATEGORY_GRID}>
+            {shown.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                // A category found by one of its sub-categories shows which.
+                expanded={openRows.isOpen(category.id) || isFoundBySubCategory(category, query)}
+                onToggle={() => openRows.toggle(category.id)}
+                actions={actions}
+                handlers={handlers}
+              />
+            ))}
+          </div>
+        )}
+      </CategoriesBody>
 
       <ConfirmDialog
-        open={confirm.open}
-        title={confirm.title}
-        description={confirm.description}
+        open={deleting !== null}
+        title={deleting ? `Delete ${deleting.row.name}?` : undefined}
+        description={
+          deleting?.kind === 'category'
+            ? deleteCategoryWarning(deleting.row)
+            : deleting
+              ? deleteSubCategoryWarning(deleting.row)
+              : undefined
+        }
         confirmLabel="Delete"
-        onConfirm={() => {
-          confirm.onConfirm();
-          closeConfirm();
-        }}
-        onCancel={closeConfirm}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleting(null)}
       />
     </div>
   );
+}
+
+interface CategoriesBodyProps {
+  list: ReturnType<typeof useCategoriesList>;
+  children: React.ReactNode;
+}
+
+/** The cards, or what stands for them: a problem with nothing read, or the skeleton. */
+function CategoriesBody({ list, children }: CategoriesBodyProps) {
+  if (list.problem && !list.hasRowsReadBefore) {
+    return <ProblemState problem={list.problem} what="list of categories" onRetry={list.refresh} />;
+  }
+  if (list.isLoading) return <CategoriesListSkeleton />;
+  return <>{children}</>;
 }

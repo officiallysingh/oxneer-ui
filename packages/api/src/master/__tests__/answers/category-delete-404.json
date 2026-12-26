@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/master/categories/6b2f6920847646b18de4bcaa",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#category-not-found",
+    "status": 404,
+    "instance": "/api/v1/master/categories/6b2f6920847646b18de4bcaa",
+    "method": "DELETE",
+    "code": "category-not-found",
+    "title": "Not Found",
+    "detail": "Category not found",
+    "timestamp": "2026-12-26T12:43:37.876916+05:30",
+    "traceId": "4eaed6432377f64d18656e54809c3f5e"
+  }
+}

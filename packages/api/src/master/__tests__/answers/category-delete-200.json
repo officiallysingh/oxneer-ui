@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/master/categories/6b2f6920847646b18de4bcaa",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

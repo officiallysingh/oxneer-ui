@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/master/banks/6b2f731c847646b18de52291",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#empty-update-request",
+    "status": 400,
+    "instance": "/api/v1/master/banks/6b2f731c847646b18de52291",
+    "method": "PATCH",
+    "code": "empty-update-request",
+    "title": "Bad Request",
+    "detail": "Nothing to update, send at least one field to change",
+    "timestamp": "2026-12-26T13:26:12.99421+05:30",
+    "traceId": "7438d717d92fae03e83afd61d8d963c3"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/meta-data/components/6b2f7583847646b18de53727",
+  "status": 200,
+  "etag": "\"2\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/meta-data/components/6b2f7583847646b18de53727"
+}

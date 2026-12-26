@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings/6b2f8c3d847646b18de60cc5/thumbnail",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#listing-thumbnail-not-found",
+    "status": 404,
+    "instance": "/api/v1/listings/6b2f8c3d847646b18de60cc5/thumbnail",
+    "method": "GET",
+    "code": "listing-thumbnail-not-found",
+    "title": "Not Found",
+    "detail": "The listing has no thumbnail",
+    "timestamp": "2026-12-26T15:14:19.720705+05:30",
+    "traceId": "38038733015d16c32dd70590eedc7799"
+  }
+}

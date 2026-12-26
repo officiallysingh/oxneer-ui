@@ -1,0 +1,21 @@
+{
+  "method": "GET",
+  "path": "/api/v1/roles/6b2f60cf847646b18de46deb",
+  "status": 200,
+  "etag": "\"0\"",
+  "body": {
+    "id": "6b2f60cf847646b18de46deb",
+    "name": "lane-fifty.recorded",
+    "label": "Recorded role",
+    "description": "Recorded for the tests of the roles calls",
+    "permissions": [
+      {
+        "id": "6b2f543969c30fea3638b2aa",
+        "name": "master.data.categories.read",
+        "label": "View Categories",
+        "description": "View Categories & Sub Categories",
+        "implied": []
+      }
+    ]
+  }
+}

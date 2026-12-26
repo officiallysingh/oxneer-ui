@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { RoleVM } from '@oxneer/api/legacy';
+import type { Role } from '@oxneer/api';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -14,19 +14,19 @@ import {
   Badge,
   Button,
 } from '@oxneer/ui';
-import { plural } from '../_lib/role-form';
+import { deleteWarning } from '../_lib/role-actions';
 
 const MAX_BADGES = 8;
 
 interface DeleteRoleDialogProps {
   /** The role to delete; null closes the dialog. */
-  role: RoleVM | null;
+  role: Role | null;
   onCancel: () => void;
   /** Resolves true when deleted, which closes the dialog. */
-  onConfirm: (role: RoleVM) => Promise<boolean>;
+  onConfirm: (role: Role) => Promise<boolean>;
 }
 
-/** Confirms deleting a role and lists the permissions its users lose. */
+/** Confirms deleting a role: says what it does to its holders and lists the permissions they lose. */
 export function DeleteRoleDialog({ role, onCancel, onConfirm }: DeleteRoleDialogProps) {
   const [deleting, setDeleting] = useState(false);
   const perms = role?.permissions ?? [];
@@ -41,17 +41,10 @@ export function DeleteRoleDialog({ role, onCancel, onConfirm }: DeleteRoleDialog
 
   return (
     <AlertDialog open={!!role} onOpenChange={(open) => !open && !deleting && onCancel()}>
-      <AlertDialogContent className="max-w-[440px]">
+      <AlertDialogContent className="max-w-[460px]">
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display text-lg">
-            Delete {role?.label}?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {perms.length > 0
-              ? `Users with this role lose its ${plural(perms.length, 'permission')} straight away. Users who also have them directly keep them.`
-              : 'Users with this role lose it straight away.'}{' '}
-            This can’t be undone.
-          </AlertDialogDescription>
+          <AlertDialogTitle className="font-display text-lg">Delete role</AlertDialogTitle>
+          <AlertDialogDescription>{role && deleteWarning(role)}</AlertDialogDescription>
         </AlertDialogHeader>
         {perms.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

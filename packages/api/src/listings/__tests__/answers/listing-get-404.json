@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/listings/6b2f84f1847646b18de5ffff",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#listing-not-found",
+    "status": 404,
+    "instance": "/api/v1/listings/6b2f84f1847646b18de5ffff",
+    "method": "GET",
+    "code": "listing-not-found",
+    "title": "Not Found",
+    "detail": "Listing not found",
+    "timestamp": "2026-12-26T14:42:58.478144+05:30",
+    "traceId": "77f3a8bb15ce33d126549a0d947fb555"
+  }
+}

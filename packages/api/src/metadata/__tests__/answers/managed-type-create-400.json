@@ -1,0 +1,39 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T14:09:47.959869+05:30",
+    "traceId": "bf8d766f7c16aee9b1280d0de108384f",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must be 2 to 10 letters or digits, words separated by single spaces",
+        "details": "Invalid value for property tags[]"
+      },
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property properties"
+      },
+      {
+        "code": "400",
+        "message": "size must be between 5 and 255",
+        "details": "Invalid value for property description"
+      },
+      {
+        "code": "400",
+        "message": "size must be between 3 and 50",
+        "details": "Invalid value for property name"
+      }
+    ]
+  }
+}

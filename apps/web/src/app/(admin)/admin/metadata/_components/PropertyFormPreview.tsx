@@ -166,7 +166,7 @@ export function PropertyFormPreview({
         </div>
       )}
 
-      <div className="space-y-5 rounded-lg border border-border bg-muted/20 p-4">
+      <div className="space-y-5 rounded-md border border-border bg-muted/20 p-4">
         {properties.map((prop) => (
           <AttrField
             key={prop.name}

@@ -1,0 +1,34 @@
+{
+  "method": "PUT",
+  "path": "/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012/properties",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/meta-data/managed-types/6b2f7f2a847646b18de59012/properties",
+    "method": "PUT",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T14:17:39.970725+05:30",
+    "traceId": "c42b10a972b1f37bb716eceac7493ac9",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must not be empty",
+        "details": "Invalid value for property properties[0].label"
+      },
+      {
+        "code": "400",
+        "message": "must start with a letter or digit and hold no control characters",
+        "details": "Invalid value for property properties[0].label"
+      },
+      {
+        "code": "400",
+        "message": "must start with a letter and contain only letters, digits, underscores or hyphens (no spaces or dots)",
+        "details": "Invalid value for property properties[0].name"
+      }
+    ]
+  }
+}

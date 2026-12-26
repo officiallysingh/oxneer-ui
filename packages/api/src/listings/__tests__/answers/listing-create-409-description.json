@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/listings",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/listings",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "The request conflicts with existing data",
+    "timestamp": "2026-12-26T15:02:04.924975+05:30",
+    "traceId": "e8abc23e39e52c5f0ff593c626c00626"
+  }
+}

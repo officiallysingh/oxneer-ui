@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/listings/6b2f8c3d847646b18de60cc5/blobs/6b2f8c73847646b18de60f53",
+  "status": 200,
+  "etag": "\"6\"",
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

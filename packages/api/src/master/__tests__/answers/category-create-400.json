@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/categories",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/master/categories",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T12:43:36.759195+05:30",
+    "traceId": "bf3021b557cef05b8fb1ead4bf641de0",
+    "violations": [
+      {
+        "code": "400",
+        "message": "size must be between 2 and 255",
+        "details": "Invalid value for property icon"
+      },
+      {
+        "code": "400",
+        "message": "size must be between 2 and 100",
+        "details": "Invalid value for property name"
+      }
+    ]
+  }
+}

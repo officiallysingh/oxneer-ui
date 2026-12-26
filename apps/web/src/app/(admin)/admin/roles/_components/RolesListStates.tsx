@@ -1,6 +1,8 @@
 import { Plus, SearchX, ShieldCheck } from 'lucide-react';
 import { Button, Skeleton } from '@oxneer/ui';
 
+import { ListEmptyState } from '@/components/common/admin/ListEmptyState';
+
 const SKELETON_WIDTHS = [
   ['34%', '52%'],
   ['28%', '60%'],
@@ -19,7 +21,7 @@ export function RolesListSkeleton() {
             <Skeleton className="h-2.5" style={{ width: a }} />
             <Skeleton className="h-2 w-1/4" />
           </div>
-          <Skeleton className="h-2.5 flex-1" style={{ maxWidth: b }} />
+          <Skeleton className="hidden h-2.5 flex-1 md:block" style={{ maxWidth: b }} />
           <Skeleton className="h-5 w-24 rounded-full" />
         </div>
       ))}
@@ -27,45 +29,42 @@ export function RolesListSkeleton() {
   );
 }
 
-/** Empty list: no roles at all, or none matching the search. */
-export function RolesEmptyState({
-  query,
-  onClearSearch,
-  onCreate,
-}: {
+interface RolesEmptyStateProps {
   query: string;
   onClearSearch: () => void;
-  /** Opens the editor; prefilled with the search text when searching. */
-  onCreate: (label?: string) => void;
-}) {
-  const q = query.trim();
-  const Icon = q ? SearchX : ShieldCheck;
-  const suggested = q ? q.charAt(0).toUpperCase() + q.slice(1) : '';
+  /** Opens the form for a new role, with the search text as its label. Left out for a viewer who may not create one. */
+  onCreate?: (label?: string) => void;
+}
+
+/** Empty list: no roles at all, or none matching the search. */
+export function RolesEmptyState({ query, onClearSearch, onCreate }: RolesEmptyStateProps) {
+  const typed = query.trim();
+  const suggested = typed ? typed.charAt(0).toUpperCase() + typed.slice(1) : '';
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 px-6 py-14 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <h3 className="font-display text-[17px] font-semibold text-foreground">
-        {q ? `No roles match “${q}”` : 'No roles yet'}
-      </h3>
-      <p className="max-w-[320px] text-[13px] text-muted-foreground">
-        {q
+    <ListEmptyState
+      icon={typed ? SearchX : ShieldCheck}
+      title={typed ? `No roles match “${typed}”` : 'No roles yet'}
+      hint={
+        typed
           ? 'Search looks at the label, name and description.'
-          : 'Roles bundle permissions so you can grant them to users in one step.'}
-      </p>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-2">
-        {q && (
-          <Button variant="outline" onClick={onClearSearch}>
-            Clear search
-          </Button>
-        )}
-        <Button onClick={() => onCreate(suggested || undefined)}>
-          <Plus />
-          {q ? `Create “${suggested}”` : 'New role'}
-        </Button>
-      </div>
-    </div>
+          : 'Roles bundle permissions so you can grant them to users in one step.'
+      }
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          {typed && (
+            <Button variant="outline" onClick={onClearSearch}>
+              Clear search
+            </Button>
+          )}
+          {onCreate && (
+            <Button onClick={() => onCreate(suggested || undefined)}>
+              <Plus />
+              {typed ? `Create “${suggested}”` : 'New role'}
+            </Button>
+          )}
+        </div>
+      }
+    />
   );
 }

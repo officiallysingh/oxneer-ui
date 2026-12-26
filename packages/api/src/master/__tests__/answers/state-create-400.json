@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/states",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/master/states",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T12:58:53.900353+05:30",
+    "traceId": "f4797711988ff63e25d57a01e0173b47",
+    "violations": [
+      {
+        "code": "400",
+        "message": "must match \"^[A-Z]code$\"",
+        "details": "Invalid value for property code"
+      },
+      {
+        "code": "400",
+        "message": "must match \"^[a-zA-Z ]+$\"",
+        "details": "Invalid value for property name"
+      }
+    ]
+  }
+}

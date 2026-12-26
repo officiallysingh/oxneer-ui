@@ -846,7 +846,142 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 50
 
-(none yet)
+Found against the backend the main checkout runs (`http://localhost:8090`), from 2026-12-26 on.
+
+### BF-50-01
+
+- **found:** 2026-12-26, T50-01. Three things about `POST /api/v1/roles` and `PATCH /api/v1/roles/{id}` that ui-status A3 ("the calls match") does not say or says otherwise. (1) A3.1 names `400 role-permissions-required` for a role without a permission, "also when all sent ones are unknown". Seen: `permissions: []` on `POST` answers 400 `method-argument-not-valid-exception` with the violation `permissions`: "Choose at least one permission"; an id that is no permission answers 404 `permission-not-found` on both calls; `permissions: []` on `PATCH` answers 400 `empty-update-request` (an empty list counts as not sent). The code `role-permissions-required` was never answered. (2) `description` is required on `POST` (3 to 255 characters, `RoleCreationRQ`), and an empty one on `PATCH` counts as not sent, so a description cannot be taken away; A3 and the brief (S2) say nothing of it, and the old form marked it optional. (3) A `name` with a digit or a space is refused with the regular expression as the message: `"must match \"^[A-Za-z._-]+$\""` (as BF-00-21 for a person's name). Recorded: `packages/api/src/roles/__tests__/answers/`.
+- **kind:** a document that is wrong (1) and silent (2); a message no person can read (3).
+- **change:** in ui-status A3 name the real codes and that a description is required; give `name` and `label` of `RoleCreationRQ` and `RoleUpdationRQ` a message in words ("Use letters, dots, hyphens and underscores").
+- **why:** a form built from A3 lets a person leave the description empty and type `manager2` as a name, and then shows a regular expression.
+- **meanwhile:** the form says each rule in a sentence before anything is sent (`roleRules` in `apps/web/src/app/(admin)/admin/roles/_lib/role-form.ts`), and derives a name of letters and dots from the label (`nameFromLabel`).
+- **status:** open
+
+### BF-50-02
+
+- **found:** 2026-12-26, T50-01. It is BF-00-45 on the Roles form, with its workaround: a `name`, a `label` or a `description` another role has answers 409 `conflict`, "The request conflicts with existing data", with no field (`packages/api/src/roles/__tests__/answers/role-create-409-conflict.json`).
+- **kind:** a bug (the description is unique), and a refusal that names no field.
+- **change:** as BF-00-45: drop the unique index of `description`; name the field on the Problem for `name` and `label`.
+- **why:** the person is not told which of three fields to change.
+- **meanwhile:** the form compares the three fields with the roles it has read and refuses a duplicate at its field before sending (`takenFields` and `roleRules` in `roles/_lib/role-form.ts`); on a 409 `conflict` all the same it reads the roles again and names the taken field (`namingWhatIsTaken` in `roles/_hooks/roleDuplicates.ts`). Both go when the Problem names the field; the check of the description goes when its index does.
+- **status:** open
+
+### BF-50-03
+
+- **found:** 2026-12-26, T50-02. `PATCH /api/v1/permissions/{id}`. (1) A label with a character it does not take is answered with the regular expression as the message: `must match "^[a-zA-Z0-9 .,&()/\-_]+$"` (as BF-50-01 (3) for a role). (2) That pattern takes no apostrophe, while the label of a role does (`^[a-zA-Z0-9 .,&()'/\-_]+$`): "Buyer's Offers" is a label for a role and not for a permission. (3) `description: ""` counts as not sent, so a description cannot be taken away (alone it answers 400 "size must be between 3 and 255"). (4) A permission is answered without `ETag` and changed without `If-Match`: of two administrators the last one wins, silently. ui-status A4 says none of the four.
+- **kind:** a message no person can read (1); two rules for one kind of text (2); a document that is silent (3, 4).
+- **change:** give `label` of `PermissionUpdationRQ` a message in words and the pattern of a role's label; say in A4 that a description is required and that a permission has no version (or give it one, as a role has).
+- **why:** the form has to repeat the pattern to say it in words, and a rule copied from the role form was wrong by one character.
+- **meanwhile:** the form says each rule in a sentence before anything is sent (`permissionRules` in `apps/web/src/app/(admin)/admin/permissions/_lib/permission-form.ts`) and asks for a description.
+- **status:** open
+
+### BF-50-04
+
+- **found:** 2026-12-26, T50-03. The `icon` of a category and of a sub-category (`CategoryCreationRQ`, `CategoryUpdationRQ`, `SubCategoryCreationRQ`, `SubCategoryUpdationRQ`: `@Size(min = 2, max = 255)`). (1) An icon cannot be taken away: `PATCH` with `icon: null` changes nothing (200, the icon stays), with `icon: ""` it answers 400 "size must be between 2 and 255". (2) An emoji that is one UTF-16 character is refused with the same sentence (`packages/api/src/master/__tests__/answers/category-create-400.json`, sent `"icon": "⌚"`). The UI's picker offers seven such: ⭐ ✨ ⌚ ⛵ ⚽ ⚾ ☕, the star first of all.
+- **kind:** a bug (2), and a change no call makes (1).
+- **change:** take an icon of one character (`min = 1`), and let an empty `icon` on `PATCH` remove it.
+- **why:** a person picks the star and is told a size; a person who picked a wrong icon can replace it and never have none.
+- **meanwhile:** the form refuses both with a sentence before anything is sent ("This icon can’t be saved. Pick another.", "An icon can be replaced, not removed"; `categoryRules` in `apps/web/src/app/(admin)/admin/master/categories/_lib/category-form.ts`).
+- **status:** open
+
+### BF-50-05
+
+- **found:** 2026-12-26, T50-03. `DELETE /api/v1/master/sub-categories/{id}` and `DELETE /api/v1/master/categories/{id}` (which deletes the category's sub-categories with it, `CategoryService.deleteCategory`) answer 200 also when listings use the sub-category. Seen with a listing made for it: after the delete of its sub-category and of its category the listing is read as before, with `category` and `subCategory` by the names it was saved with, both ids pointing at nothing. Nothing tells the person who deletes that anything used it, and no call says how many listings or auctions use a sub-category.
+- **kind:** a question of design, and a call the screen needs.
+- **change:** refuse the delete of a sub-category that listings or auctions use (409 with the count), or answer the count so that the screen can say it before the delete.
+- **why:** such a listing cannot be found by its sub-category any more (the filter offers only the ones that exist), and an edit of it has no sub-category to keep.
+- **meanwhile:** the confirmation says what is true in every case: the sub-categories go with their category, and "Listings and auctions that use it keep the name they were saved with" (`_lib/category-actions.ts`).
+- **status:** open
+
+### BF-50-06
+
+- **found:** 2026-12-26, T50-04. `POST /api/v1/master/states` takes a name another state has (201 for "lane fifty probe" beside "Lane Fifty Probe"; only the code is unique), and `POST /api/v1/master/states/{id}/cities` takes a second city of the same name in the same state (201). Both show twice wherever a state or a city is picked. And the two paged lists, `GET /api/v1/master/cities` and `GET /api/v1/master/areas`, sort by `name` only (`id` is refused: "Invalid sort property: id, allowed values are name"; for areas "name, pinCode"), while 165,243 areas share many names: the order of rows of one name is not fixed, so a row can show on two pages or on none (BF-00-38 for these two lists).
+- **kind:** a missing rule, and a bug of paging.
+- **change:** keep a state's name unique whatever the case, and a city's name within its state (409 `conflict` with the field, BF-00-45); let both lists be ordered by `id` after the name, or do it in the backend.
+- **why:** a person picking "Pune" cannot tell two of them apart; a person paging through areas of one name misses some.
+- **meanwhile:** the state form refuses a name another state has (every state is read), and the city form reads the cities of the state before it sends and refuses a name one of them has (`useCityForm`, `nameTakenIn`). Two people adding the same city at the same moment still make two. The lists are ordered by name.
+- **status:** open
+
+### BF-50-07
+
+- **found:** 2026-12-26, T50-04. The coordinates of an area (`AreaCreationRQ`, `AreaUpdationRQ`). (1) Any number is taken: `latitude: 200, longitude: -500` is saved and answered (the limits are commented out in both records). (2) They cannot be removed: `PATCH` with `latitude: null, longitude: null` answers 200 and both stay. (3) One alone is taken (`{"latitude": 12.5}` changes only the latitude), so an area can have a latitude of one place and a longitude of another. (4) The OpenAPI document marks `pinCode` as required in `AreaUpdationRQ`; the backend takes a change without it (`{"name": "…"}` answers 200).
+- **kind:** a bug (1, 3), a change no call makes (2), a document that disagrees with the backend (4).
+- **change:** limit the latitude to -90…90 and the longitude to -180…180; take both or neither; let a `PATCH` remove them; and make `pinCode` optional in the document, or required in the backend.
+- **why:** a point that is not on the globe breaks whatever draws the area on a map; a wrong point can be replaced and never taken away.
+- **meanwhile:** the form refuses a point off the globe and one coordinate alone, says "Coordinates can be replaced, not removed", and sends the PIN code with every change (`areaRules`, `areaChangeOf` in `apps/web/src/app/(admin)/admin/master/_locations/_lib/location-forms.ts`).
+- **status:** open
+
+### BF-50-08
+
+- **found:** 2026-12-26, T50-05. `DELETE /api/v1/master/banks/{id}` deletes a bank that saved bank accounts are at (`BankService.deleteBank` deletes without asking; `BankDetail.bank` is a `@DocumentReference`). After it `GET /api/v1/users/me/bank-details` and `GET /api/v1/users/{username}/bank-details` answer the account with `"bank": null`, though `BankDetailVM.bank` is required in the document. Seen with a bank and a participant of this lane's own: account saved at the bank, bank deleted (200), the account answered with `bank: null`. No call says whether a bank is used. Two smaller things of the same calls: (2) `BankUpdationRQ` marks `name` and `ifscPrefix` as required in the document, and the backend takes a change of one (`{"name": …}` → 200); (3) a refused prefix answers the message `must match "^[A-Z]^[A-Z]{4}$$"`: the `{4}` of the pattern is filled in a second time (`packages/api/src/master/__tests__/answers/bank-create-400.json`).
+- **kind:** a bug (1, 3), a document that disagrees with the backend (2).
+- **change:** refuse the delete of a bank that an account is at (409 with a code of its own, as a category in use would be), or keep the bank's name and prefix on the account; mark the two fields of `BankUpdationRQ` optional; quote the pattern in the message.
+- **why:** `bankOf` in `packages/api/src/account/bank-details.ts` reads `bank.id` and throws on `null`, so a person with an account at a deleted bank can open none of their bank accounts (Profile, the bank step of an auction), and an administrator none of that person's.
+- **meanwhile:** the delete asks for the bank's name to be typed and says "Delete only a bank that no saved account is at: nothing checks it, and a person with an account at a deleted bank can no longer open their bank accounts" (`deleteWarning` in `apps/web/src/app/(admin)/admin/master/banks/_lib/bank-actions.ts`). The screen cannot check it itself. `updateBank` sends one field against the document's type.
+- **status:** open
+
+### BF-50-09
+
+- **found:** 2026-12-26, T50-06. The component calls (`/api/v1/meta-data/components`), each seen on the running backend with components of this lane's own. (1) A name another component has is 409 `conflict` "A component with this name already exists" with no field, and a description another component has (a unique index, `InitMetadataSchema`) is 409 `conflict` "The request conflicts with existing data", which names neither the field nor the reason (BF-00-45 again; the document says of neither that it is unique). (2) `PATCH` with `{"tags": []}` alone is 400 `empty-update-request`; the tags are taken away only when another field is sent with them. (3) A description cannot be taken away: `""` is 400 (5 to 255 characters) and no value means "unchanged". (4) A `REGEX_PATTERN` rule whose pattern is not a regular expression is 400 `http-message-not-readable-exception` "Malformed request body", with no field. (5) A `SIZE` rule without `max` is taken, though the document requires it, and is stored with `max: 2147483647`; the same rule twice on one property is taken. (6) `defaultValue` is kept as sent and never checked against the data type or the rules. (7) The document's request form of a definition (`PropertyDefinitionInput` and the `…ValidatorInput` schemas) requires a `message` on every rule, though the backend takes a rule without one and writes its own sentence, and lists `required`, which is a field of the answer.
+- **kind:** a refusal the UI cannot put at a field (1, 4), a change no call makes (2, 3), a document that disagrees with the backend (5, 7), a missing check (5, 6).
+- **change:** answer a taken name and a taken description with a violation at `name` and at `description`; take `tags: []` alone as "no tags" and `description: null` or `""` as "no description"; refuse an unreadable pattern with a violation at `properties[i].validators[j].regex`; make `max` of `SIZE` optional in the document or required in the backend, and refuse a rule twice; check a default value; and make `message` optional in the document's rule inputs and take `required` out of `PropertyDefinitionInput`.
+- **why:** an administrator who saves a second component with a description like "Dimensions of the item" is told only that the request conflicts with existing data; tags and a description once given stay for good; a client generated from the document sends what the backend refuses.
+- **meanwhile:** on a 409 `conflict` the form searches the backend and names the taken field itself, the name when another component has it, the description when another has that, and tells the refusal as it came when it finds neither (`namingWhatIsTaken` in `apps/web/src/app/(admin)/admin/metadata/_hooks/templateRefusals.ts`, since T50-08 for components and managed types alike); a change that takes the tags away sends the name with it (`componentChangeOf`); the form refuses a description taken away ("A description can be replaced, not removed"), a pattern JavaScript cannot read, a `SIZE` without bounds in order and a rule's missing number before sending (`draftProblems` in `metadata/_lib/property-problems.ts`); the request is typed by hand as the backend takes it, with the message optional (`packages/api/src/metadata/definition-requests.ts`), and the calls cast to the generated types.
+- **status:** open
+
+### BF-50-10
+
+- **found:** 2026-12-26, T50-08. The managed-type calls (`/api/v1/meta-data/managed-types`), each seen on the running backend with types of this lane's own. (1) `DELETE /{id}` removes a type nothing was ever saved with, and only marks one a listing or an auction step was ever saved with (`deleted: true`). The marked one stays for good: it is still marked after the listing that used it is deleted, a second `DELETE` and a `PATCH` are 409 `managed-type-deleted`, and no call removes it. Its name and its description stay taken, for both kinds: a new type under that name is 409 `conflict` "A managed type with this name already exists", though no list and no summary shows a type of that name. (2) As for components (BF-50-09): a name another type has is 409 `conflict` without a field, a description another type has is 409 `conflict` "The request conflicts with existing data", which names neither the field nor the reason, and `PATCH` with `{"tags": []}` alone is 400 `empty-update-request`, so the tags cannot be taken away on their own. (3) `PUT /{id}/properties` decides by itself whether the change is made in the latest revision or makes the next one, and says which only afterwards, in the `Location` header. Nothing a client can read before says whether a record was saved with the latest revision: the type's answer has no such field.
+- **kind:** a record that cannot be removed and holds a name nobody sees (1), a refusal the UI cannot put at a field (2), something a screen needs that no call gives (3).
+- **change:** keep the name and the description unique among the types that are not deleted (or delete for good a marked type once nothing uses it), and where a deleted type holds the name say so in the refusal; answer a taken name and a taken description with a violation at `name` and at `description`; take `tags: []` alone as "no tags"; give the type a field that says whether its latest revision is in use (`latestRevisionInUse`), or let `PUT /{id}/properties` be asked what it would do.
+- **why:** an administrator who deletes the catalogue "Mobile phones" to build it anew cannot name the new one "Mobile phones" and is told that a type with this name exists, in a list that shows none; a journey test that lets a listing take a catalogue leaves one marked type in the database with every run; and the form cannot say before the save whether "Save fields" will make revision 3 or change revision 2, which is what the person wants to know before pressing it.
+- **meanwhile:** the delete dialog says that a type something was saved with is only marked deleted and that its name stays taken (`deleteConsequence` in `apps/web/src/app/(admin)/admin/metadata/managed-types/_lib/kinds.ts`); on a 409 `conflict` the form searches the types of both kinds and names the taken field, and tells the backend's own sentence where the search finds no holder, which is the case of a deleted type (`namingWhatIsTaken`); a change that takes the tags away sends the name with it (`detailsChangeOf`); the fields' form says the rule in words before the save ("makes revision 3 once a listing was saved with revision 2") and what happened after it, read from the `Location` header ("Saved as revision 3" or "Saved in revision 2").
+- **status:** open
+
+### BF-50-11
+
+- **found:** 2026-12-26, T50-09. `GET /api/v1/listings`, on the running backend. (1) `sort=createdAt,desc` is 400 `invalid-sort-property` "Invalid sort property: createdAt, allowed values are name": the list is ordered by the name and by nothing else, and a listing answers no time it was created or changed at. (The order by name is a fixed one: no two listings share a name, seen in T50-10.) (2) A row says which picture stands for the listing only when one was chosen (`thumbnailId`); a listing whose first picture stands for it, and one without any picture, answer the same row. The list therefore asks `GET /listings/{id}/thumbnail/content` for every row, and each listing without a picture answers 404 `listing-thumbnail-not-found`: up to 20 refused requests for a page.
+- **kind:** something a screen needs that no call gives (1, 2).
+- **change:** let the list be ordered by the time of creation and of the last change (and answer both on a listing); answer in a row the picture that stands for the listing whether chosen or not (`thumbnailId` as `GET /{id}/thumbnail` resolves it, `null` without a picture).
+- **why:** an administrator who has just added a listing finds it only by searching its name, in a list of over two thousand; and the browser's network log of the list is a column of 404s that mean "no picture".
+- **meanwhile:** the list is ordered by the name, ascending (`listingsListQuery` in `apps/web/src/app/(admin)/admin/listings/_lib/listings-list.ts`), and is searched and filtered; a row's picture is asked for and a box is shown when the backend answers none (`ListingPicture.tsx`).
+- **status:** open
+
+### BF-50-12
+
+- **found:** 2026-12-26, T50-10. `POST /api/v1/listings` and `PATCH /api/v1/listings/{id}`, with listings of this lane's own. (1) No call changes the quantity of a listing: `PATCH` with `{"quantity": 5}` alone is 400 `empty-update-request`, and beside another field it is not read (the listing kept its 3 after `{"name": …, "quantity": 5}`, 200). A10.7 says so; what is missing is the call. (2) A description, once given, cannot be taken away: `{"description": ""}` is 400 "size must be between 2 and 256" and `{"description": null}` is 400 `empty-update-request`, while a listing may be created without one. (3) A name another listing has (in whatever letters) is 409 `conflict` "A listing with this name already exists", a description another listing has 409 `conflict` "The request conflicts with existing data", which names nothing; neither carries a violation with its field (as BF-50-09 for the templates). A sub-category that was deleted meanwhile is 404 `sub-category-not-found`, also without a field.
+- **kind:** something a screen needs that no call gives (1), the backend looks wrong (2), a refusal the UI cannot put at a field (3).
+- **change:** a call that sets the stock that is free (`PATCH /listings/{id}/quantity` with the new free quantity and `If-Match`, refused below what auctions hold), or the quantity in the `PATCH`; take an empty or `null` description as "none"; answer a taken name, a taken description and an unknown sub-category with a violation at `name`, `description` and `subCategory`.
+- **why:** an administrator who received ten more phones, or typed 5 for 50, has to create a second listing under another name and another description, since both are unique; a description typed by mistake stays for good; and "The request conflicts with existing data" under a form of five fields tells the person nothing.
+- **meanwhile:** the quantity is a field only of the form that creates, which says it is set once; the edit page shows the stock read-only (`ListingEditForm.tsx`, `StockFigures`). A listing saved with a description must keep one, said at the field before sending (`descriptionRule` in `apps/web/src/app/(admin)/admin/listings/_lib/listing-form.ts`). On a 409 `conflict` the form searches the listings for the name and the description and names the taken field (`namingTheRefusedField` in `_hooks/listingRefusals.ts`, on `namingWhatIsTaken` of the templates); a 404 `sub-category-not-found` is put at the sub-category.
+- **status:** open
+
+### BF-50-13
+
+- **found:** 2026-12-26, T50-11. A listing's thumbnail, on the running backend. (1) `GET /api/v1/listings/{id}/thumbnail/content` answers `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` and no `ETag`: the picture is fetched whole every time a screen shows it. (2) `PATCH /api/v1/listings/{id}` takes `{"thumbnailId": null}` (200, the choice is gone; `setup.md` says so), but the OpenAPI document gives `thumbnailId` as a string that may be left out, not as one that may be `null`.
+- **kind:** something a screen needs that no call gives (1), a document that is wrong (2).
+- **change:** send the picture with an `ETag` (the file's id) and `Cache-Control: private, no-cache`, so that the browser asks again and is answered 304, or give the address a version (`?v=<blobId>`) that may be kept for long; mark `thumbnailId` nullable in `ListingUpdationRQ`.
+- **why:** a list of 20 listings loads 20 pictures again on every visit, and so does the public catalogue; and the generated type refuses the one value that takes a choice back.
+- **meanwhile:** the pictures are loaded only when they are seen (`loading="lazy"` in track 00's `Picture`); `chooseListingThumbnail` in `packages/api/src/listings/files.ts` sends `null` past the generated type, with a comment. The screen has no "take the choice back": choosing another picture replaces it.
+- **status:** open
+
+### BF-50-14
+
+- **found:** 2026-12-26, T50-12. A listing's catalogue values (`PATCH /api/v1/listings/{id}` with `properties`), on the running backend. (1) No call takes the values off a listing: `{"properties": null}` alone is 400 `empty-update-request`, and `properties` must name a catalogue. A listing that was once described by a catalogue can be given another, never none. (2) `PropertyValuesRQ.revision` is described as "the latest for something new, else the one the record already uses or a newer one the user moves it to"; the backend also takes an older one: a listing saved with revision 2 was saved again with revision 1 (200), and the file its revision-2 value named was deleted.
+- **kind:** something a screen needs that no call gives (1), a document and the backend disagree (2).
+- **change:** read `"properties": null` as "no catalogue values" (as `"thumbnailId": null` is read); and either refuse a revision older than the one the listing uses (409) or say in the document that any revision of the catalogue is taken.
+- **why:** a catalogue chosen by mistake stays on the listing for good, with whatever its fields require; and a screen that trusted the document would not expect a record to go back.
+- **meanwhile:** the catalogue form of a listing offers no "no catalogue": a chosen one can be replaced by another, and before the first save the choice is dropped with "Discard". The form only ever sends the revision the listing has or the latest one.
+- **status:** open
+
+### BF-50-15
+
+- **found:** 2026-12-26, the code review at the end of track 50. `GET /api/v1/permissions` lists `platform.system` to the superadmin, and `PATCH /api/v1/permissions/{id}` refuses every change of it and of `platform.superadmin` with 409 `platform-permission-update-not-allowed` ("The platform permission platform.system can't be changed"; `UserService.updatePermission`). Nothing in `PermissionVM` says so.
+- **kind:** something a screen needs that no call gives.
+- **change:** a flag on `PermissionVM` (`editable`, as a listing has), or the two left out of what is listed for editing.
+- **why:** a screen cannot know which permissions it may offer to edit; it would offer a form whose save can only fail.
+- **meanwhile:** the Permissions screen knows the two names (`permissions/_lib/permission-actions.ts`, `NEVER_CHANGED`) and offers them to look at, with a sentence that nobody can change them.
+- **status:** open
 
 ## Track 60
 

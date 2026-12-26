@@ -1,0 +1,17 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/listings/6b2f8e47847646b18de62337",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#managed-type-kind-mismatch",
+    "status": 409,
+    "instance": "/api/v1/listings/6b2f8e47847646b18de62337",
+    "method": "PATCH",
+    "code": "managed-type-kind-mismatch",
+    "title": "Conflict",
+    "detail": "The managed type 'Bidder profile form.qxloroju' is a Form, but a Catalogue is needed here",
+    "timestamp": "2026-12-26T15:24:15.508535+05:30",
+    "traceId": "207a4cce7c49007f7db4cf3bcf248534"
+  }
+}

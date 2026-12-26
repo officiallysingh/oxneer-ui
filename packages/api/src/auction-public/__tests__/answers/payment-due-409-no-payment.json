@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8ebe847646b18de62455/participants/me/workflow/6b2f8ebe847646b18de62461/payment",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#step-has-no-payment",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f8ebe847646b18de62455/participants/me/workflow/6b2f8ebe847646b18de62461/payment",
+    "method": "GET",
+    "code": "step-has-no-payment",
+    "title": "Conflict",
+    "detail": "Terms and Conditions is not a payment step",
+    "timestamp": "2026-12-26T15:24:07.322728+05:30",
+    "traceId": "ae9ec6902139c77f8f005b9c61c74d10"
+  }
+}

@@ -24,6 +24,7 @@ import { kindInWords, STATE_IN_WORDS } from '../../_lib/step-progress';
 import { closedInWords } from '../../_lib/step-words';
 import { BankStep, SendBankStep } from './BankStep';
 import { FormStep } from './FormStep';
+import { PaymentStep } from './PaymentStep';
 import { bringIntoView, DoneByAuctioneer, DueTime, StepNote, WhyClosed } from './StepNotes';
 import { StepSendButton } from './StepSendButton';
 import { AcceptTerms, TermsStep } from './TermsStep';
@@ -184,8 +185,11 @@ function StepBody({ auction, record, entry, files, work }: OpenStepProps) {
           isSending={work.isSending}
         />
       );
+    case 'PRE_AUCTION_PAYMENT_STEP':
+    case 'POST_AUCTION_PAYMENT_STEP':
+      return <PaymentStep auction={auction} entry={entry} />;
     default:
-      // The payment follows (T40-11). A kind this page does not know stays here for good.
+      // A kind this page does not know.
       return (
         <p data-slot="step-not-here" className="text-sm text-muted-foreground">
           This step can’t be done on this page yet.

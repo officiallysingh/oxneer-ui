@@ -7,6 +7,7 @@ import {
   changeOwnStep,
   completeOwnStep,
   filesOfOwnStep,
+  getOwnPaymentDue,
   getOwnStepForm,
   skipOwnStep,
 } from '../steps';
@@ -442,5 +443,88 @@ describe('the bank details step', () => {
 
     expect(problem.code).toBe('bank-detail-not-found');
     expect(problem.detail).toBe('Bank detail not found');
+  });
+});
+
+describe('what a payment step asks to pay', () => {
+  const DUE = `/api/v1/auctions/${AUCTION}/participants/me/workflow/${STEP}/payment`;
+  const detailsOf = (due: Awaited<ReturnType<typeof getOwnPaymentDue>>) =>
+    due.evaluation?.details as Record<string, unknown>;
+
+  test('an online payment: the sum, and each head with its amount and refund terms as texts', async () => {
+    const { api, backend } = publicClientAnswering('payment-due-200-online.json');
+
+    const due = await getOwnPaymentDue(api, AUCTION, STEP);
+
+    expect(backend.onlyCall.method).toBe('GET');
+    expect(backend.onlyCall.path).toBe(DUE);
+    expect(due).toMatchObject({
+      amount: 818,
+      currency: 'INR',
+      payOffline: false,
+      payableLate: false,
+    });
+    expect(detailsOf(due).EMD).toEqual({
+      description: 'Returned to who does not win',
+      type: 'Deposit',
+      amount: '₹500.00',
+      terms:
+        "Returned if you don't win or the auction doesn't go ahead. Counted towards the price if you win. Kept (forfeited) if you win but don't complete the purchase.",
+    });
+    expect(detailsOf(due).GST).toMatchObject({
+      amount: '₹18.00',
+      terms: 'Returned or kept with Participation fee.',
+    });
+    // The deadline stands among the heads, as a text (BF-40-09).
+    expect(detailsOf(due).deadline).toEqual(expect.any(String));
+  });
+
+  test('a payment made outside the platform says so', async () => {
+    const { api } = publicClientAnswering('payment-due-200-offline.json');
+
+    const due = await getOwnPaymentDue(api, AUCTION, STEP);
+
+    expect(due).toMatchObject({ amount: 250, payOffline: true });
+    expect(due.payment ?? null).toBeNull();
+  });
+
+  test('the winner’s payment is a share of the winning price, in money', async () => {
+    const { api } = publicClientAnswering('payment-due-200-winner.json');
+
+    const due = await getOwnPaymentDue(api, AUCTION, STEP);
+
+    expect(due.amount).toBe(10200);
+    expect(detailsOf(due)['Winning amount']).toMatchObject({ type: 'Price', amount: '₹10200.00' });
+  });
+
+  test('after the award the deposits counted towards the price are taken off: the sum is what is left', async () => {
+    const { api } = publicClientAnswering('payment-due-200-credited.json');
+
+    const due = await getOwnPaymentDue(api, AUCTION, STEP);
+
+    // The price of 10,100 less the deposit of 500. `result` stays the whole of the heads.
+    expect(due.amount).toBe(9600);
+    expect(due.evaluation?.result).toBe(10100);
+    expect(detailsOf(due)).toMatchObject({ credited: '₹500.00', payable: '₹9600.00' });
+  });
+
+  test.each([
+    [
+      'someone without a record in the auction',
+      'payment-due-404-not-joined.json',
+      'participant-not-found',
+    ],
+    [
+      'a step after the auction before the award',
+      'payment-due-404-step-not-opened.json',
+      'workflow-step-not-found',
+    ],
+    ['a step that is no payment', 'payment-due-409-no-payment.json', 'step-has-no-payment'],
+  ])('%s is refused', async (_who, answer, code) => {
+    const { api } = publicClientAnswering(answer);
+
+    const problem = await problemOf(getOwnPaymentDue(api, AUCTION, STEP));
+
+    expect(problem.code).toBe(code);
   });
 });

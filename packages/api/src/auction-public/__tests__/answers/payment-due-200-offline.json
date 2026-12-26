@@ -1,0 +1,68 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8ebe847646b18de62455/participants/me/workflow/6b2f8ebe847646b18de62468/payment",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "amount": 250,
+    "currency": "INR",
+    "evaluation": {
+      "subject": {
+        "id": "6b2f8ebe847646b18de62468",
+        "type": {
+          "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+        },
+        "name": "Office deposit",
+        "description": "Paid at the office.",
+        "order": 3,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": false,
+        "mode": {
+          "OFFLINE": "Offline"
+        },
+        "heads": [
+          {
+            "name": "Deposit",
+            "description": "Returned to who does not win",
+            "type": {
+              "DEPOSIT": "Deposit"
+            },
+            "basis": {
+              "FIXED_AMOUNT": "Fixed Amount"
+            },
+            "value": 250,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": {
+                "REFUNDABLE": "Refundable"
+              },
+              "settlement": {
+                "REFUNDABLE": "Refundable"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      },
+      "result": 250,
+      "description": "Payment Heads evaluated",
+      "details": {
+        "Deposit": {
+          "description": "Returned to who does not win",
+          "type": "Deposit",
+          "amount": "₹250.00",
+          "terms": "Returned if you don't win or the auction doesn't go ahead. Returned after you complete the purchase. Kept (forfeited) if you win but don't complete the purchase."
+        },
+        "deadline": "26 Dec, 2026 4:24PM IST",
+        "deadlineDescription": "Pay anytime on or before Auction start time 26 Dec, 2026 4:24PM IST"
+      }
+    },
+    "payOffline": true,
+    "payableLate": false
+  }
+}

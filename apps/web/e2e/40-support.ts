@@ -943,3 +943,251 @@ export async function givenBankAccountOf(participant: ApiSession, auctionId: str
   });
   return data?.bankDetail ?? null;
 }
+
+// ---------- an auction that asks for payments
+
+/** The payment steps of `publishedAuctionWithPayments`, by the names a participant reads. */
+export const PAYMENT_STEP_NAMES = {
+  online: 'Entry payment',
+  offline: 'Office deposit',
+  winner: 'Winning amount',
+} as const;
+
+/**
+ * A published auction with its terms and three payments: "Entry payment" before the auction,
+ * online and mandatory (an EMD of 500 counted towards the price, a bid security of 2% of the
+ * opening price, a participation fee of 100 and 18% GST on the fee: 818 at the seed's opening
+ * price of 10,000); "Office deposit" before the auction, paid outside the platform and optional
+ * (250); and the winner's "Winning amount" after it, the whole price, within 72 hours.
+ */
+export async function publishedAuctionWithPayments(seed: Seed): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const returned = {
+    noAward: 'REFUNDABLE',
+    settlement: 'REFUNDABLE',
+    unfulfilment: 'NON_REFUNDABLE',
+  } as const;
+  const kept = {
+    noAward: 'NON_REFUNDABLE',
+    settlement: 'NON_REFUNDABLE',
+    unfulfilment: 'NON_REFUNDABLE',
+  } as const;
+
+  await addStep(auctioneer.api, scheduled.id, {
+    phase: 'PRE_AUCTION',
+    type: 'PRE_AUCTION_PAYMENT_STEP',
+    name: PAYMENT_STEP_NAMES.online,
+    description: 'Paid before the start.',
+    mandatory: true,
+    mode: 'ONLINE',
+    heads: [
+      {
+        name: 'EMD',
+        description: 'A security for your bids',
+        value: 500,
+        type: 'DEPOSIT',
+        basis: 'FIXED_AMOUNT',
+        refundTerms: { ...returned, settlement: 'CREDITED' },
+      },
+      {
+        name: 'Bid security',
+        description: 'Two percent of the opening price',
+        value: 2,
+        type: 'DEPOSIT',
+        basis: 'PERCENTAGE_OF_PRICE',
+        refundTerms: returned,
+      },
+      {
+        name: 'Participation fee',
+        description: 'For taking part',
+        value: 100,
+        type: 'FEE',
+        basis: 'FIXED_AMOUNT',
+        refundTerms: kept,
+      },
+      {
+        name: 'GST',
+        description: 'On the fee',
+        value: 18,
+        type: 'TAX',
+        basis: 'PERCENTAGE_OF_HEAD',
+        baseHead: 'Participation fee',
+      },
+    ],
+  });
+  await addStep(auctioneer.api, scheduled.id, {
+    phase: 'PRE_AUCTION',
+    type: 'PRE_AUCTION_PAYMENT_STEP',
+    name: PAYMENT_STEP_NAMES.offline,
+    description: 'Paid at the office.',
+    mandatory: false,
+    mode: 'OFFLINE',
+    heads: [
+      {
+        name: 'Deposit',
+        description: 'Returned to who does not win',
+        value: 250,
+        type: 'DEPOSIT',
+        basis: 'FIXED_AMOUNT',
+        refundTerms: returned,
+      },
+    ],
+  });
+  // A deposit counted towards the price needs a payment after the auction that collects it.
+  const rules = await auctioneer.api.POST('/api/v1/auctions/{id}/post-auction-rules', {
+    params: { path: { id: scheduled.id } },
+    body: {
+      steps: [
+        {
+          type: 'POST_AUCTION_PAYMENT_STEP',
+          name: PAYMENT_STEP_NAMES.winner,
+          description: 'The price, less the EMD.',
+          mandatory: true,
+          mode: 'OFFLINE',
+          deadline: 'PT72H',
+          heads: [
+            {
+              name: 'Price',
+              description: 'The winning price',
+              value: 100,
+              type: 'PRICE',
+              basis: 'PERCENTAGE_OF_PRICE',
+              refundTerms: { unfulfilment: 'REFUNDABLE' },
+            },
+          ],
+        },
+      ],
+      reminderLeads: ['PT1H'],
+      missedDeadlineAction: 'AWAIT_DECISION',
+    },
+  });
+  if (rules.error) throw new Error(`The rules after the close answered ${rules.response.status}.`);
+
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
+  return { ...scheduled, status: 'PUBLISHED' };
+}
+
+/** The steps of `awardedAuctionWithCreditedDeposit`, by the names a participant reads. */
+export const CREDITED_STEP_NAMES = { deposit: 'EMD', winner: 'Winning amount' } as const;
+
+/** What the EMD of `awardedAuctionWithCreditedDeposit` is: counted towards the price at the award. */
+export const CREDITED_DEPOSIT = 500;
+
+async function untilStatusIs(
+  auctioneer: ApiSession,
+  auctionId: string,
+  status: SeededAuction['status'],
+): Promise<void> {
+  const giveUpAt = Date.now() + GIVE_UP_AFTER_MS;
+  while ((await statusOfSeeded(auctioneer, auctionId)) !== status) {
+    if (Date.now() > giveUpAt)
+      throw new Error(`The auction ${auctionId} did not become ${status}.`);
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_AFTER_MS));
+  }
+}
+
+export interface AwardedWithCredit extends SeededAuction {
+  /** The price the winner offered, which the award is at. */
+  price: number;
+}
+
+/**
+ * An auction of its own, run to its award: before it a deposit "EMD" of 500 that counts towards
+ * the price, paid outside the platform; after it the winner's "Winning amount", the whole price.
+ * `winner` joins, the auctioneer enters their deposit, they place the one offer, and the
+ * backend's clock closes the auction and awards it to them (half a minute in all).
+ */
+export async function awardedAuctionWithCreditedDeposit(
+  seed: Seed,
+  winner: ApiSession,
+): Promise<AwardedWithCredit> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const draft = await seed.auction('DRAFT');
+  // With the reminders a step that is due at the start needs, which adding one step cannot say.
+  const before = await auctioneer.api.POST('/api/v1/auctions/{id}/pre-auction-rules', {
+    params: { path: { id: draft.id } },
+    body: {
+      steps: [
+        {
+          type: 'PRE_AUCTION_PAYMENT_STEP',
+          name: CREDITED_STEP_NAMES.deposit,
+          description: 'A security for your bids.',
+          mandatory: true,
+          mode: 'OFFLINE',
+          heads: [
+            {
+              name: 'EMD',
+              description: 'Counts towards the price',
+              value: CREDITED_DEPOSIT,
+              type: 'DEPOSIT',
+              basis: 'FIXED_AMOUNT',
+              refundTerms: {
+                noAward: 'REFUNDABLE',
+                settlement: 'CREDITED',
+                unfulfilment: 'NON_REFUNDABLE',
+              },
+            },
+          ],
+        },
+      ],
+      reminderLeads: ['PT1S'],
+    },
+  });
+  if (before.error)
+    throw new Error(`The rules before the start answered ${before.response.status}.`);
+  const rules = await auctioneer.api.POST('/api/v1/auctions/{id}/post-auction-rules', {
+    params: { path: { id: draft.id } },
+    body: {
+      steps: [
+        {
+          type: 'POST_AUCTION_PAYMENT_STEP',
+          name: CREDITED_STEP_NAMES.winner,
+          description: 'The price, less the EMD.',
+          mandatory: true,
+          mode: 'OFFLINE',
+          deadline: 'PT72H',
+          heads: [
+            {
+              name: 'Price',
+              description: 'The winning price',
+              value: 100,
+              type: 'PRICE',
+              basis: 'PERCENTAGE_OF_PRICE',
+              refundTerms: { unfulfilment: 'REFUNDABLE' },
+            },
+          ],
+        },
+      ],
+      reminderLeads: ['PT1H'],
+      missedDeadlineAction: 'AWAIT_DECISION',
+    },
+  });
+  if (rules.error) throw new Error(`The rules after the close answered ${rules.response.status}.`);
+  await publishDraft(auctioneer, draft.id, {
+    rules: OPEN_OFFERS,
+    startTime: startsSoon(),
+    takesOffersFor: 'PT15S',
+    // Entry until the close: joining and the deposit do not race the start.
+    entryClose: 'AT_CLOSE',
+  });
+
+  const participantId = await join(winner, draft.id);
+  const { data: visible } = await winner.api.GET('/api/v1/auctions/{id}/visible', {
+    params: { path: { id: draft.id } },
+  });
+  const depositId = visible?.workflow?.find(
+    (step) => step.name === CREDITED_STEP_NAMES.deposit,
+  )?.id;
+  if (!depositId) throw new Error(`The auction ${draft.id} shows no deposit step.`);
+  await recordDepositFor(
+    auctioneer,
+    { auctionId: draft.id, participantId, stepId: depositId },
+    'Cheque 000500',
+  );
+
+  await untilLive(auctioneer, draft.id);
+  const price = await placeLowestOffer(winner, draft.id);
+  await untilStatusIs(auctioneer, draft.id, 'AWARDED');
+  return { ...draft, status: 'AWARDED', price };
+}

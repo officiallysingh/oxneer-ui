@@ -1,0 +1,145 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8ebe847646b18de62455/participants/me/workflow/6b2f8ebe847646b18de62465/payment",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "amount": 818,
+    "currency": "INR",
+    "evaluation": {
+      "subject": {
+        "id": "6b2f8ebe847646b18de62465",
+        "type": {
+          "PRE_AUCTION_PAYMENT_STEP": "Pre Auction Payment Step"
+        },
+        "name": "Entry payment",
+        "description": "Paid online before the start.",
+        "order": 2,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "mode": {
+          "ONLINE": "Online"
+        },
+        "heads": [
+          {
+            "name": "EMD",
+            "description": "Returned to who does not win",
+            "type": {
+              "DEPOSIT": "Deposit"
+            },
+            "basis": {
+              "FIXED_AMOUNT": "Fixed Amount"
+            },
+            "value": 500,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": {
+                "REFUNDABLE": "Refundable"
+              },
+              "settlement": {
+                "CREDITED": "Credited"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          },
+          {
+            "name": "Bid security",
+            "description": "Two percent of the opening price",
+            "type": {
+              "DEPOSIT": "Deposit"
+            },
+            "basis": {
+              "PERCENTAGE_OF_PRICE": "Percentage of Price"
+            },
+            "value": 2,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": {
+                "REFUNDABLE": "Refundable"
+              },
+              "settlement": {
+                "REFUNDABLE": "Refundable"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          },
+          {
+            "name": "GST",
+            "description": "On the fee",
+            "type": {
+              "TAX": "Tax"
+            },
+            "basis": {
+              "PERCENTAGE_OF_HEAD": "Percentage of Head"
+            },
+            "value": 18,
+            "baseHead": "Participation fee",
+            "refundTerms": null
+          },
+          {
+            "name": "Participation fee",
+            "description": "For taking part",
+            "type": {
+              "FEE": "Fee"
+            },
+            "basis": {
+              "FIXED_AMOUNT": "Fixed Amount"
+            },
+            "value": 100,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": {
+                "NON_REFUNDABLE": "Non-refundable"
+              },
+              "settlement": {
+                "NON_REFUNDABLE": "Non-refundable"
+              },
+              "unfulfilment": {
+                "NON_REFUNDABLE": "Non-refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      },
+      "result": 818,
+      "description": "Payment Heads evaluated",
+      "details": {
+        "EMD": {
+          "description": "Returned to who does not win",
+          "type": "Deposit",
+          "amount": "₹500.00",
+          "terms": "Returned if you don't win or the auction doesn't go ahead. Counted towards the price if you win. Kept (forfeited) if you win but don't complete the purchase."
+        },
+        "Bid security": {
+          "description": "Two percent of the opening price",
+          "type": "Deposit",
+          "amount": "₹200.00",
+          "terms": "Returned if you don't win or the auction doesn't go ahead. Returned after you complete the purchase. Kept (forfeited) if you win but don't complete the purchase."
+        },
+        "GST": {
+          "description": "On the fee",
+          "type": "Tax",
+          "amount": "₹18.00",
+          "terms": "Returned or kept with Participation fee."
+        },
+        "Participation fee": {
+          "description": "For taking part",
+          "type": "Fee",
+          "amount": "₹100.00",
+          "terms": "A fee: never returned."
+        },
+        "deadline": "26 Dec, 2026 4:24PM IST",
+        "deadlineDescription": "Pay anytime on or before Auction start time 26 Dec, 2026 4:24PM IST"
+      }
+    },
+    "payOffline": false,
+    "payableLate": false
+  }
+}

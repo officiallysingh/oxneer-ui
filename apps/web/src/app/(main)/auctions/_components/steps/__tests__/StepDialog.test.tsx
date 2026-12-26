@@ -3,6 +3,7 @@ import {
   ApiProblem,
   filesOfAuction,
   getDefinitionRevision,
+  getOwnPaymentDue,
   getOwnStepForm,
   listBanks,
   listOwnBankAccounts,
@@ -39,11 +40,18 @@ import {
   formWith,
   PROFILE,
 } from '../../../_testing/form-fixture';
+import {
+  auctionWithPayments,
+  ONLINE,
+  ONLINE_DUE,
+  WINNING,
+} from '../../../_testing/payment-fixture';
 import { StepDialog } from '../StepDialog';
 
 jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
   getOwnStepForm: jest.fn(),
+  getOwnPaymentDue: jest.fn(),
   getDefinitionRevision: jest.fn(),
   listOwnBankAccounts: jest.fn(),
   listBanks: jest.fn(),
@@ -54,6 +62,7 @@ jest.mock('../../../_hooks/useReader', () => ({
 }));
 
 const readForm = jest.mocked(getOwnStepForm);
+const readDue = jest.mocked(getOwnPaymentDue);
 const readDefinition = jest.mocked(getDefinitionRevision);
 const readAccounts = jest.mocked(listOwnBankAccounts);
 const readBanks = jest.mocked(listBanks);
@@ -155,6 +164,7 @@ beforeEach(() => {
   onClose.mockReset();
   onDraft.mockReset();
   readForm.mockReset().mockResolvedValue(formWith());
+  readDue.mockReset().mockResolvedValue(ONLINE_DUE);
   readDefinition.mockReset().mockResolvedValue(FORM_DEFINITION);
   readAccounts.mockReset().mockResolvedValue([SAVINGS, CURRENT]);
   readBanks.mockReset().mockResolvedValue(BANKS);
@@ -285,8 +295,34 @@ describe('the step dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test('a kind the page cannot do says so', () => {
-    show({ stepId: DEPOSIT });
+  test('a payment is read in the dialog: what it is made of and what is due', async () => {
+    const paying = recordWith('NA', { [TERMS]: 'COMPLETED', [ONLINE]: 'PENDING' });
+
+    show({ auction: auctionWithPayments(), record: paying, stepId: ONLINE });
+
+    expect(await screen.findByRole('list', { name: 'What this payment is made of' })).toBeVisible();
+    expect(readDue).toHaveBeenCalledWith(expect.anything(), 'a1', ONLINE);
+    expect(slot('payment-total')).toHaveTextContent('₹818.00');
+    expect(slot('step-not-here')).not.toBeInTheDocument();
+    // Nothing is sent from a payment step here: paying comes with its own screen.
+    expect(
+      within(dialog()).queryByRole('button', { name: /Send|Pay|Save/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('the winner’s payment after the auction is a payment too', () => {
+    show({ auction: auctionWithPayments(), record: null, stepId: WINNING });
+
+    expect(slot('payment-step')).toHaveTextContent('100% of the winning price');
+  });
+
+  test('a kind the page does not know says so', () => {
+    const auction = auctionWithTerms(WRITTEN);
+    const workflow = auction.workflow!.map((step) =>
+      step.id === DEPOSIT ? { ...step, type: { KYC_STEP: 'KYC' } } : step,
+    );
+
+    show({ auction: { ...auction, workflow } as unknown as Auction, stepId: DEPOSIT });
 
     expect(slot('step-not-here')).toBeInTheDocument();
   });

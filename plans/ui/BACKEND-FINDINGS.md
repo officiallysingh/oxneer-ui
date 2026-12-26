@@ -907,6 +907,37 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** the form does not send an empty answer: it says "Answer the form before you send it." (`_lib/step-form.ts`, `answersToSend`). So a form of only optional fields needs one answer on this page too.
 - **status:** open
 
+### BF-40-09
+
+- **found:** 2026-12-26, T40-11, a probe on a published auction with an online and an offline payment before it, and on awarded auctions (`GET /api/v1/auctions/{id}/participants/me/workflow/{stepId}/payment`; the answers are kept in `packages/api/src/auction-public/__tests__/answers/payment-due-*.json`). The answer's `amount` and `evaluation.result` are numbers. Everything else a payer reads stands in `evaluation.details`, a free map:
+  - **the heads and four other things share one map.** Each head is a key by its name (`"EMD": { description, type, amount, terms }`), beside the keys `deadline`, `deadlineDescription` and, after the award, `credited` and `payable`. A head an auctioneer names "deadline" or "credited" takes the place of that entry, and a client tells a head from the rest only by reading the step's heads again.
+  - **the amounts are texts in a format of the backend's own:** `"amount": "₹10200.00"`, `"credited": "₹500.00"`, `"payable": "₹9600.00"`: a symbol, no digit grouping. No number says what one head costs, nor what was credited.
+  - **the deadline is a text too:** `"deadline": "29 Dec, 2026 3:38PM IST"`, no instant. And `deadlineDescription` loses a time under a day: with the step's deadline `PT3S` (the seed's UNFULFILLED auction) it reads `Pay within  after the Award, by 26 Dec, 2026 3:24PM IST` (nothing where the time was).
+  - **a paid step answers as an unpaid one.** After the auctioneer entered the payment (the step COMPLETED, the record's evidence `OFFLINE_PAYMENT`), the answer is the same to the letter: `amount` 818, no `payment`, nothing that says it is paid.
+- **kind:** the backend's answer is hard to use, and wrong in one sentence (the lost duration).
+- **change:** answer the heads as a list of their own, in the step's order, each with its amount as a number and its terms; `credited` and `payable` as numbers beside `amount`; the deadline as an instant (the record's step already has one for a step after the award); say in the answer what was paid and how once the step is paid or reported.
+- **why:** a screen that shows money formats it once, the same way everywhere, and it cannot from a text; a head's name must not be able to collide with the answer's own fields; and "to pay ₹818.00" on a step that is paid is wrong.
+- **meanwhile:** `_lib/payment-due.ts` reads a head's entry by the head's name from the step's own list, writes a text that is plainly an amount again as this app writes money (`moneyOfText`; any other text is shown as it came), and takes the sum from `amount`. The due time is the one the checklist already shows (the record's `dueAt`, or the auction's start); the answer's two deadline texts are not shown. Whether a step is paid is read from the person's record: the sum is called "Paid" or "Reported as paid" by the step's state, with the reference and the day from its evidence.
+- **status:** open
+
+### BF-40-10
+
+- **found:** 2026-12-26, T40-11. A payment step was added with its heads in the order EMD, Bid security, Participation fee, GST (GST a percentage of the fee). `GET /auctions/{id}/visible` and the payment-due answer both give them as EMD, Bid security, GST, Participation fee: the heads are kept as a set (`PaymentStep.heads` is a `Set<PaymentHead>`), so the order an auctioneer gave is lost and a tax can stand before the head it is taken of.
+- **kind:** the backend looks wrong.
+- **change:** keep the heads in the order they were given (a list, their names still unique), and answer them so everywhere.
+- **why:** an auctioneer orders the parts of a payment as a payer should read them: the deposit first, a tax under its fee. The auctioneer's own setup screens (track 20) show the same shuffled order.
+- **meanwhile:** the auction page keeps the backend's order but puts a head taken of another directly after that head (`headsOf` in `_lib/payment-due.ts`).
+- **status:** open
+
+### BF-40-11
+
+- **found:** 2026-12-26, T40-11. The payment-due call answers only for a participant the step is open for: a visitor gets 401, someone signed in who has not joined 404 `participant-not-found`, a participant who is not the winner 404 `workflow-step-not-found` for a step after the auction. `GET /auctions/{id}/visible` gives a step's heads as they are defined (`basis`, `value`, `baseHead`), no amount.
+- **kind:** a screen needs something no call gives.
+- **change:** let someone who can read the auction read what a payment before it costs before they join: the amounts of the heads and their sum, either in `/visible` or from the payment-due call without a record. (The opening price they are taken of is public.)
+- **why:** what it costs to take part is the first thing a person weighs before joining, and joining is what the page asks them to do first.
+- **meanwhile:** a reader who has not joined reads each head as it is defined: a fixed amount in money, "2% of the opening price", "18% of Participation fee", with the refund terms in the backend's own sentences (written again in `termsAsDefined`, since only the payment-due answer carries them), and no sum. The page works nothing out itself.
+- **status:** open
+
 ## Track 50
 
 (none yet)

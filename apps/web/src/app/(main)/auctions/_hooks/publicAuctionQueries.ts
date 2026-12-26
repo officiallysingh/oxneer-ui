@@ -2,6 +2,7 @@
 import {
   filesOfAuction,
   getOwnParticipant,
+  getOwnPaymentDue,
   getOwnStepForm,
   getVisibleAuction,
   isApiProblem,
@@ -93,5 +94,15 @@ export const publicAuctionQueries = {
     queryOptions({
       queryKey: ['visible-auctions', 'step-form', reader, auctionId, stepId] as const,
       queryFn: () => getOwnStepForm(api, auctionId, stepId),
+    }),
+  /**
+   * What one of the reader's payment steps asks them to pay now. Only for a step that is open
+   * for them. It is read whenever the step is opened: the award takes the deposits counted
+   * towards the price off the winner's payment, and a deadline passes.
+   */
+  paymentDue: (auctionId: string, stepId: string, reader: Reader) =>
+    queryOptions({
+      queryKey: ['visible-auctions', 'payment-due', reader, auctionId, stepId] as const,
+      queryFn: () => getOwnPaymentDue(api, auctionId, stepId),
     }),
 };

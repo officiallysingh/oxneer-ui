@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8ebf847646b18de624a6/participants/me/workflow/6b2f8ebf847646b18de6252c/payment",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "amount": 10200,
+    "currency": "INR",
+    "evaluation": {
+      "subject": {
+        "id": "6b2f8ebf847646b18de6252c",
+        "type": {
+          "POST_AUCTION_PAYMENT_STEP": "Post Auction Payment Step"
+        },
+        "name": "Winning amount",
+        "description": "Post Auction Payment Step",
+        "order": 1,
+        "phase": {
+          "POST_AUCTION": "Post Auction"
+        },
+        "mandatory": true,
+        "deadline": "PT72H",
+        "mode": {
+          "OFFLINE": "Offline"
+        },
+        "heads": [
+          {
+            "name": "Winning amount",
+            "description": "The price",
+            "type": {
+              "PRICE": "Price"
+            },
+            "basis": {
+              "PERCENTAGE_OF_PRICE": "Percentage of Price"
+            },
+            "value": 100,
+            "baseHead": null,
+            "refundTerms": {
+              "noAward": null,
+              "settlement": null,
+              "unfulfilment": {
+                "REFUNDABLE": "Refundable"
+              }
+            }
+          }
+        ],
+        "participantOnly": false
+      },
+      "result": 10200,
+      "description": "Payment Heads evaluated",
+      "details": {
+        "Winning amount": {
+          "description": "The price",
+          "type": "Price",
+          "amount": "₹10200.00",
+          "terms": "Returned if you win but don't complete the purchase."
+        },
+        "deadline": "29 Dec, 2026 3:24PM IST",
+        "deadlineDescription": "Pay within 3 Days after the Award, by 29 Dec, 2026 3:24PM IST"
+      }
+    },
+    "payOffline": true,
+    "payableLate": false
+  }
+}

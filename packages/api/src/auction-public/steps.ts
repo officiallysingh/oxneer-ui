@@ -111,3 +111,32 @@ export async function getOwnStepForm(
 export function filesOfOwnStep(auctionId: string, stepId: string): FilePlace {
   return { address: `/api/v1/auctions/${auctionId}/participants/me/workflow/${stepId}/blobs` };
 }
+
+/**
+ * What a payment step asks the caller to pay now. `amount` is the sum to pay: before the auction
+ * the step's amount, after it the winner's instalment less the deposits counted towards the
+ * price. `evaluation.details` holds, by each head's name, its amount and refund terms as texts,
+ * and beside them `deadline`, `deadlineDescription` and, after the award, `credited` and
+ * `payable` (BF-40-09). `payOffline`: the payment is made outside the platform and reported;
+ * `payableLate`: the deadline has passed and paying still works.
+ */
+export type OwnPaymentDue =
+  operations['get-self-participant-workflow-step-payment-due']['responses'][200]['content']['application/json'];
+
+/**
+ * Reads it; nothing changes, and it is answered after the deadline too. Only for a step opened
+ * for the caller: `participant-not-found` (404) without a record in the auction,
+ * `workflow-step-not-found` (404) for a step after the auction before the caller is awarded,
+ * `step-has-no-payment` (409) for a step of another kind.
+ */
+export async function getOwnPaymentDue(
+  api: Api,
+  auctionId: string,
+  stepId: string,
+): Promise<OwnPaymentDue> {
+  return dataOf(
+    await api.GET('/api/v1/auctions/{id}/participants/me/workflow/{stepId}/payment', {
+      params: { path: { id: auctionId, stepId } },
+    }),
+  );
+}

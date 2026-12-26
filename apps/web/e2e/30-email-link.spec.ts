@@ -2,9 +2,7 @@
  * The view opened from an auctioneer's email (ui-status C.6; guide, "Links in emails"), on the
  * real backend: the link of a real mail in the sink names the participant and the step, and its
  * address opens the participants with that person's detail on that step.
- *
- * A mail's link is `<frontend>/<Base64 of the path>`. The route that decodes it is track 40's
- * (T40-06), so the journey decodes the segment itself and opens the path the backend wrote.
+ * How a mail's link is read is said in `30-mail.ts`.
  */
 import type { Page } from '@playwright/test';
 
@@ -13,34 +11,13 @@ import { ROUTES } from '@/lib/routes';
 import { awardedAuction, WINNERS_STEP_NAME } from './30-award';
 import { answerForm, auctionWithWorkedSteps, FORM_STEP_NAME } from './30-detail';
 import { detailOf, progressOf, stepOf } from './30-detail-page';
+import { pathMailedFor } from './30-mail';
 import { expect, test } from './support/fixtures';
-import { inboxOf, type Inbox, type Mail } from './support/mail';
+import { inboxOf } from './support/mail';
 import { seedRole, seedStaffUser } from './support/seed/users';
 
 const WAIT_FOR_A_DEADLINE_MS = 40_000;
 const A_STEP_THAT_NEVER_WAS = '000000000000000000000000';
-
-/** The administration path a mail's link leads to, decoded as the app's own route would. */
-function adminPathIn(mail: Mail): string | null {
-  for (const link of mail.links) {
-    const segment = decodeURIComponent(new URL(link).pathname.slice(1));
-    const path = Buffer.from(segment, 'base64').toString('utf8');
-    if (path.startsWith(`${ROUTES.admin}/auctions/`)) return path;
-  }
-  return null;
-}
-
-/**
- * The path of the next mail with this subject that names this participant. The worker's
- * auctioneer is named on every auction of the worker, so a mail of another one may come first.
- */
-async function pathMailedFor(inbox: Inbox, subjectHas: string, participantId: string) {
-  for (let read = 0; read < 10; read += 1) {
-    const path = adminPathIn(await inbox.next(subjectHas));
-    if (path?.includes(participantId)) return path;
-  }
-  throw new Error(`No mail "${subjectHas}" names the participant ${participantId}.`);
-}
 
 function viewOf(auctionId: string): string {
   return `${ROUTES.admin}/auctions/${auctionId}/view`;

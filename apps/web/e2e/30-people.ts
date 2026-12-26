@@ -17,7 +17,8 @@ import type { Seed, SeededAuction, SeededUser } from './support/seed';
 import { seedParticipant } from './support/seed/users';
 import type { ApiSession } from './support/session';
 
-const DEPOSIT = 'Earnest money deposit';
+export const DEPOSIT = 'Earnest money deposit';
+export const DEPOSIT_REFERENCE = 'UTR 402911837465';
 
 export interface AuctionWithPeople {
   auction: SeededAuction;
@@ -37,7 +38,7 @@ export interface AuctionWithPeople {
 }
 
 /** A deposit paid outside the platform: the participant reports it, the auctioneer confirms it. */
-const DEPOSIT_STEP: WorkflowStepInput = {
+export const DEPOSIT_STEP: WorkflowStepInput = {
   type: 'PRE_AUCTION_PAYMENT_STEP',
   name: DEPOSIT,
   mandatory: true,
@@ -79,7 +80,8 @@ export async function acceptTerms(
   if (error) throw new Error(`Accepting the terms was refused: ${JSON.stringify(error)}`);
 }
 
-async function reportDeposit(
+/** Reports the deposit as paid outside the platform: it then waits for the auctioneer. */
+export async function reportDeposit(
   participant: ApiSession,
   auctionId: string,
   depositStepId: string,
@@ -89,7 +91,7 @@ async function reportDeposit(
     body: {
       id: depositStepId,
       type: 'PRE_AUCTION_PAYMENT_STEP',
-      reference: 'UTR 402911837465',
+      reference: DEPOSIT_REFERENCE,
       paidAt: new Date(Date.now() - 60_000).toISOString(),
       receiptBlobIds: [],
     },

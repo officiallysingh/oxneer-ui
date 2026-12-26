@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/workflow/6b2f8084847646b18de5951c/form",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#workflow-step-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f8084847646b18de5951c/participants/6b2f8084847646b18de59541/workflow/6b2f8084847646b18de5951c/form",
+    "method": "GET",
+    "code": "workflow-step-not-found",
+    "title": "Not Found",
+    "detail": "Requested Workflow Step not found",
+    "timestamp": "2026-12-26T14:23:25.105333+05:30",
+    "traceId": "b79ebac0364d6e974b54a34cdfe115fc"
+  }
+}

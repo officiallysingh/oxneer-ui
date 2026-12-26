@@ -1,7 +1,7 @@
 'use client';
 
 import { RefreshCw } from 'lucide-react';
-import type { Auction } from '@oxneer/api';
+import type { Auction, Participant } from '@oxneer/api';
 import { Button, cn } from '@oxneer/ui';
 
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
@@ -12,6 +12,7 @@ import { DataTable } from '@/components/common/data-table';
 
 import { useInviteDialog } from '../../_hooks/useInviteDialog';
 import { useInviteWindow } from '../../_hooks/useInviteWindow';
+import { useOpenedParticipant } from '../../_hooks/useOpenedParticipant';
 import { useParticipantRowActions } from '../../_hooks/useParticipantRowActions';
 import { usePeopleFilters } from '../../_hooks/usePeopleFilters';
 import { usePeopleTable } from '../../_hooks/usePeopleTable';
@@ -22,6 +23,7 @@ import {
   type PeopleFilters,
 } from '../../_lib/people-filters';
 import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from '../../_lib/people-list';
+import { ParticipantDetailSheet } from './detail/ParticipantDetailSheet';
 import { InviteButton } from './invite/InviteButton';
 import { InviteDialog } from './invite/InviteDialog';
 import { InviteWindowNote } from './invite/InviteWindowNote';
@@ -53,6 +55,10 @@ export function PeopleTab({ auction }: { auction: Auction }) {
   const invite = useInviteWindow(auction, list.steps);
   const inviteDialog = useInviteDialog(invite.isOffered);
   const { actions, rowActions } = useParticipantRowActions(auction, invite.window.state === 'open');
+  const opened = useOpenedParticipant();
+  const openDetail = (participant: Participant) => {
+    if (participant.id) opened.open(participant.id);
+  };
   // An open form stays when invitations close by this device's clock: the backend decides.
   const showsInviteDialog =
     inviteDialog.isOpen && invite.mayInvite && invite.window.state !== 'none';
@@ -112,6 +118,7 @@ export function PeopleTab({ auction }: { auction: Auction }) {
           isLoading={list.isLoading}
           hideSearch
           getRowId={(participant) => participant.id ?? ''}
+          onRowClick={openDetail}
           manualSorting
           sorting={tableSortOf(list.sort)}
           onSortingChange={(sorting) => list.setSort(sortOfTable(sorting))}
@@ -145,12 +152,24 @@ export function PeopleTab({ auction }: { auction: Auction }) {
             />
           }
           renderMobileCard={(participant) => (
-            <ParticipantCard participant={participant} steps={list.steps} rowActions={rowActions} />
+            <ParticipantCard
+              participant={participant}
+              steps={list.steps}
+              rowActions={rowActions}
+              onOpen={openDetail}
+            />
           )}
         />
       )}
 
       <ParticipantActionDialogs actions={actions} />
+
+      <ParticipantDetailSheet
+        auction={auction}
+        participantId={opened.participantId}
+        stepId={opened.stepId}
+        onClose={opened.close}
+      />
 
       {showsInviteDialog && (
         <InviteDialog auction={auction} window={invite.window} onClose={inviteDialog.close} />

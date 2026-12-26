@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de59559",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#authorization-denied-exception",
+    "status": 403,
+    "instance": "/api/v1/users/e2e_worked.zmytxzdh/bank-details/6b2f8084847646b18de59559",
+    "method": "GET",
+    "code": "authorization-denied-exception",
+    "title": "Forbidden",
+    "detail": "Access Denied",
+    "timestamp": "2026-12-26T14:23:26.497555+05:30",
+    "traceId": "628b5fbba2b4827198e4830a47a04d65"
+  }
+}

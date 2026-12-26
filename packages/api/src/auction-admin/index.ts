@@ -7,4 +7,5 @@
 export * from './auction';
 export * from './audit';
 export * from './invitations';
+export * from './participant-steps';
 export * from './participants';

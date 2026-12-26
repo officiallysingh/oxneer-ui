@@ -2,7 +2,16 @@
  * What the view reads about the participants of an auction. Every key starts with the view's own
  * (`auctionViewQueries.of`), so a change to the auction's people is read again with the view.
  */
-import { listAuctionSteps, listParticipants, type ParticipantQuery } from '@oxneer/api';
+import {
+  filesOfParticipantStep,
+  getBankAccountOf,
+  getParticipant,
+  getStepFormAnswers,
+  listAuctionSteps,
+  listFiles,
+  listParticipants,
+  type ParticipantQuery,
+} from '@oxneer/api';
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -36,6 +45,69 @@ export const participantQueries = {
         return page.page.totalRecords;
       },
       refetchInterval: intervalWhile(canStillChange),
+    }),
+  /** One participant with every step's progress: what the detail shows. Read again like the list. */
+  one: (auctionId: string, participantId: string, canStillChange: boolean) =>
+    queryOptions({
+      queryKey: ['auctions', 'view', auctionId, 'participants', 'one', participantId] as const,
+      queryFn: () => getParticipant(api, auctionId, participantId),
+      refetchInterval: intervalWhile(canStillChange),
+    }),
+  /**
+   * The answers a participant gave to a step's form. `asOf` is when the step last changed, so
+   * that answers given again are read again.
+   */
+  formAnswers: (auctionId: string, participantId: string, stepId: string, asOf: string | null) =>
+    queryOptions({
+      queryKey: [
+        'auctions',
+        'view',
+        auctionId,
+        'participants',
+        'one',
+        participantId,
+        'form',
+        stepId,
+        asOf,
+      ] as const,
+      queryFn: () => getStepFormAnswers(api, auctionId, participantId, stepId),
+    }),
+  /** Every file uploaded for one step of a participant, oldest first. */
+  stepFiles: (auctionId: string, participantId: string, stepId: string, asOf: string | null) =>
+    queryOptions({
+      queryKey: [
+        'auctions',
+        'view',
+        auctionId,
+        'participants',
+        'one',
+        participantId,
+        'files',
+        stepId,
+        asOf,
+      ] as const,
+      queryFn: () => listFiles(api, filesOfParticipantStep(auctionId, participantId, stepId)),
+    }),
+  /**
+   * The refund account as the participant's profile has it now, for its cancelled cheque. Asked
+   * for each time the cheque is opened: the participant may change or delete the account.
+   */
+  bankAccount: (auctionId: string, username: string, bankDetailId: string) =>
+    queryOptions({
+      queryKey: [
+        'auctions',
+        'view',
+        auctionId,
+        'participants',
+        'bank-account',
+        username,
+        bankDetailId,
+      ] as const,
+      queryFn: () => getBankAccountOf(api, username, bankDetailId),
+      // Nothing of an earlier opening is shown first: it may be the account before a change.
+      staleTime: 0,
+      gcTime: 0,
+      retry: false,
     }),
   /**
    * The steps of the auction: their names, and which must be done before the start. The setup is

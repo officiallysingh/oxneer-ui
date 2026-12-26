@@ -82,6 +82,9 @@ export function requestedStep(raw: string | null): WizardStepId {
   return WIZARD_STEPS.find((step) => step.id === requested)?.id ?? 1;
 }
 
+/** "Review and publish": the one place an auction is published from. */
+export const REVIEW_STEP: WizardStepId = 6;
+
 /** The address of an auction's setup, opened at one of its steps. */
 export function setupPath(auctionId: string, step?: WizardStepId): string {
   const path = `/admin/auctions/${auctionId}/edit`;

@@ -35,7 +35,8 @@ async function statusNowOf(auctionId: string): Promise<string | null> {
  * Cancelling, deleting and moving on an auction from the list, each with its message. Whatever shows
  * auctions is read again afterwards, also after a refusal: a refused action means the auction
  * is no longer what the row showed (a job moved it, or someone else acted first). Publishing
- * has a dialog and a hook of its own (`usePublishAuction`): it has a question to ask.
+ * is not among them: an auction is published from its review, where what publishing freezes
+ * can be read first (`usePublishAuction`), and the list only leads there.
  */
 export function useAuctionActions() {
   const queryClient = useQueryClient();

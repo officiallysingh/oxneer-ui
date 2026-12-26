@@ -547,11 +547,14 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-24 The row leads to the review; an auction is published in one place
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Why:** publishing freezes the setup, and the only way back is to cancel the auction. The review is where everything that is frozen can be read first, with what is missing and the question the platform may ask. A second way to publish, from a row, skips that reading.
-- **Files:** `page.tsx` (the row's handler), `_lib/auction-actions.ts`, the list's components and tests, `e2e/20-list-actions.spec.ts`. `PublishDialog.tsx` stays as the review's dialog.
-- **Do:** the row's item is "Review and publish" and opens the wizard at the review, for a draft as for a scheduled auction: a draft's review says what is missing, which a disabled item with a reason said less well.
-- **Done when:** no auction is published from the list; the journey publishes through the review; typecheck, lint and the touched tests pass; the row's menu is looked at, dark at 1440 and light at 390.
+- **Done:**
+  - The row's item is "Review and publish" and opens the wizard at the review (`REVIEW_STEP` in `_lib/wizard/steps.ts`). The list holds no publish dialog any more; `PublishDialog` is the review's alone.
+  - The table of actions (`_lib/auction-actions.ts`) is unchanged, because lane 30's view reads it: a draft's item stays disabled with "Set its schedule first", so a row and the view of one auction still agree. Lane 30's view already names the action "Review and publish" and leads to the same place.
+  - Journeys: `20-list-actions` goes row, review, dialog, and checks that a published row offers the item no more; an auction with something missing is led to the review, which says what and offers no publishing. The second journey of the old dialog ("asks nothing") was the same as `20-review`'s and is gone. `openPublishDialog` of `20-support.ts` takes the same way, so `20-clock` and `20-sealed` publish through the review too.
+- **Seen on the way, not changed:** inside the wizard, going from the review to a screen does not change the address (`?step=6` stays), so a reload returns to the review.
+- **Checked:** `20-list-actions`, `20-clock`, `20-sealed` and `20-review` pass on the real backend (22 journeys); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390, a scheduled and a draft row: the item fits the menu on one line, no overflow, console empty.
 
 ### T20-25 A saved rule or step reads in the platform's words
 

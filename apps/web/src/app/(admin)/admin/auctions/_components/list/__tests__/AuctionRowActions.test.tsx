@@ -26,7 +26,7 @@ const handlers: AuctionRowHandlers = {
   onView: jest.fn(),
   onEdit: jest.fn(),
   onSchedule: jest.fn(),
-  onPublish: jest.fn(),
+  onReviewAndPublish: jest.fn(),
   onCancel: jest.fn(),
   onDelete: jest.fn(),
   busyIds: new Set(),
@@ -67,25 +67,25 @@ async function menuItemsOf(status: Parameters<typeof auctionIn>[0], waitFor?: st
 describe('the actions of a row, for someone who may do everything', () => {
   beforeEach(() => signedInWith(['platform.superadmin']));
 
-  test('a scheduled auction: its setup, publishing, and deleting below a line', async () => {
+  test('a scheduled auction: its setup, the way to its review, and deleting below a line', async () => {
     const { auction, labels } = await menuItemsOf('SCHEDULED', 'Edit Vintage watch');
 
-    expect(labels).toEqual(['View details', 'Edit setup', 'Publish auction…', 'Delete auction…']);
+    expect(labels).toEqual(['View details', 'Edit setup', 'Review and publish', 'Delete auction…']);
 
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Publish auction…' }));
-    expect(handlers.onPublish).toHaveBeenCalledWith(auction);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Review and publish' }));
+    expect(handlers.onReviewAndPublish).toHaveBeenCalledWith(auction);
   });
 
   test('a draft: "Set schedule" is there, and publishing says what it waits for', async () => {
     const { auction } = await menuItemsOf('DRAFT', 'Edit Vintage watch');
 
-    const publish = screen.getByRole('menuitem', { name: /^Publish auction…/ });
+    const publish = screen.getByRole('menuitem', { name: /^Review and publish/ });
     expect(publish).toHaveAttribute('aria-disabled', 'true');
     expect(publish).toHaveTextContent(
       'Set its schedule first: an auction without one can’t be published',
     );
     await userEvent.click(publish);
-    expect(handlers.onPublish).not.toHaveBeenCalled();
+    expect(handlers.onReviewAndPublish).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'Set schedule' }));
     expect(handlers.onSchedule).toHaveBeenCalledWith(auction);

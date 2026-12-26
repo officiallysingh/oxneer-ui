@@ -411,10 +411,23 @@ export async function schedule(auctioneer: ApiSession, auctionId: string): Promi
   });
 }
 
-export async function openPublishDialog(page: Page, title: string): Promise<Locator> {
+/** Whether the auction can be published, as its review says it at the top. */
+export const reviewHeadline = (page: Page): Locator =>
+  page.getByRole('status', { name: 'Whether the auction can be published' });
+
+/** From the list to the review of an auction: the row's "Review and publish". */
+export async function openReviewFromList(page: Page, title: string): Promise<void> {
   await findInList(page, title, 'draft');
   await openMenuOf(page, title);
-  await page.getByRole('menuitem', { name: 'Publish auction…' }).click();
+  await page.getByRole('menuitem', { name: 'Review and publish' }).click();
+  await expect(page).toHaveURL(/\/edit\?step=6$/);
+  await expect(reviewHeadline(page)).toBeVisible();
+}
+
+/** The question before publishing, reached as an auctioneer reaches it: list, review, dialog. */
+export async function openPublishDialog(page: Page, title: string): Promise<Locator> {
+  await openReviewFromList(page, title);
+  await page.getByRole('button', { name: 'Publish auction…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
   return dialog;
@@ -559,9 +572,7 @@ export async function publishFromReview(
   title: string,
   entryAnswer?: string,
 ): Promise<void> {
-  await expect(
-    page.getByRole('status', { name: 'Whether the auction can be published' }),
-  ).toContainText('Ready to publish');
+  await expect(reviewHeadline(page)).toContainText('Ready to publish');
   await page.getByRole('button', { name: 'Publish auction…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: `Publish “${title}”?` })).toBeVisible();
@@ -578,8 +589,6 @@ export async function publishFromReview(
 
   await expect(page.getByText(`Published “${title}”`)).toBeVisible();
   // The wizard follows: frozen, with nothing left to publish.
-  await expect(
-    page.getByRole('status', { name: 'Whether the auction can be published' }),
-  ).toContainText(/setup is frozen/);
+  await expect(reviewHeadline(page)).toContainText(/setup is frozen/);
   await expect(page.getByRole('button', { name: 'Publish auction…' })).toHaveCount(0);
 }

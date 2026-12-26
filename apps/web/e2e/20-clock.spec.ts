@@ -22,6 +22,8 @@ import {
   choice,
   held,
   openPublishDialog,
+  openReviewFromList,
+  reviewHeadline,
   openSetup,
   platformDescription,
   saveAndGoOn,
@@ -148,7 +150,7 @@ test('a first acceptance clock is set on the screen, read back, takes no reserve
   await expect(page.getByText(/This auction runs a first acceptance clock/)).toBeVisible();
   await expect(page.getByRole('switch', { name: /reserve/i })).toHaveCount(0);
 
-  // Published from the list: a first acceptance clock asks until when people can enter.
+  // Published from its review, reached from the list: a first acceptance clock asks until when people can enter.
   await schedule(viewer, draft.id);
   const dialog = await openPublishDialog(page, draft.title);
   await expect(dialog.getByRole('radio')).toHaveCount(3);
@@ -217,10 +219,10 @@ test('a last remaining clock is set with its response time, changed later, and p
 
   // Several can stop at one price: without a way to break a tie it is not published.
   await schedule(viewer, draft.id);
-  const refused = await openPublishDialog(page, draft.title);
-  await expect(refused.getByText(/choose how a tie is broken/)).toBeVisible();
-  await expect(refused.getByRole('button', { name: 'Publish auction' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await openReviewFromList(page, draft.title);
+  await expect(reviewHeadline(page)).toContainText(/missing before the auction can be published/);
+  await expect(page.getByText(/choose how a tie is broken/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish auction…' })).toBeDisabled();
 
   // Nobody enters a last remaining clock once it runs, so publishing has nothing to ask.
   await addPolicy(viewer.api, draft.id, {

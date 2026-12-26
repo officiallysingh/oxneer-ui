@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types?type=CATALOGUE&phrases=fifty&page=0&size=20&sort=name,asc",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2f7bf8847646b18de575fa",
+        "name": "Lane fifty phone catalogue",
+        "description": "What is said of a phone that is sold",
+        "type": "CATALOGUE",
+        "tags": ["lane50", "phone"],
+        "deleted": false,
+        "latestRevision": 1
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/meta-data/managed-types?type=CATALOGUE&phrases=fifty&page=0&size=20&sort=name,asc"
+        }
+      ],
+      "pageSize": 20,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

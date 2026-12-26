@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 201,
+  "etag": "\"0\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f7d53847646b18de57844"
+  },
+  "location": "http://localhost:8090/api/v1/meta-data/managed-types/6b2f7d53847646b18de57844"
+}

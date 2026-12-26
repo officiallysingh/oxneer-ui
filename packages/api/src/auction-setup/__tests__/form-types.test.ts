@@ -1,7 +1,9 @@
-/** The forms a step can ask for, and the steps that ask: against the answers recorded from the backend. */
+/**
+ * The steps that ask for a form: against the answers recorded from the backend. The forms
+ * themselves are metadata's (`metadata/__tests__/form-types.test.ts`).
+ */
 import { getAuction } from '../../auctions';
 import { ApiProblem } from '../../problem';
-import { getFormType, listFormTypeRevisions, listFormTypes } from '../form-types';
 import { addStep, type WorkflowStepInput } from '../workflow';
 import { setupClientAnswering } from './recorded';
 
@@ -24,68 +26,6 @@ async function refusalOf(call: Promise<unknown>): Promise<ApiProblem> {
   if (!(error instanceof ApiProblem)) throw new Error('The call was not refused.');
   return error;
 }
-
-describe('the forms to choose from', () => {
-  test('are the managed types of the kind FORM, each with its latest revision', async () => {
-    const { api, backend } = setupClientAnswering('form-types-summaries-200.json');
-
-    const forms = await listFormTypes(api);
-
-    const asked = new URLSearchParams(backend.onlyCall.search);
-    expect(backend.onlyCall.method).toBe('GET');
-    expect(backend.onlyCall.path).toBe('/api/v1/meta-data/managed-types/summaries');
-    expect(asked.get('type')).toBe('FORM');
-    expect(asked.has('phrases')).toBe(false);
-    expect(forms).toEqual([
-      {
-        id: ID,
-        name: 'Bidder profile',
-        description: 'Who is bidding',
-        type: 'FORM',
-        latestRevision: 2,
-      },
-    ]);
-  });
-
-  test('are searched by words of their name', async () => {
-    const { api, backend } = setupClientAnswering('form-types-summaries-200.json');
-
-    await listFormTypes(api, 'bidder profile');
-
-    expect(new URLSearchParams(backend.onlyCall.search).getAll('phrases')).toEqual([
-      'bidder profile',
-    ]);
-  });
-
-  test('list their revisions, each with its note and what changed from the one before', async () => {
-    const { api, backend } = setupClientAnswering('form-type-revisions-200.json');
-
-    const revisions = await listFormTypeRevisions(api, ID);
-
-    expect(backend.onlyCall.path).toBe(`/api/v1/meta-data/managed-types/${ID}/revisions`);
-    expect(revisions.map((revision) => revision.revision)).toEqual([1, 2]);
-    expect(revisions[1]).toEqual(
-      expect.objectContaining({
-        note: 'Asks for the company, no longer for the experience',
-        changes: [
-          { path: 'experience', type: 'REMOVED' },
-          { path: 'company', type: 'ADDED' },
-        ],
-      }),
-    );
-  });
-
-  test('are still read by their id once deleted, and say so: a step may hold one', async () => {
-    const { api, backend } = setupClientAnswering('form-type-get-200-deleted.json');
-
-    const form = await getFormType(api, ID);
-
-    expect(backend.onlyCall.path).toBe(`/api/v1/meta-data/managed-types/${ID}`);
-    expect(form).toEqual(
-      expect.objectContaining({ name: 'Bidder profile', deleted: true, latestRevision: 2 }),
-    );
-  });
-});
 
 describe('a step that asks for a form', () => {
   test('reads back with the form, its revision and, for the participation form, who approves', async () => {

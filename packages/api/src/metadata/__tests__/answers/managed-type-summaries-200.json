@@ -1,0 +1,15 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta-data/managed-types/summaries?type=CATALOGUE&phrases=fifty",
+  "status": 200,
+  "etag": null,
+  "body": [
+    {
+      "id": "6b2f7bf8847646b18de575fa",
+      "name": "Lane fifty phone catalogue",
+      "description": "What is said of a phone that is sold",
+      "type": "CATALOGUE",
+      "latestRevision": 1
+    }
+  ]
+}

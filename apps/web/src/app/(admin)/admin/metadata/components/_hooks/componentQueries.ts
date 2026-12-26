@@ -2,6 +2,7 @@
 import { getComponent, listComponents, type ComponentQuery } from '@oxneer/api';
 import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
 
+import { readAgain } from '@/app/(admin)/admin/master/_hooks/readAgain';
 import { api } from '@/lib/api';
 import { POLL } from '@/lib/polling';
 
@@ -24,12 +25,7 @@ export const componentQueries = {
     }),
 };
 
-/**
- * Reads everything about components again. What is being read at that moment is dropped first:
- * an invalidation alone lets a list's first read run on, and one begun before the change would
- * put the rows of before it on the screen.
- */
-export async function readComponentsAgain(queryClient: QueryClient): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: componentQueries.all });
-  await queryClient.invalidateQueries({ queryKey: componentQueries.all });
+/** Reads everything about components again, after a change or when the person asks for it. */
+export function readComponentsAgain(queryClient: QueryClient): Promise<void> {
+  return readAgain(queryClient, componentQueries.all);
 }

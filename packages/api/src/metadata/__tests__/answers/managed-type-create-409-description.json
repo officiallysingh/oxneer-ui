@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/meta-data/managed-types",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#conflict",
+    "status": 409,
+    "instance": "/api/v1/meta-data/managed-types",
+    "method": "POST",
+    "code": "conflict",
+    "title": "Conflict",
+    "detail": "The request conflicts with existing data",
+    "timestamp": "2026-12-26T14:09:47.745814+05:30",
+    "traceId": "0beb34c58c38a1aa83b96bc383b4d460"
+  }
+}

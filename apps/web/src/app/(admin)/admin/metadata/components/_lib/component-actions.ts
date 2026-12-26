@@ -23,14 +23,6 @@ export function componentActions(viewer: Viewer): ActionState<ComponentAction>[]
   return actions;
 }
 
-/** Whether a button shows for the action. */
-export function isOffered(
-  actions: readonly ActionState<ComponentAction>[],
-  action: ComponentAction,
-): boolean {
-  return actions.some((candidate) => candidate.action === action && candidate.enabled);
-}
-
 /** A catalogue or a form holds a copy of a component's fields, so a delete takes nothing from them. */
 export const DELETE_KEEPS_COPIES =
   'Catalogues and forms that were built with it keep their copy of its fields.';

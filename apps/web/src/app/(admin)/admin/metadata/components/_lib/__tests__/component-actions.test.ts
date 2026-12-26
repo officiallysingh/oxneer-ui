@@ -1,6 +1,7 @@
 import { P, type Permission, type Viewer } from '@/lib/permissions';
 
-import { componentActions, isOffered, mayAddComponent } from '../component-actions';
+import { isOffered } from '../../../_lib/actions';
+import { componentActions, mayAddComponent } from '../component-actions';
 
 const viewerWith = (...held: Permission[]) =>
   ({ can: (permission: Permission) => held.includes(permission) }) as Viewer;

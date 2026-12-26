@@ -1,0 +1,31 @@
+/** What the screens of managed types read from the backend. Every key starts with `managed-types`. */
+import { getManagedType, listManagedTypes, type ManagedTypeQuery } from '@oxneer/api';
+import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
+
+import { readAgain } from '@/app/(admin)/admin/master/_hooks/readAgain';
+import { api } from '@/lib/api';
+import { POLL } from '@/lib/polling';
+
+export const managedTypeQueries = {
+  /** Everything read about managed types: what a change of one invalidates. */
+  all: ['managed-types'] as const,
+  /** One page of one kind. Read again every 30 seconds: other administrators change the types. */
+  list: (query: ManagedTypeQuery) =>
+    queryOptions({
+      queryKey: ['managed-types', 'list', query] as const,
+      queryFn: () => listManagedTypes(api, query),
+      placeholderData: keepPreviousData,
+      refetchInterval: POLL.adminList,
+    }),
+  /** One type with its version and the fields of its latest revision. */
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: ['managed-types', 'detail', id] as const,
+      queryFn: () => getManagedType(api, id),
+    }),
+};
+
+/** Reads everything about managed types again, after a change or when the person asks for it. */
+export function readManagedTypesAgain(queryClient: QueryClient): Promise<void> {
+  return readAgain(queryClient, managedTypeQueries.all);
+}

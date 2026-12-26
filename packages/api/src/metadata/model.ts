@@ -1,8 +1,12 @@
-/** What a definition can be built from: the data types, and the rules each of them takes. */
+/**
+ * What a definition can be built from: the data types and the rules each of them takes, and the
+ * kinds of managed type there are.
+ */
 import type { Api } from '../client';
 import type { DataTypeName, PropertyRuleName } from '../definitions';
 import { dataOf } from '../versioned';
 import { labelOf, nameOf, type Labelled } from '../wire';
+import type { ManagedTypeKind } from './managed-types';
 
 /** A data type or a rule: the name a request sends, and the platform's words for it. */
 export interface Named<Name extends string> {
@@ -28,4 +32,9 @@ export async function listRulesOfDataType(
     params: { path: { dataType } },
   });
   return namedOf(dataOf(answer));
+}
+
+/** The kinds of managed type, with the platform's words for each: "Catalogue", "Form". */
+export async function listManagedTypeKinds(api: Api): Promise<Named<ManagedTypeKind>[]> {
+  return namedOf(dataOf(await api.GET('/api/v1/meta-data/model/managed-types/types')));
 }

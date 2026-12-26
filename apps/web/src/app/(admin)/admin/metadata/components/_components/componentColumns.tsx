@@ -3,8 +3,9 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Component } from '@oxneer/api';
 
+import { NameCell, TagsCell } from '../../_components/list/TemplateCells';
 import { ComponentRowActions, type ComponentRowHandlers } from './ComponentRowActions';
-import { ComponentTags, FieldsSummary } from './ComponentSummary';
+import { FieldsSummary } from './ComponentSummary';
 
 export function buildComponentColumns(handlers: ComponentRowHandlers): ColumnDef<Component>[] {
   return [
@@ -14,14 +15,7 @@ export function buildComponentColumns(handlers: ComponentRowHandlers): ColumnDef
       header: 'Component',
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="min-w-0">
-          <div className="font-semibold text-foreground">{row.original.name}</div>
-          {row.original.description && (
-            <div className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">
-              {row.original.description}
-            </div>
-          )}
-        </div>
+        <NameCell name={row.original.name} description={row.original.description} />
       ),
     },
     {
@@ -34,7 +28,7 @@ export function buildComponentColumns(handlers: ComponentRowHandlers): ColumnDef
       id: 'tags',
       header: 'Tags',
       enableSorting: false,
-      cell: ({ row }) => <ComponentTags component={row.original} />,
+      cell: ({ row }) => <TagsCell tags={row.original.tags} />,
     },
     {
       id: 'actions',

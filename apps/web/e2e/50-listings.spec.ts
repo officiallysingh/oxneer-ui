@@ -123,7 +123,9 @@ test('the list shows a listing with its picture and stock and is filtered from i
     await expect(rowOf(page, listing.name)).toBeVisible();
     const row = page.getByRole('row').filter({ hasText: listing.name });
     await expect(row).toContainText('1 available');
-    await expect(row).toContainText('Mobile');
+    // The seed files it under a sub-category of its choice: the row shows that one.
+    const filedUnder = (await getListing(seededAdministrator.api, listing.id)).data.subCategory;
+    await expect(row).toContainText(filedUnder?.name ?? 'no sub-category');
     // The picture that stands for it comes from the listing's own address, and it loads.
     const picture = row.locator('img');
     await expect(picture).toHaveAttribute(

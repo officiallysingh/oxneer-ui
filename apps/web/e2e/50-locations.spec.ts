@@ -293,7 +293,9 @@ test('an area, its city and their state are changed and deleted from the tree of
       `${renamed.state} is deleted for good, with all its cities and their areas.`,
     );
     await expect(page.getByText(`${renamed.state} deleted`)).toBeVisible();
-    await expect(page.getByText(`Nothing matches “${place.state.code}”`)).toBeVisible();
+    // By its own name: the two letters of its code are also in the random names of other tests.
+    await page.getByLabel('Search states').fill(renamed.state);
+    await expect(page.getByText(`Nothing matches “${renamed.state}”`)).toBeVisible();
     expect(await savedState(seededAdministrator, renamed.state)).toBeUndefined();
   } finally {
     await removeStates(seededAdministrator, [place.state.name, renamed.state]);

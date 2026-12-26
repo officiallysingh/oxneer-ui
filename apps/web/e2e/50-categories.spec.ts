@@ -23,6 +23,13 @@ import { expect, test } from './support/fixtures';
 import type { ApiSession } from './support/session';
 
 const CATEGORIES = `${ROUTES.admin}/master/categories`;
+/**
+ * How every sub-category of these tests begins. The backend lists sub-categories by name, and
+ * the seed of every lane files a new listing under the first of them, the seeded "Mobile"
+ * (shared change 28). A sub-category named before it would take those listings while it is
+ * there, and be deleted under them.
+ */
+const AFTER_THE_SEEDED = 'Track fifty';
 const KEEP_THEIR_NAME = 'Listings and auctions that use it keep the name they were saved with.';
 
 const name = (page: Page) => page.getByLabel(/^Name/);
@@ -82,7 +89,7 @@ test('a category and a sub-category are added, changed, moved and deleted', asyn
 }) => {
   const categoryName = uniqueName('Journey category');
   const renamedCategory = `${categoryName} renamed`;
-  const subCategoryName = uniqueName('Journey sub');
+  const subCategoryName = uniqueName(`${AFTER_THE_SEEDED} sub`);
   const renamedSubCategory = `${subCategoryName} renamed`;
   const other = await newCategory(seededAdministrator, 'Journey other category');
   await browseAs(seededAdministrator);
@@ -182,8 +189,16 @@ test('a search finds a category by a sub-category and shows which; a category is
   seededAdministrator,
 }) => {
   const category = await newCategory(seededAdministrator, 'Journey found category');
-  const first = await newSubCategory(seededAdministrator, category.id, 'Journey found sub');
-  const second = await newSubCategory(seededAdministrator, category.id, 'Journey second sub');
+  const first = await newSubCategory(
+    seededAdministrator,
+    category.id,
+    `${AFTER_THE_SEEDED} found sub`,
+  );
+  const second = await newSubCategory(
+    seededAdministrator,
+    category.id,
+    `${AFTER_THE_SEEDED} second sub`,
+  );
   await browseAs(seededAdministrator);
 
   try {
@@ -221,7 +236,11 @@ test('an auctioneer, who may only read categories, gets the list and no way to c
   seededAdministrator,
 }) => {
   const category = await newCategory(seededAdministrator, 'Journey read category');
-  const subCategory = await newSubCategory(seededAdministrator, category.id, 'Journey read sub');
+  const subCategory = await newSubCategory(
+    seededAdministrator,
+    category.id,
+    `${AFTER_THE_SEEDED} read sub`,
+  );
   const auctioneer = await seed.auctioneer();
   await browseAs(auctioneer.session);
   const refusedToThePage = refusalsTo(page);

@@ -70,7 +70,9 @@ test('a category, a catalogue and a listing with a picture and its catalogue val
   const { api } = seededAdministrator;
   const made = {
     category: uniqueName('Lane journey goods'),
-    subCategory: uniqueName('Lane journey phones'),
+    // Named after the seeded "Mobile": the seed files every lane's new listing under the first
+    // sub-category by name (shared change 28), and this one is deleted in the end.
+    subCategory: uniqueName('Track fifty phones'),
     catalogue: uniqueName('Lane journey sheet'),
     listing: uniqueName('Lane journey lot'),
   };

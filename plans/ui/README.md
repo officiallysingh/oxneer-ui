@@ -2,7 +2,7 @@
 
 Written 2026-12-24. This file is all a new session needs to start: the decisions, the tracks, the rules, and how the backend runs.
 
-Updated 2026-12-26: tracks 00, 10 and 20 are done. The rest runs in three sessions side by side, on a machine with more resources than the first one: see "Running the lanes" and "Prompts".
+Updated 2026-12-26: tracks 00, 10 and 20 are done. The rest runs in three sessions side by side: see "Running the lanes" and "Prompts". The lanes are prepared on this machine (18 GB of memory, 12 cores): T00-27 to T00-29 are done and the three worktrees exist. The way of working for a machine short of memory (one session, one track after the other, two jest workers, one Playwright worker) was never used and is dropped.
 
 `oxneer-ui` was written against an older backend API. `../oxneer/docs/ui-integration/ui-status.md` lists 117 breaks and 54 missing items, plus eight screens that do not exist. The goal is the best code, design and architecture. There is no backward compatibility to keep: any amount of this repo's code may be rewritten or deleted, and nothing in the database has to survive.
 
@@ -112,15 +112,15 @@ Jest for units and for the contract test. Playwright against the real backend wi
 
 Track 00 runs first and alone. Tracks 10 to 50 then run in parallel: 10 and 20 ran one after the other, 30 to 50 run as lanes ("Running the lanes"). A track 60 entry starts when its design has arrived.
 
-| Track | File                    | What                                                     | Depends on                           | Status                                                          |
-| ----- | ----------------------- | -------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
-| 00    | `00-foundation.md`      | API layer, server state, permissions, tests, the pattern | Nothing                              | Done to T00-26; T00-27 to T00-29 prepare the lanes; T00-90 last |
-| 10    | `10-sign-in-account.md` | ui-status part 2 group 2: S1 to S9                       | 00                                   | Done                                                            |
-| 20    | `20-auction-setup.md`   | A, B, B1 to B6                                           | 00                                   | Done, five questions open                                       |
-| 30    | `30-auction-running.md` | C, D, E                                                  | 00                                   | To do, lane 30                                                  |
-| 40    | `40-participant.md`     | J, K, L, Q                                               | 00                                   | To do, lane 40                                                  |
-| 50    | `50-other-admin.md`     | A1 to A10                                                | 00                                   | To do, lane 50                                                  |
-| 60    | `60-new-screens.md`     | F, G, H, I, M, N, O, P: new, each needs a design         | 30 for F, G, H, I; 40 for M, N, O, P | Waits for its designs                                           |
+| Track | File                    | What                                                     | Depends on                           | Status                                              |
+| ----- | ----------------------- | -------------------------------------------------------- | ------------------------------------ | --------------------------------------------------- |
+| 00    | `00-foundation.md`      | API layer, server state, permissions, tests, the pattern | Nothing                              | Done to T00-29: the lanes are prepared; T00-90 last |
+| 10    | `10-sign-in-account.md` | ui-status part 2 group 2: S1 to S9                       | 00                                   | Done                                                |
+| 20    | `20-auction-setup.md`   | A, B, B1 to B6                                           | 00                                   | Done, five questions open                           |
+| 30    | `30-auction-running.md` | C, D, E                                                  | 00                                   | To do, lane 30                                      |
+| 40    | `40-participant.md`     | J, K, L, Q                                               | 00                                   | To do, lane 40                                      |
+| 50    | `50-other-admin.md`     | A1 to A10                                                | 00                                   | To do, lane 50                                      |
+| 60    | `60-new-screens.md`     | F, G, H, I, M, N, O, P: new, each needs a design         | 30 for F, G, H, I; 40 for M, N, O, P | Waits for its designs                               |
 
 Moved into track 00 because several tracks need them: the move to `/sign-in` with a working password sign-in (every track signs in to check a screen), Users (A2) as the pattern screen, the auction list's read side as the pattern for statuses and polling, the attribute renderer.
 
@@ -153,7 +153,7 @@ All of them use one backend (`http://localhost:8090`), one database and one mail
 
 ### Making a lane
 
-The coordinator makes the three after T00-29, from the main checkout:
+The coordinator makes the three from the main checkout (made on 2026-12-26, with `npm ci` run in each):
 
 ```bash
 git worktree add ../oxneer-ui-30 -b ui/30-auction-running feature/auction
@@ -162,24 +162,27 @@ cd ../oxneer-ui-30 && npm ci
 
 The three branches are the ones the user asked for; no other branch is made. The coordinator merges them into `feature/auction`. Nobody but the user pushes.
 
-A lane's session is started with three variables, which T00-27 and T00-28 make work:
+A lane's session is started with four variables, which T00-27 and T00-28 make work:
 
-| Variable              | Value                                                 | What for                                                                                |
-| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `OXNEER_WEB_PORT`     | the lane's port                                       | Its dev server and its Playwright run. Without it a lane would test another lane's code |
-| `OXNEER_BACKEND_HOME` | the main checkout's `.backend` folder, as a full path | The lane sees the running backend as its own and reads the mails the one sink wrote     |
-| `PW_WORKERS`          | `2`                                                   | Three lanes do not start nine browsers                                                  |
+| Variable              | Value                                                 | What for                                                                                                                                  |
+| --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `OXNEER_WEB_PORT`     | the lane's port                                       | Its dev server and its Playwright run. Without it a lane would test another lane's code                                                   |
+| `OXNEER_BACKEND_HOME` | the main checkout's `.backend` folder, as a full path | The lane sees the running backend as its own, reads the mails the one sink wrote and shares the one session of the seeded administrator   |
+| `PW_WORKERS`          | `3`                                                   | Playwright takes half the cores without it (6 here): three lanes would start 18 browsers                                                  |
+| `JEST_WORKERS`        | `4`                                                   | Jest takes every core but one without it (11 here): three lanes that run the whole web suite at once would need more memory than there is |
+
+The two numbers are for three lanes on 12 cores and 18 GB. One checkout alone running its journeys with 6 workers keeps all 12 cores busy and leaves about half the memory free (measured 2026-12-26); the backend's own heap may grow to 3 GB (`scripts/backend.mjs`).
 
 ```bash
 # bash
 cd ../oxneer-ui-30
-OXNEER_WEB_PORT=3030 OXNEER_BACKEND_HOME=/full/path/to/oxneer-ui/.backend PW_WORKERS=2 claude --add-dir ../oxneer
+OXNEER_WEB_PORT=3030 OXNEER_BACKEND_HOME=/full/path/to/oxneer-ui/.backend PW_WORKERS=3 JEST_WORKERS=4 claude --add-dir ../oxneer
 ```
 
 ```powershell
 # PowerShell
 cd ..\oxneer-ui-30
-$env:OXNEER_WEB_PORT='3030'; $env:OXNEER_BACKEND_HOME='C:\full\path\to\oxneer-ui\.backend'; $env:PW_WORKERS='2'
+$env:OXNEER_WEB_PORT='3030'; $env:OXNEER_BACKEND_HOME='C:\full\path\to\oxneer-ui\.backend'; $env:PW_WORKERS='3'; $env:JEST_WORKERS='4'
 claude --add-dir ..\oxneer
 ```
 
@@ -188,10 +191,12 @@ Then `/model` (Fable 5.2), `/effort high`, and prompt B.
 ### Rules of a lane
 
 1. It commits on its own branch. It never merges and never pushes.
-2. It never runs `backend.mjs stop`, `reset` or `build`: the backend and its data are everybody's. When the data is in its way it makes its own, with unique names as the seeds do; if that is not enough it tells the user.
+2. It never runs `backend.mjs stop`, `reset` or `build`: the backend and its data are everybody's, and the script refuses them in a lane. When the data is in its way it makes its own, with unique names as the seeds do; if that is not enough it tells the user. When the backend does not answer it tells the user too: only the main checkout starts it.
 3. It never runs `npm run test:live`. The live tests run one at a time, by the coordinator at a merge.
 4. It opens the UI at its own port, `http://localhost:<port>`, also in the browser check.
 5. A change in another owner's file still goes under "Shared changes needed", with two exceptions agreed here: lane 30 adds the new file `apps/web/e2e/support/seed/invitations.ts` (T30-07), and lane 50 takes over two files of track 20 (T50-07, T50-09).
+6. It never signs `superadmin` in or out, in a spec, through the form or by hand. The backend allows a user one session, and every run of every lane works with the one session of that user (the fixture `seededAdministrator`; `seededAdministratorSession` in `e2e/support/session.ts`). Whoever signs that user in ends it under all of them. A user of its own is made with `seedStaffUser` and `seedRole`.
+7. A link of a mail is opened with `onThisApp(linkIn(mail, …))` (`e2e/support/mail.ts`): the backend writes every link for port 3000.
 
 ### The order inside the lanes, and the checkpoint
 
@@ -208,7 +213,7 @@ Then `/model` (Fable 5.2), `/effort high`, and prompt B.
 At checkpoint 1 and at the end of each lane, in the main checkout:
 
 1. Merge the lane's branch into `feature/auction`.
-2. Run `npm run typecheck`, `npm run lint`, `npm run api:check`, the web jest suite, `npm run test:live -w @oxneer/api` and every journey on port 3000. Fix what the merge broke, in a commit of its own.
+2. Run `npm run typecheck`, `npm run lint`, `npm run api:check`, the web jest suite, `npm run test:live -w @oxneer/api` and every journey on port 3000. Fix what the merge broke, in a commit of its own. The live tests sign the seeded administrator in, which ends the session the lanes' journeys work with: a journey run a lane has under way in that minute fails with 401, and its next run is whole again. The user tells the lanes when a merge runs.
 3. Merge `feature/auction` into the branches of the lanes that still run, when their session is between two tasks (the user says when).
 
 After all three lanes: the files of track 20 that only track 30 still imported are deleted (shared changes 10 and 11 of `20-auction-setup.md`), then T00-90.
@@ -228,7 +233,7 @@ Three lanes use the usage limit more than three times as fast as one session did
 
 ### More than three lanes
 
-Three is the start. After checkpoint 1 the coordinator says how much memory and how many cores are free with three lanes running (a lane needs about 3 GB and 2 cores), and the user decides whether a lane is split. A part needs its own worktree, branch and port, and both parts keep their notes under their own tasks, so that the track file merges.
+Three is the start. After checkpoint 1 the coordinator says how much memory and how many cores are free with three lanes running (a lane needs about 3 GB and 2 cores), and the user decides whether a lane is split. On this machine the cores are the limit before the memory is: a fourth lane is worth it only if the three leave cores idle most of the time. A part needs its own worktree, branch and port, and both parts keep their notes under their own tasks, so that the track file merges.
 
 | Lane | Split                                                     | From                                    |
 | ---- | --------------------------------------------------------- | --------------------------------------- |

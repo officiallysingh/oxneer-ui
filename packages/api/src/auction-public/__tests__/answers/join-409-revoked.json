@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participation-revoked",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+    "method": "POST",
+    "code": "participation-revoked",
+    "title": "Conflict",
+    "detail": "The auctioneer has revoked this participation in the Auction, and it can't be taken up again",
+    "timestamp": "2026-12-26T12:30:59.381934+05:30",
+    "traceId": "137d6d434cada6b7d18c5fc440f30716"
+  }
+}

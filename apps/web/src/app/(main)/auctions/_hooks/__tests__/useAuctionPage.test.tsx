@@ -1,0 +1,416 @@
+import type { ReactNode } from 'react';
+import {
+  ApiProblem,
+  getOwnParticipant,
+  getSession,
+  getVisibleAuction,
+  joinAuction,
+  type SessionInfo,
+} from '@oxneer/api';
+import { toast } from '@oxneer/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+
+import { POLL } from '@/lib/polling';
+import { SESSION_KEY } from '@/lib/query-client';
+
+import { at, auctionWith, NOW, recordWith, TERMS, DEPOSIT } from '../../_testing/auction-fixture';
+import { publicAuctionQueries } from '../publicAuctionQueries';
+import { useAuctionPage, type AuctionPage } from '../useAuctionPage';
+import { useJoinAuction } from '../useJoinAuction';
+
+jest.mock('@oxneer/api', () => ({
+  ...jest.requireActual('@oxneer/api'),
+  getSession: jest.fn(),
+  getVisibleAuction: jest.fn(),
+  getOwnParticipant: jest.fn(),
+  joinAuction: jest.fn(),
+}));
+jest.mock('@oxneer/ui', () => ({
+  ...jest.requireActual('@oxneer/ui'),
+  toast: { success: jest.fn(), error: jest.fn() },
+}));
+jest.mock('@/lib/api', () => ({ api: {} }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+
+const readAuction = jest.mocked(getVisibleAuction);
+const readRecord = jest.mocked(getOwnParticipant);
+const readSession = jest.mocked(getSession);
+const sendJoin = jest.mocked(joinAuction);
+
+const problem = (status: number, code: string, detail = code) =>
+  new ApiProblem({ status, code, title: code, detail });
+const NOT_FOUND = problem(404, 'auction-not-found', 'Auction not found');
+const UNREACHABLE = problem(0, 'network-error', 'The server could not be reached');
+
+const TAKE_PART = 'platform.auction.participant';
+
+let client: QueryClient;
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+/** Signs a person in, or nobody: the session is read from the cache, never from the backend. */
+function signIn(username: string | null, permissions: string[] = [TAKE_PART]) {
+  client.setQueryData(SESSION_KEY, username ? { username, permissions } : null);
+}
+
+type Shown = Extract<AuctionPage, { kind: 'SHOWN' }>;
+
+async function shownPage() {
+  const view = renderHook(() => useAuctionPage('a1'), { wrapper });
+  await waitFor(() => expect(view.result.current.kind).toBe('SHOWN'));
+  return { ...view, shown: () => view.result.current as Shown };
+}
+
+beforeEach(() => {
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  // The auction and the record are always read anew; only the session is taken from the cache.
+  client.setQueryDefaults(['visible-auctions'], { staleTime: 0 });
+  signIn(null);
+  readAuction.mockReset();
+  readRecord.mockReset();
+  readSession.mockReset();
+  sendJoin.mockReset();
+  jest.mocked(toast.success).mockReset();
+  jest.mocked(toast.error).mockReset();
+});
+
+afterEach(() => {
+  client.clear();
+  jest.useRealTimers();
+});
+
+describe('useAuctionPage', () => {
+  describe('for a visitor', () => {
+    it('shows the auction with nobody’s record, and asks for none', async () => {
+      readAuction.mockResolvedValue(auctionWith());
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      expect(result.current).toEqual({ kind: 'LOADING' });
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+
+      const shown = result.current as Shown;
+      expect(readAuction).toHaveBeenCalledWith({}, 'a1');
+      expect(shown.auction.id).toBe('a1');
+      expect(shown.record).toBeNull();
+      expect(shown.viewer).toEqual({ isSignedIn: false, mayTakePart: false });
+      expect(shown.state).toEqual({ kind: 'VISITOR' });
+      expect(shown.isStale).toBe(false);
+      expect(readRecord).not.toHaveBeenCalled();
+    });
+
+    it('waits until it is known who looks, and then reads once', async () => {
+      client.removeQueries({ queryKey: SESSION_KEY });
+      let answerSession: (user: SessionInfo) => void = () => {};
+      readSession.mockReturnValue(new Promise((resolve) => (answerSession = resolve)));
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockResolvedValue(null);
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(result.current).toEqual({ kind: 'LOADING' });
+      expect(readAuction).not.toHaveBeenCalled();
+      expect(readRecord).not.toHaveBeenCalled();
+
+      await act(async () =>
+        answerSession({ username: 'bela', permissions: [TAKE_PART] } as unknown as SessionInfo),
+      );
+
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+      expect(readAuction).toHaveBeenCalledTimes(1);
+      expect(readRecord).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('for someone signed in', () => {
+    beforeEach(() => signIn('bela'));
+
+    it('reads their record too, and says what the auction is to them', async () => {
+      readAuction.mockResolvedValue(auctionWith({ myInvitation: { status: { NA: 'NA' } } }));
+      readRecord.mockResolvedValue(
+        recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' }),
+      );
+
+      const { shown } = await shownPage();
+
+      expect(readRecord).toHaveBeenCalledWith({}, 'a1');
+      expect(shown().viewer).toEqual({ isSignedIn: true, mayTakePart: true });
+      expect(shown().record?.id).toBe('p1');
+      expect(shown().state).toEqual({ kind: 'STEPS_OPEN' });
+    });
+
+    it('with no record they can join', async () => {
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockResolvedValue(null);
+
+      const { shown } = await shownPage();
+
+      expect(shown().record).toBeNull();
+      expect(shown().state).toEqual({ kind: 'CAN_JOIN', announced: false });
+    });
+
+    it('keeps the places up until the record is read: "Join" never shows to someone who joined', async () => {
+      readAuction.mockResolvedValue(auctionWith());
+      let answerRecord: (record: ReturnType<typeof recordWith>) => void = () => {};
+      readRecord.mockReturnValue(new Promise((resolve) => (answerRecord = resolve)));
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await waitFor(() => expect(readAuction).toHaveBeenCalled());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(result.current).toEqual({ kind: 'LOADING' });
+
+      await act(async () =>
+        answerRecord(recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'COMPLETED' })),
+      );
+
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+      expect((result.current as Shown).state).toEqual({ kind: 'READY' });
+    });
+
+    it('an account that may not take part has no record to ask for', async () => {
+      signIn('asha', ['auctions.read']);
+      readAuction.mockResolvedValue(auctionWith());
+
+      const { shown } = await shownPage();
+
+      expect(readRecord).not.toHaveBeenCalled();
+      expect(shown().viewer).toEqual({ isSignedIn: true, mayTakePart: false });
+      expect(shown().state).toEqual({ kind: 'CANNOT_TAKE_PART' });
+    });
+
+    it('reads for each person anew: what one read is not shown to the next', async () => {
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockResolvedValue(
+        recordWith('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'COMPLETED' }),
+      );
+      const { result, shown } = await shownPage();
+      expect(shown().state).toEqual({ kind: 'READY' });
+
+      readRecord.mockResolvedValue(null);
+      act(() => signIn('chetan'));
+
+      await waitFor(() =>
+        expect((result.current as Shown).state).toEqual({ kind: 'CAN_JOIN', announced: false }),
+      );
+      expect(readAuction).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('an auction the backend does not show', () => {
+    it('is gone, with nothing shown before', async () => {
+      readAuction.mockRejectedValue(NOT_FOUND);
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+
+      await waitFor(() =>
+        expect(result.current).toEqual({ kind: 'GONE', wasShown: false, isSignedIn: false }),
+      );
+    });
+
+    it('is gone for someone signed in whatever their record says', async () => {
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(recordWith('CANCELLED'));
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+
+      await waitFor(() =>
+        expect(result.current).toEqual({ kind: 'GONE', wasShown: false, isSignedIn: true }),
+      );
+    });
+
+    it('is known to have ended when the page showed it until now', async () => {
+      readAuction.mockResolvedValue(auctionWith());
+      const { result } = await shownPage();
+
+      readAuction.mockRejectedValue(NOT_FOUND);
+      await act(() => client.refetchQueries({ queryKey: publicAuctionQueries.all }));
+
+      await waitFor(() =>
+        expect(result.current).toEqual({ kind: 'GONE', wasShown: true, isSignedIn: false }),
+      );
+    });
+  });
+
+  describe('a read that fails', () => {
+    it('with nothing read before, is the page’s problem, and can be read again', async () => {
+      readAuction.mockRejectedValue(UNREACHABLE);
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await waitFor(() => expect(result.current.kind).toBe('PROBLEM'));
+      const failed = result.current as Extract<AuctionPage, { kind: 'PROBLEM' }>;
+      expect(failed.problem).toBe(UNREACHABLE);
+
+      readAuction.mockResolvedValue(auctionWith());
+      act(() => failed.readAgain());
+
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+    });
+
+    it('of the record alone is the page’s problem too: without it the state is not known', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockRejectedValue(UNREACHABLE);
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await waitFor(() => expect(result.current.kind).toBe('PROBLEM'));
+
+      readRecord.mockResolvedValue(null);
+      act(() => (result.current as Extract<AuctionPage, { kind: 'PROBLEM' }>).readAgain());
+
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+    });
+
+    it('after the auction was shown leaves it shown, and says that it is what was read last', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockResolvedValue(null);
+      const { shown } = await shownPage();
+      expect(shown().isStale).toBe(false);
+
+      readAuction.mockRejectedValue(UNREACHABLE);
+      await act(() => client.refetchQueries({ queryKey: publicAuctionQueries.all }));
+
+      await waitFor(() => expect(shown().isStale).toBe(true));
+      expect(shown().kind).toBe('SHOWN');
+      expect(shown().auction.id).toBe('a1');
+    });
+
+    it('of the record after it was shown is said the same way', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(auctionWith());
+      readRecord.mockResolvedValue(recordWith('NA'));
+      const { shown } = await shownPage();
+
+      readRecord.mockRejectedValue(UNREACHABLE);
+      await act(() => client.refetchQueries({ queryKey: publicAuctionQueries.all }));
+
+      await waitFor(() => expect(shown().isStale).toBe(true));
+      expect(shown().record?.id).toBe('p1');
+    });
+  });
+
+  it('asks the clock whether a live auction’s entry has closed, and follows it', async () => {
+    jest.useFakeTimers({ now: NOW });
+    signIn('bela');
+    const lateEntry = auctionWith({
+      status: { type: { LIVE: 'Live' } },
+      schedule: { startTime: at(-1), endTime: at(1) },
+      entryClosesAt: new Date(NOW + 5_000).toISOString(),
+    });
+    readAuction.mockResolvedValue(lateEntry);
+    readRecord.mockResolvedValue(null);
+
+    const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    expect((result.current as Shown).state).toEqual({ kind: 'CAN_JOIN', announced: false });
+
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+
+    expect((result.current as Shown).state).toEqual({
+      kind: 'ENTRY_CLOSED',
+      closedAt: lateEntry.entryClosesAt,
+    });
+  });
+});
+
+describe('how often the auction page reads again', () => {
+  const intervalOf = (data: unknown, error: unknown = null) => {
+    const options = publicAuctionQueries.detail('a1', null);
+    const interval = options.refetchInterval as (read: { state: unknown }) => number | false;
+    return interval({ state: { data, error } });
+  };
+  const withStatus = (status: string, startsInHours = 2) =>
+    auctionWith({
+      status: { type: { [status]: status } },
+      schedule: { startTime: at(startsInHours), endTime: at(startsInHours + 1) },
+    });
+
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+
+  it('every 30 seconds before the start, every 3 in its last minute and while it is live', () => {
+    expect(intervalOf(withStatus('PUBLISHED'))).toBe(POLL.auctionView);
+    expect(intervalOf(withStatus('PUBLISHED', 0.01))).toBe(POLL.liveView);
+    expect(intervalOf(withStatus('LIVE', -1))).toBe(POLL.liveView);
+  });
+
+  it('slowly while the result waits or the winner settles, not at all once it is final', () => {
+    expect(intervalOf(withStatus('CLOSED', -2))).toBe(POLL.auctionView);
+    expect(intervalOf(withStatus('AWARDED', -2))).toBe(POLL.auctionView);
+    expect(intervalOf(withStatus('SETTLED', -2))).toBe(false);
+    expect(intervalOf(withStatus('FAILED', -2))).toBe(false);
+    expect(intervalOf(withStatus('CANCELLED'))).toBe(false);
+    expect(intervalOf(withStatus('UNFULFILLED', -2))).toBe(false);
+  });
+
+  it('not again once the backend has stopped showing the auction', () => {
+    expect(intervalOf(withStatus('LIVE', -1), NOT_FOUND)).toBe(false);
+    expect(intervalOf(undefined, NOT_FOUND)).toBe(false);
+  });
+
+  it('goes on after a read that got no answer', () => {
+    expect(intervalOf(withStatus('LIVE', -1), UNREACHABLE)).toBe(POLL.liveView);
+  });
+
+  it('a record is read again every 30 seconds, no record is not', () => {
+    const options = publicAuctionQueries.ownRecord('a1', 'bela');
+    const interval = options.refetchInterval as (read: { state: unknown }) => number | false;
+
+    expect(interval({ state: { data: recordWith('NA') } })).toBe(POLL.steps);
+    expect(interval({ state: { data: null } })).toBe(false);
+    expect(interval({ state: { data: undefined } })).toBe(false);
+  });
+});
+
+describe('useJoinAuction', () => {
+  beforeEach(() => signIn('bela'));
+
+  it('joins, says so, and reads the auction and the record again', async () => {
+    readAuction.mockResolvedValue(auctionWith());
+    readRecord.mockResolvedValue(null);
+    const page = await shownPage();
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+    sendJoin.mockResolvedValue('p1');
+    readRecord.mockResolvedValue(recordWith('NA', { [TERMS]: 'PENDING', [DEPOSIT]: 'PENDING' }));
+
+    act(() => result.current.join());
+
+    await waitFor(() => expect(page.shown().state).toEqual({ kind: 'STEPS_OPEN' }));
+    expect(sendJoin).toHaveBeenCalledWith({}, 'a1');
+    expect(toast.success).toHaveBeenCalledWith('You’ve joined this auction');
+    expect(readAuction).toHaveBeenCalledTimes(2);
+    expect(result.current.isJoining).toBe(false);
+  });
+
+  it('a refusal is said in the backend’s sentence, and the page reads again: the state moved on', async () => {
+    readAuction.mockResolvedValue(auctionWith());
+    readRecord.mockResolvedValue(null);
+    await shownPage();
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+    sendJoin.mockRejectedValue(
+      problem(409, 'auction-entry-closed', 'This Auction can no longer be entered'),
+    );
+
+    act(() => result.current.join());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('This Auction can no longer be entered'),
+    );
+    await waitFor(() => expect(readAuction).toHaveBeenCalledTimes(2));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('says that it is joining while the answer is on its way', async () => {
+    let answer: (participantId: string) => void = () => {};
+    sendJoin.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+
+    act(() => result.current.join());
+    await waitFor(() => expect(result.current.isJoining).toBe(true));
+    await act(async () => answer('p1'));
+
+    await waitFor(() => expect(result.current.isJoining).toBe(false));
+  });
+});

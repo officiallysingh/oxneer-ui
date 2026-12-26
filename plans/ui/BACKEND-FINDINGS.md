@@ -853,6 +853,15 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** the card asks for the picture of the unit's first listing and shows a placeholder when the address answers none (`Picture` with its `fallback`, in `apps/web/src/components/common/auction/PublicAuctionCard.tsx`; the address is `pictureAddressOfListing` in `packages/api/src/auction-public/auctions.ts`).
 - **status:** open
 
+### BF-40-03
+
+- **found:** 2026-12-26, T40-02, opening the auction page for each of the ten seeded statuses as a visitor, as a participant and as someone who takes part in none. `GET /api/v1/auctions/{id}/visible` answers the same 404 `auction-not-found` ("Auction not found") for an auction that has ended (a FAILED one read by a visitor), for one that is not published (a SCHEDULED one), for a private one, and for an id no auction has (`000000000000000000000000`, `not-an-id`). participant.md, "Edge cases and gotchas", and UI-DESIGN-BRIEF.md, K, ask the UI to say "This auction has ended, not a generic not-found" for the first.
+- **kind:** something a screen needs that no call gives: the answer does not say which of the four it is.
+- **change:** tell an ended public auction apart: `410` with a code of its own (`auction-ended`) for a **public** auction that has ended, to whoever asks. It gives nothing away (the auction was shown to everyone until its end). A private auction, a draft and an unknown id stay 404.
+- **why:** a person who follows a link to an auction that ended last week reads the same page as one whose link is broken. The page cannot say "This auction has ended" without also saying it of a link that never worked.
+- **meanwhile:** the page says "This auction has ended" only when it showed the auction until then (it was open on the screen at its end). A page that opens on the 404 says "This auction is not open: it has ended, or it is private", and offers someone who is not signed in to sign in, since an ended or private auction is shown to the people it concerns (`AuctionGone` in `apps/web/src/app/(main)/auctions/_components/AuctionUnavailable.tsx`).
+- **status:** open
+
 ## Track 50
 
 (none yet)

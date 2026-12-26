@@ -14,26 +14,16 @@ import {
 } from '@/components/common/auction/browse-filters';
 import { usePageOf } from '@/hooks/admin';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useSession } from '@/hooks/useSession';
 import { isBeyondLastPage, lastPageOf } from '@/lib/pages';
 
-import { publicAuctionQueries, type Reader } from './publicAuctionQueries';
+import { publicAuctionQueries } from './publicAuctionQueries';
+import { useReader } from './useReader';
 
 /** Three rows of cards at full width, six on a phone's one column. */
 export const BROWSE_PAGE_SIZE = 12;
 const PREVIEW_SIZE = 4;
 
 const NO_AUCTIONS: Auction[] = [];
-
-/**
- * Who the lists are read for: the person signed in, or nobody. Until the session is read that is
- * not known, and a list waits for it: read at once it would be read a second time a moment
- * later, for the person the session then names.
- */
-function useReader(): { reader: Reader; isKnown: boolean } {
-  const session = useSession();
-  return { reader: session.user?.username ?? null, isKnown: !session.isLoading };
-}
 
 /**
  * The auctions to browse: the filters a person sets and the page they give. The text is read

@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+  "status": 401,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#insufficient-authentication-exception",
+    "status": 401,
+    "instance": "/api/v1/auctions/6b2f6611847646b18de49e05/participants/me",
+    "method": "GET",
+    "code": "insufficient-authentication-exception",
+    "title": "Unauthorized",
+    "detail": "Full authentication is required to access this resource",
+    "timestamp": "2026-12-26T12:30:59.165997+05:30",
+    "traceId": "f8979bf7e720a367c41da97851658235"
+  }
+}

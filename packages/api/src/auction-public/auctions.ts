@@ -41,6 +41,17 @@ export async function listVisibleAuctions(
 }
 
 /**
+ * One auction as the caller may read it, with its unit, its policies and its steps. For a
+ * signed-in caller with an invitation that stands it carries `myInvitation`; from the start its
+ * `round`; for a participant, after the close, the `result` and the status' details. It answers
+ * `auction-not-found` for an auction that is not published yet, for a private one the caller
+ * holds no invitation to, and for an ended one the caller did not take part in.
+ */
+export async function getVisibleAuction(api: Api, id: string): Promise<Auction> {
+  return dataOf(await api.GET('/api/v1/auctions/{id}/visible', { params: { path: { id } } }));
+}
+
+/**
  * The address of a listing's picture, relative to the API, to use as an image's source: the
  * picture the listing chose, else the first uploaded for it. Anyone may read it. It answers 404
  * for a listing without a picture, so whoever shows it needs something to show in its place.

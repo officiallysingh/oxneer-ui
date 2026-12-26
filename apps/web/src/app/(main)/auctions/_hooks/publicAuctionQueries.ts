@@ -1,9 +1,15 @@
 /** What the public pages read about auctions. Every key starts with `visible-auctions`. */
-import { listVisibleAuctions, type VisibleAuctionQuery } from '@oxneer/api';
+import {
+  getOwnParticipant,
+  getVisibleAuction,
+  isApiProblem,
+  listVisibleAuctions,
+  type VisibleAuctionQuery,
+} from '@oxneer/api';
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
-import { auctionListInterval } from '@/lib/polling';
+import { auctionListInterval, auctionViewInterval, POLL } from '@/lib/polling';
 
 /**
  * Who reads: the username of the person signed in, or null for a visitor. The backend answers
@@ -11,6 +17,15 @@ import { auctionListInterval } from '@/lib/polling';
  * read is never shown to the next: a sign-in or a sign-out on a public page reads anew.
  */
 export type Reader = string | null;
+
+/**
+ * The backend's answer for an auction it does not show the caller: one that is not published, a
+ * private one they hold no invitation to, and one that has ended without them. It says the same
+ * for each (BF-40-03).
+ */
+export function isAuctionGone(problem: unknown): boolean {
+  return isApiProblem(problem) && problem.is('auction-not-found');
+}
 
 export const publicAuctionQueries = {
   /** Everything read about the auctions a caller may see: what joining or accepting invalidates. */
@@ -26,5 +41,29 @@ export const publicAuctionQueries = {
       queryFn: () => listVisibleAuctions(api, query),
       placeholderData: keepPreviousData,
       refetchInterval: (read) => auctionListInterval(read.state.data, Date.now()),
+    }),
+  /**
+   * One auction as the reader may see it. Jobs and other people move it under the screen, so it
+   * is read again: every 3 seconds while it is live or about to start, every 30 before that and
+   * while its result waits, not at all once it has ended, and not once the backend has stopped
+   * showing it to this reader.
+   */
+  detail: (auctionId: string, reader: Reader) =>
+    queryOptions({
+      queryKey: ['visible-auctions', 'detail', reader, auctionId] as const,
+      queryFn: () => getVisibleAuction(api, auctionId),
+      refetchInterval: (read) =>
+        isAuctionGone(read.state.error) ? false : auctionViewInterval(read.state.data, Date.now()),
+    }),
+  /**
+   * The reader's own record in an auction, or null while they have none. Only for someone signed
+   * in who may take part: anyone else is refused. The auctioneer confirms and rejects steps
+   * under the screen, so a record is read again every 30 seconds; no record is not.
+   */
+  ownRecord: (auctionId: string, reader: Reader) =>
+    queryOptions({
+      queryKey: ['visible-auctions', 'own-record', reader, auctionId] as const,
+      queryFn: () => getOwnParticipant(api, auctionId),
+      refetchInterval: (read) => (read.state.data ? POLL.steps : false),
     }),
 };

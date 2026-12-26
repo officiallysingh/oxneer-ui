@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6611847646b18de49e06/participants/me",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#join-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f6611847646b18de49e06/participants/me",
+    "method": "POST",
+    "code": "join-auction-not-published",
+    "title": "Conflict",
+    "detail": "An Auction can be joined only while it can be entered, from its publishing on",
+    "timestamp": "2026-12-26T12:30:59.39648+05:30",
+    "traceId": "a0f6777052b3268852c7774fd54b4e82"
+  }
+}

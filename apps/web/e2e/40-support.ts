@@ -63,11 +63,16 @@ export async function publishedAuctionWith(
   return { ...scheduled, status: 'PUBLISHED' };
 }
 
-/** Joins a public auction, as a participant does with "Join auction". */
-export async function join(participant: ApiSession, auctionId: string): Promise<void> {
-  await participant.api.POST('/api/v1/auctions/{id}/participants/me', {
+/**
+ * Joins a public auction, as a participant does with "Join auction". Answers the id of the
+ * participant's new record, which the auctioneer's calls on a participant name.
+ */
+export async function join(participant: ApiSession, auctionId: string): Promise<string> {
+  const { data } = await participant.api.POST('/api/v1/auctions/{id}/participants/me', {
     params: { path: { id: auctionId } },
   });
+  if (!data?.id) throw new Error(`Joining the auction ${auctionId} answered no participant.`);
+  return data.id;
 }
 
 /** The browse grid of the home page. */
@@ -81,3 +86,66 @@ export async function searchGridFor(page: Page, title: string): Promise<void> {
 /** The card of an auction in the grid. */
 export const cardOf = (page: Page, title: string): Locator =>
   browseGrid(page).locator('[data-slot="auction-card"]').filter({ hasText: title });
+
+/** The auction page of a participant or a visitor. */
+export const auctionPagePath = (auctionId: string): string => `/auctions/${auctionId}`;
+
+/** The panel of the auction page: `data-state` names what the auction is to the viewer. */
+export const actionPanel = (page: Page): Locator =>
+  page.locator('[data-slot="auction-action-panel"]');
+
+/** What the page says when the backend does not show the auction to the viewer. */
+export const auctionGone = (page: Page): Locator => page.locator('[data-slot="auction-gone"]');
+
+/** The rows of the steps section of the auction page. */
+export const stepRows = (page: Page): Locator => page.locator('[data-slot="auction-step"]');
+
+/** Completes the one step of a seeded auction, the terms: the participant may then make offers. */
+export async function acceptTerms(participant: ApiSession, auctionId: string): Promise<void> {
+  const path = { id: auctionId };
+  const { data: auction } = await participant.api.GET('/api/v1/auctions/{id}/visible', {
+    params: { path },
+  });
+  const termsStepId = auction?.workflow?.[0]?.id;
+  if (!termsStepId) throw new Error(`The auction ${auctionId} shows the participant no step.`);
+  await participant.api.POST('/api/v1/auctions/{id}/participants/me/workflow', {
+    params: { path },
+    body: { id: termsStepId, type: 'TNC_FORM_STEP' },
+  });
+}
+
+/** The auctioneer tells a user about a public auction: a notice, which is no participation. */
+export async function tellAbout(
+  auctioneer: ApiSession,
+  auctionId: string,
+  username: string,
+): Promise<void> {
+  await auctioneer.api.POST('/api/v1/auctions/{id}/invitations', {
+    params: { path: { id: auctionId } },
+    body: { loginName: username, forceReInvite: false },
+  });
+}
+
+/** The auctioneer takes someone who takes part out of the auction, for good. */
+export async function revoke(
+  auctioneer: ApiSession,
+  auctionId: string,
+  participantId: string,
+  reason: string,
+): Promise<void> {
+  await auctioneer.api.POST('/api/v1/auctions/{id}/participants/{participantId}/revoke', {
+    params: { path: { id: auctionId, participantId } },
+    body: { comments: reason },
+  });
+}
+
+export async function cancelAuction(
+  auctioneer: ApiSession,
+  auctionId: string,
+  reason: string,
+): Promise<void> {
+  await auctioneer.api.POST('/api/v1/auctions/{id}/cancel', {
+    params: { path: { id: auctionId } },
+    body: { reason },
+  });
+}

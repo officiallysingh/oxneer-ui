@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd2f/participants/6b2f69af847646b18de4bd4b",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f69af847646b18de4bd4b",
+    "auctionId": "6b2f69af847646b18de4bd2f",
+    "emailId": "e2e_invitee.qvpyfztt@oxneer.test",
+    "username": "e2e_invitee.qvpyfztt",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Indu Invitee",
+    "profilePictureUrl": "/api/v1/auctions/6b2f69af847646b18de4bd2f/participants/6b2f69af847646b18de4bd4b/picture",
+    "alias": "Domingo Sanford",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+    "bankDetail": null,
+    "invitation": {
+      "code": "989535",
+      "comments": null,
+      "count": 2,
+      "expiresAt": "2026-12-26T13:45:59.282+05:30",
+      "issuedAt": "2026-12-26T12:45:59.562+05:30",
+      "status": {
+        "INVITED": "Invited"
+      },
+      "statusChangedAt": "2026-12-26T12:45:59.562+05:30",
+      "validity": "PT59M59.72S"
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T12:45:59.496+05:30",
+            "actor": "e2e_auctioneer.nrykbjcy",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T12:45:59.496+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f69af847646b18de4bd3b",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T12:45:59.496+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

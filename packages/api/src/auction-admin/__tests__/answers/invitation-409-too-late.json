@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6a06847646b18de4bdde/invitations",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invite-too-late",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f6a06847646b18de4bdde/invitations",
+    "method": "POST",
+    "code": "invite-too-late",
+    "title": "Conflict",
+    "detail": "Invitations are sent only until 26 Dec, 2026 12:47PM IST, when the first mandatory pre-auction step is due or, without one, the auction can no longer be entered",
+    "timestamp": "2026-12-26T12:47:34.724912+05:30",
+    "traceId": "64eccb2033a376ce7b55cfabca40036a"
+  }
+}

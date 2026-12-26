@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+  "status": 429,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#too-early-to-reinvite",
+    "status": 429,
+    "instance": "/api/v1/auctions/6b2f69af847646b18de4bd2f/invitations",
+    "method": "POST",
+    "code": "too-early-to-reinvite",
+    "title": "Too Many Requests",
+    "detail": "An invitation was sent to e2e_invitee.qvpyfztt recently. It can be sent again after 26 Dec, 2026 12:50PM IST",
+    "timestamp": "2026-12-26T12:45:59.523873+05:30",
+    "traceId": "e0f5b5b0d10c5455cfffb04aeff6bffa"
+  }
+}

@@ -70,4 +70,14 @@ describe('the steps of an auction', () => {
       ['Winning amount', 'POST_AUCTION', true],
     ]);
   });
+
+  test('a step with a deadline says how long before the start it is due', async () => {
+    const { api } = adminClientAnswering('workflow-200-terms-with-deadline.json');
+
+    const [terms] = await listAuctionSteps(api, '6b2f6a06847646b18de4bdde');
+
+    // Invitations go out until the first mandatory step before the auction is due.
+    expect(terms).toMatchObject({ mandatory: true, deadline: 'PT59M53S' });
+    expect(terms && nameOf(terms.phase)).toBe('PRE_AUCTION');
+  });
 });

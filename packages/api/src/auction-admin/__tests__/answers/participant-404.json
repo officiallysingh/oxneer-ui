@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd2f/participants/6b2f63a7847646b18de4823f",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participant-not-found",
+    "status": 404,
+    "instance": "/api/v1/auctions/6b2f69af847646b18de4bd2f/participants/6b2f63a7847646b18de4823f",
+    "method": "GET",
+    "code": "participant-not-found",
+    "title": "Not Found",
+    "detail": "Participant not found",
+    "timestamp": "2026-12-26T12:45:59.7071+05:30",
+    "traceId": "9e27b1abc7ea82ec3b2959bd38902137"
+  }
+}

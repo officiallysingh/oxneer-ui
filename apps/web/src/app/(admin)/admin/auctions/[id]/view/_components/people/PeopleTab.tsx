@@ -10,6 +10,8 @@ import { ProblemState } from '@/components/common/admin/ProblemState';
 import Tip from '@/components/common/admin/Tip';
 import { DataTable } from '@/components/common/data-table';
 
+import { useInviteDialog } from '../../_hooks/useInviteDialog';
+import { useInviteWindow } from '../../_hooks/useInviteWindow';
 import { usePeopleFilters } from '../../_hooks/usePeopleFilters';
 import { usePeopleTable } from '../../_hooks/usePeopleTable';
 import {
@@ -19,6 +21,9 @@ import {
   type PeopleFilters,
 } from '../../_lib/people-filters';
 import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from '../../_lib/people-list';
+import { InviteButton } from './invite/InviteButton';
+import { InviteDialog } from './invite/InviteDialog';
+import { InviteWindowNote } from './invite/InviteWindowNote';
 import { ParticipantCard } from './ParticipantCard';
 import { buildPeopleColumns } from './peopleColumns';
 import { PeopleFilterBar } from './PeopleFilterBar';
@@ -43,26 +48,37 @@ function emptyReasonOf(filters: PeopleFilters) {
 export function PeopleTab({ auction }: { auction: Auction }) {
   const { filters, setFilters, updateFilters, resetFilters } = usePeopleFilters();
   const list = usePeopleTable(auction, filters);
+  const invite = useInviteWindow(auction, list.steps);
+  const inviteDialog = useInviteDialog(invite.isOffered);
+  // An open form stays when invitations close by this device's clock: the backend decides.
+  const showsInviteDialog =
+    inviteDialog.isOpen && invite.mayInvite && invite.window.state !== 'none';
 
   return (
     <section data-slot="people-tab" aria-label="Participants" className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PeopleQueueTabs
           value={activeQueue(filters)}
           counts={list.counts}
           onChange={(queue) => setFilters((before) => applyQueue(before, queue))}
         />
-        <Tip label="Refresh">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={list.refresh}
-            disabled={list.isReading}
-            aria-label="Refresh"
-          >
-            <RefreshCw className={cn(list.isReading && 'animate-spin')} />
-          </Button>
-        </Tip>
+        <div className="flex flex-1 items-center justify-end gap-3">
+          {invite.mayInvite && <InviteWindowNote window={invite.window} />}
+          {invite.isOffered && (
+            <InviteButton onClick={inviteDialog.open} className="hidden md:inline-flex" />
+          )}
+          <Tip label="Refresh">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={list.refresh}
+              disabled={list.isReading}
+              aria-label="Refresh"
+            >
+              <RefreshCw className={cn(list.isReading && 'animate-spin')} />
+            </Button>
+          </Tip>
+        </div>
       </div>
 
       <PeopleFilterBar
@@ -111,7 +127,11 @@ export function PeopleTab({ auction }: { auction: Auction }) {
           }
           mobileFooter={
             <ListMobileFooter
-              action={null}
+              action={
+                invite.isOffered ? (
+                  <InviteButton onClick={inviteDialog.open} className="h-11" />
+                ) : null
+              }
               pageIndex={list.pageIndex}
               pageCount={list.totalPages}
               pageSize={list.pageSize}
@@ -125,6 +145,10 @@ export function PeopleTab({ auction }: { auction: Auction }) {
             <ParticipantCard participant={participant} steps={list.steps} />
           )}
         />
+      )}
+
+      {showsInviteDialog && (
+        <InviteDialog auction={auction} window={invite.window} onClose={inviteDialog.close} />
       )}
     </section>
   );

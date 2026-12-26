@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f69af847646b18de4bd54/invitations",
+  "status": 201,
+  "etag": null,
+  "location": "http://localhost:8090/api/v1/auctions/6b2f69af847646b18de4bd54/participants/6b2f69b0847646b18de4bd6e",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f69b0847646b18de4bd6e"
+  }
+}

@@ -12,14 +12,24 @@ export function InvitationStatus({ participant }: { participant: Participant }) 
   if (!status) return <span className="text-muted-foreground">—</span>;
 
   const look = INVITATION_LOOK[status];
+  const { statusChangedAt, expiresAt, count } = participant.invitation ?? {};
   return (
     <div data-slot="invitation-status" data-status={status} className="flex flex-col gap-1">
       <Pill tone={look.tone} className="self-start">
         {look.label}
       </Pill>
       <span className="whitespace-nowrap text-xs text-muted-foreground">
-        since <DateTime value={participant.invitation?.statusChangedAt} />
+        since <DateTime value={statusChangedAt} />
       </span>
+      {/* Only an invitation that waits for its answer can still be accepted; a notice has no expiry. */}
+      {status === 'INVITED' && expiresAt && (
+        <span className="whitespace-nowrap text-xs text-muted-foreground">
+          accept by <DateTime value={expiresAt} />
+        </span>
+      )}
+      {count != null && count > 1 && (
+        <span className="text-xs text-muted-foreground">sent {count} times</span>
+      )}
     </div>
   );
 }

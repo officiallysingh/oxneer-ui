@@ -67,3 +67,18 @@ export async function listParticipants(
   });
   return dataOf(answer);
 }
+
+/**
+ * One participant, as the list answers them. 404 `participant-not-found` for an id the auction
+ * does not have.
+ */
+export async function getParticipant(
+  api: Api,
+  auctionId: string,
+  participantId: string,
+): Promise<Participant> {
+  const answer = await api.GET('/api/v1/auctions/{id}/participants/{participantId}', {
+    params: { path: { id: auctionId, participantId } },
+  });
+  return dataOf(answer);
+}

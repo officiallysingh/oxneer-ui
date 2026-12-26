@@ -829,7 +829,32 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 30
 
-(none yet)
+### BF-30-01
+
+- **found:** 2026-12-26, T30-07. `POST /auctions/{id}/invitations` with `{"loginName": "new.person@example.com", "mobileNo": "12345"}` answers 400 `method-argument-not-valid-exception` with the violation `{"message": "must match \"^[6-9]\\d{9}$\"", "details": "Invalid value for property mobileNo"}` (recorded: `packages/api/src/auction-admin/__tests__/answers/invitation-400-mobile.json`). auctioneer.md, "Invite", says of `mobileNo` only "optional, 10 digits": `5876500001` has ten digits and is refused.
+- **kind:** a message that is no sentence for a person, and a document that leaves a rule out.
+- **change:** give the constraint a message ("Enter a 10-digit Indian mobile number, starting with 6 to 9"), and write the rule into auctioneer.md.
+- **why:** a screen that shows a violation's message at its field, as every form does, shows a regular expression to the auctioneer.
+- **meanwhile:** the invite form checks the number itself with the same pattern (`MOBILE_PATTERN`) before sending, and says a refused `mobileNo` in its own words (`fieldProblemsOf` in the view's `_lib/invite.ts`).
+- **status:** open
+
+### BF-30-02
+
+- **found:** 2026-12-26, T30-07. `POST /auctions/{id}/invitations` with a `loginName` that is neither a username nor an email (`"not a login name!"`) answers 400 with the violation "Invalid value for property loginNameUsernameOrEmailId" (recorded: `invitation-400-login-name.json`). The request has no such property: the field is `loginName`, and an empty body names it so ("Invalid value for property loginName", `invitation-400-nobody.json`). The name is that of the validating method of `InvitationRQ` (`isLoginNameUsernameOrEmailId`).
+- **kind:** the backend names a field the request does not have.
+- **change:** report the violation at `loginName` (the constraint's property path), as BF-00-08 asks for every violation.
+- **why:** a form puts a violation at the field it names; this one would land at no field and be lost, or be shown as a general failure.
+- **meanwhile:** the invite form takes both names for its "Whom to invite" field (`WHOM_FIELDS` in `_lib/invite.ts`).
+- **status:** open
+
+### BF-30-03
+
+- **found:** 2026-12-26, T30-07. Three refusals of `POST /auctions/{id}/invitations` carry a `detail` that tells a person nothing: 409 `invitation-already-accepted` "Invitation already Accepted", 409 `invitation-not-applicable` "Invitation not Applicable", 404 `user-not-found` "User not found" (recorded: `invitation-409-already-accepted.json`, `invitation-409-not-applicable.json`, `invitation-404-user-not-found.json`). The other refusals of the same call are whole sentences (`invite-too-late`: "Invitations are sent only until 26 Dec, 2026 12:47PM IST, when the first mandatory pre-auction step is due or, without one, the auction can no longer be entered").
+- **kind:** details that are no sentences for a person (UI-BACKEND-INTEGRATION.md: "show `detail`").
+- **change:** word them like the others, with the person in them: "asha.rao accepted the invitation already and takes part", "asha.rao joined this Auction on their own: there is nothing to send", "No user has the username asha.rao".
+- **why:** the rule of the UI is to show `detail` and never to word a refusal itself; here it has to, per code, and the wording goes stale when the backend's rule changes.
+- **meanwhile:** the invite form words these three codes, and `participation-revoked`, itself (`inviteRefusalOf` in `_lib/invite.ts`); every other refusal is shown in the backend's sentence.
+- **status:** open
 
 ## Track 40
 

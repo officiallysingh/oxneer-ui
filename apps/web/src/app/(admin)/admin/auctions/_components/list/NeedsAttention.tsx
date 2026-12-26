@@ -1,7 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, Ban, Loader2, Play } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Ban,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Play,
+} from 'lucide-react';
 import { labelOf, type AuctionAttention } from '@oxneer/api';
 import { Button } from '@oxneer/ui';
 
@@ -16,7 +25,7 @@ import type { AuctionsAttention } from '../../_hooks/useAuctionAttention';
 import {
   attentionActions,
   attentionKeyOf,
-  participantsPathOf,
+  decisionPathOf,
   type AttentionAction,
 } from '../../_lib/attention';
 import { auctionTitle } from '../../_lib/auction-display';
@@ -33,12 +42,20 @@ interface NeedsAttentionProps {
 }
 
 const HEADING_ID = 'needs-attention-heading';
+const ENTRIES_ID = 'needs-attention-entries';
+/**
+ * The entries shown until the person asks for the others. An entry is about 120 px high, so a
+ * dozen of them would put the list, which the page is for, two screens down; and the block would
+ * push the rows away under the pointer each time an entry comes or goes.
+ */
+export const SHOWN_AT_FIRST = 3;
 
 /**
  * The auctions something should have happened to by now, above the list. A warning, not a daily
  * work list: normally nothing waits, and then the block is not there at all.
  */
 export function NeedsAttention({ attention, busyIds, onRun, onCancel }: NeedsAttentionProps) {
+  const [showsAll, setShowsAll] = useState(false);
   const entries = attention.entries.filter((entry): entry is AttentionEntry => !!entry.auctionId);
 
   if (attention.problem) {
@@ -50,6 +67,10 @@ export function NeedsAttention({ attention, busyIds, onRun, onCancel }: NeedsAtt
     );
   }
   if (entries.length === 0) return null;
+
+  const hasMore = entries.length > SHOWN_AT_FIRST;
+  // The platform's order: what it lists first is shown first.
+  const shown = showsAll ? entries : entries.slice(0, SHOWN_AT_FIRST);
 
   return (
     <section
@@ -66,8 +87,8 @@ export function NeedsAttention({ attention, busyIds, onRun, onCancel }: NeedsAtt
           {entries.length} {entries.length === 1 ? 'auction' : 'auctions'}
         </span>
       </header>
-      <ul className="divide-y divide-border">
-        {entries.map((entry) => (
+      <ul id={ENTRIES_ID} className="divide-y divide-border">
+        {shown.map((entry) => (
           <AttentionItem
             key={attentionKeyOf(entry)}
             entry={entry}
@@ -77,6 +98,20 @@ export function NeedsAttention({ attention, busyIds, onRun, onCancel }: NeedsAtt
           />
         ))}
       </ul>
+      {hasMore && (
+        <div className="border-t border-border px-2 py-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showsAll}
+            aria-controls={ENTRIES_ID}
+            onClick={() => setShowsAll((all) => !all)}
+          >
+            {showsAll ? <ChevronUp /> : <ChevronDown />}
+            {showsAll ? `Show the first ${SHOWN_AT_FIRST}` : `Show all ${entries.length}`}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
@@ -175,7 +210,7 @@ function AttentionButton({
   }
   return (
     <Button size="sm" variant="outline" asChild>
-      <Link href={participantsPathOf(entry.auctionId)}>
+      <Link href={decisionPathOf(entry)}>
         {entry.stepName ? `Decide on “${entry.stepName}”` : 'Open the participants'}
         <ArrowRight />
       </Link>

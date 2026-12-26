@@ -40,7 +40,18 @@ export function attentionKeyOf(entry: AuctionAttention): string {
   return [entry.auctionId, reason, entry.stepId].filter(Boolean).join(':');
 }
 
-/** Where the participants of an auction and their steps are looked at and decided. */
-export function participantsPathOf(auctionId: string): string {
-  return `/admin/auctions/${auctionId}/view?tab=people`;
+/**
+ * Where an entry's step is decided: the People tab of the auction's view, with the detail of the
+ * participant open on the step when the platform names them. The words of the address are the
+ * view's (`[id]/view/_hooks/useOpenedParticipant.ts`), which a mail's link uses too.
+ */
+export function decisionPathOf(
+  entry: Pick<AuctionAttention, 'auctionId' | 'participantId' | 'stepId'>,
+): string {
+  const address = new URLSearchParams({ tab: 'people' });
+  if (entry.participantId) {
+    address.set('participant', entry.participantId);
+    if (entry.stepId) address.set('step', entry.stepId);
+  }
+  return `/admin/auctions/${entry.auctionId}/view?${address.toString()}`;
 }

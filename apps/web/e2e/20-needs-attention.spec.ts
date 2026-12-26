@@ -5,12 +5,23 @@
  * attention"; brief A).
  */
 import { listAuctionsNeedingAttention } from '@oxneer/api';
+import type { Locator } from '@playwright/test';
 
 import { P } from '@/lib/permissions';
 
 import { AUCTIONS, auctionsWithOverdueStart, statusOf } from './20-support';
 import { expect, test } from './support/fixtures';
 import { seedRole, seedStaffUser } from './support/seed/users';
+
+/**
+ * The block shows three entries until it is asked for the others, and a database many runs
+ * filled holds more: the entries of this test may be among those behind "Show all".
+ */
+async function showEveryEntry(block: Locator): Promise<void> {
+  await expect(block).toBeVisible();
+  const all = block.getByRole('button', { name: /^Show all \d+$/ });
+  if (await all.isVisible()) await all.click();
+}
 
 test('an auction whose start did not run is listed, run now by the auctioneer, and cancelled; a reader gets no button', async ({
   page,
@@ -51,6 +62,7 @@ test('an auction whose start did not run is listed, run now by the auctioneer, a
     // Whoever may only read sees what waits, and can do nothing about it from here.
     await browseAs(reader.session);
     await page.goto(AUCTIONS);
+    await showEveryEntry(block);
     await expect(entryOf(toRun.title).getByText('Start overdue')).toBeVisible();
     await expect(entryOf(toRun.title).getByText(/but has not started\.$/)).toBeVisible();
     await expect(entryOf(toRun.title).getByText(/^since \d{1,2} \w{3} \d{4}, /)).toBeVisible();
@@ -64,6 +76,7 @@ test('an auction whose start did not run is listed, run now by the auctioneer, a
     // The row of the list carries the same reason.
     const row = page.getByRole('row').filter({ hasText: toRun.title });
     await expect(row.getByText('Start overdue')).toBeVisible();
+    await showEveryEntry(block);
 
     // Running asks first, with the platform's sentence.
     await entryOf(toRun.title)

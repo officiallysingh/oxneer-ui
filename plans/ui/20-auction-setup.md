@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** T20-27 ("Needs attention" stays short), at the merge of lane 30: see the task for why not before. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
+- **Next task:** T20-28 (publishing leads to the auction view: answer 4). T20-27 is done. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -20,7 +20,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 **Answered on 2026-12-26** (`README.md`, "Answers of 2026-12-26"). The user's rule for 1 to 4: the brief is not the last word; decide what is best for the person using the screen and build it. The five stay here as they were asked:
 
 - 1: the row leads to the review, T20-24.
-- 2: the one button stays; lane 30 lets its address name the participant and the step.
+- 2: the one button stays; lane 30 lets its address name the participant and the step, and the button sends both since T20-27.
 - 3: the saved lines take the platform's words, T20-25.
 - 4: publishing leads to the auction view, made by the coordinator when lane 30 is merged.
 - 5: the preset goes until the backend has presets, T20-26.
@@ -580,14 +580,17 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 - **Done:** the row "Preset" with its "Start from" is off Basics, and with it `PRESETS`, `applyPreset` and the `preset` of `BasicsState`. Nothing was sent to the backend for it: it only set the direction, which has its own choice one row below.
 - **Checked:** `20-basics` asserts that no "Start from" is offered (3 journeys pass); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390: "Auction type" is followed by "Direction and access", no overflow, console empty.
 
-### T20-27 "Needs attention" stays short
+### T20-27 "Needs attention" stays short, and its button opens the step
 
-Added on 2026-12-26, seen at the merge of lane 50.
+Added on 2026-12-26, seen at the merge of lane 50; done at the merge of lane 30, with answer 2.
 
-- **Status:** todo (at the merge of lane 30, with answer 4: both change `_components/list/NeedsAttention.tsx`, and lane 30's journeys may look for an entry in the block, which only its merged specs show)
-- **Why:** the block lists every entry the platform answers, one under the other, about 120 px each. It was built as a warning ("normally nothing waits"), and for one entry it is. With six entries it fills the window at 1280 by 720 and the list, the page's own content, begins below the fold: seen on the dev database, where the seeded auctions of many runs wait for a decision, and an auctioneer with a few unsettled awards has the same. Whoever may read every auction sees the entries of all auctioneers.
-- **To do:** the block shows its three longest-waiting entries and one line "Show all N" that opens the rest in place (a button, `aria-expanded`), closed again on a reload; its heading keeps the full count. The order is the platform's. Unit tests for three, four and many entries; the journeys that look for an entry open the block first.
-- **Files:** `_components/list/NeedsAttention.tsx` and its test, `e2e/00-auctions-list.spec.ts`, `e2e/20-*` where they read the block.
+- **Status:** done (2026-12-26)
+- **Why:** the block listed every entry the platform answers, one under the other, about 120 px each. It was built as a warning ("normally nothing waits"). At the merge of lane 30 the dev database held 12 entries: the block was 1,470 px high in a window of 720 and the list, which the page is for, began two screens down. An auctioneer with a few unsettled awards has the same, and whoever may read every auction sees the entries of all auctioneers. And the block grows and shrinks while the page is open (it is read again every few seconds), which moved the rows under an open menu: two journeys of the list failed on a menu item that had left the window (`20-clock`, `20-list-filters`; they pass alone).
+- **Done:**
+  - The block shows the first three entries, in the platform's order, and "Show all N" opens the rest in place (`aria-expanded`, `aria-controls`; "Show the first 3" closes it again; closed after a reload). The heading keeps the whole count. With three entries or fewer nothing changes.
+  - **Answer 2:** the one button stays, and "Decide on “<step>”" now opens the participant's detail on that step: `/admin/auctions/<id>/view?tab=people&participant=<participantId>&step=<stepId>`, the address lane 30 gave the view (`decisionPathOf` in `_lib/attention.ts`; a test holds it equal to the view's own `addressOfOpenedStep`). An entry that names no participant opens the participants as before.
+- **Files:** `_components/list/NeedsAttention.tsx`, `_lib/attention.ts`, their tests, `e2e/20-needs-attention.spec.ts` (opens the whole block before it looks for its own entries).
+- **Checked:** unit tests for three, four and twelve entries and for the three kinds of address; `npm run typecheck`, `npm run lint`, the UI rules (0 in 14 files), jest of the auctions feature (97 suites, 1,725 tests); `20-needs-attention.spec.ts` on the real backend. In the browser, dark at 1440 and light at 390, on the database with 12 entries: three entries and "Show all 12", the list on the first screen at 1440 (the block 448 px), no page wider than its window, no console error; "Decide on “Winning amount”" opened the winner's detail on that step.
 
 ## End-of-track review
 

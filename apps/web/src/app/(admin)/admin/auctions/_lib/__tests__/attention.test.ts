@@ -2,7 +2,8 @@ import type { AuctionAttention } from '@oxneer/api';
 
 import { P, viewerOf, type Permission } from '@/lib/permissions';
 
-import { attentionActions, attentionKeyOf, participantsPathOf } from '../attention';
+import { addressOfOpenedStep } from '../../[id]/view/_hooks/useOpenedParticipant';
+import { attentionActions, attentionKeyOf, decisionPathOf } from '../attention';
 
 function viewerWith(...permissions: Permission[]) {
   return viewerOf({ username: 'viewer', permissions } as Parameters<typeof viewerOf>[0]);
@@ -58,6 +59,24 @@ test('two entries of one auction have keys of their own', () => {
   expect(attentionKeyOf(START_OVERDUE)).toBe('a1:START_OVERDUE');
 });
 
-test('the steps are decided where the participants are', () => {
-  expect(participantsPathOf('a2')).toBe('/admin/auctions/a2/view?tab=people');
+describe('where a step is decided', () => {
+  it('is the participant’s detail on that step, at the address the view itself gives it', () => {
+    const entry = { auctionId: 'a2', participantId: 'p7', stepId: 's1' };
+
+    expect(decisionPathOf(entry)).toBe('/admin/auctions/a2/view?tab=people&participant=p7&step=s1');
+    expect(decisionPathOf(entry)).toBe(addressOfOpenedStep('/admin/auctions/a2/view', 'p7', 's1'));
+  });
+
+  it('is the participant’s detail when the platform names no step', () => {
+    expect(decisionPathOf({ auctionId: 'a2', participantId: 'p7' })).toBe(
+      '/admin/auctions/a2/view?tab=people&participant=p7',
+    );
+  });
+
+  it('is the participants when the platform names nobody: a step alone opens no detail', () => {
+    expect(decisionPathOf({ auctionId: 'a2' })).toBe('/admin/auctions/a2/view?tab=people');
+    expect(decisionPathOf({ auctionId: 'a2', stepId: 's1' })).toBe(
+      '/admin/auctions/a2/view?tab=people',
+    );
+  });
 });

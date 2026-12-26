@@ -8,7 +8,7 @@ import { P, type Permission } from '@/lib/permissions';
 import type { AuctionsAttention } from '../../../_hooks/useAuctionAttention';
 import { attentionByAuction } from '../../../_lib/auction-display';
 import { newQueryClient, refused, renderOnPage } from '../../../testing/auction-testing';
-import { NeedsAttention } from '../NeedsAttention';
+import { NeedsAttention, SHOWN_AT_FIRST } from '../NeedsAttention';
 
 jest.mock('@oxneer/api', () => ({
   ...jest.requireActual('@oxneer/api'),
@@ -90,10 +90,13 @@ test('an entry says which auction, why, since when, and what happened', async ()
   expect(within(block).getByText('Settlement overdue')).toBeInTheDocument();
   expect(within(block).getByText(/^since 14 Nov 2026, /)).toBeInTheDocument();
   expect(within(block).getByText(/Running it ends the auction as unfulfilled\.$/)).toBeVisible();
-  // The step is decided where the participants are.
+  // The step is decided where the participants are: the button opens that participant on it.
   expect(
     await within(block).findByRole('link', { name: 'Decide on “Winning amount”' }),
-  ).toHaveAttribute('href', '/admin/auctions/65f014c3e9dc326dd15edef7/view?tab=people');
+  ).toHaveAttribute(
+    'href',
+    '/admin/auctions/65f014c3e9dc326dd15edef7/view?tab=people&participant=6650f1c2a8b4e93d2c1f0b77&step=6650f1c2a8b4e93d2c1f0b78',
+  );
 });
 
 test('"Run it now" and "Cancel auction…" hand the entry to the page, which asks first', async () => {
@@ -138,6 +141,63 @@ test('an auction an action runs on has its buttons waiting', async () => {
 
   expect(await screen.findByRole('button', { name: 'Run “Vintage watch” now' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel “Vintage watch”' })).toBeDisabled();
+});
+
+/** As many entries as asked for, each its own auction, in the platform's order. */
+function waiting(count: number): AuctionAttention[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...START,
+    auctionId: `auction-${index + 1}`,
+    title: `Auction ${index + 1}`,
+  }));
+}
+
+function titlesShown(): string[] {
+  const block = screen.getByRole('region', { name: 'Needs attention' });
+  return within(block)
+    .getAllByRole('listitem')
+    .map((entry) => within(entry).getAllByRole('link')[0]?.textContent ?? '');
+}
+
+test('as many entries as are shown at first are all there, with nothing to open', () => {
+  signedInWith('platform.superadmin');
+  renderBlock(attentionOf(waiting(SHOWN_AT_FIRST)));
+
+  expect(titlesShown()).toEqual(['Auction 1', 'Auction 2', 'Auction 3']);
+  expect(screen.queryByRole('button', { name: /^Show / })).not.toBeInTheDocument();
+});
+
+test('of many entries the first three show, the count says how many wait, and the rest open on request', async () => {
+  signedInWith('platform.superadmin');
+  renderBlock(attentionOf(waiting(12)));
+
+  // The list below keeps its place on the first screen, however many auctions wait.
+  expect(titlesShown()).toEqual(['Auction 1', 'Auction 2', 'Auction 3']);
+  expect(screen.getByText('12 auctions')).toBeInTheDocument();
+  const all = screen.getByRole('button', { name: 'Show all 12' });
+  expect(all).toHaveAttribute('aria-expanded', 'false');
+
+  await userEvent.click(all);
+
+  expect(titlesShown()).toHaveLength(12);
+  expect(titlesShown().at(-1)).toBe('Auction 12');
+  const fewer = screen.getByRole('button', { name: 'Show the first 3' });
+  expect(fewer).toHaveAttribute('aria-expanded', 'true');
+
+  await userEvent.click(fewer);
+
+  expect(titlesShown()).toHaveLength(SHOWN_AT_FIRST);
+});
+
+test('one entry more than is shown at first is opened the same way', async () => {
+  signedInWith('platform.superadmin');
+  renderBlock(attentionOf(waiting(SHOWN_AT_FIRST + 1)));
+
+  expect(titlesShown()).toHaveLength(SHOWN_AT_FIRST);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show all 4' }));
+
+  expect(titlesShown()).toHaveLength(4);
 });
 
 test('a read that failed says so, and is not taken for "nothing waits"', async () => {

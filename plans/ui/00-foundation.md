@@ -4,7 +4,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** none of this track: T00-90 is done (2026-12-26), and with it every task of tracks 00 to 50 but the rules in words of T40-04 (BF-40-04). **All three lanes are merged** ("Merges" below); their worktrees and branches were removed on the user's word. Open: the shared changes the three lanes listed in their track files, the backend findings, and track 60, which waits for its designs.
+- **Next task:** the next shared changes of the lanes (T00-33 made the first five; the lists are in `30-auction-running.md`, `40-participant.md` and `50-other-admin.md`, "Shared changes"). T00-90 is done (2026-12-26), and with it every task of tracks 00 to 50 but the rules in words of T40-04 (BF-40-04). **All three lanes are merged** ("Merges" below); their worktrees and branches were removed on the user's word. Open: the shared changes the three lanes listed in their track files, the backend findings, and track 60, which waits for its designs.
 - **The journeys' browser on this machine:** Playwright's own Chromium is installed since 2026-12-26 (`~/Library/Caches/ms-playwright`), so `PW_CHANNEL=chrome`, which the track files of lanes 30 and 50 name, is no longer needed; it still works.
 - **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-26. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
@@ -1274,6 +1274,19 @@ Added on 2026-12-26, at the merge of lane 30 (its shared change, T30-12).
 - **Files:** `apps/web/src/app/(admin)/layout.tsx`, `e2e/30-email-link.spec.ts`.
 - **Done:** someone not signed in who opens an address of the administration was sent to the sign-in with the path alone, so `/admin/auctions/<id>/view?participant=…&step=…` came back as the view without the participant and the step. The guard now names the path with its query, as `lib/query-client.ts` does for a session that ended.
 - **Checked:** the last test of `30-email-link.spec.ts` asks for the whole address in `callbackUrl`: it failed before the change (the path alone) and passes after it, with the other four of the spec; `npx tsc`, eslint on the file.
+
+### T00-33 Five shared changes of the lanes, in shared pieces a reader meets
+
+Added on 2026-12-26, after the three merges: the lanes could not make them, since the files are not theirs.
+
+- **Status:** done (2026-12-26)
+- **Done,** each with a test that failed first (`components/common/admin/__tests__/required-and-refusals.test.tsx`, `components/admin/__tests__/nav-titles.test.ts`, `components/common/__tests__/SiteFooter.test.tsx`):
+  - **The footer's account links follow the session** (track 40's shared change 6): a visitor is offered "Sign in" and "Create account", someone signed in "Profile", and neither while the session is not read. `SiteFooter` is a client component for it.
+  - **A required field says so** (track 40's 20): `FormField` and `TextareaField` put `aria-required` on the control and hide the asterisk from a screen reader.
+  - **`ErrorAlert` is announced** (track 30's): the box has `role="alert"` itself. The four wrappers that gave it one (`EntryDialog`, `StepDialog`, `FormStep`, `BankStep`) lost theirs, so nothing is announced twice.
+  - **The way out of a question can be named** (track 30's, twice): `cancelLabel` on `ConfirmDialog` and `TypeToConfirmDialog`. Cancelling an auction (list and view) offers "Keep auction", cancelling an invitation "Keep invitation", where "Cancel" stood beside "Cancel auction".
+  - **A sub-category's edit page is titled "Edit sub-category"** (track 50's 10), where the category's pattern matched it first.
+- **Checked:** `npm run typecheck`, `npm run lint` (no errors), the UI rules, the web unit tests (4,339 in 249 suites), every journey (408 of 408; `30-cancel-delete.spec.ts` presses "Keep auction"); the footer seen as a visitor and signed in, dark at 1440 and light at 390.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

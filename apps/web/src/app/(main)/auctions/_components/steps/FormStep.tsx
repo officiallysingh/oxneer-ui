@@ -152,7 +152,7 @@ function FormToFill({
       )}
       {isUnanswered && (
         // The button that sends is in the dialog's foot, the reason it did not at the form's top.
-        <div ref={bringIntoView} data-slot="step-form-unanswered-problem" role="alert">
+        <div ref={bringIntoView} data-slot="step-form-unanswered-problem">
           <ErrorAlert message="Answer the form before you send it." />
         </div>
       )}

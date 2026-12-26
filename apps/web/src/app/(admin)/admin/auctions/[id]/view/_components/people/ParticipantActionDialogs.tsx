@@ -22,6 +22,7 @@ export function ParticipantActionDialogs({ actions }: { actions: ParticipantActi
         title={`Cancel the invitation to ${who}?`}
         description="The code in their email will stop working, and they no longer see this auction. They are not told. You can invite them again."
         confirmLabel="Cancel invitation"
+        cancelLabel="Keep invitation"
         onConfirm={() => void actions.cancelInvitation()}
         onCancel={actions.close}
       />

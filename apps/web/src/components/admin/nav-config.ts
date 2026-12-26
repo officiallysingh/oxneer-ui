@@ -234,6 +234,12 @@ export const subRouteTitles: SubRouteTitle[] = [
     label: 'Add category',
     description: 'Create a new category',
   },
+  // Before the category's own edit, whose pattern it fits too.
+  {
+    match: /\/admin\/master\/categories\/.+\/subcategories\/.+\/edit$/,
+    label: 'Edit sub-category',
+    description: 'Update sub-category details',
+  },
   {
     match: /\/admin\/master\/categories\/.+\/edit$/,
     label: 'Edit category',

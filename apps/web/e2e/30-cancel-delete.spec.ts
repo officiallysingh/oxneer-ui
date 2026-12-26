@@ -203,7 +203,7 @@ test('the auction moves on under the open dialog: the dialog says so and can onl
   );
   await expect(confirmIn(dialog, 'Cancel auction')).toBeDisabled();
   await expect(reasonIn(dialog)).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Keep auction', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(badgeOf(page)).toHaveAttribute('data-status', 'CANCELLED');
 });
@@ -250,7 +250,7 @@ test.describe('on a phone', () => {
     const wider = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(wider, 'the dialog’s content is wider than the dialog by').toBe(0);
     await expect(confirmIn(dialog, 'Cancel auction')).toBeInViewport({ ratio: 1 });
-    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport({
+    await expect(dialog.getByRole('button', { name: 'Keep auction', exact: true })).toBeInViewport({
       ratio: 1,
     });
   });

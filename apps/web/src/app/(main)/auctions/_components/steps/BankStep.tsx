@@ -154,7 +154,7 @@ function AccountToGive({ entry, given, chosenId, onChoose, onSubmit, isSending }
         )}
         {isUnpicked && (
           // The button that sends is in the dialog's foot, the reason it did not up here.
-          <div ref={bringIntoView} data-slot="bank-unpicked" role="alert">
+          <div ref={bringIntoView} data-slot="bank-unpicked">
             <ErrorAlert message="Choose the account refunds go to." />
           </div>
         )}

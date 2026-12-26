@@ -37,6 +37,7 @@ export function CancelAuctionDialog({ open, name, onCancel, onConfirm }: CancelA
       description="Nobody will be able to bid, and everyone taking part is told it is cancelled. This can’t be undone."
       confirmText={name}
       confirmLabel="Cancel auction"
+      cancelLabel="Keep auction"
       canConfirm={reasonValid}
       onCancel={close}
       onConfirm={() => onConfirm(trimmed)}

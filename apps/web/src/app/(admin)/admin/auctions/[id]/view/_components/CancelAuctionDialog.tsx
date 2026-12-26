@@ -78,6 +78,7 @@ export function CancelAuctionDialog({
       description="Nobody can make an offer any more, and everyone invited or taking part is emailed your reason. Reserved stock is released, and payments that can be refunded become refunds due. This can’t be undone."
       confirmText={name}
       confirmLabel="Cancel auction"
+      cancelLabel="Keep auction"
       canConfirm={canStillCancel && reasonProblemOf(typed) === null}
       onCancel={close}
       onConfirm={() => onConfirm(reasonOf(typed))}

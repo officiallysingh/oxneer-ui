@@ -32,7 +32,11 @@ const ErrorAlert = ({ message }: ErrorAlertProps) => {
     <>
       <span ref={markerRef} hidden />
       {inline && (
-        <div className="flex items-center gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div
+          // Mounted with its text, so a refusal that appears in an open dialog is announced.
+          role="alert"
+          className="flex items-center gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
           <span className="font-body">{message}</span>
         </div>

@@ -105,7 +105,6 @@ function OpenStep(props: OpenStepProps) {
         {problem !== null && problem !== undefined && !isRoutedProblem(problem) && (
           <div
             data-slot="step-problem"
-            role="alert"
             // A refusal at a field takes the cursor there; any other is shown where it stands.
             ref={isAtFields(problem) ? undefined : bringIntoView}
           >

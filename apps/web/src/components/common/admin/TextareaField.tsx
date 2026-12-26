@@ -63,7 +63,11 @@ export function TextareaField({
         className={cn(error && 'text-destructive', disabled && 'text-muted-foreground')}
       >
         {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {required && (
+          <span className="ml-0.5 text-destructive" aria-hidden="true">
+            *
+          </span>
+        )}
         {optional && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
         {changed && <ChangedDot />}
       </Label>
@@ -79,6 +83,7 @@ export function TextareaField({
         disabled={disabled}
         readOnly={readOnly}
         aria-invalid={!!error || undefined}
+        aria-required={required || undefined}
         aria-describedby={describedBy}
         className={cn(
           'min-h-0',

@@ -27,6 +27,8 @@ interface TypeToConfirmDialogProps {
   /** Renders the confirm text (and input) in a monospace font, for code-like names. */
   monospace?: boolean;
   confirmLabel: string;
+  /** The way out. Named where the question itself is about cancelling: "Keep auction". */
+  cancelLabel?: string;
   /** Extra gate for the confirm button, e.g. a required reason in `children`. */
   canConfirm?: boolean;
   onCancel: () => void;
@@ -43,6 +45,7 @@ export function TypeToConfirmDialog({
   confirmText,
   monospace,
   confirmLabel,
+  cancelLabel = 'Cancel',
   canConfirm = true,
   onCancel,
   onConfirm,
@@ -95,7 +98,7 @@ export function TypeToConfirmDialog({
           />
         </form>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
           <Button variant="destructive" onClick={confirm} disabled={!matches || busy}>
             {busy && <Loader2 className="animate-spin" />}
             {confirmLabel}

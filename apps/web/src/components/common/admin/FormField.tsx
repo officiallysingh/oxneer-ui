@@ -91,6 +91,7 @@ export function FormField({
     disabled,
     readOnly,
     'aria-invalid': !!error || undefined,
+    'aria-required': required || undefined,
     'aria-describedby': describedBy,
   };
 
@@ -105,7 +106,11 @@ export function FormField({
       <div className="flex items-center gap-1.5">
         <Label htmlFor={id} className={labelClass}>
           {label}
-          {required && <span className="text-destructive ml-0.5">*</span>}
+          {required && (
+            <span className="text-destructive ml-0.5" aria-hidden="true">
+              *
+            </span>
+          )}
           {optional && <span className="text-muted-foreground font-normal ml-1">(optional)</span>}
           {changed && <ChangedDot />}
         </Label>

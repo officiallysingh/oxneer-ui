@@ -57,12 +57,7 @@ export function EntryDialog({
           }}
         >
           {children}
-          {/* Mounted with its text, so that a refusal appearing in the open dialog is announced. */}
-          {said && (
-            <div role="alert">
-              <ErrorAlert message={said} />
-            </div>
-          )}
+          {said && <ErrorAlert message={said} />}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
               Cancel

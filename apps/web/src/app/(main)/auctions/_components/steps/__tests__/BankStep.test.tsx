@@ -198,7 +198,8 @@ describe('choosing an account', () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(slot('bank-unpicked')).toHaveTextContent('Choose the account refunds go to.');
-    expect(slot('bank-unpicked')).toHaveAttribute('role', 'alert');
+    // The shared error box announces itself.
+    expect(slot('bank-unpicked')?.querySelector('[role="alert"]')).not.toBeNull();
     // The button is in the dialog's foot: the reason is brought into view.
     expect(scrolled.mock.contexts[0]).toBe(slot('bank-unpicked'));
 

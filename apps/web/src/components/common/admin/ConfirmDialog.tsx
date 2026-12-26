@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
   title?: string;
   description?: string;
   confirmLabel?: string;
+  /** The way out. Named where the question itself is about cancelling: "Keep invitation". */
+  cancelLabel?: string;
   /** `default` for a confirmation that isn't destructive, e.g. publishing. */
   tone?: 'destructive' | 'default';
   onConfirm: () => void;
@@ -27,6 +29,7 @@ const ConfirmDialog = ({
   title = 'Are you sure?',
   description = 'This action cannot be undone.',
   confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
   tone = 'destructive',
   onConfirm,
   onCancel,
@@ -62,7 +65,7 @@ const ConfirmDialog = ({
         </AlertDialogHeader>
         <AlertDialogFooter className="mt-2">
           <AlertDialogCancel onClick={onCancel} className="font-body">
-            Cancel
+            {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}

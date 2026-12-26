@@ -1,29 +1,60 @@
-import Link from 'next/link';
-import { BrandLogo } from '@/components/common/BrandLogo';
+'use client';
 
-const footerColumns: { title: string; links: { label: string; href: string }[] }[] = [
-  {
-    title: 'Auctions',
-    links: [
-      { label: 'Browse auctions', href: '/#auctions' },
-      { label: 'How it works', href: '/#how-it-works' },
-    ],
-  },
-  {
-    title: 'Account',
-    links: [
-      { label: 'Sign in', href: '/sign-in' },
-      { label: 'Create account', href: '/signup' },
-      { label: 'Profile', href: '/profile' },
-    ],
-  },
-  {
-    title: 'Support',
-    links: [{ label: 'Help & contact', href: 'mailto:support@oxneer.com' }],
-  },
+import Link from 'next/link';
+
+import { BrandLogo } from '@/components/common/BrandLogo';
+import { useSession } from '@/hooks/useSession';
+
+interface FooterLink {
+  label: string;
+  href: string;
+}
+
+const AUCTION_LINKS: FooterLink[] = [
+  { label: 'Browse auctions', href: '/#auctions' },
+  { label: 'How it works', href: '/#how-it-works' },
+];
+const VISITOR_LINKS: FooterLink[] = [
+  { label: 'Sign in', href: '/sign-in' },
+  { label: 'Create account', href: '/signup' },
+];
+const MEMBER_LINKS: FooterLink[] = [{ label: 'Profile', href: '/profile' }];
+const SUPPORT_LINKS: FooterLink[] = [
+  { label: 'Help & contact', href: 'mailto:support@oxneer.com' },
 ];
 
+/** The account links follow the session, as the navigation bar does. None while it is not known. */
+function useAccountLinks(): FooterLink[] {
+  const session = useSession();
+  if (session.isLoading) return [];
+  return session.isSignedIn ? MEMBER_LINKS : VISITOR_LINKS;
+}
+
+function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
+  return (
+    <div>
+      <h4 className="font-body text-xs font-semibold text-foreground uppercase tracking-wider mb-4">
+        {title}
+      </h4>
+      <ul className="space-y-2.5">
+        {links.map((link) => (
+          <li key={link.label}>
+            <Link
+              href={link.href}
+              className="font-body text-sm text-muted-foreground hover:text-primary transition-colors"
+            >
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const SiteFooter = () => {
+  const accountLinks = useAccountLinks();
+
   return (
     <footer className="border-t border-border bg-card">
       <div className="container mx-auto px-6 py-12">
@@ -37,25 +68,9 @@ const SiteFooter = () => {
             </p>
           </div>
 
-          {footerColumns.map((column) => (
-            <div key={column.title}>
-              <h4 className="font-body text-xs font-semibold text-foreground uppercase tracking-wider mb-4">
-                {column.title}
-              </h4>
-              <ul className="space-y-2.5">
-                {column.links.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="font-body text-sm text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <FooterColumn title="Auctions" links={AUCTION_LINKS} />
+          <FooterColumn title="Account" links={accountLinks} />
+          <FooterColumn title="Support" links={SUPPORT_LINKS} />
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">

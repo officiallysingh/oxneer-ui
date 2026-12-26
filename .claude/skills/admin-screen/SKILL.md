@@ -37,7 +37,7 @@ app/(admin)/admin/<feature>/
     __tests__/                  unit tests for _lib helpers
 ```
 
-Each folder has one job: UI goes in `_components`, shared state in `_context`, data, API and controller logic in `_hooks`, pure logic in `_lib`. Pass props instead of adding a context. When a hook grows past about 200–300 lines, split it by concern.
+Each folder has one job: UI goes in `_components`, shared state in `_context`, data, API and controller logic in `_hooks`, pure logic in `_lib`. Pass props instead of adding a context. A context file is re-exported from `_context/index.ts`, and its `use<X>()` hook throws a clear error when it is used outside its provider. When a hook grows past about 200–300 lines, split it by concern, the way `useWizardPersistence` is separated from `useAuctionWizardController`.
 
 Add the route to `apps/web/src/components/admin/nav-config.ts`, and what opens the area to `AREA_OPENED_BY` in `apps/web/src/lib/permissions.ts`.
 

@@ -52,21 +52,7 @@ Run `npm run typecheck` and `npm run lint` before you call UI work done.
 
 ## Feature folder convention (admin)
 
-Split each feature by responsibility, as in `app/(admin)/admin/auctions/`:
-
-```
-app/(admin)/admin/<feature>/
-  page.tsx, new/, [id]/edit/, [id]/view/   thin route files
-  _components/   presentational UI; group a large flow into subfolders by area (e.g. wizard/steps, wizard/shell, wizard/review)
-  _context/      React context providers + their use<X>() hooks for state shared across a component tree; re-export from _context/index.ts
-  _hooks/        data fetching, API calls, form/controller and persistence logic (use<Feature>List, use<Feature>Actions, …)
-  _lib/          pure, framework-free helpers (mapping, validation, filters, display, export); unit tests in _lib/**/__tests__
-```
-
-- Use a context only when several nested components share the same state. Otherwise pass props.
-- Each context file throws a clear error from its hook when it's used outside its provider.
-- When a hook grows past about 200–300 lines, split it by concern, the way `useWizardPersistence` is separated from `useAuctionWizardController`.
-- For simple list/detail screens, `app/(admin)/admin/users/` is the reference implementation. It is also the pattern for data: `@oxneer/api` and TanStack Query (`_hooks/userQueries.ts`), a form saved with `If-Match` (`hooks/useVersionedEdit.ts`), actions by permission from one table (`_lib/user-actions.ts`) and a journey spec on the real backend (`e2e/00-users.spec.ts`). The `admin-screen` skill names the file to mirror for each.
+Load the `admin-screen` skill before building or restructuring anything under `app/(admin)/admin`. It holds the folder layout (`_components`, `_context`, `_hooks`, `_lib`) and the file to mirror for each piece; `app/(admin)/admin/users/` is the reference implementation.
 
 ## Every screen must have
 

@@ -4,7 +4,7 @@ Auction platform. Zustand stores live in `apps/web/src/store`.
 
 ## Current work: the plan in `plans/ui`
 
-The UI is being brought up to the backend's current API. Before any task read `plans/ui/README.md` (the decisions, the tracks, the rules, how the backend runs on this machine), then the track file you work in. Its "Resume here" says where to go on.
+The UI is being brought up to the backend's current API. Before any task read `plans/ui/README.md` (the decisions, the tracks, the rules, how the backend runs on this machine), then the track file you work in. Its "Resume here" says where to go on. Tracks 30, 40 and 50 run side by side as lanes, each a session in its own worktree: "Running the lanes" in that README says how, and "Prompts" holds the prompt that starts each session.
 
 The backend is `../oxneer`, served at `http://localhost:8090`. Never change a file there: what has to change is written into `plans/ui/BACKEND-FINDINGS.md` and told to the user. Its documents, in `../oxneer/docs/`, are the source for every screen:
 
@@ -31,7 +31,7 @@ Run `npm run typecheck` and `npm run lint` before you call UI work done.
 ## Git rules
 
 - You may push to any branch except `main` without asking. Don't push to `main`.
-- Never create a new branch unless the user specifically asks for one. Commit on the current branch; if that is `main`, commit there without pushing.
+- Never create a new branch unless the user specifically asks for one. Commit on the current branch; if that is `main`, commit there without pushing. The user asked for the three lane branches `ui/30-auction-running`, `ui/40-participant` and `ui/50-other-admin` (`plans/ui/README.md`, "Running the lanes"); a lane commits on its own and never merges or pushes it.
 
 ## UI rules (read `design/DESIGN.md` before building or changing any screen)
 

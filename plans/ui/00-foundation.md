@@ -4,7 +4,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Resume here
 
-- **Next task:** T00-90, which starts when tracks 10 to 50 are done. Until then this track is at its end.
+- **Next task:** T00-27, then T00-28 and T00-29 (added on 2026-12-26). They let tracks 30, 40 and 50 run side by side as lanes (`README.md`, "Running the lanes") and are built by the coordinator's session, on the machine the lanes run on. After them this session makes the lanes' worktrees, merges at the checkpoints, and does T00-90 when tracks 10 to 50 are done.
 - **State:** the design below is approved (2026-12-24). Done: T00-01 to T00-26. The backend is run with `node scripts/backend.mjs start` (see T00-02); the types come from `npm run api:pull` (see T00-03).
 - **Prototypes:** none left outside the repo. The seed is `apps/web/e2e/support/seed/**` since T00-20 and T00-21; the overlay, the generator, `wire.ts` and the hard case are in the repo since T00-03, the recorded answers and the contract test since T00-04.
 - **The database `oxneer`** was reset in T00-20: it holds what the backend seeds, the demo data of `npm run seed:demo` (its users' passwords are in `.backend/seed/demo.json`, which git ignores) and the `e2e_*` users, listings and auctions the test runs leave behind. `node scripts/backend.mjs reset` and `npm run seed:demo` give a clean one.
@@ -16,7 +16,7 @@ The API layer, server state, permissions, the test setup, and one feature (Users
 
 ## Shared changes needed
 
-- **`README.md`, "Running the backend on this machine"** (the user's file): the steps by hand are replaced by `node scripts/backend.mjs build | start | stop | reset`. Step 2's command needs `-DskipITs` (BF-00-01), and step 5's ready line is the one that ends with "Mongock has finished" (BF-00-19).
+- **`README.md`, "Running the backend on this machine"** (the user's file): the steps by hand are replaced by `node scripts/backend.mjs build | start | stop | reset`. Step 2's command needs `-DskipITs` (BF-00-01), and step 5's ready line is the one that ends with "Mongock has finished" (BF-00-19). **Made on 2026-12-26:** the section is "Running the backend" now and holds for any machine.
 
 ## Design
 
@@ -1165,6 +1165,44 @@ A code review over the track's commits (`e31d2d3^..HEAD`) found six things. Each
 - **Files of other tracks, the smallest change each:** `app/(auth)/change-password/page.tsx` (track 10: the lines T00-10 added), `app/(main)/profile/page.tsx` (track 10: one property), `components/common/auction/AuctionNavbar.tsx` (track 40: two properties, two addresses).
 - **New in the seed:** `e2e/support/pictures.ts` (`ONE_DOT_PNG`, moved out of `00-users-list.spec.ts` for a second spec).
 - `npm run typecheck`, `npm run lint` (51 and 1 warnings, the baseline), `npx jest` in `apps/web` (1,110), `check-ui-rules` over the changed screens (0) and `npm run e2e -w @oxneer/web` (43 passed) pass.
+
+### T00-27 A lane has its own port
+
+Added on 2026-12-26 with T00-28 and T00-29. Why: three lanes on one machine would otherwise all start their dev server on port 3000, Playwright would reuse whichever answers there (so one lane's journeys would run against another lane's code), and the backend lets a browser call from `http://localhost:3000` only.
+
+- **Status:** todo
+- **Sources:** `README.md`, "Running the lanes"; `../oxneer/iam/src/main/java/com/neolama/oxneer/iam/config/{CorsProperties.java,SecurityConfig.java}` (the bean `corsConfigurationSource`); `../oxneer/app/src/main/resources/config/application.yml`, `oxneer.cors`.
+- **Files:** `apps/web/package.json` (the `dev` script), `apps/web/playwright.config.ts`, `scripts/backend.mjs` (`LAUNCH_ARGUMENTS`).
+- **Do:**
+  - The dev server's port comes from `OXNEER_WEB_PORT`, 3000 when it is not set. The command must work in cmd, PowerShell and bash, so the port is read by a small Node script or by `next dev`'s own `PORT`, not by shell syntax.
+  - `playwright.config.ts`: `APP_URL` is `PW_BASE_URL`, else `http://localhost:<OXNEER_WEB_PORT>`, else port 3000. `workers` is `PW_WORKERS` when set.
+  - The backend is started with one more launch argument, `--oxneer.cors.allowed-origin-patterns=http://localhost:*`. A launch argument changes no file of the backend, like the five that are there.
+- **Check first:** start the backend with the argument and call it from a page on port 3030. Read on 2026-12-26, not run: `SecurityConfig.corsConfigurationSource` sets both the patterns and the allowed origins when both are there, so `http://localhost:3000` from `oxneer.frontend-url` stays allowed and the pattern adds the other ports. If the running backend does not take the pattern, stop: it is a finding (BF-00-…), and until it is answered the lanes take turns on port 3000.
+- **Done when:** dev servers on 3000 and 3030 run at the same time, a person signs in on both in the browser, and the console shows no CORS error; `npm run e2e -w @oxneer/web -- 00-smoke` passes on each port.
+
+### T00-28 A lane uses the backend of the main checkout
+
+- **Status:** todo
+- **Sources:** `README.md`, "Running the lanes"; `scripts/backend.mjs` (`STATE_DIR`, `isStillOurs`, `start`); `apps/web/e2e/support/{global-setup.ts,mail.ts}`.
+- **Files:** `scripts/backend.mjs`, `apps/web/e2e/support/mail.ts`, a test of the address mapping.
+- **Do:**
+  - `STATE_DIR` is `OXNEER_BACKEND_HOME` when it is set. A lane then finds the state file of the running backend, so `start` (and with it the global setup of `npm run e2e`) answers "already running", and the lane reads the mails of the one sink. `mail.ts` takes its folder from `OXNEER_MAIL_DIR`, else from `OXNEER_BACKEND_HOME`, else from its own checkout.
+  - `stop`, `reset` and `build` refuse with a clear sentence when `OXNEER_BACKEND_HOME` points outside the checkout the script is in: only the main checkout ends, resets or rebuilds the backend.
+  - A link taken from a mail names `http://localhost:3000` (the backend's `oxneer.frontend-url`). Whoever follows one in a journey opens its path and query at the run's own `baseURL`: one helper in `mail.ts`. No spec follows a link yet (track 10's take the code out of the mail); the first that do are T30-12, T40-05 and T40-06.
+- **Done when:** from a second worktree with the three variables set, `node scripts/backend.mjs status` says the backend was started by this script, `stop` and `reset` refuse and the backend still answers, and `npm run e2e -w @oxneer/web -- 10-sign-in-code` passes on port 3030 (the port, the session and the shared mail folder in one run). In the main checkout without the variables everything behaves as before.
+
+### T00-29 What three lanes would write into the same lines
+
+- **Status:** todo
+- **Sources:** `20-auction-setup.md`, "Shared changes needed", 2, 4, 5 and 6.
+- **Files:** `packages/api/src/index.ts`, six new `index.ts`, `packages/api/src/problem.ts`, `apps/web/src/app/{globals.css,layout.tsx}`, `apps/web/src/components/common/admin/AuctionStatusBadge.tsx`, and track 20's `PublishDialog.tsx`, `NeedsAttention.tsx` and `_lib/publish.ts` for the workarounds that go.
+- **Do:**
+  - An `index.ts` that exports nothing yet in each of `packages/api/src/{auction-admin,auction-public,roles,master,metadata,listings}`, exported from `packages/api/src/index.ts`. A lane then adds to its own folder and never to the shared file.
+  - Shared change 2: the rule `a { color: inherit; text-decoration: none; }` of `globals.css` goes, or moves into `@layer base`; the important marks in `PublishDialog.tsx` go with it. Look at `/sign-in` ("Forgot password?", "Sign up") and at a primary `Button asChild` around a `Link`.
+  - Shared change 4: `AuctionStatusBadge` takes `Pick<AuctionStatus, 'type'>`; the cast in `NeedsAttention.tsx` goes.
+  - Shared change 5: the seven publish codes are in `PROBLEM_CODES`; `_lib/publish.ts` uses `problem.is(…)`.
+  - Shared change 6: a toast no longer covers the wizard's sticky footer (above the footer, or at the top, for the whole app).
+- **Done when:** `npm run typecheck`, `npm run lint`, `npm run api:check`, the web jest suite and the journeys of tracks 00 to 20 pass; the four changed places are looked at in the browser, dark at 1440 and light at 390.
 
 ### T00-90 After tracks 10 to 50: delete `legacy`
 

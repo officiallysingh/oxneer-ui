@@ -1,6 +1,8 @@
 # UI plan: bring oxneer-ui up to the current API
 
-Written 2026-12-24. This file is all a new session needs to start: the decisions, the tracks, the rules, and how the backend runs on this machine.
+Written 2026-12-24. This file is all a new session needs to start: the decisions, the tracks, the rules, and how the backend runs.
+
+Updated 2026-12-26: tracks 00, 10 and 20 are done. The rest runs in three sessions side by side, on a machine with more resources than the first one: see "Running the lanes" and "Prompts".
 
 `oxneer-ui` was written against an older backend API. `../oxneer/docs/ui-integration/ui-status.md` lists 117 breaks and 54 missing items, plus eight screens that do not exist. The goal is the best code, design and architecture. There is no backward compatibility to keep: any amount of this repo's code may be rewritten or deleted, and nothing in the database has to survive.
 
@@ -17,6 +19,8 @@ Also:
 - Never create a branch unless the user asks. Commit on the current branch.
 - Run `npm run typecheck` and `npm run lint` before a task is "done", and check its "done when" in the browser where it names one.
 - A track adds no dependency. If it needs one, it writes that under "Shared changes needed" in its track file.
+- In `packages/api` never run a bare `npx jest`: it starts the live tests without their flags, and they leave a "Live definition.\*" managed type that fails the next live run with 409. Units: `npm test -w @oxneer/api`, or `npx jest --selectProjects unit <path>`. Live tests: `npm run test:live -w @oxneer/api`, and only where "Running the lanes" allows them.
+- Run prettier from the repo root, or name single files. Run on a folder from inside `packages/api` it does not see the root's ignore file, reformats `openapi/oxneer.json` and `src/generated/`, and `npm run api:check` fails.
 
 ## What may be done in `../oxneer`
 
@@ -25,27 +29,28 @@ Also:
 - **Never** run the backend's integration tests, and never read or print `~/.oxneer/secrets.properties`.
 - **Stop only a backend process that your own session started.** A backend the user runs from IntelliJ is theirs: ask before ending it.
 
-## Running the backend on this machine
+## Running the backend
 
-This machine has no Docker. The backend runs against the local MongoDB (`127.0.0.1:27017`), as `../oxneer/docs/ui-integration/build-workflow.md` says under "Running the backend without Docker".
+One command runs it on any machine: `node scripts/backend.mjs build | start | stop | reset | status` (or `npm run backend -- <command>`). Docker is not needed.
 
-After task T00-02 one command does all of this: `node scripts/backend.mjs start | stop | status | reset`. Until then, by hand (Git Bash):
+What a machine needs first:
 
-1. **JDK 27.** `JAVA_HOME` points at JDK 26, and the build fails with "release version 27 not supported". Set it for the command only:
-   `export JAVA_HOME="C:\\Program Files\\Java\\jdk-27.0.1.0.3"`
-2. **Build once**, in `../oxneer`: `./mvnw install -DskipTests`. On this machine that command still ran the integration tests and failed at module `app` (finding BF-00-01). The other modules were installed and the app starts all the same.
-3. **Start the mail sink first.** The test arguments send all mail to `127.0.0.1:2525`. Without a listener there, creating a user fails.
-4. **Start the app**, in `../oxneer`:
+- `oxneer` and `oxneer-ui` side by side in one folder, both on `feature/auction`. A worktree of `oxneer-ui` beside them finds `../oxneer` the same way.
+- **JDK 27.** The script looks in `OXNEER_JAVA_HOME`, in `JAVA_HOME` and in the usual folders, and refuses with a clear sentence when it finds none.
+- **MongoDB on `127.0.0.1:27017`, as a replica set**, also with one node: `../oxneer/docs/ui-integration/build-workflow.md`, "Running the backend without Docker", says how.
+- The user's own `~/.oxneer/secrets.properties`. No session reads or prints it.
+- Node 22 or newer, and `npm ci` in `oxneer-ui`.
+- For the journeys a browser: Edge on Windows, elsewhere `npx playwright install chromium`.
 
-   ```
-   ./mvnw spring-boot:run -pl app "-Dspring-boot.run.arguments=--spring.mail.host=127.0.0.1 --spring.mail.port=2525 --spring.mail.properties.mail.smtp.auth=false --spring.mail.properties.mail.smtp.starttls.enable=false --oxneer.auction.minimum-publish-lead-time=PT5S"
-   ```
+What the commands do:
 
-   These five launch arguments change no file. The first four keep every email on this machine; the last lets an auction start 5 seconds after it is published (the default is one hour). A backend started without them sends real mail.
+- **`build`**: `mvnw install -DskipTests -DskipITs` in `../oxneer`, ended at once if an integration test starts all the same (BF-00-01). Once on a new machine, and again after every pull of the backend. The backend must be stopped for it.
+- **`start`**: the mail sink on `127.0.0.1:2525`, then the backend with launch arguments that change no file. They keep every email on this machine (in `.backend/mail`) and let an auction start 5 seconds after it is published (the default is one hour). It returns when the log's line ends with "Mongock has finished" (BF-00-19): about 20 seconds, about 100 on a new database. The API is at `http://localhost:8090`, its document at `/v3/api-docs`.
+- **`stop`**: ends only what the script started.
+- **`reset`**: stop, drop the database `oxneer`, start. Mongock seeds it again: the users `superadmin` and `system`, banks, states, the category Electronics with Mobile, one catalogue and one listing. `npm run seed:demo` then adds an auctioneer, two participants, a listing and an auction in each status.
+- **`status`**: what runs, and who started it.
 
-5. **Ready** when the log says "Mongock has finished" (about 20 seconds). The API is at `http://localhost:8090`, its document at `/v3/api-docs`.
-6. **Stop** by ending the `com.neolama.oxneer.OxneerApplication` process that you started.
-7. **Reset the data:** stop the app, drop the database `oxneer` (`mongosh` is not installed here: use the Node `mongodb` driver, as `scripts/backend.mjs reset` does), start the app. Mongock seeds it again: the users `superadmin` and `system`, banks, states, the category Electronics with Mobile, one catalogue and one listing.
+A backend started another way (from an IDE, or by hand without the launch arguments) sends real mail. The script refuses to go on when it finds one on the port, and never ends it.
 
 The seed users' development passwords are in `../oxneer/.claude/CLAUDE.md` (search for `superadmin`). Open the UI at `http://localhost:3000`, not `127.0.0.1`: the session cookie belongs to `localhost`.
 
@@ -105,17 +110,17 @@ Jest for units and for the contract test. Playwright against the real backend wi
 
 ## Tracks
 
-Track 00 runs first and alone. Tracks 10 to 50 then run in parallel. A track 60 entry starts when its design has arrived.
+Track 00 runs first and alone. Tracks 10 to 50 then run in parallel: 10 and 20 ran one after the other, 30 to 50 run as lanes ("Running the lanes"). A track 60 entry starts when its design has arrived.
 
-| Track | File                    | What                                                     | Depends on                           |
-| ----- | ----------------------- | -------------------------------------------------------- | ------------------------------------ |
-| 00    | `00-foundation.md`      | API layer, server state, permissions, tests, the pattern | Nothing                              |
-| 10    | `10-sign-in-account.md` | ui-status part 2 group 2: S1 to S9                       | 00                                   |
-| 20    | `20-auction-setup.md`   | A, B, B1 to B6                                           | 00                                   |
-| 30    | `30-auction-running.md` | C, D, E                                                  | 00                                   |
-| 40    | `40-participant.md`     | J, K, L, Q                                               | 00                                   |
-| 50    | `50-other-admin.md`     | A1 to A10                                                | 00                                   |
-| 60    | `60-new-screens.md`     | F, G, H, I, M, N, O, P: new, each needs a design         | 30 for F, G, H, I; 40 for M, N, O, P |
+| Track | File                    | What                                                     | Depends on                           | Status                                                          |
+| ----- | ----------------------- | -------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
+| 00    | `00-foundation.md`      | API layer, server state, permissions, tests, the pattern | Nothing                              | Done to T00-26; T00-27 to T00-29 prepare the lanes; T00-90 last |
+| 10    | `10-sign-in-account.md` | ui-status part 2 group 2: S1 to S9                       | 00                                   | Done                                                            |
+| 20    | `20-auction-setup.md`   | A, B, B1 to B6                                           | 00                                   | Done, five questions open                                       |
+| 30    | `30-auction-running.md` | C, D, E                                                  | 00                                   | To do, lane 30                                                  |
+| 40    | `40-participant.md`     | J, K, L, Q                                               | 00                                   | To do, lane 40                                                  |
+| 50    | `50-other-admin.md`     | A1 to A10                                                | 00                                   | To do, lane 50                                                  |
+| 60    | `60-new-screens.md`     | F, G, H, I, M, N, O, P: new, each needs a design         | 30 for F, G, H, I; 40 for M, N, O, P | Waits for its designs                                           |
 
 Moved into track 00 because several tracks need them: the move to `/sign-in` with a working password sign-in (every track signs in to check a screen), Users (A2) as the pattern screen, the auction list's read side as the pattern for statuses and polling, the attribute renderer.
 
@@ -132,6 +137,184 @@ Moved into track 00 because several tracks need them: the move to `/sign-in` wit
 | 60    | New files only. F, G, H, I build inside track 30's folders after it is done; M, N, O, P inside track 40's                                                                                                                                                                                                      |
 
 After track 00 its files are frozen for the other tracks. A change a track needs in another owner's file goes under "Shared changes needed" in its own track file, and the user decides who makes it.
+
+## Running the lanes
+
+Decided on 2026-12-26. Tracks 30, 40 and 50 run at the same time. Each is a **lane**: a Claude Code session of its own, in a worktree of its own, on a branch of its own. One more session, the **coordinator**, works in the main checkout: it prepares the lanes (T00-27 to T00-29), owns the backend, and merges.
+
+| Session     | Track file              | Folder            | Branch                  | Web port |
+| ----------- | ----------------------- | ----------------- | ----------------------- | -------- |
+| Coordinator | `00-foundation.md`      | `oxneer-ui`       | `feature/auction`       | 3000     |
+| Lane 30     | `30-auction-running.md` | `../oxneer-ui-30` | `ui/30-auction-running` | 3030     |
+| Lane 40     | `40-participant.md`     | `../oxneer-ui-40` | `ui/40-participant`     | 3040     |
+| Lane 50     | `50-other-admin.md`     | `../oxneer-ui-50` | `ui/50-other-admin`     | 3050     |
+
+All of them use one backend (`http://localhost:8090`), one database and one mail folder: those of the main checkout.
+
+### Making a lane
+
+The coordinator makes the three after T00-29, from the main checkout:
+
+```bash
+git worktree add ../oxneer-ui-30 -b ui/30-auction-running feature/auction
+cd ../oxneer-ui-30 && npm ci
+```
+
+The three branches are the ones the user asked for; no other branch is made. The coordinator merges them into `feature/auction`. Nobody but the user pushes.
+
+A lane's session is started with three variables, which T00-27 and T00-28 make work:
+
+| Variable              | Value                                                 | What for                                                                                |
+| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `OXNEER_WEB_PORT`     | the lane's port                                       | Its dev server and its Playwright run. Without it a lane would test another lane's code |
+| `OXNEER_BACKEND_HOME` | the main checkout's `.backend` folder, as a full path | The lane sees the running backend as its own and reads the mails the one sink wrote     |
+| `PW_WORKERS`          | `2`                                                   | Three lanes do not start nine browsers                                                  |
+
+```bash
+# bash
+cd ../oxneer-ui-30
+OXNEER_WEB_PORT=3030 OXNEER_BACKEND_HOME=/full/path/to/oxneer-ui/.backend PW_WORKERS=2 claude --add-dir ../oxneer
+```
+
+```powershell
+# PowerShell
+cd ..\oxneer-ui-30
+$env:OXNEER_WEB_PORT='3030'; $env:OXNEER_BACKEND_HOME='C:\full\path\to\oxneer-ui\.backend'; $env:PW_WORKERS='2'
+claude --add-dir ..\oxneer
+```
+
+Then `/model` (Fable 5.2), `/effort high`, and prompt B.
+
+### Rules of a lane
+
+1. It commits on its own branch. It never merges and never pushes.
+2. It never runs `backend.mjs stop`, `reset` or `build`: the backend and its data are everybody's. When the data is in its way it makes its own, with unique names as the seeds do; if that is not enough it tells the user.
+3. It never runs `npm run test:live`. The live tests run one at a time, by the coordinator at a merge.
+4. It opens the UI at its own port, `http://localhost:<port>`, also in the browser check.
+5. A change in another owner's file still goes under "Shared changes needed", with two exceptions agreed here: lane 30 adds the new file `apps/web/e2e/support/seed/invitations.ts` (T30-07), and lane 50 takes over two files of track 20 (T50-07, T50-09).
+
+### The order inside the lanes, and the checkpoint
+
+| Lane | Order                                                                          | Why                                                                                      |
+| ---- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 30   | T30-01, T30-06, **T30-07**, then T30-02 to T30-05, T30-08 to T30-13            | T30-07 makes the first private auction with an invitation and its seed. Lane 40 needs it |
+| 40   | T40-01 to T40-04, T40-12, T40-07 to T40-11, then **T40-05 and T40-06**, T40-13 | The two invitation tasks come last, when checkpoint 1 is merged into the lane            |
+| 50   | As written                                                                     |                                                                                          |
+
+**Checkpoint 1** is the commit of T30-07. Lane 30 says so in one line and goes on. The user tells the coordinator.
+
+### A merge (the coordinator)
+
+At checkpoint 1 and at the end of each lane, in the main checkout:
+
+1. Merge the lane's branch into `feature/auction`.
+2. Run `npm run typecheck`, `npm run lint`, `npm run api:check`, the web jest suite, `npm run test:live -w @oxneer/api` and every journey on port 3000. Fix what the merge broke, in a commit of its own.
+3. Merge `feature/auction` into the branches of the lanes that still run, when their session is between two tasks (the user says when).
+
+After all three lanes: the files of track 20 that only track 30 still imported are deleted (shared changes 10 and 11 of `20-auction-setup.md`), then T00-90.
+
+### Model and effort
+
+Fable 5.2 at high effort in every session: the coordinator, the three lanes, the reviews and track 60. Not `xhigh` or `max`: slower, with no gain anyone has shown here.
+
+Three lanes use the usage limit more than three times as fast as one session did. A lane that is cut off is picked up by pasting prompt B again. If that happens often, lane 50 changes first, since track 60 does not wait for it: it pauses, or moves to Opus 5.6 at high effort with its end-of-track review still on Fable 5.2.
+
+### Checks
+
+- **In the browser, per task:** two looks, dark at 1440 wide and light at 390 wide. All four combinations at the track's ui-review. This replaces "in dark and light, at desktop and phone width" for every task.
+- **While a task is written:** `npx tsc` for the package in hand and `npx jest <path>` for the tests touched.
+- **Before its commit:** `npm run typecheck`, `npm run lint` and the task's own spec.
+- **At the end of the track:** the track's whole journey set, the ui-review, and a code review over the track's commits by three independent readers.
+
+### More than three lanes
+
+Three is the start. After checkpoint 1 the coordinator says how much memory and how many cores are free with three lanes running (a lane needs about 3 GB and 2 cores), and the user decides whether a lane is split. A part needs its own worktree, branch and port, and both parts keep their notes under their own tasks, so that the track file merges.
+
+| Lane | Split                                                     | From                                    |
+| ---- | --------------------------------------------------------- | --------------------------------------- |
+| 50   | T50-01 to T50-05, and T50-06 to T50-12; T50-13 after both | The start                               |
+| 30   | T30-02 to T30-05, and T30-08 to T30-12; T30-13 after both | When T30-01, T30-06 and T30-07 are done |
+| 40   | T40-03, T40-04, T40-12, and T40-07 to T40-11              | When T40-02 is done                     |
+
+## Prompts
+
+On a new machine, by hand first: what "Running the backend" lists, then `claude --add-dir ../oxneer` in `oxneer-ui`, `/model` (Fable 5.2), `/effort high`.
+
+### Prompt A: the coordinator
+
+In the main checkout. Paste it again, unchanged, after a hang or a usage limit.
+
+```
+You coordinate the rest of plans/ui. Read plans/ui/README.md, all of it, then "Resume
+here" and T00-27 to T00-29 of plans/ui/00-foundation.md. Run git status,
+git log --oneline -10 and git worktree list. If a task is "doing" or the working tree has
+changes, an earlier session was cut off: tell me in three lines what is finished and what
+is not, then complete it. Don't discard anything without asking.
+
+1. Check this machine against "Running the backend" in the README (JDK 27, MongoDB as a
+   replica set, Node, the browser, ../oxneer on feature/auction) and tell me what is
+   missing. Install nothing and work around nothing without asking. Then build and start
+   the backend with scripts/backend.mjs and run npm run seed:demo.
+2. Do T00-27, T00-28 and T00-29 as written, one commit each, each checked as its "done
+   when" says against the real backend. If the backend does not take the CORS pattern of
+   T00-27, stop and tell me.
+3. Make the three worktrees and branches as "Running the lanes" says, run npm ci in each,
+   and give me the exact line that starts each lane's session on this machine, with its
+   three variables and full paths. Tell me how much memory and how many cores are free.
+   Then wait: I start the lanes.
+4. When I say a lane has reached a checkpoint or its end, do what "A merge" says, and
+   report.
+5. When all three lanes are merged: delete the files of track 20 that only track 30
+   imported (shared changes 10 and 11 of 20-auction-setup.md), then do T00-90.
+
+Never change a file in ../oxneer; what has to change there is a finding in
+plans/ui/BACKEND-FINDINGS.md and told to me. Commit after every task. Never push.
+```
+
+### Prompt B: a lane
+
+In the lane's worktree, in a session started with the line the coordinator gave. Only the file name changes: `30-auction-running.md`, `40-participant.md` or `50-other-admin.md`. Paste it again, unchanged, after a hang or a usage limit.
+
+```
+You are one lane of plans/ui. Work on plans/ui/<TRACK FILE>. Read plans/ui/README.md
+(decisions, rules, "Running the lanes") and the track file, then run git status and
+git log --oneline -10.
+
+- If a task is "doing" or the working tree has changes, an earlier session was cut off.
+  Read the diff, tell me in three lines what is finished and what is not, then complete
+  that task. Don't start it over and don't discard anything without asking.
+- Otherwise take the next task in the order the track file gives, whose dependencies are
+  done, or one "blocked" on a finding that BACKEND-FINDINGS.md now calls "fixed".
+
+For each task: read only the sources it names. Follow the pattern track 00 set; if it
+doesn't fit, stop and tell me instead of bending it. While you write, check with npx tsc
+for the package in hand and npx jest for the tests you touched. Before the commit run
+npm run typecheck, npm run lint and the task's own spec, and look at the screen in the
+browser on this lane's port against the real backend: dark at 1440 and light at 390.
+Never call a mocked check verified. Set the task to "done", commit on this lane's branch,
+and take the next one.
+
+You share one backend and one database with the other lanes. Never run backend.mjs stop,
+reset or build, and never npm run test:live. If the data is in your way, make your own
+with unique names; if that is not enough, tell me. Never merge, never push, and change
+no file another track owns except where "Rules of a lane" says so: write it under
+"Shared changes needed".
+
+Don't stop between tasks. Tell me in one line when you reach a checkpoint the track file
+names, and go on. Stop at the end of the track, or on a question only I can answer:
+write it under "Questions" in the track file and go on with the tasks that don't depend
+on it.
+
+Never change a file in ../oxneer. Where the docs and the real backend disagree, where the
+backend looks wrong, or where a screen needs something no call gives: write a finding
+under this track's heading in plans/ui/BACKEND-FINDINGS.md, set the task to "blocked"
+with the finding's id if it can't be finished without the change, tell me, and go on.
+
+At the end of the track run the whole journey set of the track, the ui-review skill
+(all four: dark and light, 1440 and 390) and a code review over the track's commits by
+three independent readers. Fix what is confirmed, each with a test that failed first,
+and give me a summary.
+```
 
 ## The backend's documents
 

@@ -8,6 +8,8 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 **Verdict:** fix browse and the email landing in place. Rebuild the logic of the auction page and the steps checklist and keep their layout: the status and participant models changed under them.
 
+**Lane 40** (`README.md`, "Running the lanes"): worktree `../oxneer-ui-40`, branch `ui/40-participant`, web port 3040. It shares the backend and its data with lanes 30 and 50.
+
 **Track 60 builds on this:** payment and checkout (M), the offer panel (N), the result (O) and "my auctions" (P). Leave the action panel's live state and the ended state as named slots with a plain text until those designs arrive.
 
 **Who sees what:** a participant is told less than an auctioneer. They read `status.type` and `changedAt`, the reason of a cancellation, the cause of a failure, nothing of CLOSED. A visitor who is not signed in gets 404 for an ended auction.
@@ -15,6 +17,7 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 ## Resume here
 
 - **Next task:** T40-01.
+- **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
 - **State:** nothing started.
 
 ## Questions for the user
@@ -27,7 +30,7 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Tasks
 
-Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration/participant.md` and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`. Every "done when" is checked in the browser against the running backend, in dark and light, at desktop and phone width.
+Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration/participant.md` and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`. Every "done when" is checked in the browser against the running backend, on the lane's own port, in two looks: dark at 1440 wide and light at 390 wide. All four combinations are looked at in the track's ui-review (`README.md`, "Checks").
 
 ### T40-01 Browse
 
@@ -63,7 +66,7 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 - **Status:** todo
 - **Sources:** Q.2, Q.3; participant.md, "Accepting a private invitation", "Declining an invitation"; brief Q.
 - **Files:** `components/common/auction/InvitationActionCard.tsx`, `packages/api/src/auction-public/invitations.ts`.
-- **Done when:** an invited person accepts with the link's code without typing it, and declines; an expired or cancelled invitation shows its own text. Needs a private auction with an invitation from the seed: add it through "Shared changes needed" if track 30 has not.
+- **Done when:** an invited person accepts with the link's code without typing it, and declines; an expired or cancelled invitation shows its own text. Needs a private auction with an invitation from the seed: `apps/web/e2e/support/seed/invitations.ts`, which lane 30 writes in T30-07 and the coordinator merges in at checkpoint 1. The link of the mail is opened at this lane's own address with the helper of T00-28.
 
 ### T40-06 Landing for email links
 

@@ -8,11 +8,14 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 **Verdict:** rebuild. The view is built today by mapping the auction back into wizard state, and the invite and participants code sits in wizard step 7 with old statuses and decisions that are never saved. Invite and participants move under the view.
 
+**Lane 30** (`README.md`, "Running the lanes"): worktree `../oxneer-ui-30`, branch `ui/30-auction-running`, web port 3030. It shares the backend and its data with lanes 40 and 50.
+
 **Track 60 builds on this:** the live monitor (F), the award decision (G), the result (H) and the ledger (I) are new tabs or panels of this view. Leave their places in the shell as named, empty slots.
 
 ## Resume here
 
 - **Next task:** T30-01.
+- **Order (2026-12-26):** T30-01, T30-06, T30-07, then T30-02 to T30-05 and T30-08 to T30-13. T30-07 comes early because lane 40 waits for it: its commit is **checkpoint 1**. Say so to the user in one line when it is made, and go on.
 - **State:** nothing started.
 
 ## Questions for the user
@@ -25,7 +28,7 @@ ui-status part 1: C (auction view), D (invite participants), E (participants lis
 
 ## Tasks
 
-Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration/auctioneer.md` and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`. Paths are below `apps/web/src/app/(admin)/admin/auctions/[id]/view/`. Every "done when" is checked in the browser against the running backend, in dark and light, at desktop and phone width.
+Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration/auctioneer.md` and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`. Paths are below `apps/web/src/app/(admin)/admin/auctions/[id]/view/`. Every "done when" is checked in the browser against the running backend, on the lane's own port, in two looks: dark at 1440 wide and light at 390 wide. All four combinations are looked at in the track's ui-review (`README.md`, "Checks").
 
 ### T30-01 View shell on ten statuses
 
@@ -74,7 +77,7 @@ Sources name ui-status items (`D.3`), the journey `../oxneer/docs/ui-integration
 - **Status:** todo
 - **Sources:** D.1 to D.3, D.6, D.8; auctioneer.md, "Invite"; brief D.
 - **Files:** `_components/people/invite/**`, `packages/api/src/auction-admin/invitations.ts`.
-- **Done when:** a user is found with `GET /users/summaries`, a person without an account is invited by email, the invitation is sent with the current body, a second one within five minutes offers "send anyway", and the screen says until when invitations go out and refuses politely after that. This is the first private auction of this plan: record its answers for the contract test.
+- **Done when:** a user is found with `GET /users/summaries`, a person without an account is invited by email, the invitation is sent with the current body, a second one within five minutes offers "send anyway", and the screen says until when invitations go out and refuses politely after that. This is the first private auction of this plan: record its answers for the contract test. The task also adds `apps/web/e2e/support/seed/invitations.ts`, a new file in track 00's folder agreed in `README.md` ("Rules of a lane"): a private auction with one invitation sent, made through the API, for this track's specs and for T40-05.
 
 ### T30-08 Cancel an invitation, revoke, remove
 

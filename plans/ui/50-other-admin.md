@@ -8,6 +8,8 @@ ui-status part 2, group 3: A1 (admin home), A3 to A10. Users (A2) is the pattern
 
 **Verdict:** fix roles, permissions, categories, states, cities, areas and banks in place: they are small lists. Rebuild components and managed types as one feature (today an own property model and two near-copies). Keep the listings list and rebuild its forms and media: files and catalog values moved.
 
+**Lane 50** (`README.md`, "Running the lanes"): worktree `../oxneer-ui-50`, branch `ui/50-other-admin`, web port 3050. It shares the backend and its data with lanes 30 and 40.
+
 **`If-Match`** is required on listings, components, managed types and roles (UI-CHANGES 2026-12-24). Use `useVersionedEdit`.
 
 ## Resume here
@@ -21,11 +23,11 @@ ui-status part 2, group 3: A1 (admin home), A3 to A10. Users (A2) is the pattern
 
 ## Shared changes needed
 
-(none yet)
+- **Agreed on 2026-12-26 (`README.md`, "Rules of a lane"):** this track takes over two files of track 20, which wrote them because track 50's folders did not exist yet. T50-07 moves the form types' calls of `packages/api/src/auction-setup/form-types.ts` into `packages/api/src/metadata/`, and T50-09 the listing calls of `packages/api/src/auction-setup/listings.ts` into `packages/api/src/listings/`. The old file re-exports them or is deleted, and the wizard's imports follow (`20-auction-setup.md`, shared changes 8 and 3). No other lane touches these files.
 
 ## Tasks
 
-Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`, section "S. Administration of the other modules". Paths are below `apps/web/src/app/(admin)/admin/`. Follow `.claude/skills/admin-screen/SKILL.md`. Every "done when" is checked in the browser against the running backend, in dark and light, at desktop and phone width.
+Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-BRIEF.md`, section "S. Administration of the other modules". Paths are below `apps/web/src/app/(admin)/admin/`. Follow `.claude/skills/admin-screen/SKILL.md`. Every "done when" is checked in the browser against the running backend, on the lane's own port, in two looks: dark at 1440 wide and light at 390 wide. All four combinations are looked at in the track's ui-review (`README.md`, "Checks").
 
 ### T50-01 Roles
 
@@ -74,7 +76,7 @@ Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-B
 - **Status:** todo
 - **Sources:** A9.1, A9.3; brief S.
 - **Files:** `metadata/managed-types/**` (new, one feature with the type as a parameter), `metadata/{listing-catalogs,custom-forms}/**` (become thin routes into it), `packages/api/src/metadata/managed-types.ts`.
-- **Done when:** catalogues and forms are listed, each under its own menu entry, by the backend's type names; the pick lists read `…/managed-types/summaries`; the two near-copies are one set of components.
+- **Done when:** catalogues and forms are listed, each under its own menu entry, by the backend's type names; the pick lists read `…/managed-types/summaries`; the two near-copies are one set of components; the form types' calls of `auction-setup/form-types.ts` are in `packages/api/src/metadata/` (see "Shared changes needed").
 
 ### T50-08 Managed type: edit and revisions
 
@@ -88,7 +90,7 @@ Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-B
 - **Status:** todo
 - **Sources:** A10.3, A10.5, A10.8, A10.9; brief S.
 - **Files:** `listings/page.tsx`, `listings/[id]/view/**`, `listings/_hooks/listingQueries.ts`, `packages/api/src/listings/listings.ts`.
-- **Done when:** the list shows each listing with its thumbnail and stock (available, reserved, allocated, settled); the view reads files and catalog values from their own calls; a listing an auction was published with is shown read-only with the reason.
+- **Done when:** the list shows each listing with its thumbnail and stock (available, reserved, allocated, settled); the view reads files and catalog values from their own calls; a listing an auction was published with is shown read-only with the reason; the listing calls of `auction-setup/listings.ts` are in `packages/api/src/listings/` (see "Shared changes needed").
 
 ### T50-10 Listing: details form
 

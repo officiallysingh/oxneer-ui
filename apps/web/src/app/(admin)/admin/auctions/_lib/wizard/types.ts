@@ -32,7 +32,6 @@ export interface BasicsState {
   format: 'SIMPLE';
   direction: 'FORWARD' | 'REVERSE';
   accessibility: 'PUBLIC' | 'PRIVATE';
-  preset: string;
   title: string;
   description: string;
   referenceId: string;
@@ -234,7 +233,6 @@ export const initialWizardState: WizardState = {
     format: 'SIMPLE',
     direction: 'FORWARD',
     accessibility: 'PUBLIC',
-    preset: 'none',
     title: '',
     description: '',
     referenceId: '',

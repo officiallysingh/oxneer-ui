@@ -2,10 +2,9 @@
 
 import { Input, Textarea } from '@oxneer/ui';
 
-import { PRESETS } from '../../../_lib/wizard/steps';
 import type { BasicsState } from '../../../_lib/wizard/types';
 import { ModelChoiceGroup } from '../ui/ModelChoiceGroup';
-import { Field, WizardRow, selectClass, subLabelClass } from '../ui/wizard-ui';
+import { Field, WizardRow, subLabelClass } from '../ui/wizard-ui';
 import { TagsField } from './TagsField';
 
 /** What the auction is: its type, direction and access, and the texts people see first. */
@@ -31,28 +30,6 @@ export function AuctionRows({
           // The backend lists the types that are built: today the one a new auction has.
           onChange={(format) => onChange({ format: format as BasicsState['format'] })}
         />
-      </WizardRow>
-
-      {/* Before Direction: a preset sets the direction, so choosing one after
-        picking a direction would quietly overwrite it. */}
-      <WizardRow
-        label="Preset"
-        description="Optional. Sets the direction of a standard setup; you can still change it. The offer rules and the award are set on their own screens."
-      >
-        <Field label="Start from" htmlFor="preset" className="max-w-md">
-          <select
-            id="preset"
-            value={form.preset}
-            onChange={(e) => onChange({ preset: e.target.value })}
-            className={selectClass}
-          >
-            {PRESETS.map((preset) => (
-              <option key={preset.value} value={preset.value}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
-        </Field>
       </WizardRow>
 
       <WizardRow

@@ -563,10 +563,12 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 
 ### T20-26 No preset on Basics
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Why:** presets are not built in the backend. They come there first, then here (the user, 2026-12-26).
 - **Files:** `_components/wizard/basics/AuctionRows.tsx`, `_hooks/useBasicsForm.ts`, `_lib/wizard/{steps.ts,types.ts}` and their tests.
 - **Done when:** Basics has no "Start from"; nothing reads `preset`; typecheck, lint, the touched tests and `20-basics` pass.
+- **Done:** the row "Preset" with its "Start from" is off Basics, and with it `PRESETS`, `applyPreset` and the `preset` of `BasicsState`. Nothing was sent to the backend for it: it only set the direction, which has its own choice one row below.
+- **Checked:** `20-basics` asserts that no "Start from" is offered (3 journeys pass); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390: "Auction type" is followed by "Direction and access", no overflow, console empty.
 
 ## End-of-track review
 

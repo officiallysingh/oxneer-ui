@@ -19,7 +19,6 @@ import {
   isAuctioneerRefusal,
   isSubCategoryRefusal,
 } from '../_lib/wizard/basics';
-import { applyPreset } from '../_lib/wizard/steps';
 import { keepingTyped } from '../_lib/wizard/typed';
 import type { BasicsState } from '../_lib/wizard/types';
 import { validateBasics } from '../_lib/wizard/validation';
@@ -80,14 +79,7 @@ export function useBasicsForm({ initial, setup, unit }: BasicsFormOptions) {
 
   const patch = (value: Partial<BasicsState>) => {
     setErrors({});
-    setBasics((before) => {
-      const { preset, ...rest } = value;
-      const changed = { ...before, ...rest };
-      // A preset brings its direction with it.
-      return preset !== undefined && preset !== before.preset
-        ? applyPreset(changed, preset)
-        : changed;
-    });
+    setBasics((before) => ({ ...before, ...value }));
   };
 
   /**

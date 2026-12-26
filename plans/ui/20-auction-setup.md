@@ -12,7 +12,7 @@ ui-status part 1: A (auction list), B (wizard frame), B1 to B6. Starts after tra
 
 ## Resume here
 
-- **Next task:** none. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
+- **Next task:** T20-27 ("Needs attention" stays short), at the merge of lane 30: see the task for why not before. T20-24, T20-25 and T20-26, added on 2026-12-26 from the user's answers to the five questions below, are done (the coordinator's, in the main checkout: no lane owns these files). Every earlier task of the track is done, and so is the end-of-track review (the last section of this file says what it found, what was fixed and what was left). What is left of the answers waits for the merge of lane 30: where the wizard goes after publishing (answer 6, with shared changes 10 and 11).
 - **State:** T20-01 is done. The list's row actions are on the action table (`_lib/auction-actions.ts`), and the publish dialog exists (`_components/wizard/review/PublishDialog.tsx`, `_hooks/usePublishAuction.ts`): T20-22 puts it into the review. T20-02 is done: the list filters by listing and sorts by title, and a row says who runs the auction, since when it has its status, what waits on it and, live, where it stands. T20-03 is done: "Needs attention" stands above the list while something waits. T20-04 is done: the wizard's frame holds the auction, its version and its setup summary (`_hooks/useAuctionSetup.ts`, `_context/AuctionSetupContext.tsx`). A screen saves with `useAuctionSetup().save((ifMatch) => …)` and leaves a refusal alone when `isAnsweredBySetup(error)`; its form is keyed by `setup.fill` and filled from `setup.filledFrom`. The five screens still keep what is typed in the old wizard's state (`useAuctionWizardController`), and only the Basics update saves; each screen's task takes its screen off it.
 
 ## Questions for the user
@@ -579,6 +579,15 @@ Split on 2026-12-25, before it was started, into T20-08, T20-08b and T20-08c: th
 - **Done when:** Basics has no "Start from"; nothing reads `preset`; typecheck, lint, the touched tests and `20-basics` pass.
 - **Done:** the row "Preset" with its "Start from" is off Basics, and with it `PRESETS`, `applyPreset` and the `preset` of `BasicsState`. Nothing was sent to the backend for it: it only set the direction, which has its own choice one row below.
 - **Checked:** `20-basics` asserts that no "Start from" is offered (3 journeys pass); the 1,168 unit tests of the auction screens, typecheck and lint of the touched files pass. Looked at, dark at 1440 and light at 390: "Auction type" is followed by "Direction and access", no overflow, console empty.
+
+### T20-27 "Needs attention" stays short
+
+Added on 2026-12-26, seen at the merge of lane 50.
+
+- **Status:** todo (at the merge of lane 30, with answer 4: both change `_components/list/NeedsAttention.tsx`, and lane 30's journeys may look for an entry in the block, which only its merged specs show)
+- **Why:** the block lists every entry the platform answers, one under the other, about 120 px each. It was built as a warning ("normally nothing waits"), and for one entry it is. With six entries it fills the window at 1280 by 720 and the list, the page's own content, begins below the fold: seen on the dev database, where the seeded auctions of many runs wait for a decision, and an auctioneer with a few unsettled awards has the same. Whoever may read every auction sees the entries of all auctioneers.
+- **To do:** the block shows its three longest-waiting entries and one line "Show all N" that opens the rest in place (a button, `aria-expanded`), closed again on a reload; its heading keeps the full count. The order is the platform's. Unit tests for three, four and many entries; the journeys that look for an entry open the block first.
+- **Files:** `_components/list/NeedsAttention.tsx` and its test, `e2e/00-auctions-list.spec.ts`, `e2e/20-*` where they read the block.
 
 ## End-of-track review
 

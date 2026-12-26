@@ -1,8 +1,10 @@
 /** What the public pages read about auctions. Every key starts with `visible-auctions`. */
 import {
+  filesOfAuction,
   getOwnParticipant,
   getVisibleAuction,
   isApiProblem,
+  listFiles,
   listVisibleAuctions,
   type VisibleAuctionQuery,
 } from '@oxneer/api';
@@ -10,6 +12,8 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { auctionListInterval, auctionViewInterval, POLL } from '@/lib/polling';
+
+const FILES_STAY_FRESH_MS = 5 * 60_000;
 
 /**
  * Who reads: the username of the person signed in, or null for a visitor. The backend answers
@@ -65,5 +69,16 @@ export const publicAuctionQueries = {
       queryKey: ['visible-auctions', 'own-record', reader, auctionId] as const,
       queryFn: () => getOwnParticipant(api, auctionId),
       refetchInterval: (read) => (read.state.data ? POLL.steps : false),
+    }),
+  /**
+   * The files the auction shows: its own, its listings' and the document of its terms step.
+   * Nothing changes them once the auction is published, so they are not read again under the
+   * screen.
+   */
+  files: (auctionId: string, reader: Reader) =>
+    queryOptions({
+      queryKey: ['visible-auctions', 'files', reader, auctionId] as const,
+      queryFn: () => listFiles(api, filesOfAuction(auctionId)),
+      staleTime: FILES_STAY_FRESH_MS,
     }),
 };

@@ -222,6 +222,65 @@ describe('the panel of the auction page', () => {
     });
   });
 
+  describe('for a viewer whose clock is not the auction’s', () => {
+    const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // Fourteen hours ahead of UTC: no device this runs on keeps that time.
+    const elsewhere = (part: Record<string, unknown> = {}) =>
+      auctionWith({ settings: { currency: 'INR', timeZone: 'Pacific/Kiritimati' }, ...part });
+    const times = () => [...document.querySelectorAll('[data-slot="date-time"]')];
+
+    test('the start and the end show the viewer’s time, and the auction’s beside it', () => {
+      show({ kind: 'VISITOR' }, elsewhere());
+
+      expect(times()).toHaveLength(2);
+      for (const time of times()) {
+        expect(time).toHaveTextContent('(your time)');
+        expect(time).toHaveTextContent('(auction time)');
+      }
+    });
+
+    test('so does the time the entry closed at', () => {
+      show(
+        { kind: 'ENTRY_CLOSED', closedAt: at(-1) },
+        elsewhere({ status: { type: { LIVE: 'Live' } } }),
+      );
+
+      const closedAt = screen.getByText(/Its entry closed at/).querySelector('time');
+      expect(closedAt).toHaveTextContent('(auction time)');
+    });
+
+    test('so does the time an invitation is to be accepted by', () => {
+      show({ kind: 'INVITED', acceptBy: at(1) }, elsewhere());
+
+      const acceptBy = screen.getByText(/Accept by/).querySelector('time');
+      expect(acceptBy).toHaveTextContent('(auction time)');
+    });
+
+    test('so does the time a running auction can still be joined until', () => {
+      show(
+        { kind: 'CAN_JOIN', announced: false },
+        elsewhere({
+          status: { type: { LIVE: 'Live' } },
+          schedule: { startTime: at(-1), endTime: at(1) },
+          entryClosesAt: at(0.5),
+        }),
+      );
+
+      expect(document.querySelector('[data-slot="late-entry"] time')).toHaveTextContent(
+        '(auction time)',
+      );
+    });
+
+    test('a viewer on the auction’s own clock reads each time once', () => {
+      show(
+        { kind: 'VISITOR' },
+        auctionWith({ settings: { currency: 'INR', timeZone: DEVICE_ZONE } }),
+      );
+
+      for (const time of times()) expect(time).not.toHaveTextContent('(auction time)');
+    });
+  });
+
   describe('what the viewer can do', () => {
     test('says its state to whoever tests or styles it', () => {
       show({ kind: 'READY' });

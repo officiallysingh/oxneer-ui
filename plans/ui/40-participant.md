@@ -16,9 +16,9 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-04.
+- **Next task:** T40-12 (T40-04 waits on BF-40-04 for the rules in words).
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
-- **State:** T40-01, T40-02 and T40-03 done (2026-12-26).
+- **State:** T40-01, T40-02 and T40-03 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
 - **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
 - **What later tasks find already there (T40-01):** `components/common/auction/{direction-words.ts,own-invitation.ts,auction-unit.ts,browse-timing.ts,PublicStatusBadge.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts` (add the auction page's reads to it; the `Reader` in a key), `e2e/40-support.ts` (`publishedAuctionWith`, `join`, the grid's locators). `components/common/auction/auction-timing.ts` and its test are the old helper: `AuctionActionPanel` is its last user, and it goes when T40-03 rebuilds the panel.
 - **What later tasks find already there (T40-02):** `auctions/_lib/viewer-state.ts` (every screen of the page asks `viewerStateOf`; T40-12 refines `ENDED` and `RESULT_AWAITED` in the panel, not here), `auctions/_lib/step-progress.ts` (T40-07 builds on it), `auctions/_hooks/{useAuctionPage.ts,useJoinAuction.ts}`, `auctions/_testing/auction-fixture.ts` (an auction and a record for component and hook tests), `e2e/40-support.ts` (`join`, `acceptTerms`, `tellAbout`, `revoke`, `cancelAuction`, `actionPanel`, `stepRows`), and 18 recorded answers of this task in `packages/api/src/auction-public/__tests__/answers` (the five refusals of a join among them).
@@ -159,10 +159,39 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-04 Facts, rules, items, files
 
-- **Status:** todo
+- **Status:** blocked (BF-40-04) for "the rules are told in words from the policies"; everything else done (2026-12-26)
 - **Sources:** K.6, K.4; participant.md, "Files of the auction"; brief K.
 - **Files:** `app/(main)/auctions/_components/{AuctionFacts.tsx,PublicAuctionSections.tsx}`.
 - **Done when:** the visibilities come from `protocol`; the rules are told in words from the policies; items, pictures and documents show; every time is in the viewer's zone with the auction's zone beside it when they differ.
+- **Checked first, against the running backend** (a probe spec, deleted again):
+  - `GET /auctions/{id}/blobs` answers a visitor and a participant the listing's files, the auction's own and the document of the terms step, each `{id, fileName, mediaType, type, classifier}` (the terms document also `partId`, its step). A picture uploaded as a document reads `type` `DOCUMENT` with `mediaType` `image/png`. `…/blobs/{blobId}/download` answers the content with `Content-Disposition: attachment`, without a sign-in for a public auction; an unknown file is 404.
+  - **The rules in words are not readable:** `…/policies/evaluations` and `…/workflow/evaluations` answer a visitor 401 and a participant 403; the view's own `policies` carry a name and the kind's label, no sentence (BF-40-04).
+  - `GET /listings/{id}` and `…/listings/{id}/blobs` answer a visitor 401 and a participant 403: of an item the page knows the name, the description and the quantity the unit carries, and its picture (`…/listings/{id}/thumbnail/content`, open to anyone).
+  - The kind of a unit is chosen when the auction is created: an update that makes a bundle of a single item is refused (`unit-update-type-mismatch`). A bundle's items are not listed in a fixed order.
+- **Done:**
+  - **K.6:** what participants see of offers and of each other, and how offers are made, come from `protocol`, in the backend's sentences (built in T40-02; tested here).
+  - **K.4:** currency and zone are `settings.currency` and `settings.timeZone` (T40-02). Every time of the panel now carries the auction's zone: the start, the end, "its entry closed at", "accept by" and "you can still join until" show the viewer's time and, where the clocks differ, the auction's beside it.
+  - **Pictures and videos** (`_components/AuctionGallery.tsx`): one shown large, the others to choose from below it (buttons that say which is shown); a video plays with its own controls. Read at the auction's own address, so a private auction's are loaded with the session. An auction without any has no gallery.
+  - **What is on offer** (`_components/AuctionItems.tsx`): the item of the unit, or every item of a bundle with "{unit}: N items, offered together. One winner takes them all."; each with the picture of its listing (a mark where it has none), its text and its quantity. The fact "What is on offer: Single Item (Atomic)" is gone from the facts.
+  - **Documents** (`_components/AuctionDocuments.tsx`, on track 00's `FileList`, read-only): the auction's own, those of its listings ("About the item") and the document of the terms step ("Terms"), each to download. A picture kept as a document is among them, as the brief asks.
+  - **Reading them** (`publicAuctionQueries.files`, `_hooks/useAuctionFiles.ts`, `_lib/auction-files.ts`): once the auction itself is shown, for each reader anew, not again under the screen (nothing changes an auction's files once it is published). A read that fails is said in the files' place with "Try again"; the auction stays on the page.
+  - **The page's grid** has three cells now (title, panel, everything else), so a further section needs no new row.
+- **Not done, and why:** the rules in words (BF-40-04). The page shows no list of rules rather than sentences of the UI's own making. When the finding is fixed: a section "Rules" between the steps and the facts, each policy with its `result`, the `description` behind it; the steps' own sentences belong to T40-07.
+- **Files beyond the task's list:** the components and the hook above, `_lib/auction-files.ts`, `e2e/40-auction-content.spec.ts`, and in `e2e/40-support.ts`: `publishedAuctionWithFiles` with `SEEDED_FILES`, `publishedBundleAuction` (shared change 10 names what the seed has no recipe for; a bundle is one more).
+- **Findings:** BF-40-04 (no call gives a participant a rule in words; blocks that part), BF-40-05 (a listing's file does not name its listing, and no file its size; does not block).
+- **Checked in the browser against the real backend** (Chrome, port 3040): `e2e/40-auction-content.spec.ts`, 6 tests:
+  - a visitor sees the two pictures (the listing's and the auction's; both really load), chooses the second, reads the item with its listing's picture, finds four documents (the listing's with "About the item", the terms with "Terms", the auction's own, the picture kept as a document), nothing to delete, and downloads one: the browser saves `catalogue.pdf`;
+  - an auction without files: the files are asked for once (200), and there is no gallery, no documents section and no broken image;
+  - a bundle: both items, and that one winner takes them all;
+  - a viewer in New York reads both times of the panel as "GMT-5 (your time)" with "IST (auction time)" beside them;
+  - with the files' call cut in the browser (which no backend does) the page says so in their place, the auction and its panel are shown, and "Try again" brings the gallery;
+  - on a phone nothing is wider than the screen.
+- **Looked at** dark at 1440 and light at 390: the whole page with pictures and documents, and a bundle. Changed after the look: the repeated fact removed, and the terms document's note shortened to "Terms" (it was cut off on a phone).
+- **Tests:** web: `_lib/__tests__/auction-files.test.ts` (8), `_components/__tests__/AuctionGallery.test.tsx` (10), `AuctionContent.test.tsx` (the items 5, the documents 5, the facts 9), `_hooks/__tests__/useAuctionFiles.test.tsx` (7), 5 more in `AuctionActionPanel.test.tsx` (41: both clocks on each time).
+- **Mutations:** 32 wrong lines planted one at a time: 31 caught at once; one survived (a later read that fails must not replace files already shown) because its test looked before the failed read had arrived, and is caught now.
+- **Not checked in a browser:** a video (the gallery's video is in a component test; no test file of the repo is a video); a private auction's pictures loaded with the session (T40-05, after checkpoint 1); the times of "accept by" and of a closed entry in another zone (component tests).
+- **Test data left in the database `oxneer`:** per run of the spec five auctions (three with files, one a bundle) and their listings; from the probe and the looks about eight more.
+- `npm run typecheck`, `npm run lint` (0 errors; the same 40 warnings), `npx jest` in `apps/web` (2,806), `npm test -w @oxneer/api` (615), the four specs of the track (34) and `check-ui-rules` (the one hex colour of the earlier wizard) pass.
 
 ### T40-05 Accept and decline an invitation
 

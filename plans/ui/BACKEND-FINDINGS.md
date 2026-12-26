@@ -862,6 +862,24 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** the page says "This auction has ended" only when it showed the auction until then (it was open on the screen at its end). A page that opens on the 404 says "This auction is not open: it has ended, or it is private", and offers someone who is not signed in to sign in, since an ended or private auction is shown to the people it concerns (`AuctionGone` in `apps/web/src/app/(main)/auctions/_components/AuctionUnavailable.tsx`).
 - **status:** open
 
+### BF-40-04
+
+- **found:** 2026-12-26, T40-04, asking for the rules of a published public auction as a visitor and as a participant who may read it. `GET /api/v1/auctions/{id}/policies/evaluations` and `GET /api/v1/auctions/{id}/workflow/evaluations` answer 401 `insufficient-authentication-exception` to a visitor and 403 `authorization-denied-exception` to a participant. `GET /auctions/{id}/visible` carries each policy with a `name` and a `description` that are the kind's own label where the auctioneer wrote none ("Price Progression Policy", "Step Based Offer Price Policy"), and no evaluation; the header `X-Expand: true` changes nothing there.
+- **kind:** something a screen needs that no call gives. ui-status.md, K, names "the rules in plain words (the `policies` the page always carries, each with its evaluation text)" and UI-DESIGN-BRIEF.md, K, "the rules in plain words (policies' descriptions)": the text exists (setup.md, "An evaluation describes a policy in words": `result`, `description`), but only for `auctions.basic.read`.
+- **change:** give whoever may read `GET /auctions/{id}/visible` the evaluation of each policy and of each step it shows them: either on the view itself (`policies[].evaluation`, `workflow[].evaluation`, each `{result, description}`), or by opening the two evaluation calls to that reader, limited to the policies and steps the view shows them.
+- **why:** before joining, a participant reads by how much a bid has to beat the standing one, whether a late bid moves the close, who wins and what the winner pays. The platform writes these sentences already; the UI would have to write them a second time from the policies' fields, and the two would drift.
+- **meanwhile:** the page says how the auction works in the sentences the view does carry (the mechanism and the two visibilities of `protocol`, the direction, who can join) and shows no list of rules. T40-04 is blocked on this for "the rules are told in words"; everything else of the task is done.
+- **status:** open
+
+### BF-40-05
+
+- **found:** 2026-12-26, T40-04, reading `GET /api/v1/auctions/{id}/blobs` as a visitor and as a participant. A listing's file reads `{"id", "fileName", "mediaType", "type", "classifier": "LISTING_FILE"}`: nothing names the listing it belongs to (`entityId` is not sent to them), and no `size`.
+- **kind:** something a screen needs that no call gives (small).
+- **change:** send `entityId` (the listing's id) with a `LISTING_FILE` and a `LISTING_PROPERTY_FILE` in this list, and `size` with every file.
+- **why:** in a bundle the page cannot put a picture or a manual beside the item it belongs to; and a person on a phone does not see how large a document is before downloading it.
+- **meanwhile:** the pictures of all items are one gallery, a listing's document says "About the item", and each item shows its listing's own picture (`GET /listings/{id}/thumbnail/content`, which anyone may read).
+- **status:** open
+
 ## Track 50
 
 (none yet)

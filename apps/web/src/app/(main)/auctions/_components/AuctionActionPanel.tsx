@@ -177,6 +177,8 @@ interface PanelActionProps {
 
 /** The next thing to do for each state of the viewer, or what there is to know instead. */
 function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: PanelActionProps) {
+  const zone = auction.settings.timeZone;
+
   switch (state.kind) {
     case 'VISITOR':
       return (
@@ -211,7 +213,8 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
         <PanelNote icon={Mail} title="You are invited to this auction">
           {state.acceptBy ? (
             <>
-              Accept by <DateTime value={state.acceptBy} /> with the code from the invitation email.
+              Accept by <DateTime value={state.acceptBy} auctionZone={zone} /> with the code from
+              the invitation email.
             </>
           ) : (
             'Accept with the code from the invitation email.'
@@ -247,7 +250,7 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
         <PanelNote icon={Eye} title="This auction can no longer be entered">
           {state.closedAt ? (
             <>
-              Its entry closed at <DateTime value={state.closedAt} />.
+              Its entry closed at <DateTime value={state.closedAt} auctionZone={zone} />.
             </>
           ) : (
             'Its entry has closed.'

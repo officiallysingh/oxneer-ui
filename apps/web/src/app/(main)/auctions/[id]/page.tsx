@@ -8,19 +8,25 @@ import { useQueryClient } from '@tanstack/react-query';
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 
 import { AuctionActionPanel } from '../_components/AuctionActionPanel';
+import { AuctionDocuments, AuctionFilesProblem } from '../_components/AuctionDocuments';
 import { AuctionFacts } from '../_components/AuctionFacts';
+import { AuctionGallery, AuctionGallerySkeleton } from '../_components/AuctionGallery';
 import { AuctionHeader } from '../_components/AuctionHeader';
+import { AuctionItems } from '../_components/AuctionItems';
 import { AuctionPageSkeleton } from '../_components/AuctionPageSkeleton';
 import { AuctionGone, AuctionProblem } from '../_components/AuctionUnavailable';
 import { AuctionSteps } from '../_components/PublicAuctionSections';
 import { StepsDialog } from '../_components/StepsDialog';
 import { publicAuctionQueries } from '../_hooks/publicAuctionQueries';
+import { useAuctionFiles } from '../_hooks/useAuctionFiles';
 import { useAuctionPage } from '../_hooks/useAuctionPage';
 import { useJoinAuction } from '../_hooks/useJoinAuction';
+import { mediaOf } from '../_lib/auction-files';
 
 export default function PublicAuctionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const page = useAuctionPage(id);
+  const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
   const queryClient = useQueryClient();
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -61,7 +67,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
           <div className="min-w-0 lg:col-start-1">
             <AuctionHeader auction={auction} />
           </div>
-          <div className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <AuctionActionPanel
               auction={auction}
               state={state}
@@ -70,11 +76,18 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
               onOpenSteps={() => setStepsOpen(true)}
             />
           </div>
-          <div className="min-w-0 lg:col-start-1">
+          <div className="min-w-0 space-y-10 lg:col-start-1">
+            {files.isLoading && <AuctionGallerySkeleton />}
+            {files.problem !== null && <AuctionFilesProblem onRetry={files.readAgain} />}
+            <AuctionGallery
+              media={mediaOf(files.files)}
+              place={files.place}
+              subject={auction.title ?? 'This auction'}
+            />
+            <AuctionItems auction={auction} />
             <AuctionSteps auction={auction} record={record} state={state} />
-          </div>
-          <div className="min-w-0 lg:col-start-1">
             <AuctionFacts auction={auction} />
+            <AuctionDocuments documents={files.files.documents} place={files.place} />
           </div>
         </div>
       </div>

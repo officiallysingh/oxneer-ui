@@ -17,7 +17,8 @@ function namesOf(entries: readonly { name?: string | null }[] | null | undefined
 
 /**
  * How the auction runs, as a list of facts. What only the auctioneer cares about (the rounding,
- * the reminders) is left out. The protocol's three facts are said in the backend's own sentences.
+ * the reminders) is left out, and what is on offer has a section of its own. The protocol's three
+ * facts are said in the backend's own sentences.
  */
 export function AuctionFacts({ auction }: { auction: Auction }) {
   const categories = [...namesOf(auction.categories), ...namesOf(auction.subCategories)].join(', ');
@@ -40,7 +41,6 @@ export function AuctionFacts({ auction }: { auction: Auction }) {
             {labelOf(protocol.participantVisibility)}
           </Fact>
         )}
-        {auction.unit?.type && <Fact label="What is on offer">{labelOf(auction.unit.type)}</Fact>}
         <Fact label="Currency">{auction.settings.currency}</Fact>
         <Fact label="Auction time zone">{auction.settings.timeZone}</Fact>
         {categories && <Fact label="Category">{categories}</Fact>}

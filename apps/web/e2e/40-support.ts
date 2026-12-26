@@ -1,6 +1,9 @@
 /** What the specs of track 40 share: auctions the seed has no recipe for, and the browse grid. */
 import {
   addPolicy,
+  changeStep,
+  createAuction,
+  filesOfAuction,
   filesOfListing,
   getAuction,
   isKind,
@@ -10,6 +13,7 @@ import {
   setSchedule,
   updateAuction,
   uploadFile,
+  workflowFilesOfAuction,
   type AuctionChange,
   type OfferRulesInput,
 } from '@oxneer/api';
@@ -68,6 +72,79 @@ export async function publishedAuctionWith(
 
   await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
   return { ...scheduled, status: 'PUBLISHED' };
+}
+
+/** A PDF of one empty page: the backend reads a file's kind from its content, not from its name. */
+const ONE_PAGE_PDF =
+  '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n';
+
+const pngNamed = (name: string) =>
+  new File([new Uint8Array(bytesOf(ONE_DOT_PNG))], name, { type: 'image/png' });
+const pdfNamed = (name: string) => new File([ONE_PAGE_PDF], name, { type: 'application/pdf' });
+
+/** The names of the files `publishedAuctionWithFiles` gives an auction. */
+export const SEEDED_FILES = {
+  listingPicture: 'front.png',
+  listingDocument: 'manual.pdf',
+  auctionPicture: 'hall.png',
+  auctionDocument: 'catalogue.pdf',
+  pictureKeptAsDocument: 'certificate.png',
+  termsDocument: 'terms.pdf',
+} as const;
+
+/**
+ * A published auction with files of every kind a participant reads: a picture and a document of
+ * its listing, a picture and a document of its own, a picture the auctioneer keeps as a
+ * document, and the document of its terms step. Files are added until the auction is published.
+ */
+export async function publishedAuctionWithFiles(
+  seed: Seed,
+  seededAdministrator: ApiSession,
+): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const listingFiles = filesOfListing(await listingIdOf(auctioneer, scheduled.id));
+  const auctionFiles = filesOfAuction(scheduled.id);
+
+  // One after another: of two uploads to one place at the same moment the backend can refuse one.
+  await uploadFile(seededAdministrator.api, listingFiles, pngNamed(SEEDED_FILES.listingPicture));
+  await uploadFile(seededAdministrator.api, listingFiles, pdfNamed(SEEDED_FILES.listingDocument));
+  await uploadFile(auctioneer.api, auctionFiles, pngNamed(SEEDED_FILES.auctionPicture));
+  await uploadFile(auctioneer.api, auctionFiles, pdfNamed(SEEDED_FILES.auctionDocument));
+  await uploadFile(auctioneer.api, auctionFiles, pngNamed(SEEDED_FILES.pictureKeptAsDocument), {
+    asDocument: true,
+  });
+  await giveTermsDocument(auctioneer, scheduled.id);
+
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
+  return { ...scheduled, status: 'PUBLISHED' };
+}
+
+/** The seed's terms step keeps its text and takes a document beside it. */
+async function giveTermsDocument(auctioneer: ApiSession, auctionId: string): Promise<void> {
+  const uploaded = await uploadFile(
+    auctioneer.api,
+    workflowFilesOfAuction(auctionId),
+    pdfNamed(SEEDED_FILES.termsDocument),
+  );
+  const { data: auction, etag } = await getAuction(auctioneer.api, auctionId, ['workflow']);
+  const terms = auction.workflow?.[0];
+  if (!terms?.id || !uploaded.id) throw new Error(`The auction ${auctionId} has no terms step.`);
+
+  await changeStep(
+    auctioneer.api,
+    auctionId,
+    terms.id,
+    {
+      type: 'TNC_FORM_STEP',
+      name: terms.name,
+      mandatory: true,
+      phase: 'PRE_AUCTION',
+      tncText: 'Offer only what you will pay.',
+      tncBlobId: uploaded.id,
+    },
+    etag,
+  );
 }
 
 /** A clock that ends at its first acceptance: from the opening price down 100 every ten seconds. */
@@ -132,6 +209,54 @@ export async function liveAuctionStillOpen(seed: Seed): Promise<SeededAuction> {
   return { ...scheduled, status: 'LIVE' };
 }
 
+/** Open offers, each a step of 100 above the last: what the seed's own auctions take. */
+const OPEN_OFFERS: OfferRulesInput = {
+  protocol: { mechanism: 'OPEN', participantVisibility: 'ALIAS', offerVisibility: 'FULL' },
+  priceProgressionPolicy: {
+    type: 'PRICE_PROGRESSION_POLICY',
+    name: 'Price progression policy',
+    policies: [
+      {
+        type: 'STEP_BASED_OFFER_PRICE_POLICY',
+        name: 'Steps',
+        order: 1,
+        windowDuration: 'PT0S',
+        steps: [1, 2, 5],
+        value: 100,
+      },
+    ],
+  },
+};
+
+interface Run {
+  rules: OfferRulesInput;
+  startTime: string;
+  takesOffersFor: string;
+  entryClose: 'AT_START' | 'AT_CLOSE';
+}
+
+/** Gives a draft its offer rules and its schedule, and publishes it. It asks no step. */
+async function publishDraft(auctioneer: ApiSession, draftId: string, run: Run): Promise<void> {
+  // Each change answers a new version of the auction, which the next one sends.
+  const version = async () => (await getAuction(auctioneer.api, draftId, [])).etag;
+
+  await setOfferRules(auctioneer.api, draftId, run.rules, await version());
+  // Sealed offers can tie, and the backend publishes no such auction without a rule for a tie.
+  if (run.rules.protocol.mechanism === 'SEALED') {
+    await addPolicy(auctioneer.api, draftId, {
+      type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
+      name: 'Earliest offer wins a tie',
+    });
+  }
+  await setSchedule(
+    auctioneer.api,
+    draftId,
+    { startTime: run.startTime, endMode: 'DURATION', offerDuration: run.takesOffersFor },
+    await version(),
+  );
+  await publishAuction(auctioneer.api, draftId, { type: run.entryClose });
+}
+
 /**
  * A LIVE auction with offer rules the seed has no recipe for: a clock, sealed offers. It runs for
  * five minutes, asks no step, and nobody has joined it.
@@ -139,26 +264,70 @@ export async function liveAuctionStillOpen(seed: Seed): Promise<SeededAuction> {
 export async function liveAuctionWith(seed: Seed, rules: OfferRulesInput): Promise<SeededAuction> {
   const { session: auctioneer } = await seed.auctioneer();
   const draft = await seed.auction('DRAFT');
-  // Each change answers a new version of the auction, which the next one sends.
-  const version = async () => (await getAuction(auctioneer.api, draft.id, [])).etag;
-
-  await setOfferRules(auctioneer.api, draft.id, rules, await version());
-  // Sealed offers can tie, and the backend publishes no such auction without a rule for a tie.
-  if (rules.protocol.mechanism === 'SEALED') {
-    await addPolicy(auctioneer.api, draft.id, {
-      type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
-      name: 'Earliest offer wins a tie',
-    });
-  }
-  await setSchedule(
-    auctioneer.api,
-    draft.id,
-    { startTime: startsSoon(), endMode: 'DURATION', offerDuration: 'PT5M' },
-    await version(),
-  );
-  await publishAuction(auctioneer.api, draft.id, { type: 'AT_CLOSE' });
+  await publishDraft(auctioneer, draft.id, {
+    rules,
+    startTime: startsSoon(),
+    takesOffersFor: 'PT5M',
+    entryClose: 'AT_CLOSE',
+  });
   await untilLive(auctioneer, draft.id);
   return { ...draft, status: 'LIVE' };
+}
+
+const A_DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * A published auction of two listings offered together. The seed's auctions offer one item, and
+ * the kind of a unit is chosen when the auction is created: no update makes a bundle of it.
+ */
+export async function publishedBundleAuction(
+  seed: Seed,
+  seededAdministrator: ApiSession,
+): Promise<SeededAuction & { unitName: string; itemNames: [string, string] }> {
+  const { session: auctioneer, username } = await seed.auctioneer();
+  const phone = await seed.listing('Phone');
+  const strap = await seed.listing('Strap');
+  const { data: listing } = await seededAdministrator.api.GET('/api/v1/listings/{id}', {
+    params: { path: { id: phone.id } },
+  });
+  const subCategoryId = listing?.subCategory?.id;
+  if (!subCategoryId) throw new Error(`The listing ${phone.id} names no sub-category.`);
+
+  // Title and description are unique on the backend; a listing's name is unique already.
+  const title = `Seeded bundle of ${phone.name}`;
+  const unitName = 'Phone with strap';
+  const { id } = await createAuction(auctioneer.api, {
+    type: 'SIMPLE',
+    title,
+    description: `${title}, made by track 40`,
+    direction: 'FORWARD',
+    accessibility: 'PUBLIC',
+    settings: {
+      currency: 'INR',
+      timeZone: 'Asia/Kolkata',
+      roundingMode: 'HALF_UP',
+      auctioneers: [username],
+    },
+    subCategories: [subCategoryId],
+    unit: {
+      type: 'BUNDLE',
+      name: unitName,
+      openingPrice: 12_000,
+      items: [
+        { id: phone.id, name: phone.name, quantity: 1 },
+        { id: strap.id, name: strap.name, quantity: 1 },
+      ],
+    },
+  });
+  if (!id) throw new Error(`The backend answered no id for the auction "${title}".`);
+
+  await publishDraft(auctioneer, id, {
+    rules: OPEN_OFFERS,
+    startTime: new Date(Date.now() + A_DAY_MS).toISOString(),
+    takesOffersFor: 'PT1H',
+    entryClose: 'AT_START',
+  });
+  return { id, title, status: 'PUBLISHED', unitName, itemNames: [phone.name, strap.name] };
 }
 
 /**

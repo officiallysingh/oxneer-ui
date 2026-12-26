@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/master/cities/6b2f6ca2847646b18de4cc5d",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/master/cities/6b2f6ca2847646b18de4cc5d"
+}

@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/master/states/6b2f6ca1847646b18de4cc3e/cities",
+  "status": 201,
+  "etag": null,
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f6cb6847646b18de4cce6"
+  },
+  "location": "http://localhost:8090/api/v1/master/cities/6b2f6cb6847646b18de4cce6"
+}

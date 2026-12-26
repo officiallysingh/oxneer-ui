@@ -18,6 +18,7 @@ import {
   CATEGORY_GRID,
 } from './_components/CategoriesListStates';
 import { CategoryCard, type CategoryCardHandlers } from './_components/CategoryCard';
+import { useOpenRows } from '../_hooks/useOpenRows';
 import { useCategoriesList } from './_hooks/useCategoriesList';
 import { useCategoryActions } from './_hooks/useCategoryActions';
 import { useCategoryActionStates } from './_hooks/useCategoryActionStates';
@@ -45,17 +46,10 @@ export default function CategoriesPage() {
   const actions = useCategoryActionStates();
   const { deleteCategory, deleteSubCategory } = useCategoryActions();
   const [query, setQuery] = useState('');
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const openRows = useOpenRows();
   const [deleting, setDeleting] = useState<Deleting | null>(null);
 
   const shown = searchedTree(list.tree, query);
-  const toggle = (id: string) =>
-    setExpanded((before) => {
-      const next = new Set(before);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-
   const handlers: CategoryCardHandlers = {
     onDelete: (row) => setDeleting({ kind: 'category', row }),
     onDeleteSubCategory: (row) => setDeleting({ kind: 'subCategory', row }),
@@ -130,8 +124,8 @@ export default function CategoriesPage() {
                 key={category.id}
                 category={category}
                 // A category found by one of its sub-categories shows which.
-                expanded={expanded.has(category.id) || isFoundBySubCategory(category, query)}
-                onToggle={() => toggle(category.id)}
+                expanded={openRows.isOpen(category.id) || isFoundBySubCategory(category, query)}
+                onToggle={() => openRows.toggle(category.id)}
                 actions={actions}
                 handlers={handlers}
               />

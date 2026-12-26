@@ -1,0 +1,49 @@
+{
+  "method": "GET",
+  "path": "/api/v1/master/cities?phrases=Lane%20Fifty&page=0&size=1&sort=name,asc",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2f6ca2847646b18de4cc5d",
+        "name": "Lane Fifty City",
+        "state": {
+          "id": "6b2f6ca1847646b18de4cc3e",
+          "code": "ZZ",
+          "name": "Lane Fifty Recorded",
+          "isUT": true
+        }
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": true,
+      "hasPrevious": false,
+      "header": "Page 1 of 2",
+      "isFirst": true,
+      "isLast": false,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/master/cities?phrases=Lane%20Fifty&page=0&size=1&sort=name,asc"
+        },
+        {
+          "rel": "next",
+          "href": "http://localhost:8090/api/v1/master/cities?phrases=Lane%20Fifty&page=1&size=1&sort=name,asc"
+        },
+        {
+          "rel": "first",
+          "href": "http://localhost:8090/api/v1/master/cities?phrases=Lane%20Fifty&page=0&size=1&sort=name,asc"
+        },
+        {
+          "rel": "last",
+          "href": "http://localhost:8090/api/v1/master/cities?phrases=Lane%20Fifty&page=1&size=1&sort=name,asc"
+        }
+      ],
+      "pageSize": 1,
+      "totalPages": 2,
+      "totalRecords": 2
+    }
+  }
+}

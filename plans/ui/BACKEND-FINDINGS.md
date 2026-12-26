@@ -884,6 +884,24 @@ Found against the backend the main checkout runs (`http://localhost:8090`), from
 - **meanwhile:** the confirmation says what is true in every case: the sub-categories go with their category, and "Listings and auctions that use it keep the name they were saved with" (`_lib/category-actions.ts`).
 - **status:** open
 
+### BF-50-06
+
+- **found:** 2026-12-26, T50-04. `POST /api/v1/master/states` takes a name another state has (201 for "lane fifty probe" beside "Lane Fifty Probe"; only the code is unique), and `POST /api/v1/master/states/{id}/cities` takes a second city of the same name in the same state (201). Both show twice wherever a state or a city is picked. And the two paged lists, `GET /api/v1/master/cities` and `GET /api/v1/master/areas`, sort by `name` only (`id` is refused: "Invalid sort property: id, allowed values are name"; for areas "name, pinCode"), while 165,243 areas share many names: the order of rows of one name is not fixed, so a row can show on two pages or on none (BF-00-38 for these two lists).
+- **kind:** a missing rule, and a bug of paging.
+- **change:** keep a state's name unique whatever the case, and a city's name within its state (409 `conflict` with the field, BF-00-45); let both lists be ordered by `id` after the name, or do it in the backend.
+- **why:** a person picking "Pune" cannot tell two of them apart; a person paging through areas of one name misses some.
+- **meanwhile:** the state form refuses a name another state has (every state is read), and the city form reads the cities of the state before it sends and refuses a name one of them has (`useCityForm`, `nameTakenIn`). Two people adding the same city at the same moment still make two. The lists are ordered by name.
+- **status:** open
+
+### BF-50-07
+
+- **found:** 2026-12-26, T50-04. The coordinates of an area (`AreaCreationRQ`, `AreaUpdationRQ`). (1) Any number is taken: `latitude: 200, longitude: -500` is saved and answered (the limits are commented out in both records). (2) They cannot be removed: `PATCH` with `latitude: null, longitude: null` answers 200 and both stay. (3) One alone is taken (`{"latitude": 12.5}` changes only the latitude), so an area can have a latitude of one place and a longitude of another. (4) The OpenAPI document marks `pinCode` as required in `AreaUpdationRQ`; the backend takes a change without it (`{"name": "…"}` answers 200).
+- **kind:** a bug (1, 3), a change no call makes (2), a document that disagrees with the backend (4).
+- **change:** limit the latitude to -90…90 and the longitude to -180…180; take both or neither; let a `PATCH` remove them; and make `pinCode` optional in the document, or required in the backend.
+- **why:** a point that is not on the globe breaks whatever draws the area on a map; a wrong point can be replaced and never taken away.
+- **meanwhile:** the form refuses a point off the globe and one coordinate alone, says "Coordinates can be replaced, not removed", and sends the PIN code with every change (`areaRules`, `areaChangeOf` in `apps/web/src/app/(admin)/admin/master/_locations/_lib/location-forms.ts`).
+- **status:** open
+
 ## Track 60
 
 (none yet)

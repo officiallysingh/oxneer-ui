@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/master/states/6b2f6ca1847646b18de4cc3e",
+  "status": 404,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#state-not-found",
+    "status": 404,
+    "instance": "/api/v1/master/states/6b2f6ca1847646b18de4cc3e",
+    "method": "DELETE",
+    "code": "state-not-found",
+    "title": "Not Found",
+    "detail": "State not found",
+    "timestamp": "2026-12-26T12:58:55.851665+05:30",
+    "traceId": "78e9faefa3344e2b60b54044b19a5fba"
+  }
+}

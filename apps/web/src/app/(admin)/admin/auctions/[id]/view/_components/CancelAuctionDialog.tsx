@@ -1,9 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import type { Auction } from '@oxneer/api';
-import { cn, Label, Textarea } from '@oxneer/ui';
 
 import { TypeToConfirmDialog } from '@/components/common/admin/TypeToConfirmDialog';
 import { statusLabelOf } from '@/lib/auction/status';
@@ -17,6 +16,7 @@ import {
   reasonProblemOf,
   type CancelRefusal,
 } from '../_lib/end-auction';
+import { ReasonField } from './ReasonField';
 
 interface CancelAuctionDialogProps {
   open: boolean;
@@ -57,21 +57,15 @@ export function CancelAuctionDialog({
   onClose,
   onConfirm,
 }: CancelAuctionDialogProps) {
-  const reasonId = useId();
   const [typed, setTyped] = useState('');
-  /** The reason is judged once the person left the field or tried: not at the first letter. */
-  const [isJudged, setIsJudged] = useState(false);
 
   const name = auctionTitle(auction);
   const liveWarning = cancelWarningOf(auction);
-  const ownProblem = isJudged ? reasonProblemOf(typed) : null;
   const refusedReason = refusal?.kind === 'reason' ? refusal.text : null;
-  const reasonProblem = ownProblem ?? refusedReason;
   const said = refusal && refusal.kind !== 'reason' ? refusal : null;
 
   const close = () => {
     setTyped('');
-    setIsJudged(false);
     onClose();
   };
 
@@ -94,29 +88,14 @@ export function CancelAuctionDialog({
       )}
       {canStillCancel && liveWarning && <Notice slot="cancel-live-warning" text={liveWarning} />}
       {canStillCancel && said && <Notice slot="cancel-refusal" kind={said.kind} text={said.text} />}
-      <div className="space-y-1.5">
-        <Label htmlFor={reasonId}>Reason</Label>
-        <Textarea
-          id={reasonId}
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          onBlur={() => setIsJudged(typed !== '')}
-          disabled={!canStillCancel}
-          maxLength={REASON_MAX}
-          rows={3}
-          aria-invalid={reasonProblem ? true : undefined}
-          aria-describedby={`${reasonId}-hint`}
-          placeholder="For example: the listed item is no longer available"
-        />
-        <p
-          id={`${reasonId}-hint`}
-          role={reasonProblem ? 'alert' : undefined}
-          className={cn('text-xs', reasonProblem ? 'text-destructive' : 'text-muted-foreground')}
-        >
-          {reasonProblem ??
-            `Emailed to everyone invited or taking part, and kept with the auction. ${REASON_MIN} to ${REASON_MAX} characters.`}
-        </p>
-      </div>
+      <ReasonField
+        value={typed}
+        onChange={setTyped}
+        refused={refusedReason}
+        disabled={!canStillCancel}
+        placeholder="For example: the listed item is no longer available"
+        hint={`Emailed to everyone invited or taking part, and kept with the auction. ${REASON_MIN} to ${REASON_MAX} characters.`}
+      />
     </TypeToConfirmDialog>
   );
 }

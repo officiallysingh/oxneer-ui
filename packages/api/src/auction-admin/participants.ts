@@ -82,3 +82,62 @@ export async function getParticipant(
   });
   return dataOf(answer);
 }
+
+/**
+ * Takes back an invitation to a private auction that the invitee has not answered. The record
+ * stays in the list as cancelled, the code in their email opens nothing any more, and they are
+ * not told. Inviting them again sends a new code at once.
+ *
+ * Refused by `code`, each 409: `invitation-already-accepted`, `invitation-already-declined`,
+ * `invitation-expired` and `invitation-already-cancelled` (it was answered or ended meanwhile),
+ * `participation-revoked`, `invitation-not-applicable` (joined a public auction on their own),
+ * `public-invitation-not-cancellable` (a notice), `auction-entry-closed` and
+ * `invitation-cancel-auction-not-published` (the auction can no longer be entered).
+ */
+export async function cancelInvitation(
+  api: Api,
+  auctionId: string,
+  participantId: string,
+): Promise<void> {
+  await api.POST('/api/v1/auctions/{id}/participants/{participantId}/invitation/cancel', {
+    params: { path: { id: auctionId, participantId } },
+  });
+}
+
+/**
+ * Takes someone who takes part out of a published auction, for good: they are emailed the reason
+ * (5 to 255 characters) and can't join, accept or be invited again. What they paid becomes due
+ * for refund by each amount's own terms.
+ *
+ * Refused by `code`: 400 with a violation at `comments`, 409 `participation-revoke-not-taking-part`
+ * (an unanswered invitation is cancelled instead), `participation-revoked` (revoked before) and
+ * `participation-revoke-auction-not-published` (only up to the start).
+ */
+export async function revokeParticipation(
+  api: Api,
+  auctionId: string,
+  participantId: string,
+  reason: string,
+): Promise<void> {
+  await api.POST('/api/v1/auctions/{id}/participants/{participantId}/revoke', {
+    params: { path: { id: auctionId, participantId } },
+    body: { comments: reason },
+  });
+}
+
+/**
+ * Deletes a participant's record from a published auction, with their form answers and the
+ * files of their steps. The person can then join or be invited again.
+ *
+ * Refused by `code`, each 409: `participant-delete-payment-made` (who paid or reported a payment
+ * stays on the auction's record) and `participant-delete-auction-not-published`.
+ */
+export async function removeParticipant(
+  api: Api,
+  auctionId: string,
+  participantId: string,
+): Promise<void> {
+  await api.DELETE('/api/v1/auctions/{id}/participants/{participantId}', {
+    params: { path: { id: auctionId, participantId } },
+  });
+}

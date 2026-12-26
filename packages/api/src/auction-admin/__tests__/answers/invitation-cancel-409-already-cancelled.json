@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/invitation/cancel",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invitation-already-cancelled",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b3c847646b18de56a77/invitation/cancel",
+    "method": "POST",
+    "code": "invitation-already-cancelled",
+    "title": "Conflict",
+    "detail": "The invitation has already been cancelled",
+    "timestamp": "2026-12-26T14:00:52.82951+05:30",
+    "traceId": "7900c3e2ec6698e4b9881f0691d97ab8"
+  }
+}

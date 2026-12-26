@@ -892,6 +892,27 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 - **meanwhile:** the History tab asks for 20 saves a page and counts them (`commitsIn` in `packages/api/src/auction-admin/audit.ts`, `getNextPageParam` in `_hooks/auctionViewQueries.ts`).
 - **status:** open
 
+### BF-30-08
+
+- **found:** 2026-12-26, T30-08. `POST /auctions/{id}/participants/{participantId}/revoke` keeps the space typed around the reason: `{"comments": "  The company registration could not be verified  "}` is accepted, and the participant then reads `invitation.comments` with both pairs of spaces (recorded: `revoke-200.json`, `participant-200-revoked.json`). The same as BF-30-04 for the reason of a cancelled auction.
+- **kind:** the backend looks wrong.
+- **change:** trim `comments` before it is checked and stored, so that " ab " is also refused as shorter than 5 characters.
+- **why:** the reason is emailed to the participant and shown in their own record as it was stored.
+- **meanwhile:** the UI sends the reason trimmed (`reasonOf`), and trims what it shows of an invitation's comments.
+- **status:** open
+
+### BF-30-09
+
+- **found:** 2026-12-26, T30-08. Three sentences of the refusals around a participant's invitation say too little or the wrong thing:
+  1. `invitation-already-declined` answers "Invitation already Declined" and `invitation-already-accepted` "Invitation already Accepted" (as BF-30-03 found for inviting): neither names the person, nor says what to do instead.
+  2. `participation-revoke-not-taking-part` ends "an invitation that still awaits its answer is cancelled instead" whatever the invitation's status: it says so for `Announced` (a public auction's notice, which the cancel call refuses with `public-invitation-not-cancellable`) and for `Declined` (which awaits nothing).
+  3. `participant-not-found` answers "Participant not found" for a participant someone else removed a moment ago.
+- **kind:** the backend's sentence does not say what happened.
+- **change:** name the person and the next step ("asha.rao has accepted the invitation and takes part; revoke the participation instead"), and end the second sentence by the status ("…is cancelled instead" only for `Invited`).
+- **why:** the guide says to show `detail`; these can't be shown.
+- **meanwhile:** `_lib/participant-actions.ts` words eight codes itself (`WORDED_HERE`) and shows the backend's sentence for the six whose sentence says what happened.
+- **status:** open
+
 ## Track 40
 
 (none yet)

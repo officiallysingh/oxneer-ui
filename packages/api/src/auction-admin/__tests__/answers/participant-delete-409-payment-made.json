@@ -1,0 +1,17 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56aed",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participant-delete-payment-made",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b40847646b18de56aa5/participants/6b2f7b42847646b18de56aed",
+    "method": "DELETE",
+    "code": "participant-delete-payment-made",
+    "title": "Conflict",
+    "detail": "A participant who has paid or reported a payment can't be removed: the payment would leave the auction's record",
+    "timestamp": "2026-12-26T14:00:58.478513+05:30",
+    "traceId": "d65e54e18746f61a55bfa66ba7ae02b1"
+  }
+}

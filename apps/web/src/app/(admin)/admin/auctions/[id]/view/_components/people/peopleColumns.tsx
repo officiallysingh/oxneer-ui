@@ -3,17 +3,23 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Participant, Step } from '@oxneer/api';
 
+import type { RowActions } from '../../_hooks/useParticipantRowActions';
 import { InvitationStatus } from './InvitationStatus';
+import { ParticipantActions } from './ParticipantActions';
 import { ParticipantContact } from './ParticipantContact';
 import { ParticipantIdentity } from './ParticipantIdentity';
 import { OfferEligibility, StepsProgress } from './ParticipantProgress';
 
 /**
  * The columns of the participants list. The id of the one column the backend sorts by is the
- * name of its sort property (see `_lib/people-list.ts`).
+ * name of its sort property (see `_lib/people-list.ts`). The column of the row's actions is
+ * there only where a row can have one.
  */
-export function buildPeopleColumns(steps: readonly Step[] | undefined): ColumnDef<Participant>[] {
-  return [
+export function buildPeopleColumns(
+  steps: readonly Step[] | undefined,
+  rowActions?: RowActions,
+): ColumnDef<Participant>[] {
+  const columns: ColumnDef<Participant>[] = [
     {
       id: 'name',
       accessorFn: (participant) => participant.name,
@@ -49,6 +55,18 @@ export function buildPeopleColumns(steps: readonly Step[] | undefined): ColumnDe
       size: 200,
       enableSorting: false,
       cell: ({ row }) => <OfferEligibility participant={row.original} steps={steps} />,
+    },
+  ];
+  if (!rowActions) return columns;
+
+  return [
+    ...columns,
+    {
+      id: 'actions',
+      header: () => <span className="sr-only">Actions</span>,
+      size: 56,
+      enableSorting: false,
+      cell: ({ row }) => <ParticipantActions participant={row.original} {...rowActions} />,
     },
   ];
 }

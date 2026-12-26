@@ -1,7 +1,8 @@
 /**
  * The people of an auction for track 30's journeys, made through the API: an auction whose
  * participants stand in every state the participants list shows, with enough of them for a
- * second page. It is made once for a worker; the tests that use it only read.
+ * second page. It is made once for a worker; the tests that use it only read. A test that takes
+ * people out of an auction makes its own (`auctionToTakePeopleOutOf`).
  */
 import {
   addStep,
@@ -188,4 +189,53 @@ let made: Promise<AuctionWithPeople> | undefined;
 export function auctionWithPeople(seed: Seed): Promise<AuctionWithPeople> {
   made ??= makeAuctionWithPeople(seed);
   return made;
+}
+
+export interface AuctionToTakePeopleOutOf {
+  /** PUBLISHED, public, with the terms and a deposit before it starts in an hour. */
+  auction: SeededAuction;
+  auctioneer: SeededUser;
+  /** Accepted the terms and reported the deposit: money of theirs is on the auction's record. */
+  paid: SeededUser;
+  /** Accepted the terms, paid nothing. */
+  worked: SeededUser;
+  /** Joined and did nothing more. */
+  joined: SeededUser;
+}
+
+function personToTakeOut(firstName: string): Promise<SeededUser> {
+  return seedParticipant({ namePrefix: 'e2e_takenout', firstName, lastName: 'Person' });
+}
+
+/**
+ * A new auction with three people of its own, for a test that revokes or removes them: nothing
+ * of it is shared with another test.
+ */
+export async function auctionToTakePeopleOutOf(seed: Seed): Promise<AuctionToTakePeopleOutOf> {
+  const [auctioneer, auction, paid, worked, joined] = await Promise.all([
+    seed.auctioneer(),
+    seed.auction('SCHEDULED'),
+    personToTakeOut('Parul'),
+    personToTakeOut('Wasim'),
+    personToTakeOut('Jaya'),
+  ]);
+  const { api } = auctioneer.session;
+  await addStep(api, auction.id, DEPOSIT_STEP);
+  await publishAuction(api, auction.id, { type: 'AT_START' });
+
+  const steps = await listAuctionSteps(api, auction.id);
+  const idOf = (type: string) => steps.find((step) => nameOf(step.type) === type)?.id;
+  const termsStepId = idOf('TNC_FORM_STEP');
+  const depositStepId = idOf('PRE_AUCTION_PAYMENT_STEP');
+  if (!termsStepId || !depositStepId) throw new Error('The auction lacks one of its two steps.');
+
+  await Promise.all(
+    [paid, worked, joined].map((person) => joinAuction(person.session, auction.id)),
+  );
+  await Promise.all(
+    [paid, worked].map((person) => acceptTerms(person.session, auction.id, termsStepId)),
+  );
+  await reportDeposit(paid.session, auction.id, depositStepId);
+
+  return { auction: { ...auction, status: 'PUBLISHED' }, auctioneer, paid, worked, joined };
 }

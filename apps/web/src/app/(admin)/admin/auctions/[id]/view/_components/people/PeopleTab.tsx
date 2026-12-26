@@ -12,6 +12,7 @@ import { DataTable } from '@/components/common/data-table';
 
 import { useInviteDialog } from '../../_hooks/useInviteDialog';
 import { useInviteWindow } from '../../_hooks/useInviteWindow';
+import { useParticipantRowActions } from '../../_hooks/useParticipantRowActions';
 import { usePeopleFilters } from '../../_hooks/usePeopleFilters';
 import { usePeopleTable } from '../../_hooks/usePeopleTable';
 import {
@@ -24,6 +25,7 @@ import { PAGE_SIZE_OPTIONS, sortOfTable, tableSortOf } from '../../_lib/people-l
 import { InviteButton } from './invite/InviteButton';
 import { InviteDialog } from './invite/InviteDialog';
 import { InviteWindowNote } from './invite/InviteWindowNote';
+import { ParticipantActionDialogs } from './ParticipantActionDialogs';
 import { ParticipantCard } from './ParticipantCard';
 import { buildPeopleColumns } from './peopleColumns';
 import { PeopleFilterBar } from './PeopleFilterBar';
@@ -50,6 +52,7 @@ export function PeopleTab({ auction }: { auction: Auction }) {
   const list = usePeopleTable(auction, filters);
   const invite = useInviteWindow(auction, list.steps);
   const inviteDialog = useInviteDialog(invite.isOffered);
+  const { actions, rowActions } = useParticipantRowActions(auction, invite.window.state === 'open');
   // An open form stays when invitations close by this device's clock: the backend decides.
   const showsInviteDialog =
     inviteDialog.isOpen && invite.mayInvite && invite.window.state !== 'none';
@@ -105,7 +108,7 @@ export function PeopleTab({ auction }: { auction: Auction }) {
       ) : (
         <DataTable
           data={list.participants}
-          columns={buildPeopleColumns(list.steps)}
+          columns={buildPeopleColumns(list.steps, rowActions)}
           isLoading={list.isLoading}
           hideSearch
           getRowId={(participant) => participant.id ?? ''}
@@ -142,10 +145,12 @@ export function PeopleTab({ auction }: { auction: Auction }) {
             />
           }
           renderMobileCard={(participant) => (
-            <ParticipantCard participant={participant} steps={list.steps} />
+            <ParticipantCard participant={participant} steps={list.steps} rowActions={rowActions} />
           )}
         />
       )}
+
+      <ParticipantActionDialogs actions={actions} />
 
       {showsInviteDialog && (
         <InviteDialog auction={auction} window={invite.window} onClose={inviteDialog.close} />

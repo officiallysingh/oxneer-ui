@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99/revoke",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#participation-revoke-auction-not-published",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2f7b3c847646b18de56a5d/participants/6b2f7b40847646b18de56a99/revoke",
+    "method": "POST",
+    "code": "participation-revoke-auction-not-published",
+    "title": "Conflict",
+    "detail": "A participation can be revoked only while the Auction is Published, currently it is Cancelled",
+    "timestamp": "2026-12-26T14:00:56.331026+05:30",
+    "traceId": "28c9745aa503ce46111153ce8cc925e3"
+  }
+}

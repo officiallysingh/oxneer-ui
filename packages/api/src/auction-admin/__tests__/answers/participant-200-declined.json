@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f7b92847646b18de57221/participants/6b2f7b92847646b18de57241",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f7b92847646b18de57241",
+    "auctionId": "6b2f7b92847646b18de57221",
+    "emailId": "e2e_invitee.wvcrqcrg@oxneer.test",
+    "username": "e2e_invitee.wvcrqcrg",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Indu Invitee",
+    "profilePictureUrl": "/api/v1/auctions/6b2f7b92847646b18de57221/participants/6b2f7b92847646b18de57241/picture",
+    "alias": "Ji Oberbrunner",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+    "bankDetail": null,
+    "invitation": {
+      "code": "474591",
+      "comments": "Not interested this time",
+      "count": 1,
+      "expiresAt": "2026-12-26T15:02:18.654+05:30",
+      "issuedAt": "2026-12-26T14:02:18.805+05:30",
+      "status": {
+        "DECLINED": "Declined"
+      },
+      "statusChangedAt": "2026-12-26T14:02:18.867+05:30",
+      "validity": "PT59M59.849S"
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:02:18.805+05:30",
+            "actor": "e2e_auctioneer.slrcnvuw",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:02:18.805+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f7b92847646b18de5722f",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T14:02:18.805+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

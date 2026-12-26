@@ -133,3 +133,52 @@ describe('sending a step', () => {
     await waitFor(() => expect(work.current.problem).toBeNull());
   });
 });
+
+describe('what is typed and not sent yet', () => {
+  const FORM = { id: 'step-form', type: 'FORM_STEP', answers: { company: 'Acme' } } as const;
+
+  test('is kept by its step, also while the dialog is closed or shows another step', () => {
+    const work = stepWork();
+    expect(work.current.drafts).toEqual({});
+
+    act(() => work.current.open('step-form'));
+    act(() => work.current.setDraft('step-form', { company: 'Ac' }));
+    act(() => work.current.setDraft('step-other', { staff: 4 }));
+    act(() => work.current.setDraft('step-form', { company: 'Acme' }));
+    act(() => work.current.close());
+    act(() => work.current.open('step-other'));
+
+    expect(work.current.drafts).toEqual({
+      'step-form': { company: 'Acme' },
+      'step-other': { staff: 4 },
+    });
+  });
+
+  test('goes once the step is sent and the record is read again; another step’s stays', async () => {
+    sendComplete.mockResolvedValue(undefined);
+    let read: () => void = () => {};
+    readsAgain.mockReturnValue(new Promise<void>((resolve) => (read = resolve)));
+    const work = stepWork();
+    act(() => work.current.setDraft('step-form', { company: 'Acme' }));
+    act(() => work.current.setDraft('step-other', { staff: 4 }));
+
+    act(() => work.current.send(FORM, 'COMPLETE'));
+
+    // Until the answers are read again the form still shows what was typed.
+    await waitFor(() => expect(readsAgain).toHaveBeenCalled());
+    expect(work.current.drafts['step-form']).toEqual({ company: 'Acme' });
+    await act(async () => read());
+    await waitFor(() => expect(work.current.drafts).toEqual({ 'step-other': { staff: 4 } }));
+  });
+
+  test('stays after a refusal: the person corrects what they typed', async () => {
+    sendComplete.mockRejectedValue(REFUSED);
+    const work = stepWork();
+    act(() => work.current.setDraft('step-form', { company: 'Acme' }));
+
+    act(() => work.current.send(FORM, 'COMPLETE'));
+
+    await waitFor(() => expect(work.current.problem).toBe(REFUSED));
+    expect(work.current.drafts).toEqual({ 'step-form': { company: 'Acme' } });
+  });
+});

@@ -7,6 +7,7 @@
  * (`getOwnParticipant`).
  */
 import type { Api } from '../client';
+import type { FilePlace } from '../files';
 import type { operations } from '../generated/schema';
 import { dataOf } from '../versioned';
 
@@ -72,4 +73,41 @@ export async function skipOwnStep(api: Api, auctionId: string, stepId: string): 
       params: { path: { id: auctionId, stepId } },
     }),
   );
+}
+
+/**
+ * The caller's answers to one of their form steps so far, with the form they belong to: read the
+ * fields with `getDefinitionRevision(api, typeId, revision)`, which needs no sign-in. `values` is
+ * empty before the first answer, and holds what the auctioneer entered when they filled the form
+ * in the caller's place.
+ */
+export type OwnStepForm =
+  operations['get-self-participant-step-form']['responses'][200]['content']['application/json'];
+
+/**
+ * Only for someone with a record in the auction (`participant-not-found`, 404, otherwise) and
+ * only for a participation form or a custom form (`step-has-no-form`, 409).
+ */
+export async function getOwnStepForm(
+  api: Api,
+  auctionId: string,
+  stepId: string,
+): Promise<OwnStepForm> {
+  return dataOf(
+    await api.GET('/api/v1/auctions/{id}/participants/me/workflow/{stepId}/form', {
+      params: { path: { id: auctionId, stepId } },
+    }),
+  );
+}
+
+/**
+ * The files the caller gives with one of their steps: what a form's `FILE` field asks for, the
+ * receipts of a payment made outside the platform. A file is uploaded here first and counts once
+ * the step is sent with its id; a step takes only files uploaded for it. The place lists, reads
+ * and downloads them, and deletes an upload no submission of the step names
+ * (`step-file-delete-submitted`, 409, otherwise). Only a form step and a payment step keep files
+ * (`step-has-no-files`, 409).
+ */
+export function filesOfOwnStep(auctionId: string, stepId: string): FilePlace {
+  return { address: `/api/v1/auctions/${auctionId}/participants/me/workflow/${stepId}/blobs` };
 }

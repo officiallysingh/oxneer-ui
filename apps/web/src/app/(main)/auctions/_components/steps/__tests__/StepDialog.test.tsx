@@ -1,5 +1,17 @@
-import { ApiProblem, filesOfAuction, type Auction, type OwnParticipant } from '@oxneer/api';
+import type { ReactNode } from 'react';
+import {
+  ApiProblem,
+  filesOfAuction,
+  getDefinitionRevision,
+  getOwnStepForm,
+  type Auction,
+  type OwnParticipant,
+} from '@oxneer/api';
+import { TooltipProvider } from '@oxneer/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+
+import type { PropertyValues } from '@/lib/attributes/form-values';
 
 import type { AuctionFilesRead } from '../../../_hooks/useAuctionFiles';
 import { checklistOf, entryOf, nextToDo } from '../../../_lib/step-checklist';
@@ -12,13 +24,32 @@ import {
   recordWith,
   TERMS,
 } from '../../../_testing/auction-fixture';
+import {
+  ANSWERS,
+  auctionWithForm,
+  FORM_DEFINITION,
+  formWith,
+  PROFILE,
+} from '../../../_testing/form-fixture';
 import { StepDialog } from '../StepDialog';
 
+jest.mock('@oxneer/api', () => ({
+  ...jest.requireActual('@oxneer/api'),
+  getOwnStepForm: jest.fn(),
+  getDefinitionRevision: jest.fn(),
+}));
 jest.mock('@/lib/api', () => ({ api: {}, API_URL: 'http://backend.test' }));
+jest.mock('../../../_hooks/useReader', () => ({
+  useReader: () => ({ reader: 'bela', isKnown: true }),
+}));
+
+const readForm = jest.mocked(getOwnStepForm);
+const readDefinition = jest.mocked(getDefinitionRevision);
 
 const onSend = jest.fn();
 const onOpenStep = jest.fn();
 const onClose = jest.fn();
+const onDraft = jest.fn();
 
 const TERMS_FILE = {
   id: 'file-terms',
@@ -59,6 +90,7 @@ interface Shown {
   files?: AuctionFilesRead;
   isSending?: boolean;
   problem?: unknown;
+  drafts?: Record<string, PropertyValues>;
   now?: number;
 }
 
@@ -69,21 +101,34 @@ function show({
   files = filesWith(),
   isSending = false,
   problem = null,
+  drafts = {},
   now = NOW,
 }: Shown = {}) {
   const checklist = checklistOf(auction, record, now);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
   return render(
     <StepDialog
       auction={auction}
       checklist={checklist}
       entry={entryOf(checklist, stepId)}
       files={files}
-      onSend={onSend}
-      isSending={isSending}
-      problem={problem}
-      onOpenStep={onOpenStep}
-      onClose={onClose}
+      work={{
+        openStepId: stepId,
+        open: onOpenStep,
+        close: onClose,
+        send: onSend,
+        isSending,
+        problem,
+        drafts,
+        setDraft: onDraft,
+      }}
     />,
+    { wrapper },
   );
 }
 
@@ -91,10 +136,13 @@ const dialog = () => screen.getByRole('dialog');
 const slot = (name: string) => document.querySelector(`[data-slot="${name}"]`);
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: NOW });
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
   onSend.mockReset();
   onOpenStep.mockReset();
   onClose.mockReset();
+  onDraft.mockReset();
+  readForm.mockReset().mockResolvedValue(formWith());
+  readDefinition.mockReset().mockResolvedValue(FORM_DEFINITION);
 });
 
 afterEach(() => {
@@ -397,5 +445,216 @@ describe('the terms step', () => {
 
     expect(screen.getByRole('region', { name: 'The terms' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'I accept' })).not.toBeInTheDocument();
+  });
+});
+
+describe('a form step', () => {
+  const formOf = (state: 'PENDING' | 'REJECTED' | 'SUBMITTED' | 'COMPLETED') =>
+    recordWith('NA', { [TERMS]: 'COMPLETED', [PROFILE]: state });
+  const showForm = (shown: Shown = {}) =>
+    show({ auction: auctionWithForm(), stepId: PROFILE, record: formOf('PENDING'), ...shown });
+  const sendButton = (name: string) => within(dialog()).findByRole('button', { name });
+
+  test('is sent from the dialog’s foot: the answers with the step’s id and kind, as a first send', async () => {
+    showForm({ drafts: { [PROFILE]: ANSWERS } });
+    await screen.findByLabelText(/Occupation/);
+
+    fireEvent.click(await sendButton('Send'));
+
+    expect(onSend).toHaveBeenCalledWith(
+      { id: PROFILE, type: 'PARTICIPATION_FORM_STEP', answers: ANSWERS },
+      'COMPLETE',
+    );
+  });
+
+  test('a custom form is sent as its own kind', async () => {
+    const custom = auctionWithForm({ type: { FORM_STEP: 'Form Step' }, manualApproval: undefined });
+    showForm({ auction: custom, drafts: { [PROFILE]: ANSWERS } });
+    await screen.findByLabelText(/Occupation/);
+
+    fireEvent.click(await sendButton('Send'));
+
+    expect(onSend).toHaveBeenCalledWith(
+      { id: PROFILE, type: 'FORM_STEP', answers: ANSWERS },
+      'COMPLETE',
+    );
+  });
+
+  test('what is typed goes to the draft of this step', async () => {
+    showForm();
+
+    fireEvent.change(await screen.findByLabelText(/Occupation/), { target: { value: 'Trader' } });
+
+    expect(onDraft).toHaveBeenLastCalledWith(PROFILE, { occupation: 'Trader' });
+  });
+
+  test('a rejected form is sent again, still as a first send', async () => {
+    readForm.mockResolvedValue(formWith(ANSWERS));
+    showForm({ record: formOf('REJECTED') });
+    await screen.findByLabelText(/Occupation/);
+
+    fireEvent.click(await sendButton('Send again'));
+
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ answers: ANSWERS }), 'COMPLETE');
+  });
+
+  test.each(['SUBMITTED', 'COMPLETED'] as const)(
+    'a form that is %s is changed: "Save changes" sends what was changed',
+    async (state) => {
+      readForm.mockResolvedValue(formWith(ANSWERS));
+      const changed = { ...ANSWERS, occupation: 'Dealer' };
+      showForm({ record: formOf(state), drafts: { [PROFILE]: changed } });
+      await screen.findByLabelText(/Occupation/);
+
+      fireEvent.click(await sendButton('Save changes'));
+
+      expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ answers: changed }), 'CHANGE');
+    },
+  );
+
+  test('with nothing changed there is nothing to save: an approved form stays approved', async () => {
+    readForm.mockResolvedValue(formWith(ANSWERS));
+    showForm({ record: formOf('COMPLETED') });
+    await screen.findByLabelText(/Occupation/);
+
+    expect(await sendButton('Save changes')).toBeDisabled();
+  });
+
+  test('a change in another step does not make this one changed', async () => {
+    readForm.mockResolvedValue(formWith(ANSWERS));
+    showForm({ record: formOf('COMPLETED'), drafts: { 'step-other': { occupation: 'x' } } });
+    await screen.findByLabelText(/Occupation/);
+
+    expect(await sendButton('Save changes')).toBeDisabled();
+  });
+
+  test('a form that was never sent can be sent as it stands', async () => {
+    showForm();
+    await screen.findByLabelText(/Occupation/);
+
+    expect(await sendButton('Send')).toBeEnabled();
+  });
+
+  describe('with another step still to do', () => {
+    const custom = { id: 'step-company', name: 'About your company', order: 3, mandatory: true };
+    const withTwoForms = () => {
+      const auction = auctionWithForm();
+      const profile = auction.workflow![1]!;
+      return { ...auction, workflow: [...auction.workflow!, { ...profile, ...custom }] } as Auction;
+    };
+    const done = recordWith('NA', {
+      [TERMS]: 'COMPLETED',
+      [PROFILE]: 'COMPLETED',
+      'step-company': 'PENDING',
+    });
+    const nextButton = () => within(dialog()).findByRole('button', { name: /^Next:/ });
+
+    test('the dialog leads on while this form has nothing unsent', async () => {
+      readForm.mockResolvedValue(formWith(ANSWERS));
+      showForm({ auction: withTwoForms(), record: done });
+
+      expect(await nextButton()).toHaveClass('bg-primary');
+    });
+
+    test('while it holds a change that is not saved, saving leads and going on comes second', async () => {
+      readForm.mockResolvedValue(formWith(ANSWERS));
+      showForm({ auction: withTwoForms(), record: done, drafts: { [PROFILE]: ANSWERS } });
+
+      expect(await nextButton()).not.toHaveClass('bg-primary');
+      expect(await sendButton('Save changes')).toHaveClass('bg-primary');
+    });
+  });
+
+  test('while it is being sent the button says so and cannot be pressed', async () => {
+    showForm({ isSending: true, drafts: { [PROFILE]: ANSWERS } });
+
+    expect(await sendButton('Sending…')).toBeDisabled();
+  });
+
+  test('while a change is being saved the button says "Saving…"', async () => {
+    showForm({ isSending: true, record: formOf('SUBMITTED'), drafts: { [PROFILE]: ANSWERS } });
+
+    expect(await sendButton('Saving…')).toBeDisabled();
+  });
+
+  test('what the backend refuses of the answers is said at its field', async () => {
+    showForm({
+      problem: new ApiProblem({
+        status: 400,
+        code: 'validation-exception',
+        title: 'Bad Request',
+        detail: 'Some details are missing or invalid: check the highlighted fields',
+        violations: [{ field: 'occupation', message: 'Enter your occupation' }],
+      }),
+    });
+
+    const occupation = await screen.findByLabelText(/Occupation/);
+    expect(occupation).toHaveAttribute('aria-invalid', 'true');
+    expect(occupation).toHaveAccessibleDescription(/Enter your occupation/);
+  });
+
+  test('a closed form has no button to send it', async () => {
+    showForm({ auction: auctionWithForm({ deadline: 'PT30M' }), now: Date.parse(at(1.6)) });
+
+    await screen.findByText('You gave no answers to this form.');
+    expect(within(dialog()).queryByRole('button', { name: /Send|Save/ })).not.toBeInTheDocument();
+  });
+
+  test('someone who only reads has none either', async () => {
+    showForm({ record: null });
+
+    await screen.findByText('This form asks for');
+    expect(within(dialog()).queryByRole('button', { name: /Send|Save/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('what the step is for', () => {
+  test('the auctioneer’s description of the step is shown', () => {
+    show({ auction: auctionWithForm(), stepId: PROFILE, record: null });
+
+    expect(slot('step-description')).toHaveTextContent('The auctioneer checks what you give here.');
+  });
+
+  test('a step without a description shows none', () => {
+    show({ auction: auctionWithForm({ description: null }), stepId: PROFILE, record: null });
+
+    expect(slot('step-description')).not.toBeInTheDocument();
+  });
+});
+
+describe('a refusal that appears while the person looks elsewhere in a long step', () => {
+  const scrolled = jest.fn();
+  const refused = (violations: { field: string | null; message: string }[]) =>
+    new ApiProblem({
+      status: 400,
+      code: 'validation-exception',
+      title: 'x',
+      detail: 'No.',
+      violations,
+    });
+
+  beforeEach(() => {
+    scrolled.mockReset();
+    Element.prototype.scrollIntoView = scrolled;
+  });
+
+  test('is brought into view', () => {
+    show({ problem: refused([]) });
+
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(scrolled.mock.contexts[0]).toBe(slot('step-problem'));
+  });
+
+  test('one that names no field of the form is, too', () => {
+    show({ problem: refused([{ field: null, message: 'must not be empty' }]) });
+
+    expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+
+  test('one at a field leaves the view to the field, which takes the cursor', () => {
+    show({ problem: refused([{ field: 'occupation', message: 'Enter your occupation' }]) });
+
+    expect(slot('step-problem')).toBeInTheDocument();
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });

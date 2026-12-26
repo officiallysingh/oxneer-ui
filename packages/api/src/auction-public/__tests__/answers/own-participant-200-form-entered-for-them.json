@@ -1,0 +1,150 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f8344847646b18de5ab0b",
+    "auctionId": "6b2f8341847646b18de5aae0",
+    "emailId": "e2e_bidder.lobrxcwk@oxneer.test",
+    "username": "e2e_bidder.lobrxcwk",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Probe Other",
+    "profilePictureUrl": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/6b2f8344847646b18de5ab0b/picture",
+    "alias": "Garry Bode",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-2",
+    "bankDetail": null,
+    "invitation": {
+      "code": null,
+      "comments": null,
+      "count": 0,
+      "expiresAt": null,
+      "issuedAt": null,
+      "status": {
+        "NA": "Not Applicable"
+      },
+      "statusChangedAt": "2026-12-26T14:35:08.315+05:30",
+      "validity": null
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.315+05:30",
+            "actor": "e2e_bidder.lobrxcwk",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.315+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f8341847646b18de5aaec",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:08.315+05:30"
+      },
+      {
+        "doneOnBehalfAt": "2026-12-26T14:35:12.647+05:30",
+        "duplicatePayment": null,
+        "evidence": {
+          "type": "FORM_ANSWERS",
+          "formDataId": "6b2f8348847646b18de5ab5a"
+        },
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.315+05:30",
+            "actor": "e2e_bidder.lobrxcwk",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          },
+          {
+            "action": {
+              "COMPLETED": "Completed"
+            },
+            "from": {
+              "PENDING": "Pending"
+            },
+            "to": {
+              "COMPLETED": "Completed"
+            },
+            "actedAt": "2026-12-26T14:35:12.647+05:30",
+            "actor": "e2e_auctioneer.wnpcqhon",
+            "onBehalf": true,
+            "reason": null,
+            "evidence": {
+              "type": "FORM_ANSWERS",
+              "formDataId": "6b2f8348847646b18de5ab5a"
+            }
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.315+05:30",
+        "rejectionReason": null,
+        "state": {
+          "COMPLETED": "Completed"
+        },
+        "stepId": "6b2f8342847646b18de5aaf4",
+        "stepType": {
+          "PARTICIPATION_FORM_STEP": "Participation Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:12.647+05:30"
+      },
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T14:35:08.315+05:30",
+            "actor": "e2e_bidder.lobrxcwk",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T14:35:08.315+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2f8342847646b18de5aaf7",
+        "stepType": {
+          "FORM_STEP": "Custom Form Step"
+        },
+        "updatedAt": "2026-12-26T14:35:08.315+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

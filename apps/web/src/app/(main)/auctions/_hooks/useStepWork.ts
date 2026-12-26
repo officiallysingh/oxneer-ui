@@ -5,6 +5,7 @@ import { changeOwnStep, completeOwnStep, type OwnStepRequest } from '@oxneer/api
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
+import type { PropertyValues } from '@/lib/attributes/form-values';
 
 import { publicAuctionQueries } from './publicAuctionQueries';
 
@@ -27,6 +28,18 @@ export interface StepWorkOnPage {
   isSending: boolean;
   /** Why the backend refused the last send; gone with the next send and with another step. */
   problem: unknown;
+  /**
+   * What the person typed into each form step and has not sent yet, by the step's id. It is kept
+   * here, above the dialog, so that closing the dialog or looking at another step loses nothing.
+   */
+  drafts: Readonly<Record<string, PropertyValues>>;
+  setDraft: (stepId: string, values: PropertyValues) => void;
+}
+
+const NO_DRAFTS: Readonly<Record<string, PropertyValues>> = {};
+
+function without(drafts: Readonly<Record<string, PropertyValues>>, stepId: string) {
+  return Object.fromEntries(Object.entries(drafts).filter(([id]) => id !== stepId));
 }
 
 /**
@@ -38,12 +51,18 @@ export interface StepWorkOnPage {
 export function useStepWork(auctionId: string): StepWorkOnPage {
   const queryClient = useQueryClient();
   const [openStepId, setOpenStepId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState(NO_DRAFTS);
   const sending = useMutation({
     mutationFn: ({ step, how }: Sending) => {
       const sendStep = how === 'CHANGE' ? changeOwnStep : completeOwnStep;
       return sendStep(api, auctionId, step);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all }),
+    onSettled: async (_answer, refusal, { step }) => {
+      await queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all });
+      // What was sent is now the saved answer; only after it is read does the draft go, so the
+      // form never falls back to the answers of before.
+      if (!refusal) setDrafts((drafts) => without(drafts, step.id));
+    },
   });
   const { mutate, reset } = sending;
 
@@ -61,5 +80,7 @@ export function useStepWork(auctionId: string): StepWorkOnPage {
     send: (step, how) => mutate({ step, how }),
     isSending: sending.isPending,
     problem: sending.error,
+    drafts,
+    setDraft: (stepId, values) => setDrafts((before) => ({ ...before, [stepId]: values })),
   };
 }

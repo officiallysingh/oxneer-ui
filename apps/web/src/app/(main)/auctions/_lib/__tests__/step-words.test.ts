@@ -1,6 +1,12 @@
 import type { Auction } from '@oxneer/api';
 
-import { closedInWords, missedDeadlineInWords, openInWords, stepsLeftInWords } from '../step-words';
+import {
+  closedInWords,
+  missedDeadlineInWords,
+  openInWords,
+  sendInWords,
+  stepsLeftInWords,
+} from '../step-words';
 
 describe('how far a person is from their first offer', () => {
   test('nothing left: ready, in the auction’s word for an offer', () => {
@@ -97,4 +103,22 @@ describe('why nothing can be done in an open step', () => {
       expect(closedInWords(why)).toBeNull();
     },
   );
+});
+
+describe('what the button that sends a step says', () => {
+  test.each([
+    ['a step to do', { how: 'COMPLETE' }, 'PENDING', 'Send', 'Sending…'],
+    ['a skipped step', { how: 'COMPLETE' }, 'SKIPPED', 'Send', 'Sending…'],
+    ['a rejected step', { how: 'COMPLETE' }, 'REJECTED', 'Send again', 'Sending…'],
+    [
+      'a step that waits for the auctioneer',
+      { how: 'CHANGE' },
+      'SUBMITTED',
+      'Save changes',
+      'Saving…',
+    ],
+    ['a step that is done', { how: 'CHANGE' }, 'COMPLETED', 'Save changes', 'Saving…'],
+  ] as const)('%s', (_what, work, state, send, sending) => {
+    expect(sendInWords({ work, state })).toEqual({ send, sending });
+  });
 });

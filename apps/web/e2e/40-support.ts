@@ -9,6 +9,7 @@ import {
   filesOfAuction,
   filesOfListing,
   getAuction,
+  getOwnStepForm,
   isKind,
   publishAuction,
   reschedule,
@@ -721,3 +722,179 @@ export async function stateOfStep(
   const state = data?.stepProgress?.find((progress) => progress.stepId === stepId)?.state;
   return state ? Object.keys(state)[0] : undefined;
 }
+
+// ---------- an auction whose forms ask for every kind of answer
+
+/** What `publishedAuctionWithForms` asks: the labels a participant reads. */
+export const FORM_LABELS = {
+  occupation: 'Occupation',
+  sector: 'Sector',
+  company: 'Company',
+  companyName: 'Company name',
+  employees: 'Employees',
+  brands: 'Brands',
+  licence: 'Trade licence',
+} as const;
+
+/** The form designer's own sentences for a broken answer. */
+export const FORM_REFUSALS = {
+  occupation: 'Enter your occupation',
+  companyName: 'Enter the company name',
+} as const;
+
+/**
+ * A form with a required text, a choice, a group (a required text and a number), a list and a
+ * file, made as an administrator makes one under Metadata.
+ */
+async function seedRichFormTypeId(administrator: ApiSession): Promise<string> {
+  const name = `Bidder form ${uniqueName('form')}`;
+  const made = await administrator.api.POST('/api/v1/meta-data/managed-types', {
+    body: {
+      name,
+      // The backend takes a description only once (BF-20-22), so it carries the run's name too.
+      description: `Everything about a bidder: ${name}`,
+      type: 'FORM',
+      properties: [
+        {
+          name: 'occupation',
+          label: FORM_LABELS.occupation,
+          dataType: 'STRING',
+          validators: [{ type: 'NOT_BLANK', message: FORM_REFUSALS.occupation }],
+        },
+        {
+          name: 'sector',
+          label: FORM_LABELS.sector,
+          dataType: 'STRING',
+          validators: [
+            {
+              type: 'ONE_OF',
+              message: 'Choose a sector',
+              options: [
+                { value: 'TRADE', label: 'Trade' },
+                { value: 'INDUSTRY', label: 'Industry' },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'company',
+          label: FORM_LABELS.company,
+          dataType: 'GROUP',
+          properties: [
+            {
+              name: 'name',
+              label: FORM_LABELS.companyName,
+              dataType: 'STRING',
+              validators: [{ type: 'NOT_BLANK', message: FORM_REFUSALS.companyName }],
+            },
+            { name: 'size', label: FORM_LABELS.employees, dataType: 'INTEGER' },
+          ],
+        },
+        {
+          name: 'brands',
+          label: FORM_LABELS.brands,
+          dataType: 'LIST',
+          items: { dataType: 'STRING' },
+        },
+        { name: 'licence', label: FORM_LABELS.licence, dataType: 'FILE' },
+      ],
+    } as never,
+  });
+  const id = (made.data as { id?: string } | undefined)?.id;
+  if (!id) throw new Error('The backend answered no id for the new form.');
+  return id;
+}
+
+/** The steps of `publishedAuctionWithForms`, by the names a participant reads. */
+export const FORM_STEP_NAMES = {
+  terms: 'Terms and Conditions',
+  profile: 'Who is bidding',
+  company: 'About your company',
+} as const;
+
+/**
+ * A published auction with two form steps after its terms, both asking the rich form: a
+ * participation form the auctioneer approves ("Who is bidding", mandatory) and a custom form
+ * nobody approves ("About your company", optional).
+ */
+export async function publishedAuctionWithForms(
+  seed: Seed,
+  seededAdministrator: ApiSession,
+): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const typeId = await seedRichFormTypeId(seededAdministrator);
+  const form = { phase: 'PRE_AUCTION', typeId, revision: 1 } as const;
+
+  await addStep(auctioneer.api, scheduled.id, {
+    ...form,
+    type: 'PARTICIPATION_FORM_STEP',
+    name: FORM_STEP_NAMES.profile,
+    description: 'The auctioneer checks what you give here.',
+    mandatory: true,
+    manualApproval: true,
+  });
+  await addStep(auctioneer.api, scheduled.id, {
+    ...form,
+    type: 'FORM_STEP',
+    name: FORM_STEP_NAMES.company,
+    description: 'A few facts about your company.',
+    mandatory: false,
+  });
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_START' });
+  return { ...scheduled, status: 'PUBLISHED' };
+}
+
+/** The ids of the steps of `publishedAuctionWithForms`. */
+export async function formStepIdsOf(
+  participant: ApiSession,
+  auctionId: string,
+): Promise<Record<keyof typeof FORM_STEP_NAMES, string>> {
+  const { data } = await participant.api.GET('/api/v1/auctions/{id}/visible', {
+    params: { path: { id: auctionId } },
+  });
+  const idOf = (name: string) => {
+    const id = data?.workflow?.find((step) => step.name === name)?.id;
+    if (!id) throw new Error(`The auction ${auctionId} shows no step “${name}”.`);
+    return id;
+  };
+  return {
+    terms: idOf(FORM_STEP_NAMES.terms),
+    profile: idOf(FORM_STEP_NAMES.profile),
+    company: idOf(FORM_STEP_NAMES.company),
+  };
+}
+
+/** The participant's answers to a form step of theirs, as the backend keeps them. */
+export async function answersOf(
+  participant: ApiSession,
+  auctionId: string,
+  stepId: string,
+): Promise<Record<string, unknown>> {
+  const form = await getOwnStepForm(participant.api, auctionId, stepId);
+  return (form.values ?? {}) as Record<string, unknown>;
+}
+
+/** The auctioneer fills a form step in a participant's place. */
+export async function enterFormFor(
+  auctioneer: ApiSession,
+  step: StepOfParticipant,
+  type: 'PARTICIPATION_FORM_STEP' | 'FORM_STEP',
+  answers: Record<string, unknown>,
+): Promise<void> {
+  const answer = await auctioneer.api.POST(
+    '/api/v1/auctions/{id}/participants/{participantId}/workflow',
+    {
+      params: { path: { id: step.auctionId, participantId: step.participantId } },
+      body: { id: step.stepId, type, answers } as never,
+    },
+  );
+  if (answer.error) throw new Error(`Entering the form answered ${answer.response.status}.`);
+}
+
+/** A small PDF to give as a file of a form. */
+export const pdfFileNamed = (name: string) => ({
+  name,
+  mimeType: 'application/pdf',
+  buffer: Buffer.from(ONE_PAGE_PDF),
+});

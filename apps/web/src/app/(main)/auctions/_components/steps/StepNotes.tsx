@@ -103,3 +103,11 @@ export function StepNote({
     </p>
   );
 }
+
+/**
+ * A ref for a message that appears while the person looks elsewhere in a long step: it is
+ * brought into view when it appears.
+ */
+export function bringIntoView(message: HTMLElement | null): void {
+  message?.scrollIntoView?.({ block: 'nearest' });
+}

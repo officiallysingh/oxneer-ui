@@ -2,7 +2,14 @@
 import { fieldOf, isApiProblem } from '../../problem';
 import { nameOf } from '../../wire';
 import { getOwnParticipant } from '../participant';
-import { changeOwnStep, completeOwnStep, skipOwnStep } from '../steps';
+import { deleteFile, fileContentAddress, getFile, listFiles, uploadFile } from '../../files';
+import {
+  changeOwnStep,
+  completeOwnStep,
+  filesOfOwnStep,
+  getOwnStepForm,
+  skipOwnStep,
+} from '../steps';
 import { publicAnswer, publicClientAnswering } from './recorded';
 
 const AUCTION = '6650f1c2a8b4e93d2c1f0a11';
@@ -176,5 +183,194 @@ describe('the caller’s record as their steps move', () => {
       AUCTION,
     ))!.stepProgress![0]!;
     expect(terms.doneOnBehalfAt).toBeUndefined();
+  });
+});
+
+describe('the answers of a form step', () => {
+  const FORM_ADDRESS = `/api/v1/auctions/${AUCTION}/participants/me/workflow/${STEP}/form`;
+
+  test('before the first answer the form is named and its values are empty', async () => {
+    const { api, backend } = publicClientAnswering('step-form-200-empty.json');
+
+    const form = await getOwnStepForm(api, AUCTION, STEP);
+
+    expect(backend.onlyCall.method).toBe('GET');
+    expect(backend.onlyCall.path).toBe(FORM_ADDRESS);
+    expect(form.typeId).toEqual(expect.any(String));
+    expect(form.revision).toBe(1);
+    expect(form.values).toEqual({});
+  });
+
+  test('the answers come back nested as they were sent: a group, a list, a file by its id', async () => {
+    const { api } = publicClientAnswering('step-form-200-answered.json');
+
+    const { values } = await getOwnStepForm(api, AUCTION, STEP);
+
+    expect(values).toEqual({
+      occupation: 'Trader',
+      sector: 'TRADE',
+      company: { name: 'Acme', size: 40 },
+      brands: ['Acme', 'Bolt'],
+      licence: expect.any(String),
+    });
+  });
+
+  test('what the auctioneer entered in the caller’s place is read the same way', async () => {
+    const { api } = publicClientAnswering(
+      'step-form-200-entered-for-them.json',
+      'own-participant-200-form-entered-for-them.json',
+    );
+
+    const { values } = await getOwnStepForm(api, AUCTION, STEP);
+    const record = await getOwnParticipant(api, AUCTION);
+
+    expect(values).toEqual({ occupation: 'Broker', company: { name: 'Bolt' } });
+    const entered = record?.stepProgress?.find((progress) => progress.doneOnBehalfAt);
+    expect(nameOf(entered!.state)).toBe('COMPLETED');
+    expect(entered!.evidence).toMatchObject({ type: 'FORM_ANSWERS' });
+  });
+
+  test('someone without a record in the auction is refused', async () => {
+    const { api } = publicClientAnswering('step-form-404-not-joined.json');
+
+    const problem = await problemOf(getOwnStepForm(api, AUCTION, STEP));
+
+    expect(problem.status).toBe(404);
+    expect(problem.code).toBe('participant-not-found');
+  });
+
+  test('a step that is no form has none', async () => {
+    const { api } = publicClientAnswering('step-form-409-no-form.json');
+
+    const problem = await problemOf(getOwnStepForm(api, AUCTION, STEP));
+
+    expect(problem.code).toBe('step-has-no-form');
+    expect(problem.detail).toBe('Terms and Conditions is not a form step');
+  });
+
+  test('every broken answer is a violation at its field, inside a group too', async () => {
+    const { api } = publicClientAnswering('step-complete-400-form-violations-nested.json');
+
+    const problem = await problemOf(completeOwnStep(api, AUCTION, FORM));
+
+    expect(problem.violations.map((violation) => [violation.field, violation.message])).toEqual([
+      ['occupation', 'Enter your occupation'],
+      ['sector', 'Choose a sector'],
+      ['company.name', 'Enter the company name'],
+      ['company.size', expect.stringContaining('must be a Whole Number')],
+    ]);
+  });
+
+  test('a form sent with no answer at all is refused, with no field named', async () => {
+    const { api } = publicClientAnswering('step-complete-400-empty-answers.json');
+
+    const problem = await problemOf(completeOwnStep(api, AUCTION, { ...FORM, answers: {} }));
+
+    expect(problem.code).toBe('method-argument-not-valid-exception');
+    expect(problem.detail).toBe('Request validation failed');
+  });
+
+  test('a change of a form the auctioneer approved waits for them again', async () => {
+    const { api } = publicClientAnswering(
+      'step-change-200-approved-form.json',
+      'own-participant-200-approved-form-changed.json',
+    );
+
+    await changeOwnStep(api, AUCTION, FORM);
+    const record = await getOwnParticipant(api, AUCTION);
+
+    expect(record?.stepProgress?.map((progress) => nameOf(progress.state))).toContain('SUBMITTED');
+    expect(record?.stepProgress?.map((progress) => nameOf(progress.state))).not.toContain(
+      'COMPLETED',
+    );
+  });
+});
+
+describe('the files of a step', () => {
+  const place = filesOfOwnStep(AUCTION, STEP);
+  const FILES = `/api/v1/auctions/${AUCTION}/participants/me/workflow/${STEP}/blobs`;
+  const licence = () => new File(['%PDF-1.4'], 'licence.pdf', { type: 'application/pdf' });
+
+  test('are kept at the step’s own address', () => {
+    expect(place.address).toBe(FILES);
+    expect(fileContentAddress(place, 'f1')).toBe(`${FILES}/f1/download`);
+  });
+
+  test('a file is uploaded there, and its id comes back for the step to name', async () => {
+    const { api, backend } = publicClientAnswering('step-file-upload-201.json');
+
+    const uploaded = await uploadFile(api, place, licence());
+
+    expect(backend.onlyCall.method).toBe('POST');
+    expect(backend.onlyCall.path).toBe(FILES);
+    expect(uploaded.id).toEqual(expect.any(String));
+  });
+
+  test('the uploads of the step are listed, each as the backend read it', async () => {
+    const { api, backend } = publicClientAnswering('step-files-200.json');
+
+    const files = await listFiles(api, place);
+
+    expect(backend.onlyCall.path).toBe(FILES);
+    expect(files.map((file) => file.fileName)).toEqual(['licence.pdf', 'old-licence.pdf']);
+    expect(files.every((file) => file.classifier === 'FORM_FILE')).toBe(true);
+  });
+
+  test('a step without uploads lists none', async () => {
+    const { api } = publicClientAnswering('step-files-200-empty.json');
+
+    await expect(listFiles(api, place)).resolves.toEqual([]);
+  });
+
+  test('one file is read by its id', async () => {
+    const { api, backend } = publicClientAnswering('step-file-200.json');
+
+    const file = await getFile(api, place, 'f1');
+
+    expect(backend.onlyCall.path).toBe(`${FILES}/f1`);
+    expect(file).toMatchObject({ fileName: 'licence.pdf', type: 'DOCUMENT', size: '77B' });
+  });
+
+  test('a file of another participant is not found', async () => {
+    const { api } = publicClientAnswering('step-file-404-another-participants.json');
+
+    const problem = await problemOf(getFile(api, place, 'f1'));
+
+    expect(problem.code).toBe('blob-not-found');
+  });
+
+  test('an upload no submission names can be deleted', async () => {
+    const { api, backend } = publicClientAnswering('step-file-delete-200.json');
+
+    await deleteFile(api, place, 'f1');
+
+    expect(backend.onlyCall.method).toBe('DELETE');
+    expect(backend.onlyCall.path).toBe(`${FILES}/f1`);
+  });
+
+  test('a file the step was submitted with stays on its record', async () => {
+    const { api } = publicClientAnswering('step-file-delete-409-submitted.json');
+
+    const problem = await problemOf(deleteFile(api, place, 'f1'));
+
+    expect(problem.code).toBe('step-file-delete-submitted');
+    expect(problem.detail).toContain('stays on its record');
+  });
+
+  test('a file that is none of the accepted kinds is refused, whatever it is named', async () => {
+    const { api } = publicClientAnswering('step-file-upload-415.json');
+
+    const problem = await problemOf(uploadFile(api, place, licence()));
+
+    expect(problem.status).toBe(415);
+    expect(problem.code).toBe('blob-media-type-not-allowed');
+  });
+
+  test('a step that is neither a form nor a payment takes no file', async () => {
+    const { api } = publicClientAnswering('step-file-upload-409-no-files.json');
+
+    const problem = await problemOf(uploadFile(api, place, licence()));
+
+    expect(problem.code).toBe('step-has-no-files');
   });
 });

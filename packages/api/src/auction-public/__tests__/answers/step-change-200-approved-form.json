@@ -1,0 +1,9 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"]
+  }
+}

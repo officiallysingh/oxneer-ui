@@ -16,9 +16,9 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-09 (T40-04 waits on BF-40-04 for the rules in words).
+- **Next task:** T40-10 (T40-04 waits on BF-40-04 for the rules in words).
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
-- **State:** T40-01, T40-02, T40-03, T40-12, T40-07 and T40-08 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
+- **State:** T40-01, T40-02, T40-03, T40-12, T40-07, T40-08 and T40-09 done (2026-12-26). T40-04 done but for the rules in words, blocked on BF-40-04.
 - **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
 - **What later tasks find already there (T40-01):** `components/common/auction/{direction-words.ts,own-invitation.ts,auction-unit.ts,browse-timing.ts,PublicStatusBadge.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts` (add the auction page's reads to it; the `Reader` in a key), `e2e/40-support.ts` (`publishedAuctionWith`, `join`, the grid's locators). `components/common/auction/auction-timing.ts` and its test are the old helper: `AuctionActionPanel` is its last user, and it goes when T40-03 rebuilds the panel.
 - **What later tasks find already there (T40-02):** `auctions/_lib/viewer-state.ts` (every screen of the page asks `viewerStateOf`; T40-12 refines `ENDED` and `RESULT_AWAITED` in the panel, not here), `auctions/_lib/step-progress.ts` (T40-07 builds on it), `auctions/_hooks/{useAuctionPage.ts,useJoinAuction.ts}`, `auctions/_testing/auction-fixture.ts` (an auction and a record for component and hook tests), `e2e/40-support.ts` (`join`, `acceptTerms`, `tellAbout`, `revoke`, `cancelAuction`, `actionPanel`, `stepRows`), and 18 recorded answers of this task in `packages/api/src/auction-public/__tests__/answers` (the five refusals of a join among them).
@@ -291,10 +291,51 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-09 Form step
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** L.2 to L.4; participant.md, "The form: GET form and answers", "Files of a step: receipts and form files"; brief L.
 - **Files:** `app/(main)/auctions/_components/wizard/ParticipantCustomForm.tsx`.
 - **Done when:** the form is read from `…/participants/me/workflow/{stepId}/form` (no metadata permission needed), filled through track 00's renderer, sent as `answers`, and opened again with the saved answers and files.
+- **Checked first, against the running backend** (a probe spec, deleted again; 34 calls on a form with a required text, a choice, a group, a list and a file):
+  - `GET …/participants/me/workflow/{stepId}/form` answers `{ typeId, revision, values }`: `values` is `{}` before the first answer, afterwards nested as it was sent (a group as an object, a list as an array, a file by its id), and it holds what the auctioneer entered when they filled the form for the participant. 404 `participant-not-found` before joining, 409 `step-has-no-form` for a step of another kind. The fields are read at `GET /meta-data/managed-types/{typeId}/revisions/{revision}`, which a participant may read.
+  - The step's files: `…/workflow/{stepId}/blobs` lists, uploads (201 with the id), reads one and downloads; `classifier` `FORM_FILE`. Another participant's file is 404 `blob-not-found`; a file that is none of the accepted kinds 415 `blob-media-type-not-allowed`; a step that is no form and no payment 409 `step-has-no-files`. An upload no submission names is deleted (200); one the step was submitted with is not (409 `step-file-delete-submitted`) until a change of the step leaves it out.
+  - A refused send names each field by its path, in a group too (`company.name`), in the form designer's sentence. A required field inside an optional group is required also when the group is left out.
+  - A form with no answer at all is refused in a sentence for a developer, with no field (finding BF-40-08).
+  - A change (`PATCH`) while the step waits for the auctioneer leaves it SUBMITTED. **A change of a form the auctioneer approved puts it back to SUBMITTED**: it no longer counts until they confirm again.
+- **Done:**
+  - **The calls** (`packages/api/src/auction-public/steps.ts`): `getOwnStepForm` and `filesOfOwnStep` (the place of a step's files, for track 00's `uploadFile`, `listFiles`, `getFile`, `deleteFile` and `fileContentAddress`), on 19 answers recorded from the backend.
+  - **The form in the step dialog** (`_components/steps/FormStep.tsx`, `_hooks/useStepForm.ts`), for a participation form and a custom form alike:
+    - **Someone who takes part and can work on the step** fills it through track 00's `AttrForm`: the answers given so far, or the form's defaults before the first; a file uploaded to the step's own address and shown again by its id. The button stands in the dialog's foot and sends the form by its id: "Send", "Send again" after a rejection (both `POST`), "Save changes" for a step sent before (`PATCH`), "Sending…" / "Saving…" on the way.
+    - **A refusal** is said at its field, inside a group too, and the first refused field takes the cursor; the backend's sentence stands below the form. A refusal that names no field is brought into view where it stands.
+    - **A change of a form the auctioneer approved** says first: "Your change goes back to the auctioneer for confirmation, and the step counts again only once they confirm it." (`changeWaitsForAuctioneer` of the checklist: a completed step of a kind the auctioneer confirms, an offline payment too, for T40-11.)
+    - **"Save changes" stays off until something is changed.** An untouched save would send the same answers and cost an approved form its approval for nothing. While a step holds answers that are not sent, saving them leads and "Next: …" comes second.
+    - **What is typed and not sent** is kept by its step above the dialog (`useStepWork`: `drafts`, `setDraft`): closing the dialog, looking at another step and the page's reads every 30 seconds lose nothing. It goes once the step is sent and the answers are read again; it stays after a refusal. Loading the page anew drops it.
+    - **A form with no answer** is not sent: "Answer the form before you send it." (BF-40-08).
+    - **Once the step is closed** (past its time, the auction over) the answers are shown to read (`AttrValues`, "Your answers"), a file among them, or "You gave no answers to this form."
+    - **Someone who does not take part**, a visitor too, reads what the form asks: "This form asks for" and each field's label, "(required)" where it is. The fields are read by the type and revision the step names in `/visible`.
+    - Until the form is read a skeleton stands in; a form that cannot be read says "The form could not be read." with "Try again".
+  - **The dialog** now shows the auctioneer's description of the step, for every kind.
+  - **Not deleted:** `wizard/ParticipantCustomForm.tsx`, the task's file. Nothing of this lane uses it; track 20's review still imports `SingleField` from it (shared change 15), so it stays until that import is gone.
+- **Decided here, and why:**
+  - "Remove" at a file takes it out of the answer; the file itself is not deleted. That is track 00's control (`AttrFieldFile`), and a file the step was submitted with cannot be deleted before the change is saved anyway. An upload that is replaced or never sent stays at the step as a file nothing names; the backend lets its owner delete it, and no screen asks for that yet.
+  - The browser checks nothing itself (`noValidate`): the backend judges the answers, in the form designer's sentences, which the renderer puts at the fields.
+- **Files beyond the task's list:** `packages/api/src/auction-public/steps.ts`, `_components/steps/{FormStep,StepDialog,StepNotes}.tsx`, `_hooks/{useStepForm,useStepWork,publicAuctionQueries}.ts`, `_lib/{step-form,step-words,step-checklist}.ts`, `_testing/form-fixture.ts`, `[id]/page.tsx`, `e2e/40-form.spec.ts`, `e2e/40-support.ts` (`publishedAuctionWithForms`, `formStepIdsOf`, `answersOf`, `enterFormFor`, `pdfFileNamed`).
+- **Finding:** BF-40-08 (an empty form is refused in a developer's sentence, with no field; does not block).
+- **Checked in the browser against the real backend** (Chrome, port 3040): `e2e/40-form.spec.ts`, 9 tests:
+  - a participant fills a text, a choice, a group, a list of two and a file, sends; the dialog says "Waiting for the auctioneer"; the backend keeps the answers nested and the file's id; after the page is loaded anew the step opens with every answer and the file, which the backend gives its owner (200);
+  - nothing answered: "Answer the form before you send it." and nothing sent; only the choice answered: the two required texts refused in the form's sentences at their fields, the cursor in the first, the backend's sentence below, the choice still there, the step still to do; corrected, it goes through;
+  - a file that is none of the accepted kinds is refused at the upload in the backend's sentence; a second file replaces the first; the step names the second; taken out and saved, the form is kept without a file;
+  - a sent form is changed while it waits; once the auctioneer has approved it the form says what a change costs, "Save changes" is off until something is changed, and the saved change waits for the auctioneer again ("You’re ready to bid." is gone);
+  - a form the auctioneer sent back shows their reason with the answers given, and is sent again;
+  - a form the auctioneer filled in the participant's place shows what they entered, with the mark that they did it;
+  - an optional custom form: what is typed survives closing the dialog and a look at another step; sent, it is done at once and leads to the mandatory form; a change is saved without a word and it stays done;
+  - a visitor and someone signed in who has not joined read what the form asks, with nothing to fill or send;
+  - on a phone the dialog is within the screen, the form scrolls inside it, the button that sends stays in sight, and a refusal sent from the foot brings the first refused field into view.
+- **Looked at** dark at 1440 and light at 390: the form for a visitor, empty, refused (top and bottom), waiting for the auctioneer, approved with its file. Changed after the look: "Save changes" is off until something is changed and only one button leads (an approved form stood with "Save changes" and "Next: …" both as the main button, and the first would have cost the approval when pressed by habit). No page wider than the screen; the console holds only the expected 401 of a visitor and the 400 and 415 of the refusals.
+- **Tests:** `packages/api` `auction-public/__tests__/steps.test.ts` (34, 18 new), `_components/steps/__tests__/FormStep.test.tsx` (24), `StepDialog.test.tsx` (50, the form’s button among them), `_hooks/__tests__/useStepForm.test.tsx` (8), `useStepWork.test.tsx` (11), `_lib/__tests__/step-form.test.ts` (9), and more in `step-checklist.test.ts` and `step-words.test.ts`.
+- **Mutations:** 63 wrong lines planted one at a time: 53 caught at once, the other ten by tests added for them (whose form is read and when, the defaults before the first answer, a former participant's answers, the file of a closed step, the keys of the reads, the browser's own submit, the refusal handed to the form, a form that asks nothing).
+- **Not checked in a browser:** a form step past its time (the answers to read): the component's tests.
+- **Test data left in the database `oxneer`:** per run of `40-form.spec.ts` nine auctions, nine forms and ten participants; from the probe and the looks about eight more of each.
+- `npm run typecheck`, `npm run lint` (0 errors; the same 40 warnings), `npx jest` in `apps/web` (3,148), `npm test -w @oxneer/api` (649), the eight specs of the track (57) and `check-ui-rules` (the one hex colour, in the file left for track 20) pass.
 
 ### T40-10 Bank details step
 

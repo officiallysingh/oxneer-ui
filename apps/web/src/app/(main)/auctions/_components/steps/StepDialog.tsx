@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
-import { isApiProblem, type Auction, type OwnStepRequest } from '@oxneer/api';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { isApiProblem, type Auction } from '@oxneer/api';
 import {
   Button,
   Dialog,
@@ -17,11 +17,12 @@ import { Pill } from '@/components/common/admin/Pill';
 import { isRoutedProblem } from '@/lib/problem-routing';
 
 import type { AuctionFilesRead } from '../../_hooks/useAuctionFiles';
-import type { SendHow } from '../../_hooks/useStepWork';
+import type { StepWorkOnPage } from '../../_hooks/useStepWork';
 import { nextToDo, type Checklist, type ChecklistStep } from '../../_lib/step-checklist';
 import { kindInWords, STATE_IN_WORDS } from '../../_lib/step-progress';
-import { closedInWords } from '../../_lib/step-words';
-import { DoneByAuctioneer, DueTime, StepNote, WhyClosed } from './StepNotes';
+import { closedInWords, sendInWords } from '../../_lib/step-words';
+import { formIdOf, FormStep } from './FormStep';
+import { bringIntoView, DoneByAuctioneer, DueTime, StepNote, WhyClosed } from './StepNotes';
 import { AcceptTerms, TermsStep } from './TermsStep';
 
 interface StepDialogProps {
@@ -30,13 +31,8 @@ interface StepDialogProps {
   /** The step to show as the checklist has it now, or null while the dialog is closed. */
   entry: ChecklistStep | null;
   files: AuctionFilesRead;
-  onSend: (step: OwnStepRequest, how: SendHow) => void;
-  isSending: boolean;
-  /** Why the backend refused the last send of this step. */
-  problem: unknown;
-  /** The person goes on to another step. */
-  onOpenStep: (stepId: string) => void;
-  onClose: () => void;
+  /** Which step is open, the sending of it, and what is typed and not sent yet. */
+  work: StepWorkOnPage;
 }
 
 /**
@@ -45,10 +41,10 @@ interface StepDialogProps {
  * step is read from the checklist on every read of the record, so the dialog follows what the
  * auctioneer does meanwhile, and what the person just sent.
  */
-export function StepDialog({ entry, onClose, ...rest }: StepDialogProps) {
+export function StepDialog({ entry, ...rest }: StepDialogProps) {
   return (
-    <Dialog open={entry !== null} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      {entry && <OpenStep entry={entry} onClose={onClose} {...rest} />}
+    <Dialog open={entry !== null} onOpenChange={(isOpen) => !isOpen && rest.work.close()}>
+      {entry && <OpenStep entry={entry} {...rest} />}
     </Dialog>
   );
 }
@@ -56,7 +52,8 @@ export function StepDialog({ entry, onClose, ...rest }: StepDialogProps) {
 type OpenStepProps = StepDialogProps & { entry: ChecklistStep };
 
 function OpenStep(props: OpenStepProps) {
-  const { auction, checklist, entry, problem, onOpenStep, onClose } = props;
+  const { auction, checklist, entry, work } = props;
+  const { problem } = work;
   const { step, state } = entry;
   const zone = auction.settings.timeZone;
   const stateWords = state ? STATE_IN_WORDS[state] : null;
@@ -88,22 +85,36 @@ function OpenStep(props: OpenStepProps) {
           </StepNote>
         )}
         <DoneByAuctioneer entry={entry} zone={zone} />
+        {step.description && (
+          <p data-slot="step-description" className="text-sm text-muted-foreground">
+            {step.description}
+          </p>
+        )}
         <StepBody {...props} />
         <WhyNothingToDo entry={entry} zone={zone} />
         {problem !== null && problem !== undefined && !isRoutedProblem(problem) && (
-          <div data-slot="step-problem" role="alert">
+          <div
+            data-slot="step-problem"
+            role="alert"
+            // A refusal at a field takes the cursor there; any other is shown where it stands.
+            ref={isAtFields(problem) ? undefined : bringIntoView}
+          >
             <ErrorAlert message={problemInWords(problem)} />
           </div>
         )}
       </div>
 
       <DialogFooter className="shrink-0 gap-2 border-t border-border px-6 py-4">
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={work.close}>
           Back to the auction
         </Button>
         <StepAction {...props} />
         {leadsOn && next.step.id && (
-          <Button onClick={() => onOpenStep(next.step.id!)}>
+          // While this step holds answers that are not sent, sending them is what the dialog asks.
+          <Button
+            variant={hasUnsentAnswers(props) ? 'outline' : 'default'}
+            onClick={() => work.open(next.step.id!)}
+          >
             <span className="max-w-56 truncate">Next: {next.step.name}</span>
             <ArrowRight aria-hidden />
           </Button>
@@ -117,9 +128,22 @@ function problemInWords(problem: unknown): string {
   return isApiProblem(problem) ? problem.detail : 'Something went wrong. Try again.';
 }
 
+/** Whether the person typed answers to this step that they have not sent. */
+function hasUnsentAnswers({ entry, work }: OpenStepProps): boolean {
+  return work.drafts[entry.step.id ?? ''] !== undefined;
+}
+
+/** Whether the backend named the fields it refuses: the form then says each at its field. */
+function isAtFields(problem: unknown): boolean {
+  return isApiProblem(problem) && problem.violations.some((violation) => violation.field);
+}
+
 /** What a step shows and asks, by its kind. */
-function StepBody({ auction, entry, files }: OpenStepProps) {
-  switch (entry.kind) {
+function StepBody({ auction, entry, files, work }: OpenStepProps) {
+  const { step, kind } = entry;
+  const stepId = step.id ?? '';
+
+  switch (kind) {
     case 'TNC_FORM_STEP':
       return (
         <TermsStep
@@ -129,9 +153,22 @@ function StepBody({ auction, entry, files }: OpenStepProps) {
           zone={auction.settings.timeZone}
         />
       );
+    case 'PARTICIPATION_FORM_STEP':
+    case 'FORM_STEP':
+      return (
+        <FormStep
+          auctionId={auction.id ?? ''}
+          entry={entry}
+          draft={work.drafts[stepId]}
+          onDraft={(values) => work.setDraft(stepId, values)}
+          onSubmit={(answers) => work.send({ id: stepId, type: kind, answers }, sendHowOf(entry))}
+          isSending={work.isSending}
+          problem={work.problem}
+        />
+      );
     default:
-      // The form, the bank details and the payment follow (T40-09 to T40-11). A kind this page
-      // does not know stays here for good.
+      // The bank details and the payment follow (T40-10, T40-11). A kind this page does not
+      // know stays here for good.
       return (
         <p data-slot="step-not-here" className="text-sm text-muted-foreground">
           This step can’t be done on this page yet.
@@ -140,25 +177,46 @@ function StepBody({ auction, entry, files }: OpenStepProps) {
   }
 }
 
+/** A step that was sent before is changed; any other is completed. */
+function sendHowOf(entry: ChecklistStep): 'COMPLETE' | 'CHANGE' {
+  return entry.work.how === 'CHANGE' ? 'CHANGE' : 'COMPLETE';
+}
+
 /**
  * The button that sends the step, by its kind, while the step can be sent. It stands in the
  * dialog's foot, which does not scroll away under a long step.
  */
-function StepAction({ entry, onSend, isSending }: OpenStepProps) {
-  const { step, kind, work } = entry;
+function StepAction(props: OpenStepProps) {
+  const { entry, work } = props;
+  const { step, kind } = entry;
   if (!step.id) return null;
   const stepId = step.id;
 
   switch (kind) {
     case 'TNC_FORM_STEP':
       // Accepted terms cannot be changed: they are only ever sent once.
-      if (work.how !== 'COMPLETE') return null;
+      if (entry.work.how !== 'COMPLETE') return null;
       return (
         <AcceptTerms
-          onAccept={() => onSend({ id: stepId, type: kind }, 'COMPLETE')}
-          isSending={isSending}
+          onAccept={() => work.send({ id: stepId, type: kind }, 'COMPLETE')}
+          isSending={work.isSending}
         />
       );
+    case 'PARTICIPATION_FORM_STEP':
+    case 'FORM_STEP': {
+      if (entry.work.how === 'NONE') return null;
+      const words = sendInWords(entry);
+      // A change with nothing changed is not sent: an approved form would go back to the
+      // auctioneer for nothing.
+      const hasNothingToSave = entry.work.how === 'CHANGE' && !hasUnsentAnswers(props);
+      return (
+        // The form is in the dialog's body: the button sends it by its id.
+        <Button type="submit" form={formIdOf(stepId)} disabled={work.isSending || hasNothingToSave}>
+          {work.isSending && <Loader2 className="animate-spin" aria-hidden />}
+          {work.isSending ? words.sending : words.send}
+        </Button>
+      );
+    }
     default:
       return null;
   }

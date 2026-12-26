@@ -69,6 +69,11 @@ export interface ChecklistStep {
   doneOnBehalfAt: string | null;
   /** The steps a payment waits for, in their order. */
   waitsFor: Step[];
+  /**
+   * A change of this completed step goes back to the auctioneer: the step waits for their
+   * confirmation again and does not count until then.
+   */
+  changeWaitsForAuctioneer: boolean;
 }
 
 export interface Checklist {
@@ -177,6 +182,7 @@ const NOT_THEIRS = {
   rejectionReason: null,
   doneOnBehalfAt: null,
   waitsFor: [],
+  changeWaitsForAuctioneer: false,
 } satisfies Partial<ChecklistStep>;
 
 function phaseChecklist(
@@ -217,6 +223,8 @@ function phaseChecklist(
       rejectionReason: state === 'REJECTED' ? (progress.rejectionReason ?? null) : null,
       doneOnBehalfAt: progress.doneOnBehalfAt ?? null,
       waitsFor,
+      changeWaitsForAuctioneer:
+        work.how === 'CHANGE' && state === 'COMPLETED' && isConfirmedByAuctioneer(step),
     };
   });
 }

@@ -2,6 +2,7 @@
 import {
   filesOfAuction,
   getOwnParticipant,
+  getOwnStepForm,
   getVisibleAuction,
   isApiProblem,
   listFiles,
@@ -81,5 +82,16 @@ export const publicAuctionQueries = {
       queryKey: ['visible-auctions', 'files', reader, auctionId] as const,
       queryFn: () => listFiles(api, filesOfAuction(auctionId)),
       staleTime: FILES_STAY_FRESH_MS,
+    }),
+  /**
+   * The reader's answers to one of their form steps so far, with the form they belong to. Only
+   * for someone who takes part. It is read whenever the step is opened, and again after every
+   * send (the key starts as every other of the auction): the auctioneer may have filled the form
+   * in their place meanwhile.
+   */
+  stepForm: (auctionId: string, stepId: string, reader: Reader) =>
+    queryOptions({
+      queryKey: ['visible-auctions', 'step-form', reader, auctionId, stepId] as const,
+      queryFn: () => getOwnStepForm(api, auctionId, stepId),
     }),
 };

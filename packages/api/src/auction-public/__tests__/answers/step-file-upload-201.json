@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow/6b2f8342847646b18de5aaf4/blobs",
+  "status": 201,
+  "etag": null,
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f8344847646b18de5ab0d"
+  }
+}

@@ -101,11 +101,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
         checklist={checklist}
         entry={entryOf(checklist, stepWork.openStepId)}
         files={files}
-        onSend={stepWork.send}
-        isSending={stepWork.isSending}
-        problem={stepWork.problem}
-        onOpenStep={stepWork.open}
-        onClose={stepWork.close}
+        work={stepWork}
       />
     </>
   );

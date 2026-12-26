@@ -68,3 +68,13 @@ const CLOSED_IN_WORDS: Partial<Record<StepClosedWhy, string>> = {
 export function closedInWords(why: StepClosedWhy): string | null {
   return CLOSED_IN_WORDS[why] ?? null;
 }
+
+/** What the button that sends a step says, and what it says while the step is on its way. */
+export function sendInWords({ work, state }: Pick<ChecklistStep, 'work' | 'state'>): {
+  send: string;
+  sending: string;
+} {
+  if (work.how === 'CHANGE') return { send: 'Save changes', sending: 'Saving…' };
+  if (state === 'REJECTED') return { send: 'Send again', sending: 'Sending…' };
+  return { send: 'Send', sending: 'Sending…' };
+}

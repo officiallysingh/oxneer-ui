@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow/6b2f8342847646b18de5aaf4/blobs",
+  "status": 415,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#blob-media-type-not-allowed",
+    "status": 415,
+    "instance": "/api/v1/auctions/6b2f8341847646b18de5aae0/participants/me/workflow/6b2f8342847646b18de5aaf4/blobs",
+    "method": "POST",
+    "code": "blob-media-type-not-allowed",
+    "title": "Unsupported Media Type",
+    "detail": "Invalid Media Type application/x-msdownload",
+    "timestamp": "2026-12-26T14:35:09.322863+05:30",
+    "traceId": "b2941390e51e101a7789a263f5e73032"
+  }
+}

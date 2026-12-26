@@ -898,6 +898,15 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** the auction page never puts the text into the page as HTML. `components/common/auction/rich-text.ts` parses it apart from the page and keeps only the kinds of text the editor writes, as data; `RichText` shows that. A journey holds it (`e2e/40-terms.spec.ts`, "terms written to run code in the reader's browser…").
 - **status:** open
 
+### BF-40-08
+
+- **found:** 2026-12-26, T40-09, a probe on a published auction with a form step. A participant sent the step with no answer at all (`POST /api/v1/auctions/{id}/participants/me/workflow`, `{ "id": …, "type": "PARTICIPATION_FORM_STEP", "answers": {} }`): 400 `method-argument-not-valid-exception`, detail "Request validation failed", one violation with the code `400` and the message "must not be empty", no field named. The same form sent with one answer and its required fields missing answers 400 `validation-exception`, "Some details are missing or invalid: check the highlighted fields", with a violation at each field in the form designer's own sentence (`metadata.property.violation.occupation`: "Enter your occupation").
+- **kind:** the backend looks wrong (the words of a refusal).
+- **change:** judge an empty `answers` as any other: by the form's own rules, with a violation at each required field. A form whose fields are all optional would then be sent empty, which is what its designer allowed.
+- **why:** "Request validation failed" and "must not be empty" tell a participant nothing, and name no field for the form to mark. And a form with only optional fields cannot be completed without inventing an answer.
+- **meanwhile:** the form does not send an empty answer: it says "Answer the form before you send it." (`_lib/step-form.ts`, `answersToSend`). So a form of only optional fields needs one answer on this page too.
+- **status:** open
+
 ## Track 50
 
 (none yet)

@@ -214,6 +214,48 @@ describe('how a step is sent, by its state', () => {
   });
 });
 
+describe('a change that goes back to the auctioneer', () => {
+  const offline = {
+    workflow: STEPS.map((one) =>
+      one.id === DEPOSIT ? { ...one, mode: { OFFLINE: 'Offline' } } : one,
+    ),
+  };
+  const goesBack = (states: Progress, id: string, part = {}) =>
+    entry(before(states, part), id).changeWaitsForAuctioneer;
+  const DONE = { ...ALL_PENDING, [TERMS]: 'COMPLETED', [PROFILE]: 'COMPLETED' } as Progress;
+
+  test('a completed form the auctioneer approves does', () => {
+    expect(goesBack(DONE, PROFILE)).toBe(true);
+  });
+
+  test('while it still waits for them, a change changes nothing about that', () => {
+    expect(goesBack({ ...DONE, [PROFILE]: 'SUBMITTED' }, PROFILE)).toBe(false);
+  });
+
+  test('a completed form nobody approves does not', () => {
+    expect(goesBack({ ...DONE, [COMPANY]: 'COMPLETED' }, COMPANY)).toBe(false);
+  });
+
+  test('a completed payment made outside the platform does', () => {
+    expect(goesBack({ ...DONE, [DEPOSIT]: 'COMPLETED' }, DEPOSIT, offline)).toBe(true);
+  });
+
+  test('a step that is still to do, or that cannot be changed, does not', () => {
+    expect(goesBack(ALL_PENDING, PROFILE)).toBe(false);
+    expect(goesBack(DONE, TERMS)).toBe(false);
+    // Past its time the step is closed: there is no change to speak of.
+    expect(entry(before(DONE, {}, Date.parse(at(5))), PROFILE).changeWaitsForAuctioneer).toBe(
+      false,
+    );
+  });
+
+  test('someone who only reads the steps has no change to make', () => {
+    const read = checklistOf(auction(), null, NOW).before;
+
+    expect(entry(read, PROFILE).changeWaitsForAuctioneer).toBe(false);
+  });
+});
+
 describe('skipping', () => {
   test('only an optional step that is still to do can be skipped', () => {
     const list = before(ALL_PENDING);

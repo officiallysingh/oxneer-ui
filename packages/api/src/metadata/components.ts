@@ -84,7 +84,7 @@ export async function getComponent(api: Api, id: string): Promise<Versioned<Comp
  */
 export async function createComponent(api: Api, component: ComponentCreation): Promise<Written> {
   const answer = await api.POST('/api/v1/meta-data/components', {
-    // The generated type is the answer's form of a definition (see `definition-requests.ts`).
+    // The generated type asks for more than the backend does (see `definition-requests.ts`).
     body: component as unknown as Schemas['ComponentCreationRQ'],
   });
   return written(answer);

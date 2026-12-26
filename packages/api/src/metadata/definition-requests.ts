@@ -1,8 +1,11 @@
 /**
  * A definition as a request sends it. An answer writes a data type and a rule's type as an
- * object of the name and its label (`{"STRING": "Text"}`); a request sends the name alone. The
- * backend's document has one schema for both, so the generated types describe the answer, and
- * these describe the request.
+ * object of the name and its label (`{"STRING": "Text"}`); a request sends the name alone.
+ *
+ * The backend's document has a request form too (`PropertyDefinitionInput`), but it asks for a
+ * `message` on every rule and for both bounds of a `SIZE`, and the backend asks for neither: a
+ * rule without a sentence gets the backend's own (BF-50-09). So the request is described here,
+ * as the backend takes it, and the calls cast to the generated type.
  */
 import type {
   DataTypeName,

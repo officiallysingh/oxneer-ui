@@ -135,21 +135,34 @@ function endingWith(why: EndedInvitation, record: OwnParticipant | null): Ending
 }
 
 /**
- * How the person's invitation or participation ended, by their record alone; null while it
- * stands, and without a record. This is what is left to say where the auction itself is not
- * shown any more: a private auction is shown to nobody whose invitation is over.
- *
- * An invitation that was not answered in time reads `INVITED` until the backend's hourly
- * housekeeping calls it `EXPIRED`, so until then its time says that it has expired.
+ * How the person's invitation or participation ended, in their record's own word; null where it
+ * does not say, and without a record. A record says the same however long ago it was read: an
+ * invitation that is over does not stand again.
  */
-export function endingOf(record: OwnParticipant | null, now: number): Ending | null {
+export function statedEndingOf(record: OwnParticipant | null): Ending | null {
   const invitation = record?.invitation;
   if (!invitation) return null;
 
   const status = nameOf(invitation.status);
-  if (isEndedInvitation(status)) return endingWith(status, record);
-  const isPastItsTime = invitation.expiresAt ? Date.parse(invitation.expiresAt) < now : false;
-  return status === 'INVITED' && isPastItsTime ? endingWith('EXPIRED', record) : null;
+  return isEndedInvitation(status) ? endingWith(status, record) : null;
+}
+
+/**
+ * How the person's invitation or participation ended, for a page whose auction is not shown any
+ * more: a private auction is shown to nobody whose invitation is over, and this is what is left
+ * to say then. It is for a record read after the auction went.
+ *
+ * An invitation still called `INVITED` has expired: an invited person is shown the auction as
+ * long as the invitation stands, and the backend calls it `EXPIRED` only at its hourly
+ * housekeeping. The backend's refusal says that the time has passed, so this device's clock,
+ * which may be behind, is not asked.
+ */
+export function endingOf(record: OwnParticipant | null): Ending | null {
+  const stated = statedEndingOf(record);
+  if (stated) return stated;
+  return record?.invitation && nameOf(record.invitation.status) === 'INVITED'
+    ? endingWith('EXPIRED', record)
+    : null;
 }
 
 /** What the person who does not take part (yet) can do about an auction that can be entered. */

@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { MailX } from 'lucide-react';
-import { Button } from '@oxneer/ui';
+import { Button, Card } from '@oxneer/ui';
 
-import { ListEmptyState } from '@/components/common/admin/ListEmptyState';
 import { ROUTES } from '@/lib/routes';
 
 import { DeclineInvitationForm } from '../../auctions/_components/DeclineInvitationForm';
+import { PageNote } from '../../auctions/_components/PageNote';
 import { useDeclineInvitation } from '../../auctions/_hooks/useDeclineInvitation';
 import type { EmailLink } from '../_lib/email-link';
 
@@ -19,7 +19,7 @@ type DeclineLink = Extract<EmailLink, { kind: 'DECLINE_INVITATION' }>;
  */
 export function DeclineInvitation({ link }: { link: DeclineLink }) {
   const { auctionId, emailId, code } = link;
-  const declining = useDeclineInvitation(auctionId, { emailId, code });
+  const declining = useDeclineInvitation(auctionId, { emailId, code }, 'LINK');
 
   if (declining.isDeclined) return <Declined wasBefore={declining.wasDeclinedBefore} />;
 
@@ -28,13 +28,13 @@ export function DeclineInvitation({ link }: { link: DeclineLink }) {
       data-slot="email-link-decline"
       className="flex min-h-[60vh] items-center justify-center px-4 py-10"
     >
-      <div className="w-full max-w-lg space-y-5 rounded-xl border border-border bg-card p-6">
+      <Card className="w-full max-w-lg space-y-5 p-6">
         <div className="space-y-1.5">
           <h1 className="font-display text-xl font-semibold text-foreground">
             Decline this invitation?
           </h1>
           <p className="text-sm text-muted-foreground">
-            You were invited to an auction on Oxneer at{' '}
+            This invitation to an auction on Oxneer was sent to{' '}
             <span className="font-medium break-words text-foreground">{emailId}</span>. If you
             decline, the auctioneer is told, with your reason. To take part after all, they would
             have to invite you again.
@@ -45,28 +45,26 @@ export function DeclineInvitation({ link }: { link: DeclineLink }) {
           isDeclining={declining.isDeclining}
           refusal={declining.refusal}
         />
-      </div>
+      </Card>
     </div>
   );
 }
 
+/** The form went with the button that had the keyboard, so the note's heading takes it. */
 function Declined({ wasBefore }: { wasBefore: boolean }) {
   return (
-    <div
+    <PageNote
       data-slot="email-link-declined"
-      role="status"
-      className="flex min-h-[60vh] items-center justify-center px-4"
+      icon={MailX}
+      title={wasBefore ? 'This invitation was declined already' : 'You declined the invitation'}
+      takesFocus
+      action={
+        <Button asChild variant="outline">
+          <Link href={ROUTES.home}>Browse auctions</Link>
+        </Button>
+      }
     >
-      <ListEmptyState
-        icon={MailX}
-        title={wasBefore ? 'This invitation was declined already' : 'You declined the invitation'}
-        hint="The auctioneer has been told. To take part after all, ask them to invite you again."
-        action={
-          <Button asChild variant="outline">
-            <Link href={ROUTES.home}>Browse auctions</Link>
-          </Button>
-        }
-      />
-    </div>
+      <p>The auctioneer has been told. To take part after all, ask them to invite you again.</p>
+    </PageNote>
   );
 }

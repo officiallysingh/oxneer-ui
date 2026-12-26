@@ -1,4 +1,4 @@
-import { outInWords } from '../out-words';
+import { outExplainedInWords, outInWords } from '../out-words';
 
 describe('an invitation or participation that is over', () => {
   test('a revoke is final: nothing is offered', () => {
@@ -25,6 +25,29 @@ describe('an invitation or participation that is over', () => {
     expect(outInWords('EXPIRED')).toEqual({
       title: 'Your invitation to this auction has expired',
       whatNow: 'Invitations to this auction are no longer sent.',
+    });
+  });
+});
+
+describe('what is said under it', () => {
+  test('the auctioneer’s reason is said as theirs', () => {
+    expect(outExplainedInWords('REVOKED', 'late documents')).toEqual({
+      text: 'The auctioneer’s reason: late documents',
+      isTheirWords: true,
+    });
+  });
+
+  test('a revoke without a reason still says who took the person out', () => {
+    expect(outExplainedInWords('REVOKED', null)).toEqual({
+      text: 'The auctioneer took you out of this auction.',
+      isTheirWords: false,
+    });
+  });
+
+  test('otherwise it is what the person can do', () => {
+    expect(outExplainedInWords('DECLINED', null)).toEqual({
+      text: 'To take part after all, ask the auctioneer to invite you again.',
+      isTheirWords: false,
     });
   });
 });

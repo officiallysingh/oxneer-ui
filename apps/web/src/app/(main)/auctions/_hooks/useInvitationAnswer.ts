@@ -3,6 +3,7 @@
 import { acceptInvitation, type OwnParticipant } from '@oxneer/api';
 import { toast } from '@oxneer/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
@@ -46,25 +47,31 @@ export function useInvitationAnswer(
   linkCode: string | null,
 ): InvitationAnswer {
   const queryClient = useQueryClient();
+  // Every code the backend called wrong: none of them is offered again.
+  const [refusedCodes, setRefusedCodes] = useState<readonly string[]>([]);
   const accepting = useMutation({
     mutationFn: (code: string) => acceptInvitation(api, auctionId, code),
     onSuccess: () => toast.success('You accepted the invitation'),
-    onError: tellWhyNotAccepted,
+    onError: (problem, code) => {
+      if (acceptRefusalOf(problem)?.kind === 'wrong-code') {
+        setRefusedCodes((before) => [...before, code]);
+      }
+      tellWhyNotAccepted(problem);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all }),
   });
   const declineProof = declineProofOf(record);
-  const declining = useDeclineInvitation(auctionId, declineProof);
+  const declining = useDeclineInvitation(auctionId, declineProof, 'AUCTION_PAGE');
 
   const codeRefusal =
     accepting.isError && acceptRefusalOf(accepting.error)?.kind === 'wrong-code'
       ? acceptRefusalOf(accepting.error)!.text
       : null;
-  const refusedCode = codeRefusal !== null ? accepting.variables : null;
   const code = knownCodeOf(record, linkCode);
 
   return {
     // A code the backend called wrong is not offered again: the person types the right one.
-    knownCode: code !== refusedCode ? code : null,
+    knownCode: code !== null && !refusedCodes.includes(code) ? code : null,
     accept: (typedOrKnown) => accepting.mutate(typedOrKnown),
     isAccepting: accepting.isPending,
     codeRefusal,

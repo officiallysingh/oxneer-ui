@@ -24,3 +24,19 @@ const OUT_IN_WORDS: Record<EndedInvitation, OutWords> = {
 export function outInWords(why: EndedInvitation): OutWords {
   return OUT_IN_WORDS[why];
 }
+
+export interface OutExplained {
+  text: string;
+  /** The text is what the auctioneer wrote, as long as they wrote it. */
+  isTheirWords: boolean;
+}
+
+/**
+ * The line under the title: the auctioneer's reason where they gave one, said as theirs and not
+ * as the page's own words, else what the person can do.
+ */
+export function outExplainedInWords(why: EndedInvitation, reason: string | null): OutExplained {
+  if (reason) return { text: `The auctioneer’s reason: ${reason}`, isTheirWords: true };
+  const { whatNow } = outInWords(why);
+  return { text: whatNow ?? 'The auctioneer took you out of this auction.', isTheirWords: false };
+}

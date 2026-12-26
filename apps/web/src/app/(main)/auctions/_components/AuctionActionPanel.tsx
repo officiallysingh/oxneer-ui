@@ -33,7 +33,7 @@ import { signInUrl } from '@/lib/routes';
 
 import type { InvitationAnswer as OwnInvitationAnswer } from '../_hooks/useInvitationAnswer';
 import { endedInWords } from '../_lib/ended-words';
-import { outInWords } from '../_lib/out-words';
+import { outExplainedInWords, outInWords } from '../_lib/out-words';
 import { panelPriceOf } from '../_lib/panel-price';
 import { lateEntryUntil, type ViewerState } from '../_lib/viewer-state';
 import { InvitationAnswer } from './InvitationAnswer';
@@ -309,7 +309,7 @@ function PanelAction({
     case 'OUT':
       return (
         <PanelNote icon={Ban} tone="destructive" title={outInWords(state.why).title}>
-          {state.reason ?? outInWords(state.why).whatNow}
+          {outExplainedInWords(state.why, state.reason).text}
         </PanelNote>
       );
     case 'CANNOT_TAKE_PART':
@@ -393,7 +393,7 @@ function PanelNote({ icon: Icon, title, tone = 'neutral', children }: PanelNoteP
         <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         {title}
       </p>
-      {children && <p className="pl-6 text-sm text-muted-foreground">{children}</p>}
+      {children && <p className="pl-6 text-sm break-words text-muted-foreground">{children}</p>}
     </div>
   );
 }

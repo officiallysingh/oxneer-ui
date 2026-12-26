@@ -2,9 +2,12 @@ import { ApiProblem, type OwnParticipant } from '@oxneer/api';
 
 import {
   acceptRefusalOf,
+  auctionPageWith,
+  codeDigitsOf,
   declineProofOf,
   isInvitationCode,
   knownCodeOf,
+  linkCodeIn,
 } from '../invitation-answer';
 
 const problem = (status: number, code: string) =>
@@ -36,6 +39,45 @@ describe('the code of an invitation', () => {
     expect(knownCodeOf(record(null), null)).toBeNull();
     expect(knownCodeOf(null, 'accept')).toBeNull();
     expect(knownCodeOf(null, '')).toBeNull();
+  });
+});
+
+describe('the code an address carries', () => {
+  test('is the value of "invitation" where that is six digits', () => {
+    expect(linkCodeIn({ invitation: '482913' })).toBe('482913');
+  });
+
+  test.each([
+    ['no such value', {}],
+    ['an empty one', { invitation: '' }],
+    ['words', { invitation: 'accept' }],
+    ['more than a code', { invitation: '482913&next=1' }],
+    ['the value given twice', { invitation: ['482913', '111111'] }],
+  ])('is none for %s', (_what, query) => {
+    expect(linkCodeIn(query)).toBeNull();
+  });
+
+  test('is carried to the auction page in its address, and nothing without one', () => {
+    expect(auctionPageWith('a1', '482913')).toBe('/auctions/a1?invitation=482913');
+    expect(auctionPageWith('a1', null)).toBe('/auctions/a1');
+  });
+
+  test('whatever is carried cannot add to the address', () => {
+    expect(auctionPageWith('a1', 'a&b=1')).toBe('/auctions/a1?invitation=a%26b%3D1');
+  });
+});
+
+describe('the digits of what was typed or pasted into the code field', () => {
+  test.each([
+    ['482913', '482913'],
+    [' 482913', '482913'],
+    ['482 913', '482913'],
+    ['Code: 482913.', '482913'],
+    ['4829137', '482913'],
+    ['48a', '48'],
+    ['', ''],
+  ])('of "%s" are "%s"', (typed, digits) => {
+    expect(codeDigitsOf(typed)).toBe(digits);
   });
 });
 
@@ -104,7 +146,7 @@ describe('a refused accept', () => {
     [
       'public-invitation-not-acceptable',
       409,
-      'This auction is public: it is joined, not accepted.',
+      'This auction is open to everyone: use “Join auction”.',
     ],
   ])('with %s says its own sentence', (code, status, text) => {
     expect(acceptRefusalOf(problem(status, code))).toEqual({ kind: 'refusal', text });

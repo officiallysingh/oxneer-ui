@@ -184,7 +184,7 @@ test('an invitation sent again while its page is open: the first accept is refus
   await acceptButton(page).click();
 
   await expect(page.locator('[data-slot="invitation-sent-again"]')).toHaveText(
-    'This invitation was sent again meanwhile, with a new code that this page has now. Accept once more.',
+    'The auctioneer sent this invitation again a moment ago. Press “Accept invitation” once more.',
   );
   await expect(actionPanel(page)).toHaveAttribute('data-state', 'INVITED');
 
@@ -224,12 +224,16 @@ test('where the page is given no code, the person types the one of the email: a 
 
   await code.fill(invitation.code === '000000' ? '111111' : '000000');
   await acceptButton(page).click();
-  await expect(panel.locator('[data-slot="invitation-code-refused"]')).toHaveText(
+  // Said as what is wrong with the field, which has the keyboard again for the next code.
+  await expect(panel.locator('#invitation-code-error')).toHaveText(
     'This code is not right. An invitation that was sent again has a new code: use the one of the latest email.',
   );
+  await expect(code).toBeFocused();
   await expect(panel).toHaveAttribute('data-state', 'INVITED');
 
-  await panel.getByLabel('Invitation code').fill(invitation.code);
+  // As it is copied from an email: with a space before it.
+  await code.fill(` ${invitation.code}`);
+  await expect(code).toHaveValue(invitation.code);
   await acceptButton(page).click();
 
   await expect(panel).toHaveAttribute('data-state', 'STEPS_OPEN');
@@ -267,14 +271,20 @@ test('an invitation that is not answered in time: accepting says that it has exp
 }) => {
   test.setTimeout(90_000);
   const STANDS_FOR_SECONDS = 20;
+  // Before the seconds count: the person, and the auction page opened once (the development
+  // server builds a page at its first opening), so that only the invitation and one opening
+  // of the page stand between the auction's making and the look at the standing invitation.
+  const invitee = await seedInvitee('Ella');
+  await browseAs(invitee.session);
+  await page.goto(auctionPagePath('000000000000000000000000'));
+  await expect(auctionGone(page)).toBeVisible();
+
   const { auction, auctioneer } = await privateAuctionWhoseInvitationsExpireIn(
     seed,
     STANDS_FOR_SECONDS,
   );
-  const invitee = await seedInvitee('Ella');
   await seedInvitation(auctioneer.session, auction.id, invitee.username);
   const expiresAt = Date.now() + STANDS_FOR_SECONDS * 1000;
-  await browseAs(invitee.session);
   await page.goto(auctionPagePath(auction.id));
   await expect(actionPanel(page)).toContainText('Accept by');
 
@@ -345,4 +355,12 @@ test('the address of someone else’s accept link shows nothing of the auction, 
   await expect(auctionGone(page)).toContainText('It was sent to another email address');
   await expect(page.getByText(auction.title)).toHaveCount(0);
   await expect(acceptButton(page)).toHaveCount(0);
+
+  // The page offers what it tells them to do: this account is signed out, and the sign-in
+  // comes back here with the code of the link.
+  await page.getByRole('button', { name: 'Sign in with another account' }).click();
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=/);
+  expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe(
+    `${auctionPagePath(auction.id)}?invitation=${invitation.code}`,
+  );
 });

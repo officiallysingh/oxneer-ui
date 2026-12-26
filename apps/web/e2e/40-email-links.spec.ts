@@ -201,6 +201,15 @@ test('the accept link of an invitation: the person signs in, and accepts on the 
   seed,
 }) => {
   const { auction, auctioneer, invitee, invitation, mail } = await mailOfAnInvitation(seed);
+  // Made here: this backend also names the code in the person's own record, which the page
+  // would take first. The record is read from the real backend and passed on without the code,
+  // so the accept below proves that the code of the link is the one that is sent.
+  await page.route(`**/api/v1/auctions/${auction.id}/participants/me`, async (route) => {
+    const answerOfBackend = await route.fetch();
+    const record = await answerOfBackend.json();
+    if (record?.invitation) record.invitation.code = null;
+    await route.fulfill({ response: answerOfBackend, json: record });
+  });
 
   await page.goto(invitationLinkOf(mail, 'accept'));
 
@@ -233,16 +242,19 @@ test('the decline link of an invitation needs no sign-in: a reason, and the invi
 
   const decline = page.locator('[data-slot="email-link-decline"]');
   await expect(decline.getByRole('heading', { name: 'Decline this invitation?' })).toBeVisible();
-  await expect(decline).toContainText(invitee.emailId);
+  await expect(decline).toContainText(
+    `This invitation to an auction on Oxneer was sent to ${invitee.emailId}.`,
+  );
   await expect(page).not.toHaveURL(/sign-in/);
 
   await decline.getByLabel('Why you decline').fill('Not our line of goods');
   await decline.getByRole('button', { name: 'Decline invitation' }).click();
 
   const declined = page.locator('[data-slot="email-link-declined"]');
+  // The form is gone with the button that had the keyboard: the page's heading has it now.
   await expect(
-    declined.getByRole('heading', { name: 'You declined the invitation' }),
-  ).toBeVisible();
+    declined.getByRole('heading', { level: 1, name: 'You declined the invitation' }),
+  ).toBeFocused();
   await expect(declined).toContainText('The auctioneer has been told.');
   const record = await getParticipant(auctioneer.session.api, auction.id, invitation.participantId);
   expect(nameOf(record.invitation!.status)).toBe('DECLINED');

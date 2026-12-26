@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 
-import { declineRefusalOf } from '../_lib/decline-invitation';
+import { declineRefusalOf, type DeclinePlace } from '../_lib/decline-invitation';
 import type { DeclineProof } from '../_lib/invitation-answer';
 import { publicAuctionQueries } from './publicAuctionQueries';
 
@@ -19,6 +19,8 @@ export interface DeclineInvitation {
   wasDeclinedBefore: boolean;
   /** Why the backend refused the last try, in the page's words; null without a refusal. */
   refusal: string | null;
+  /** Forgets the last refusal: the person starts over. */
+  forget: () => void;
 }
 
 /**
@@ -30,6 +32,7 @@ export interface DeclineInvitation {
 export function useDeclineInvitation(
   auctionId: string,
   proof: DeclineProof | null,
+  place: DeclinePlace,
 ): DeclineInvitation {
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -38,12 +41,12 @@ export function useDeclineInvitation(
       return declineInvitation(api, auctionId, { ...proof, comments: reason });
     },
     onError: (problem) => {
-      if (!declineRefusalOf(problem)) tellProblem(problem);
+      if (!declineRefusalOf(problem, place)) tellProblem(problem);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all }),
   });
 
-  const refusal = mutation.isError ? declineRefusalOf(mutation.error) : null;
+  const refusal = mutation.isError ? declineRefusalOf(mutation.error, place) : null;
   const wasDeclinedBefore = refusal?.kind === 'declined-before';
   return {
     decline: (reason) => mutation.mutate(reason),
@@ -51,5 +54,6 @@ export function useDeclineInvitation(
     isDeclined: mutation.isSuccess || wasDeclinedBefore,
     wasDeclinedBefore,
     refusal: refusal?.kind === 'refusal' ? refusal.text : null,
+    forget: () => mutation.reset(),
   };
 }

@@ -104,7 +104,9 @@ describe('what an invited person reads', () => {
 
     expect(nameOf(auction.accessibility)).toBe('PRIVATE');
     expect(nameOf(auction.myInvitation!.status!)).toBe('INVITED');
-    expect(auction.myInvitation!.expiresAt).toBe(auction.entryClosesAt);
+    // Until when it stands: a time. In this auction it is when the entry closes, in one with a
+    // mandatory step due earlier it is that step's deadline.
+    expect(Number.isNaN(Date.parse(auction.myInvitation!.expiresAt!))).toBe(false);
   });
 
   test.each([

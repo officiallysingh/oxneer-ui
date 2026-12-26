@@ -23,7 +23,7 @@ import { useJoinAuction } from '../_hooks/useJoinAuction';
 import { useSkipStep } from '../_hooks/useSkipStep';
 import { useStepWork } from '../_hooks/useStepWork';
 import { mediaOf } from '../_lib/auction-files';
-import { INVITATION_CODE_PARAM } from '../_lib/invitation-answer';
+import { linkCodeIn } from '../_lib/invitation-answer';
 import { entryOf, nextToDo } from '../_lib/step-checklist';
 
 interface PublicAuctionPageProps {
@@ -34,8 +34,7 @@ interface PublicAuctionPageProps {
 export default function PublicAuctionPage({ params, searchParams }: PublicAuctionPageProps) {
   const { id } = use(params);
   // The accept link of an invitation email lands here with the email's code.
-  const codeInAddress = use(searchParams)[INVITATION_CODE_PARAM];
-  const linkCode = typeof codeInAddress === 'string' ? codeInAddress : null;
+  const linkCode = linkCodeIn(use(searchParams));
   const page = useAuctionPage(id);
   const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
@@ -52,6 +51,7 @@ export default function PublicAuctionPage({ params, searchParams }: PublicAuctio
         wasShown={page.wasShown}
         isSignedIn={page.isSignedIn}
         ending={page.ending}
+        hasNoRecord={page.hasNoRecord}
         linkCode={linkCode}
       />
     );

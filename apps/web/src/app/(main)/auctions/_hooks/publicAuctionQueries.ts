@@ -67,6 +67,9 @@ export const publicAuctionQueries = {
       queryFn: () => getVisibleAuction(api, auctionId),
       refetchInterval: (read) =>
         isAuctionGone(read.state.error) ? false : auctionViewInterval(read.state.data, Date.now()),
+      // An auction that is not shown is not asked for again by itself, in no way: reading it
+      // again would take the page that says so away for the time of the read.
+      refetchOnWindowFocus: (read) => !isAuctionGone(read.state.error),
     }),
   /**
    * The reader's own record in an auction, or null while they have none. Only for someone signed

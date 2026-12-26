@@ -31,19 +31,21 @@ jest.mock('@/hooks/useSession', () => ({
 const decline = jest.fn();
 const declining = {
   decline,
+  forget: jest.fn(),
   isDeclining: false,
   isDeclined: false,
   wasDeclinedBefore: false,
   refusal: null as string | null,
 };
-const useDeclineInvitation = jest.fn((auctionId: string, proof: unknown) => {
+const useDeclineInvitation = jest.fn((auctionId: string, proof: unknown, place: string) => {
   void auctionId;
   void proof;
+  void place;
   return declining;
 });
 jest.mock('../../auctions/_hooks/useDeclineInvitation', () => ({
-  useDeclineInvitation: (auctionId: string, proof: unknown) =>
-    useDeclineInvitation(auctionId, proof),
+  useDeclineInvitation: (auctionId: string, proof: unknown, place: string) =>
+    useDeclineInvitation(auctionId, proof, place),
 }));
 
 const segmentsOf = (path: string) => Buffer.from(path, 'utf8').toString('base64').split('/');
@@ -164,6 +166,10 @@ describe('a link for an auction’s staff, followed by someone who is none', () 
     await land('/admin/auctions/a1/view?participant=p1&step=s1');
 
     expect(slot('email-link-no-access')).toHaveTextContent('This link is for the auction’s staff');
+    // The page has nothing above this: it is the page's heading.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'This link is for the auction’s staff' }),
+    ).toBeInTheDocument();
     expect(slot('email-link-no-access')).toHaveTextContent(
       'You are signed in as bela, who has no access to the administration. Sign in with the account the email was sent to.',
     );
@@ -197,6 +203,10 @@ test('a session that could not be read sends nobody to the sign-in: it is said, 
 
   expect(replace).not.toHaveBeenCalled();
   expect(slot('email-link-problem')).toHaveTextContent('We couldn’t open your link');
+  // The page has nothing above this: it is the page's heading.
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'We couldn’t open your link' }),
+  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(refresh).toHaveBeenCalledTimes(1);
 });
@@ -213,10 +223,14 @@ describe('declining an invitation', () => {
       screen.getByRole('heading', { level: 1, name: 'Decline this invitation?' }),
     ).toBeInTheDocument();
     expect(slot('email-link-decline')).toHaveTextContent('indu@oxneer.test');
-    expect(useDeclineInvitation).toHaveBeenCalledWith('a1', {
-      emailId: 'indu@oxneer.test',
-      code: '482913',
-    });
+    expect(slot('email-link-decline')).toHaveTextContent(
+      'This invitation to an auction on Oxneer was sent to indu@oxneer.test.',
+    );
+    expect(useDeclineInvitation).toHaveBeenCalledWith(
+      'a1',
+      { emailId: 'indu@oxneer.test', code: '482913' },
+      'LINK',
+    );
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -233,14 +247,30 @@ describe('declining an invitation', () => {
   });
 
   test('a refusal is said on the page, which keeps the reason', async () => {
+    const params = Promise.resolve({ slug: segmentsOf(DECLINE_LINK) });
+    const page = () => (
+      <Suspense fallback={null}>
+        <EmailLinkPage params={params} />
+      </Suspense>
+    );
+    let shown!: ReturnType<typeof render>;
+    await act(async () => {
+      shown = render(page());
+    });
+    fireEvent.change(screen.getByLabelText(/Why you decline/), {
+      target: { value: 'Not interested this time' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Decline invitation' }));
+
+    // The backend's answer to the click.
     declining.refusal =
       'This invitation can no longer be declined: it was accepted, or it has ended.';
-
-    await land(DECLINE_LINK);
+    shown.rerender(page());
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This invitation can no longer be declined',
     );
+    expect(screen.getByLabelText(/Why you decline/)).toHaveValue('Not interested this time');
     expect(slot('email-link-declined')).toBeNull();
   });
 
@@ -249,10 +279,11 @@ describe('declining an invitation', () => {
 
     await land(DECLINE_LINK);
 
-    expect(
-      screen.getByRole('heading', { name: 'You declined the invitation' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('The auctioneer has been told.');
+    // The form went with the button that had the keyboard: the page's heading takes it, and is
+    // what a screen reader says next.
+    const heading = screen.getByRole('heading', { level: 1, name: 'You declined the invitation' });
+    expect(heading).toHaveFocus();
+    expect(slot('email-link-declined')).toHaveTextContent('The auctioneer has been told.');
     expect(screen.getByRole('link', { name: 'Browse auctions' })).toHaveAttribute('href', '/');
     expect(screen.queryByLabelText(/Why you decline/)).not.toBeInTheDocument();
   });
@@ -281,6 +312,10 @@ describe('a link that is damaged', () => {
     await land(slug);
 
     expect(slot('email-link-damaged')).toHaveTextContent('This link doesn’t work');
+    // The page has nothing above this: it is the page's heading.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'This link doesn’t work' }),
+    ).toBeInTheDocument();
     expect(slot('email-link-damaged')).toHaveTextContent(
       'Open it again from the email, or copy its whole address.',
     );

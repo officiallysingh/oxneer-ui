@@ -10,6 +10,25 @@ const INVITATION_CODE = /^\d{6}$/;
 /** The query parameter of the auction page that carries the code of an invitation email. */
 export const INVITATION_CODE_PARAM = 'invitation';
 
+const CODE_LENGTH = 6;
+
+/**
+ * What a code field holds of what was typed or pasted into it: the digits, and no more of them
+ * than a code has. A code copied from the email often comes with a space or a word around it.
+ */
+export function codeDigitsOf(typed: string): string {
+  return typed.replace(/\D/g, '').slice(0, CODE_LENGTH);
+}
+
+/**
+ * The code an address of the auction page carries, or null: nothing but six digits, given once,
+ * counts as the code of an invitation link.
+ */
+export function linkCodeIn(query: Record<string, string | string[] | undefined>): string | null {
+  const value = query[INVITATION_CODE_PARAM];
+  return typeof value === 'string' && isInvitationCode(value) ? value : null;
+}
+
 /** The auction page, with the code of the invitation link where the person came by one. */
 export function auctionPageWith(auctionId: string, linkCode: string | null): string {
   const page = `/auctions/${auctionId}`;
@@ -113,7 +132,7 @@ const REFUSALS = new Map<string, AcceptRefusal>([
   ],
   [
     'public-invitation-not-acceptable',
-    { kind: 'refusal', text: 'This auction is public: it is joined, not accepted.' },
+    { kind: 'refusal', text: 'This auction is open to everyone: use “Join auction”.' },
   ],
 ]);
 

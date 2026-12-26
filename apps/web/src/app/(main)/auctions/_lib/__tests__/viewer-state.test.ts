@@ -10,6 +10,7 @@ import type {
 import {
   canBeEntered,
   endingOf,
+  statedEndingOf,
   invitationStatusOf,
   isEligible,
   lateEntryUntil,
@@ -475,24 +476,23 @@ describe('until when a running auction can still be entered', () => {
   });
 });
 
-describe('how an invitation ended, by the record alone', () => {
+describe('how an invitation ended, for a page whose auction is not shown', () => {
   const expiring = (status: OwnInvitationStatus, expiresAt: string): OwnParticipant => {
     const invited = record(status);
     return { ...invited, invitation: { ...invited.invitation!, expiresAt } };
   };
 
-  it('nothing ended without a record, and while the person takes part or is invited', () => {
-    expect(endingOf(null, BEFORE_THE_START)).toBeNull();
-    expect(endingOf(record('NA'), BEFORE_THE_START)).toBeNull();
-    expect(endingOf(record('ACCEPTED'), BEFORE_THE_START)).toBeNull();
-    expect(endingOf(record('ANNOUNCED'), BEFORE_THE_START)).toBeNull();
-    expect(endingOf(expiring('INVITED', START), BEFORE_THE_START)).toBeNull();
+  it('nothing ended without a record, and for someone who takes part or was only told', () => {
+    expect(endingOf(null)).toBeNull();
+    expect(endingOf(record('NA'))).toBeNull();
+    expect(endingOf(record('ACCEPTED'))).toBeNull();
+    expect(endingOf(record('ANNOUNCED'))).toBeNull();
   });
 
   it.each<OwnInvitationStatus>(['DECLINED', 'EXPIRED', 'CANCELLED'])(
     'an invitation that is %s says so, without a reason',
     (status) => {
-      expect(endingOf(record(status, {}, 'Not interested this time'), BEFORE_THE_START)).toEqual({
+      expect(endingOf(record(status, {}, 'Not interested this time'))).toEqual({
         why: status,
         reason: null,
       });
@@ -500,20 +500,32 @@ describe('how an invitation ended, by the record alone', () => {
   );
 
   it('a revoke carries the auctioneer’s reason', () => {
-    expect(endingOf(record('REVOKED', {}, 'Reason given'), BEFORE_THE_START)).toEqual({
+    expect(endingOf(record('REVOKED', {}, 'Reason given'))).toEqual({
       why: 'REVOKED',
       reason: 'Reason given',
     });
   });
 
-  it('an invitation past its time has expired, though the backend still calls it invited', () => {
-    expect(endingOf(expiring('INVITED', START), AFTER_THE_START)).toEqual({
-      why: 'EXPIRED',
-      reason: null,
-    });
+  it('an invitation still called invited has expired: only then is its auction not shown', () => {
+    const expired = { why: 'EXPIRED', reason: null };
+
+    expect(endingOf(record('INVITED'))).toEqual(expired);
+    // The backend's clock decides, not this device's: by the time written here it would still stand.
+    expect(endingOf(expiring('INVITED', LATE_ENTRY_CLOSES))).toEqual(expired);
   });
 
-  it('an accepted invitation does not expire at the time it could be accepted until', () => {
-    expect(endingOf(expiring('ACCEPTED', START), AFTER_THE_START)).toBeNull();
+  it('the record’s own word is the same without the page’s conclusion: "invited" says nothing', () => {
+    expect(statedEndingOf(record('DECLINED'))).toEqual({ why: 'DECLINED', reason: null });
+    expect(statedEndingOf(record('REVOKED', {}, 'Reason given'))).toEqual({
+      why: 'REVOKED',
+      reason: 'Reason given',
+    });
+    expect(statedEndingOf(record('INVITED'))).toBeNull();
+    expect(statedEndingOf(record('ACCEPTED'))).toBeNull();
+    expect(statedEndingOf(null)).toBeNull();
+  });
+
+  it('an accepted invitation is not called expired', () => {
+    expect(endingOf(expiring('ACCEPTED', START))).toBeNull();
   });
 });

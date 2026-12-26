@@ -17,6 +17,7 @@ const INVITATION: InvitationAnswer = {
   codeRefusal: null,
   declining: {
     decline: jest.fn(),
+    forget: jest.fn(),
     isDeclining: false,
     isDeclined: false,
     wasDeclinedBefore: false,
@@ -595,7 +596,9 @@ describe('the panel of the auction page', () => {
     test('a revoke is told with the auctioneer’s reason', () => {
       show({ kind: 'OUT', why: 'REVOKED', reason: 'The registration could not be verified' });
 
-      expect(panel()).toHaveTextContent('The registration could not be verified');
+      expect(panel()).toHaveTextContent(
+        'The auctioneer’s reason: The registration could not be verified',
+      );
     });
 
     test('an account that may not take part is told so, and not offered to join', () => {

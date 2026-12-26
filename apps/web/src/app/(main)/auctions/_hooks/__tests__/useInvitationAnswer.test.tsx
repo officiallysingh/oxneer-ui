@@ -119,6 +119,21 @@ describe('accepting an invitation', () => {
     expect(result.current.knownCode).toBe('222222');
   });
 
+  test('a code refused before is never offered again, whatever was refused since', async () => {
+    sendAccept.mockRejectedValue(problem(400, 'invitation-code-wrong'));
+    const { result } = answerOf(invited(null), '222222');
+    act(() => result.current.accept('222222'));
+    await waitFor(() => expect(result.current.knownCode).toBeNull());
+
+    // The person types another code, which is wrong too.
+    act(() => result.current.accept('333333'));
+    await waitFor(() => expect(sendAccept).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.isAccepting).toBe(false));
+
+    expect(result.current.knownCode).toBeNull();
+    expect(result.current.codeRefusal).toMatch(/^This code is not right\./);
+  });
+
   test.each([
     [
       'invitation-expired',
@@ -192,6 +207,19 @@ describe('declining from the auction page', () => {
     wasReadAgain();
   });
 
+  test('a decline refused because the invitation was sent again is said without a word of a link', async () => {
+    sendDecline.mockRejectedValue(problem(400, 'invitation-code-wrong'));
+    const { result } = answerOf(invited('482913'));
+
+    act(() => result.current.declining!.decline('Not interested this time'));
+
+    await waitFor(() =>
+      expect(result.current.declining!.refusal).toBe(
+        'This invitation was sent again a moment ago. Decline once more.',
+      ),
+    );
+  });
+
   test('is not offered where the record gives no code, or there is no record', () => {
     expect(answerOf(invited(null)).result.current.declining).toBeNull();
     expect(answerOf(null).result.current.declining).toBeNull();
@@ -200,7 +228,7 @@ describe('declining from the auction page', () => {
 
 describe('useDeclineInvitation', () => {
   const PROOF = { emailId: 'indu@oxneer.test', code: '482913' };
-  const declining = () => renderHook(() => useDeclineInvitation('a1', PROOF), { wrapper });
+  const declining = () => renderHook(() => useDeclineInvitation('a1', PROOF, 'LINK'), { wrapper });
 
   test('nothing is declined before the person declines', () => {
     const { result } = declining();
@@ -211,6 +239,46 @@ describe('useDeclineInvitation', () => {
       wasDeclinedBefore: false,
       refusal: null,
     });
+  });
+
+  test('says that it is declining while the answer is on its way', async () => {
+    let answer!: () => void;
+    sendDecline.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = declining();
+
+    act(() => result.current.decline('Not interested this time'));
+    await waitFor(() => expect(result.current.isDeclining).toBe(true));
+    expect(result.current.isDeclined).toBe(false);
+    await act(async () => answer());
+
+    await waitFor(() => expect(result.current.isDeclining).toBe(false));
+    expect(result.current.isDeclined).toBe(true);
+  });
+
+  test('a refusal is forgotten when the person starts over', async () => {
+    sendDecline.mockRejectedValue(problem(409, 'invalid-invitation-status-to-decline'));
+    const { result } = declining();
+    act(() => result.current.decline('Not interested this time'));
+    await waitFor(() => expect(result.current.refusal).not.toBeNull());
+
+    act(() => result.current.forget());
+
+    await waitFor(() => expect(result.current.refusal).toBeNull());
+  });
+
+  test('on the auction page a code that no longer works is said without a word of a link', async () => {
+    sendDecline.mockRejectedValue(problem(400, 'invitation-code-wrong'));
+    const { result } = renderHook(() => useDeclineInvitation('a1', PROOF, 'AUCTION_PAGE'), {
+      wrapper,
+    });
+
+    act(() => result.current.decline('Not interested this time'));
+
+    await waitFor(() =>
+      expect(result.current.refusal).toBe(
+        'This invitation was sent again a moment ago. Decline once more.',
+      ),
+    );
   });
 
   test('an invitation declined before is declined, and no failure', async () => {

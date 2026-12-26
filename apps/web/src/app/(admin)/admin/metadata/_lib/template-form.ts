@@ -7,6 +7,7 @@ import type { FieldErrors } from 'react-hook-form';
 import { z } from 'zod';
 
 import type { FormErrorItem } from '@/components/common/admin/FormErrorSummary';
+import { tagsRule as tagsRuleFor } from '@/lib/forms/tags';
 
 import { fieldIdOf, fieldTrailOf } from './places';
 import { definitionsOf, type PropertyDraft } from './property-draft';
@@ -31,9 +32,6 @@ const NAME_MIN = 3;
 export const DESCRIPTION_MAX = 255;
 const DESCRIPTION_MIN = 5;
 export const TAGS_MAX = 5;
-const TAG_PATTERN = /^[a-zA-Z0-9]+( [a-zA-Z0-9]+)*$/;
-const TAG_MIN = 2;
-const TAG_MAX = 10;
 
 export function nameRule() {
   return z
@@ -70,23 +68,9 @@ export function descriptionRule(demand: DescriptionDemand) {
     .max(DESCRIPTION_MAX, `${DESCRIPTION_MAX} characters at most`);
 }
 
+/** Up to five tags, each as the backend takes it. */
 export function tagsRule() {
-  return z.array(z.string()).superRefine((tags, context) => {
-    const problem = tagsProblem(tags);
-    if (problem) context.addIssue({ code: 'custom', message: problem });
-  });
-}
-
-function tagsProblem(tags: readonly string[]): string | null {
-  if (tags.length > TAGS_MAX) return `${TAGS_MAX} tags at most`;
-  const refused = tags.filter(
-    (tag) => tag.length < TAG_MIN || tag.length > TAG_MAX || !TAG_PATTERN.test(tag),
-  );
-  if (refused.length === 0) return null;
-  const named = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
-    refused.map((tag) => `“${tag}”`),
-  );
-  return `${named} cannot be ${refused.length === 1 ? 'a tag' : 'tags'}: a tag takes ${TAG_MIN} to ${TAG_MAX} letters or digits, its words one space apart`;
+  return tagsRuleFor(TAGS_MAX);
 }
 
 /** At least one field, and each field as the backend takes it: every problem at its own place. */

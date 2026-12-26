@@ -1,14 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertCircle } from 'lucide-react';
-import { Label } from '@oxneer/ui';
-import { useController, type Control } from 'react-hook-form';
+import type { Control } from 'react-hook-form';
 
 import { ControlledFormField } from '@/components/common/admin/ControlledFormField';
+import { ControlledTagsField } from '@/components/common/admin/ControlledTagsField';
 import { ControlledTextareaField } from '@/components/common/admin/ControlledTextareaField';
 import { FormSection } from '@/components/common/admin/FormSection';
-import { TagInput } from '@/components/common/admin/TagInput';
 
 import {
   DESCRIPTION_MAX,
@@ -65,7 +63,14 @@ export function TemplateDetailsSection<Values extends TemplateDetailsValues>({
           placeholder={namePlaceholder}
           autoComplete="off"
         />
-        <TagsField control={details} one={one} disabled={disabled} />
+        <ControlledTagsField
+          control={details}
+          name="tags"
+          id={TEMPLATE_FIELD_IDS.tags}
+          max={TAGS_MAX}
+          hint={`Up to ${TAGS_MAX}, each 2 to 10 letters or digits. The search finds a ${one} by them.`}
+          disabled={disabled}
+        />
       </div>
       <ControlledTextareaField
         control={details}
@@ -82,39 +87,5 @@ export function TemplateDetailsSection<Values extends TemplateDetailsValues>({
       />
       {children}
     </FormSection>
-  );
-}
-
-interface TagsFieldProps {
-  control: Control<TemplateDetailsValues>;
-  one: string;
-  disabled?: boolean;
-}
-
-/** The words a template is found by. */
-function TagsField({ control, one, disabled }: TagsFieldProps) {
-  const { field, fieldState } = useController({ control, name: 'tags' });
-  const problem = fieldState.error?.message;
-
-  return (
-    <div id={TEMPLATE_FIELD_IDS.tags} className="space-y-1.5">
-      <Label className={problem ? 'text-destructive' : undefined}>
-        Tags <span className="font-normal text-muted-foreground">(optional)</span>
-      </Label>
-      <fieldset disabled={disabled} className="min-w-0">
-        <legend className="sr-only">Tags</legend>
-        <TagInput value={field.value} onChange={field.onChange} max={TAGS_MAX} />
-      </fieldset>
-      {problem ? (
-        <p role="alert" className="flex items-start gap-1.5 text-[13px] text-destructive">
-          <AlertCircle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {problem}
-        </p>
-      ) : (
-        <p className="text-[13px] text-muted-foreground">
-          Up to {TAGS_MAX}, each 2 to 10 letters or digits. The search finds a {one} by them.
-        </p>
-      )}
-    </div>
   );
 }

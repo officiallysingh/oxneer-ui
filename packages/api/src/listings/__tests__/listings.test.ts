@@ -1,6 +1,13 @@
 /** The listing calls, against the answers recorded from the backend. */
 import { isApiProblem } from '../../problem';
-import { getListing, listingThumbnailAddress, listListings } from '../listings';
+import {
+  createListing,
+  deleteListing,
+  getListing,
+  listingThumbnailAddress,
+  listListings,
+  updateListing,
+} from '../listings';
 import { listingsClientAnswering } from './recorded';
 
 const ID = '6b2f84f1847646b18de5c001';
@@ -80,4 +87,118 @@ describe('one listing', () => {
 
 test('the picture that stands for a listing has an address of its own', () => {
   expect(listingThumbnailAddress(ID)).toBe(`/api/v1/listings/${ID}/thumbnail/content`);
+});
+
+describe('creating a listing', () => {
+  const NEW = {
+    name: 'Lane fifty probe lot f5',
+    description: 'Lane fifty probe lot f5, recorded',
+    quantity: 2,
+    subCategory: '6b2f542469c30fea363629ca',
+    tags: ['lane50'],
+  };
+
+  test('sends the details with the quantity and answers the id and the first version', async () => {
+    const { api, backend } = listingsClientAnswering('listing-create-201.json');
+
+    const created = await createListing(api, NEW);
+
+    expect(backend.onlyCall.path).toBe('/api/v1/listings');
+    expect(JSON.parse(backend.onlyCall.body ?? '')).toEqual(NEW);
+    expect(created).toEqual({ id: '6b2f8994847646b18de60531', etag: '"0"' });
+  });
+
+  test('a name another listing has is a conflict that names the name only in its sentence', async () => {
+    const { api } = listingsClientAnswering('listing-create-409-name.json');
+
+    const refusal = await createListing(api, NEW).catch((error: unknown) => error);
+
+    expect(isApiProblem(refusal) && refusal).toMatchObject({
+      code: 'conflict',
+      detail: 'A listing with this name already exists',
+      violations: [],
+    });
+  });
+
+  test('a description another listing has is a conflict that names nothing', async () => {
+    const { api } = listingsClientAnswering('listing-create-409-description.json');
+
+    const refusal = await createListing(api, { ...NEW, name: 'Lane fifty probe lot f6' }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(isApiProblem(refusal) && refusal).toMatchObject({
+      code: 'conflict',
+      detail: 'The request conflicts with existing data',
+      violations: [],
+    });
+  });
+
+  test('what the rules refuse comes back at its field', async () => {
+    const { api } = listingsClientAnswering('listing-create-400.json');
+
+    const refusal = await createListing(api, { ...NEW, name: 'L', quantity: 0 }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(isApiProblem(refusal) && refusal.violations).toEqual(
+      expect.arrayContaining([
+        { field: 'quantity', message: 'Quantity must be at least 1' },
+        { field: 'name', message: 'size must be between 2 and 256' },
+      ]),
+    );
+  });
+});
+
+describe('changing a listing', () => {
+  const ID_CHANGED = '6b2f8994847646b18de60531';
+
+  test('sends only what changes with the version it was read at, and answers the next version', async () => {
+    const { api, backend } = listingsClientAnswering('listing-update-200.json');
+
+    const saved = await updateListing(
+      api,
+      ID_CHANGED,
+      { name: 'Lane fifty probe lot f5b', tags: [] },
+      '"0"',
+    );
+
+    expect(backend.onlyCall.path).toBe(`/api/v1/listings/${ID_CHANGED}`);
+    expect(backend.onlyCall.headers.get('If-Match')).toBe('"0"');
+    expect(JSON.parse(backend.onlyCall.body ?? '')).toEqual({
+      name: 'Lane fifty probe lot f5b',
+      tags: [],
+    });
+    expect(saved.etag).toBe('"1"');
+  });
+
+  test('a version that is no longer the latest is refused as changed', async () => {
+    const { api } = listingsClientAnswering('listing-update-409-changed.json');
+
+    const refusal = await updateListing(api, ID_CHANGED, { name: 'Another' }, '"0"').catch(
+      (error: unknown) => error,
+    );
+
+    expect(isApiProblem(refusal) && refusal.code).toBe('resource-changed');
+  });
+
+  test('a change that names only what the backend does not read is refused as empty', async () => {
+    const { api } = listingsClientAnswering('listing-update-400-empty.json');
+
+    // The quantity is not part of a change: the backend reads none.
+    const refusal = await updateListing(api, ID_CHANGED, {}, '"1"').catch(
+      (error: unknown) => error,
+    );
+
+    expect(isApiProblem(refusal) && refusal.code).toBe('empty-update-request');
+  });
+
+  test('a listing is deleted at its own address', async () => {
+    const { api, backend } = listingsClientAnswering('listing-delete-200.json');
+
+    await deleteListing(api, ID_CHANGED);
+
+    expect(backend.onlyCall.method).toBe('DELETE');
+    expect(backend.onlyCall.path).toBe(`/api/v1/listings/${ID_CHANGED}`);
+  });
 });

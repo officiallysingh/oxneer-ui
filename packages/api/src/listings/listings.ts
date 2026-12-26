@@ -8,7 +8,7 @@
  */
 import type { Api } from '../client';
 import type { Schemas } from '../types';
-import { dataOf, versioned, type Versioned } from '../versioned';
+import { dataOf, versioned, written, type Versioned, type Written } from '../versioned';
 import type { Page } from '../wire';
 
 /** A category or a sub-category as a listing names it. */
@@ -123,6 +123,62 @@ export async function getListing(api: Api, id: string): Promise<Versioned<Listin
   });
   const read = versioned(answer);
   return { data: listingOf(read.data), etag: read.etag };
+}
+
+/** What a listing is created with. */
+export interface ListingCreation {
+  /** 2 to 256 characters. No two listings share a name, whatever the case. */
+  name: string;
+  /** 2 to 256 characters when given. No two listings share a description. */
+  description?: string;
+  /** How many are in stock, at least 1. It is set here and by no later call. */
+  quantity: number;
+  /** The id of the sub-category; the category follows from it. */
+  subCategory: string;
+  /** Three at most, each 2 to 10 letters or digits, its words one space apart. */
+  tags?: string[];
+}
+
+/**
+ * What of a listing's details a change can name. What is left out stays; `tags: []` takes the
+ * tags away. A description cannot be taken away, only replaced. The stock is not among them: the
+ * backend reads no `quantity` here.
+ */
+export interface ListingChange {
+  name?: string;
+  description?: string;
+  subCategory?: string;
+  tags?: string[];
+}
+
+/**
+ * Creates a listing, without files and catalogue values, and answers its id and its version.
+ * A name another listing has is 409 `conflict` "A listing with this name already exists", a
+ * description another has 409 `conflict` that names nothing; neither names its field. An
+ * unknown sub-category is 404 `sub-category-not-found`.
+ */
+export async function createListing(api: Api, listing: ListingCreation): Promise<Written> {
+  const answer = await api.POST('/api/v1/listings', { body: listing });
+  return written(answer);
+}
+
+/**
+ * Changes the details of a listing. `ifMatch` is the `ETag` the listing was read at: 409
+ * `resource-changed` when it was changed since. 409 `listing-used-by-published-auction` once an
+ * auction using it was published; 400 `empty-update-request` when the change names nothing the
+ * backend reads.
+ */
+export async function updateListing(
+  api: Api,
+  id: string,
+  change: ListingChange,
+  ifMatch: string,
+): Promise<Written> {
+  const answer = await api.PATCH('/api/v1/listings/{id}', {
+    params: { path: { id }, header: { 'If-Match': ifMatch } },
+    body: change,
+  });
+  return written(answer);
 }
 
 /**

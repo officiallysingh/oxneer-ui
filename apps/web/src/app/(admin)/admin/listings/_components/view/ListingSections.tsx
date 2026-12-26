@@ -26,7 +26,7 @@ import { P } from '@/lib/permissions';
 import { listingQueries } from '../../_hooks/listingQueries';
 import { READ_ONLY_REASON, USED_BY_PUBLISHED_AUCTION } from '../../_lib/listing-actions';
 import { otherFilesOf, picturesOf, standingPictureId } from '../../_lib/listing-files';
-import { HELD_KINDS, heldOf, totalOf } from '../../_lib/stock';
+import { StockFigures } from '../ListingStock';
 import { ListingTags } from '../ListingTags';
 
 /** Why nothing of the listing can be changed any more. Shown for a listing that is read-only for good. */
@@ -75,51 +75,12 @@ export function DetailsSection({ listing }: { listing: Listing }) {
 
 /** What is free and what auctions hold. The quantity is set when a listing is created. */
 export function StockSection({ listing }: { listing: Listing }) {
-  const stock = listing.quantity;
-
   return (
     <SectionCard title="Stock" icon={Boxes}>
-      {/* Four across only where the card itself has the room: beside the details and in a dialog it has not. */}
-      <div className="@container space-y-3 px-4 py-3">
-        <dl className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
-          <StockFigure
-            label="Available"
-            quantity={stock.available}
-            meaning="No auction holds it."
-          />
-          {HELD_KINDS.map(({ kind, label, meaning }) => (
-            <StockFigure
-              key={kind}
-              label={label}
-              quantity={heldOf(stock, kind)}
-              meaning={meaning}
-            />
-          ))}
-        </dl>
-        <p className="text-[13px] text-muted-foreground">
-          {totalOf(stock)} in all. The quantity is set when a listing is created and is not changed
-          afterwards.
-        </p>
+      <div className="px-4 py-3">
+        <StockFigures stock={listing.quantity} />
       </div>
     </SectionCard>
-  );
-}
-
-interface StockFigureProps {
-  label: string;
-  quantity: number;
-  meaning: string;
-}
-
-function StockFigure({ label, quantity, meaning }: StockFigureProps) {
-  return (
-    <div className="rounded-lg border border-border px-3 py-2.5">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="font-display text-xl font-semibold tabular-nums text-foreground">
-        {quantity}
-      </dd>
-      <dd className="text-xs text-muted-foreground">{meaning}</dd>
-    </div>
   );
 }
 

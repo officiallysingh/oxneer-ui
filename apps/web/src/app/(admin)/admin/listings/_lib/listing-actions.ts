@@ -14,6 +14,9 @@ export const listingHref = {
   edit: (id: string) => `${LISTINGS}/${id}/edit`,
 };
 
+/** The list, as the form pages name the way back to it. */
+export const LISTINGS_LIST = { href: LISTINGS, label: 'Listings' };
+
 export type ListingAction = 'edit' | 'delete';
 
 /** Said wherever a listing an auction was published with is shown. */

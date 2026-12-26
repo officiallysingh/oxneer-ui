@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/api/v1/roles",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#method-argument-not-valid-exception",
+    "status": 400,
+    "instance": "/api/v1/roles",
+    "method": "POST",
+    "code": "method-argument-not-valid-exception",
+    "title": "Bad Request",
+    "detail": "Request validation failed",
+    "timestamp": "2026-12-26T12:08:07.667286+05:30",
+    "traceId": "8bcbc9c3b44ff9a104c2580f4bc74b5f",
+    "violations": [
+      {
+        "code": "400",
+        "message": "Choose at least one permission",
+        "details": "Invalid value for property permissions"
+      }
+    ]
+  }
+}

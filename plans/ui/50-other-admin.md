@@ -14,14 +14,21 @@ ui-status part 2, group 3: A1 (admin home), A3 to A10. Users (A2) is the pattern
 
 ## Resume here
 
-- **Next task:** T50-01.
-- **State:** nothing started.
+- **Next task:** T50-02.
+- **State:** T50-01 done (2026-12-26).
+- **The journeys on this machine** run with `PW_CHANNEL=chrome` (`PW_CHANNEL=chrome npx playwright test 50-roles` in `apps/web`): Playwright's own Chromium is not installed here, the installed Google Chrome is, and `playwright.config.ts` takes the channel from that variable. Lane 30 runs the same way. Nothing was installed.
+- **To call the backend by hand** a lane uses the kept session of the seeded administrator (`$OXNEER_BACKEND_HOME/e2e/seeded-administrator.json`: the session cookie and the CSRF token), never a sign-in of its own.
 
 ## Questions for the user
 
 (none yet)
 
 ## Shared changes needed
+
+1. **`hooks/admin/useAccessCatalog.ts` (track 00) still reads roles and permissions through `@oxneer/api/legacy`.** Since T50-01 the Roles screen reads them with `roleQueries.list()` (`admin/roles/_hooks/roleQueries.ts`) and `permissionQueries.list()` (`admin/permissions/_hooks/permissionQueries.ts`). Its users left are `admin/users/page.tsx` and `users/_components/user-form/AccessSection.tsx` (track 00), and `permissions/page.tsx` until T50-02. Moving those two to the queries lets T00-90 delete the hook and `adminApi.getRoles` / `getPermissions`; a role given in the Users form would then also show in the Roles list without a reload, since both read one cache.
+2. **`lib/access/permission-matrix.ts` (track 00) types its permissions as the legacy `PermissionVM`.** The new `Permission` of `@oxneer/api` fits it by shape, so nothing breaks; the import should become `Permission` when `legacy` goes (T00-90).
+3. **`lib/validation.ts` (track 00): `ROLE_NAME_PATTERN`, `ROLE_NAME_ERROR` and `ROLE_NAME_TIP` have no user any more**, and were wrong: they allowed digits, which the backend refuses in a role's name (BF-50-01). The role form has its own rules (`roles/_lib/role-form.ts`). They can be deleted.
+4. **The `Sheet` of `packages/ui`, app-wide: a sheet opened again 150 to 300 ms after it was closed shows its overlay above its content**, dimmed and not clickable (a click on it closes the sheet). Seen on Roles with Escape and a click on a row right after it; Users' drawer has the same parts. Cause: overlay and content are two portals with two closing animations (150 ms and 300 ms); the overlay has left and comes back after the content, which never left. Giving `SheetOverlay` the content's closing duration (`data-[state=closed]:duration-300`) keeps their order. Not changed here: `packages/ui` is not this track's.
 
 - **Agreed on 2026-12-26 (`README.md`, "Rules of a lane"):** this track takes over two files of track 20, which wrote them because track 50's folders did not exist yet. T50-07 moves the form types' calls of `packages/api/src/auction-setup/form-types.ts` into `packages/api/src/metadata/`, and T50-09 the listing calls of `packages/api/src/auction-setup/listings.ts` into `packages/api/src/listings/`. The old file re-exports them or is deleted, and the wizard's imports follow (`20-auction-setup.md`, shared changes 8 and 3). No other lane touches these files.
 
@@ -31,10 +38,18 @@ Sources name ui-status items (`A10.4`) and the brief `../oxneer/docs/UI-DESIGN-B
 
 ### T50-01 Roles
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** A3.1, A3.2; UI-CHANGES 2026-12-24 (`If-Match` on roles); brief S.
 - **Files:** `roles/**`, `packages/api/src/roles/roles.ts`.
 - **Done when:** a role cannot be saved without a permission; a change is sent with `If-Match` and a stale one opens the conflict dialog; a viewer who is neither superadmin nor system sees the screen read-only.
+- **Done:**
+  - `packages/api/src/roles/roles.ts` (list with permissions, read with `ETag`, create, change with `If-Match`, delete, name taken) and `permissions.ts` (the list; T50-02 adds the change), with tests against eleven recorded answers (`roles/__tests__/answers/`).
+  - The screen follows Users: `roleQueries`, `useRolesList`, `useRoleCreation`, `useRoleActions`, the action table `_lib/role-actions.ts` (who holds everything edits, copies and deletes; everyone else views), the form's rules and requests in `_lib/role-form.ts`, the list's search and order in `_lib/roles-list.ts`, each with tests (28).
+  - The sheet stays a sheet (fix in place) and is opened by the address (`/admin/roles?edit=<id>`), which the Permissions screen already links. A role is read with its version when it opens. `RoleEditForm` saves through `useVersionedEdit`: only what changed, with `If-Match`; `ChangedElsewhereNotice` and `ConflictDialog` as on Users. A change of the permissions is confirmed first ("Everyone who holds this role is signed out and has to sign in again"), the delete says the same.
+  - A role needs a permission, a description (BF-50-01) and a name without digits; a label, name or description another role has is refused at its field before sending (BF-50-02).
+  - A viewer who does not hold everything sees a note, no "New role", no Edit, a menu of "View role" and "Copy name", and the role with every field and checkbox locked.
+  - On a phone a role is a card that opens the role; the sheet's buttons stay side by side.
+- **Checked:** `e2e/50-roles.spec.ts`, 4 tests on the real backend (create refused without a permission and nothing sent, created and read back, a rename with `If-Match: "0"`, other permissions confirmed and saved with `"1"`, deleted and 404; a stale save is 409, the conflict dialog, reload keeping what was typed, saved; a duplicate label refused at its field; a viewer with all three role permissions sees it read-only and the page gets no refusal). Looked at in dark at 1440 and light at 390: list, new role with its errors, edit, delete; no console error, nothing wider than the screen.
 
 ### T50-02 Permissions
 

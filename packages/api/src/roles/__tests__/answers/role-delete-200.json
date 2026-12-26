@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/roles/6b2f60cf847646b18de46deb",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record deleted successfully"]
+  }
+}

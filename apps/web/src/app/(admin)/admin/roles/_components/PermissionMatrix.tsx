@@ -1,6 +1,6 @@
 'use client';
 
-import type { PermissionVM } from '@oxneer/api/legacy';
+import type { Permission } from '@oxneer/api';
 import { Checkbox, cn } from '@oxneer/ui';
 import { ChangedDot } from '@/components/common/admin/ChangedDot';
 import {
@@ -20,9 +20,14 @@ interface PermissionMatrixProps {
   original?: ReadonlySet<string>;
   /** Filters rows by resource label or permission name/label. */
   query?: string;
+  /** Shows the choice without letting it be changed: for a viewer who may only look. */
+  disabled?: boolean;
 }
 
-function matches(p: PermissionVM, q: string) {
+/** What the matrix reads of a permission. */
+type ShownPermission = Pick<Permission, 'id' | 'name' | 'label'>;
+
+function matches(p: ShownPermission, q: string) {
   return p.name.toLowerCase().includes(q) || (p.label ?? '').toLowerCase().includes(q);
 }
 
@@ -37,13 +42,14 @@ export function PermissionMatrix({
   onSet,
   original,
   query = '',
+  disabled = false,
 }: PermissionMatrixProps) {
   const q = query.trim().toLowerCase();
   const rows = q
     ? groups.rows.filter(
         (r) =>
           r.label.toLowerCase().includes(q) ||
-          (Object.values(r.cells) as PermissionVM[]).some((p) => matches(p, q)),
+          (Object.values(r.cells) as ShownPermission[]).some((p) => matches(p, q)),
       )
     : groups.rows;
   const other = q ? groups.other.filter((p) => matches(p, q)) : groups.other;
@@ -91,6 +97,7 @@ export function PermissionMatrix({
                   selected={selected}
                   original={original}
                   onSet={onSet}
+                  disabled={disabled}
                 />
               ))}
             </tbody>
@@ -106,10 +113,16 @@ export function PermissionMatrix({
               const changed = differs([p.id], selected, original);
               return (
                 <li key={p.id} className={cn(changed && 'bg-primary/[0.07]')}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
+                  <label
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2.5',
+                      !disabled && 'cursor-pointer',
+                    )}
+                  >
                     <Checkbox
                       checked={selected.has(p.id)}
                       onCheckedChange={(on) => onSet([p.id], on === true)}
+                      disabled={disabled}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium text-foreground">
@@ -136,11 +149,13 @@ function MatrixRow({
   selected,
   original,
   onSet,
+  disabled,
 }: {
   row: ResourceRow;
   selected: ReadonlySet<string>;
   original?: ReadonlySet<string>;
   onSet: PermissionMatrixProps['onSet'];
+  disabled: boolean;
 }) {
   const ids = rowPermissionIds(row);
   const on = ids.filter((id) => selected.has(id)).length;
@@ -154,6 +169,7 @@ function MatrixRow({
           checked={all ? true : on > 0 ? 'indeterminate' : false}
           onCheckedChange={() => onSet(ids, !all)}
           aria-label={`All ${row.label} permissions`}
+          disabled={disabled}
         />
       </td>
       <th scope="row" className="pr-2 text-left font-medium text-foreground">
@@ -171,6 +187,7 @@ function MatrixRow({
                 aria-label={`${ACTION_LABELS[a]} ${row.label}`}
                 title={p.name}
                 className="align-middle"
+                disabled={disabled}
               />
             ) : (
               <>

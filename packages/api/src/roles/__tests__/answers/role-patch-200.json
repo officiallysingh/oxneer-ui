@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/roles/6b2f60cf847646b18de46deb",
+  "status": 200,
+  "etag": "\"1\"",
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/roles/6b2f60cf847646b18de46deb"
+}

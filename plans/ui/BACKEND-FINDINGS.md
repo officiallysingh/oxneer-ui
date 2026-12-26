@@ -837,7 +837,25 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 50
 
-(none yet)
+Found against the backend the main checkout runs (`http://localhost:8090`), from 2026-12-26 on.
+
+### BF-50-01
+
+- **found:** 2026-12-26, T50-01. Three things about `POST /api/v1/roles` and `PATCH /api/v1/roles/{id}` that ui-status A3 ("the calls match") does not say or says otherwise. (1) A3.1 names `400 role-permissions-required` for a role without a permission, "also when all sent ones are unknown". Seen: `permissions: []` on `POST` answers 400 `method-argument-not-valid-exception` with the violation `permissions`: "Choose at least one permission"; an id that is no permission answers 404 `permission-not-found` on both calls; `permissions: []` on `PATCH` answers 400 `empty-update-request` (an empty list counts as not sent). The code `role-permissions-required` was never answered. (2) `description` is required on `POST` (3 to 255 characters, `RoleCreationRQ`), and an empty one on `PATCH` counts as not sent, so a description cannot be taken away; A3 and the brief (S2) say nothing of it, and the old form marked it optional. (3) A `name` with a digit or a space is refused with the regular expression as the message: `"must match \"^[A-Za-z._-]+$\""` (as BF-00-21 for a person's name). Recorded: `packages/api/src/roles/__tests__/answers/`.
+- **kind:** a document that is wrong (1) and silent (2); a message no person can read (3).
+- **change:** in ui-status A3 name the real codes and that a description is required; give `name` and `label` of `RoleCreationRQ` and `RoleUpdationRQ` a message in words ("Use letters, dots, hyphens and underscores").
+- **why:** a form built from A3 lets a person leave the description empty and type `manager2` as a name, and then shows a regular expression.
+- **meanwhile:** the form says each rule in a sentence before anything is sent (`roleRules` in `apps/web/src/app/(admin)/admin/roles/_lib/role-form.ts`), and derives a name of letters and dots from the label (`nameFromLabel`).
+- **status:** open
+
+### BF-50-02
+
+- **found:** 2026-12-26, T50-01. It is BF-00-45 on the Roles form, with its workaround: a `name`, a `label` or a `description` another role has answers 409 `conflict`, "The request conflicts with existing data", with no field (`packages/api/src/roles/__tests__/answers/role-create-409-conflict.json`).
+- **kind:** a bug (the description is unique), and a refusal that names no field.
+- **change:** as BF-00-45: drop the unique index of `description`; name the field on the Problem for `name` and `label`.
+- **why:** the person is not told which of three fields to change.
+- **meanwhile:** the form compares the three fields with the roles it has read and refuses a duplicate at its field before sending (`takenFields` and `roleRules` in `roles/_lib/role-form.ts`); on a 409 `conflict` all the same it reads the roles again and names the taken field (`namingWhatIsTaken` in `roles/_hooks/roleDuplicates.ts`). Both go when the Problem names the field; the check of the description goes when its index does.
+- **status:** open
 
 ## Track 60
 

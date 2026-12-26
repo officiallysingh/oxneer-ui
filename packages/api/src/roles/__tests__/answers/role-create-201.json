@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/api/v1/roles",
+  "status": 201,
+  "etag": "\"0\"",
+  "body": {
+    "successes": ["Record created successfully"],
+    "id": "6b2f60cf847646b18de46deb"
+  },
+  "location": "http://localhost:8090/api/v1/roles/6b2f60cf847646b18de46deb"
+}

@@ -833,7 +833,25 @@ Found against the backend at `9d8d6210` (branch `parminder`), started with `node
 
 ## Track 40
 
-(none yet)
+Found by lane 40 against the backend the main checkout runs (`http://localhost:8090`), from 2026-12-26 on.
+
+### BF-40-01
+
+- **found:** 2026-12-26, T40-01, reading the list a visitor browses. `GET /api/v1/auctions/visible?size=30` with 58 auctions to see: the latest start comes first (`Sorting.tieBreakers(sort, start time desc)`, `AuctionRepositoryImpl.java:227`), so the first pages hold the auctions that start furthest in the future, and the live ones (their start is past) are on the last page. `sort` takes `title` only (`invalid-sort-property` otherwise), and participant.md, "Discovering auctions", says "No `statuses` or `accessibility` filter". UI-DESIGN-BRIEF.md, J, asks for no order; a person who browses wants what is live now and what starts next.
+- **kind:** something a screen needs that no call gives: the list in the order a visitor reads it, or a way to ask for it.
+- **change:** order the visible list by what is nearest: live auctions first (the soonest close first), then the published ones by their start, the soonest first. Or let `sort` take `startTime` (and a `statuses` filter), so the UI can ask for "live" and "upcoming" itself.
+- **why:** with more auctions than one page holds, the grid opens on auctions that start in weeks, and a live auction is found only by paging to the end or by searching for its title. The preview beside the page's headline ("Latest auctions") shows the same four far-off auctions.
+- **meanwhile:** no workaround: the grid and the preview show the backend's order. (`tillTime` = now would answer exactly the auctions that have started, but a filter on the start time is not a filter on the status, and the grid does not use it so.)
+- **status:** open
+
+### BF-40-02
+
+- **found:** 2026-12-26, T40-01, the card's picture. The visible list names a unit's listings by `id`, `name`, `description` and `quantity` (`Item`), and nothing says whether a listing has a picture. The picture is read at `GET /api/v1/listings/{id}/thumbnail/content`, which answers 404 (`application/problem+json`) for a listing without one (tried on a listing of a seeded auction, not signed in).
+- **kind:** something a screen needs that no call gives.
+- **change:** say on the item whether there is a picture, best as its address: `pictureUrl` on `Item` (with `?v=` as the profile pictures have it), left out when the listing has none.
+- **why:** every card of a listing without a picture costs a request that fails, on every page of the grid, and the browser's network log fills with 404s that are no faults. With the address in the answer, the card would ask only for pictures that exist, and a changed picture would be read anew by its version.
+- **meanwhile:** the card asks for the picture of the unit's first listing and shows a placeholder when the address answers none (`Picture` with its `fallback`, in `apps/web/src/components/common/auction/PublicAuctionCard.tsx`; the address is `pictureAddressOfListing` in `packages/api/src/auction-public/auctions.ts`).
+- **status:** open
 
 ## Track 50
 

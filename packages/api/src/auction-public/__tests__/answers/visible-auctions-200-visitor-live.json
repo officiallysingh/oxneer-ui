@@ -1,0 +1,127 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [
+      {
+        "id": "6b2f606a847646b18de46db6",
+        "type": {
+          "SIMPLE": "Simple"
+        },
+        "title": "Seeded LIVE auction.ghbhbxqv",
+        "description": "Seeded LIVE auction.ghbhbxqv, made by the seed",
+        "referenceId": null,
+        "settings": {
+          "currency": "INR",
+          "timeZone": "Asia/Kolkata",
+          "roundingMode": "HALF_UP",
+          "reminderLeads": {
+            "preAuction": ["PT1S"],
+            "postAuction": []
+          },
+          "entryClose": {
+            "type": {
+              "AT_START": "Nobody enters once the auction has started"
+            }
+          }
+        },
+        "categories": [
+          {
+            "id": "6b2f542469c30fea363629c9",
+            "name": "Electronics",
+            "icon": "FaKeyboard"
+          }
+        ],
+        "subCategories": [
+          {
+            "id": "6b2f542469c30fea363629ca",
+            "name": "Mobile",
+            "icon": "FaMobileAlt",
+            "category": {
+              "id": "6b2f542469c30fea363629c9"
+            }
+          }
+        ],
+        "tags": null,
+        "protocol": {
+          "mechanism": {
+            "OPEN": "Open offers, each beating the standing price"
+          },
+          "participantVisibility": {
+            "ALIAS": "Alias and avatar only"
+          },
+          "offerVisibility": {
+            "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+          }
+        },
+        "unit": {
+          "id": "6b2f606a847646b18de46db5",
+          "type": {
+            "SINGLE_UNIT": "Single Item (Atomic)"
+          },
+          "name": "Phone for LIVE lot.tofiytcg",
+          "item": {
+            "id": "6b2f606a847646b18de46db3",
+            "name": "Phone for LIVE lot.tofiytcg",
+            "description": null,
+            "quantity": 1
+          },
+          "openingPrice": 10000
+        },
+        "status": {
+          "type": {
+            "LIVE": "Live"
+          },
+          "changedAt": "2026-12-26T12:06:34.438+05:30"
+        },
+        "schedule": {
+          "startTime": "2026-12-26T12:06:34.43+05:30",
+          "endTime": "2026-12-26T13:06:34.43+05:30",
+          "endMode": {
+            "DURATION": "Runs for a set time"
+          }
+        },
+        "closesAt": "2026-12-26T13:06:34.43+05:30",
+        "latestPossibleClose": null,
+        "round": {
+          "number": 1,
+          "type": "OPEN_ROUND",
+          "status": {
+            "ACTIVE": "Active"
+          },
+          "opensAt": "2026-12-26T12:06:34.43+05:30",
+          "closesAt": "2026-12-26T13:06:34.43+05:30",
+          "extensions": 0,
+          "standingPrice": 10000
+        },
+        "direction": {
+          "FORWARD": "Forward/Ascending Price - Sell side"
+        },
+        "accessibility": {
+          "PUBLIC": "Public - Any registered user can view and participate"
+        },
+        "entryClosesAt": "2026-12-26T12:06:34.43+05:30",
+        "updateAllowed": false
+      }
+    ],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 1 of 1",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/auctions/visible?phrases=Seeded%20LIVE%20auction.ghbhbxqv&page=0&size=5"
+        }
+      ],
+      "pageSize": 5,
+      "totalPages": 1,
+      "totalRecords": 1
+    }
+  }
+}

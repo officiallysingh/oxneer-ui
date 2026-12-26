@@ -16,9 +16,11 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 
 ## Resume here
 
-- **Next task:** T40-01.
+- **Next task:** T40-02.
 - **Order (2026-12-26):** T40-01 to T40-04, T40-12, T40-07 to T40-11, then T40-05 and T40-06, then T40-13. The two invitation tasks come last: they need the private auction with an invitation that lane 30 seeds in T30-07 (checkpoint 1), which the coordinator merges into this lane's branch. If it is not merged when their turn comes, tell the user and wait for the merge; do not write a second seed.
-- **State:** nothing started.
+- **State:** T40-01 done (2026-12-26).
+- **The browser of the journeys on this machine:** Playwright's own Chromium is not installed here (`~/Library/Caches/ms-playwright` holds none), so this lane runs its journeys and looks with the machine's Chrome: `PW_CHANNEL=chrome npx playwright test e2e/40-…` from `apps/web`. Nothing was installed.
+- **What later tasks find already there (T40-01):** `components/common/auction/{direction-words.ts,own-invitation.ts,auction-unit.ts,browse-timing.ts,PublicStatusBadge.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts` (add the auction page's reads to it; the `Reader` in a key), `e2e/40-support.ts` (`publishedAuctionWith`, `join`, the grid's locators). `components/common/auction/auction-timing.ts` and its test are the old helper: `AuctionActionPanel` is its last user, and it goes when T40-03 rebuilds the panel.
 
 ## Questions for the user
 
@@ -27,6 +29,9 @@ ui-status part 2, group 1: J (browse), K (auction page), L (steps checklist), Q 
 ## Shared changes needed
 
 - `PublicAuctionSections.tsx` imports `WorkflowStepDetails` and `WorkflowStagesTimeline` from the admin area. Track 00 (T00-18) forbids such imports; what this track needs from them is rebuilt here from the step types.
+- **1 (T40-01). `apps/web/src/hooks/usePublicAuctions.ts` has no user left** (track 00's folder). It read `GET /auctions/public` through the legacy client; the grid and the preview read `publicAuctionQueries` now. Delete it, at the latest with `legacy` in T00-90.
+- **2 (T40-01). `apps/web/src/hooks/useCategories.ts` is still on the legacy client** (track 00's folder; `masterApi.getCategories(true)`, two calls stitched together). The browse grid and the admin auction list use it for their category filters. It works for a visitor (`GET /master/categories` and `/master/sub-categories` answer 200 without a sign-in). Whoever moves the master data to `@oxneer/api` (lane 50 owns `packages/api/src/master`) gives it a query; this track changes nothing in it.
+- **3 (T40-01). The contract test reads `packages/api/openapi/answers` only.** A lane records its answers in its own folder (`packages/api/src/auction-public/__tests__/answers`, as track 20 did in `auction-setup`), where nothing holds them against the corrected document. Asked for: the contract test also reads the lanes' `__tests__/answers` folders, or the coordinator moves the lanes' answers into `openapi/answers` at a merge.
 
 ## Tasks
 
@@ -34,10 +39,38 @@ Sources name ui-status items (`K.5`), the journey `../oxneer/docs/ui-integration
 
 ### T40-01 Browse
 
-- **Status:** todo
+- **Status:** done (2026-12-26)
 - **Sources:** J.1 to J.3; participant.md, "Visitor or participant", "Discovering auctions"; brief J.
 - **Files:** `app/page.tsx`, `components/common/auction/{AuctionGrid.tsx,PublicAuctionCard.tsx}`, `app/(main)/auctions/_hooks/publicAuctionQueries.ts`, `packages/api/src/auction-public/auctions.ts`.
 - **Done when:** the grid reads `GET /auctions/visible`, signed in and not; a card shows status, price with `settings.currency`, the picture, and the viewer's own state (invited, taking part); the list polls every 30 seconds, faster while a card is live.
+- **Checked first, against the running backend** (a probe spec with a visitor and the seed's two participants, deleted again): the list answers 200 without a sign-in; an item carries `unit` (and so `openingPrice`) and `protocol` without `x-expand`, and `round` with `standingPrice` once it is live; someone who joined a public auction reads `myInvitation: {"status": {"NA": …}}` with no `expiresAt`, the other participant and the visitor read none; `fromTime` with a `Z` is taken, a time without an offset is `bad-request`; `direction=SIDEWAYS` is `bad-request`, six phrases `constraint-violation-exception`; an empty page says `pageSize: 0`; the latest start comes first (BF-40-01); a listing without a picture answers 404 at its thumbnail (BF-40-02).
+- **Done:**
+  - **The call** (`packages/api/src/auction-public/auctions.ts`): `listVisibleAuctions(api, query)` with the generated query type, `pictureAddressOfListing(listingId)`, and the names `VisibleAuctionQuery`, `AuctionDirection`, `OwnInvitation`, `OwnInvitationStatus`. Five answers recorded from the backend are in `__tests__/answers` (shared change 3).
+  - **J.1:** the grid and the preview beside the headline read `GET /auctions/visible` through `publicAuctionQueries.list(query, reader)`. It is read again by `auctionListInterval`: every 30 seconds, every 5 while a card is live or in its last minute before the start.
+  - **J.2:** the card reads `status.type`. A published auction says "Upcoming" (`PublicStatusBadge`: the brief's word for a visitor; every other status has the shared pill and the backend's word). What the card says of time follows the status and never the clock (`browse-timing.ts`): "Closes in" with a countdown to `closesAt` while live, "Starts in" with a countdown for a start within a day, "Starts" with the date before that; past its instant a countdown says "Closing…" or "Starting…" until the next read brings the status.
+  - **J.3:** the price is `Money` with `settings.currency` ("$10,000.00" for a USD auction), named "Opening bid" or "Opening ask" by the direction.
+  - **Not built yet, now built:** the picture (the thumbnail of the unit's first listing, a placeholder when it has none); "Selling" / "Buying" on the card and as a filter (`direction`); "Private"; the scheduled end; the signed-in person's own state from `myInvitation` (`own-invitation.ts`): "Invited: accept by …" (`expiresAt`), "Told about it: join before …" (`entryClosesAt`), "Joined", "Accepted". `takesPart` is true for the last two only: an invitation alone does not count (T40-02 uses it).
+  - **Words by direction** are in one table (`direction-words.ts`: side, offer, participant, opening price) for every later screen of the track.
+  - **A failed read** is shown as the admin lists show it: `ProblemState` with "Try again" when nothing was read, a line above the cards when a later read fails. The count is not shown while there is no answer.
+- **Where the task's files did not fit the rule of T00-18, and what was done instead:** shared code (`components/**`) may not import from `src/app`, so the grid cannot read `app/(main)/auctions/_hooks/publicAuctionQueries.ts` itself. The query stays where the task puts it; `useAuctionBrowse` and `useAuctionPreview` (`_hooks/useAuctionBrowse.ts`) hold the filters and the reads; the home page calls them and hands the result to `AuctionGrid` and `HeroSection`, which only show. The filters and the shape of that state are in `components/common/auction/browse-filters.ts`, so both sides name the same types. Nothing of the rule was bent.
+- **Beyond the task's words: who reads is in the query's key.** The same address answers differently for a visitor and for each person (private auctions, `myInvitation`), so the key carries the username or null, and a list waits until the session is read (one read of the list per page load, not two). The journey "signing out on the page" passes with and without it (the app forgets every read on a sign-out and the page reads anew); the key makes that a property of the query and not of how a sign-out happens to be written.
+- **Files beyond the task's list:** `components/common/auction/{HeroSection.tsx,BrowseTimingValue.tsx,PublicStatusBadge.tsx,browse-filters.ts,browse-timing.ts,own-invitation.ts,auction-unit.ts,direction-words.ts}`, `app/(main)/auctions/_hooks/useAuctionBrowse.ts`, `e2e/40-support.ts`, `e2e/40-browse.spec.ts`, the tests below.
+- **Findings:** BF-40-01 (the list's order puts live auctions last; no status filter), BF-40-02 (nothing says whether a listing has a picture: a 404 per card without one). None blocks.
+- **Checked in the browser against the real backend** (Chrome, port 3040; nothing mocked except a held-back answer and a cut connection): `e2e/40-browse.spec.ts`, 7 tests:
+  - a visitor: the list answers 200 with nobody signed in; the card of a seeded auction says "Upcoming", "Selling · Electronics · Mobile", "Opening bid ₹10,000.00", "Starts in" with a countdown and the end as a date, no state of the viewer's own; its picture is one the browser read from `…/listings/{id}/thumbnail/content` without a sign-in; the card opens `/auctions/{id}`;
+  - a listing without a picture has the placeholder;
+  - a participant: "Joined" on the auction they joined, nothing on one they did not; a reverse auction in USD says "Buying", "Opening ask", "$10,000.00"; "Buying" asks the backend with `direction=REVERSE` and keeps the card, "Selling" leaves "No auctions match your search", "Clear filters" empties the search and goes back to "All";
+  - signing out on the page: "Joined" is gone from the card, which stays;
+  - an auction about to start: "Upcoming" with "Starts in", then "Live" with "Closes in" and a countdown under a minute, then gone from the grid when it fails (an ended auction is never listed), on one load of the page; while live the list is read at least twice (the 5 seconds);
+  - the cards' places show while the first answer is held back; with the connection cut the grid says "The server could not be reached" and shows no count, and "Try again" reads the cards;
+  - on a phone the cards are one below the other and nothing is wider than the screen.
+- **Looked at** dark at 1440 and light at 390, signed in as a participant: the headline with the preview, the grid with twelve cards and its pages, a card with a picture and "Joined", a buying card in dollars, a live card with its countdown, the empty search. Nothing is wider than the screen; the console has no error.
+- **Tests:** `packages/api`: `auction-public/__tests__/auctions.test.ts` (7, on recorded answers). Web: `components/common/auction/__tests__/browse.test.ts` (29: filters, own state, timing, unit, words) and `PublicAuctionCard.test.tsx` (16), `app/(main)/auctions/_hooks/__tests__/useAuctionBrowse.test.tsx` (15).
+- **Mutations:** 25 wrong lines planted one at a time (the key, the polling, the wait for the session, the debounce, the page of another list, the failed-read states, the own states, the timing rule, the day's end, the direction filter, the bundle's items, the currency, the words, the private mark, the status word): 24 caught at once; one survived (the cards that stay while another page loads) and is caught by a test added for it.
+- **Not checked in a browser:** "Invited: accept by …" and "Told about it: join before …" (they need an invitation, which the seed of T30-07 brings at checkpoint 1; component tests until then, and T40-05 looks at them); a soft close moving a card's countdown (component test); a bundle's first listing giving the picture (unit test).
+- **Not done here:** the standing price on a live card (the brief's card has the opening price; the price now is the auction page's, T40-03); the server's clock for the cards' countdowns (the list answers no `serverTime`; the admin list counts against the device's clock too).
+- **Test data left in the database `oxneer`:** per run of the spec six published auctions `Seeded SCHEDULED auction.*` (one of them reverse, in USD), one that ended FAILED, and one participant `e2e_bidder*` who signed out; from the probe and the looks about a dozen more of the same kinds.
+- `npm run typecheck`, `npm run lint` (0 errors; none of the 41 warnings of the web app is in this task's files), `npx jest` in `apps/web` (2,561), `npm test -w @oxneer/api` (597) and `check-ui-rules` on `components/common/auction` and `app/page.tsx` (0) pass.
 
 ### T40-02 Auction page: data and the viewer's state
 

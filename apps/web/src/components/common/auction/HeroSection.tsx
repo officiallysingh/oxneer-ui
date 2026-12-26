@@ -2,23 +2,21 @@
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { AuctionVM } from '@oxneer/api/legacy';
+import type { Auction } from '@oxneer/api';
 import { Button, cn, Skeleton } from '@oxneer/ui';
-import { formatCompactMoney, resolveStr } from '@/components/common/admin/format';
+
+import { Money } from '@/components/common/Money';
 import { useNow } from '@/hooks/useNow';
-import { usePublicAuctions } from '@/hooks/usePublicAuctions';
-import { auctionTiming, type AuctionPhase } from './auction-timing';
 
-const PREVIEW_COUNT = 4;
+import type { AuctionPreview } from './browse-filters';
+import { browseTimingOf, TIMING_LABEL } from './browse-timing';
+import { BrowseTimingValue } from './BrowseTimingValue';
 
-const TIMING_TONE: Record<AuctionPhase, string> = {
-  live: 'text-success',
-  upcoming: 'text-info',
-  ended: 'text-muted-foreground',
-  unscheduled: 'text-muted-foreground',
-};
+/** As many rows as the preview asks for. */
+const ROWS_WHILE_LOADING = 4;
+const LOOKS_AT_THE_CLOCK_EVERY = 30_000;
 
-export default function HeroSection() {
+export default function HeroSection({ preview }: { preview: AuctionPreview }) {
   return (
     <section className="relative border-b border-border pt-16">
       <div className="container mx-auto grid grid-cols-[minmax(0,1fr)] items-center gap-12 px-6 py-16 md:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
@@ -43,16 +41,14 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <LatestAuctionsPanel />
+        <LatestAuctionsPanel preview={preview} />
       </div>
     </section>
   );
 }
 
-/** The newest auctions open to the visitor, straight from the public API. */
-function LatestAuctionsPanel() {
-  const list = usePublicAuctions({ size: PREVIEW_COUNT });
-
+/** The first auctions of the list the visitor may see: the latest start comes first. */
+function LatestAuctionsPanel({ preview }: { preview: AuctionPreview }) {
   return (
     <aside
       aria-labelledby="latest-auctions"
@@ -62,26 +58,26 @@ function LatestAuctionsPanel() {
         <h2 id="latest-auctions" className="font-display text-base font-semibold text-foreground">
           Latest auctions
         </h2>
-        {!list.isLoading && list.totalRecords > 0 && (
+        {!preview.isLoading && preview.totalRecords > 0 && (
           <a
             href="#auctions"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            See all {list.totalRecords}
+            See all {preview.totalRecords}
           </a>
         )}
       </div>
-      <PanelBody list={list} />
+      <PanelBody preview={preview} />
     </aside>
   );
 }
 
-function PanelBody({ list }: { list: ReturnType<typeof usePublicAuctions> }) {
-  if (list.isLoading) {
+function PanelBody({ preview }: { preview: AuctionPreview }) {
+  if (preview.isLoading) {
     return (
       <ul aria-busy="true" aria-label="Loading auctions" className="divide-y divide-border">
-        {Array.from({ length: PREVIEW_COUNT }, (_, i) => (
-          <li key={i} className="flex items-center justify-between gap-4 px-5 py-4">
+        {Array.from({ length: ROWS_WHILE_LOADING }, (_, row) => (
+          <li key={row} className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="flex-1 space-y-2">
               <Skeleton className="h-3.5 w-3/4" />
               <Skeleton className="h-3 w-1/3" />
@@ -93,10 +89,10 @@ function PanelBody({ list }: { list: ReturnType<typeof usePublicAuctions> }) {
     );
   }
 
-  if (list.error || list.auctions.length === 0) {
+  if (preview.failed || preview.auctions.length === 0) {
     return (
       <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-        {list.error
+        {preview.failed
           ? 'Auctions couldn’t be loaded just now.'
           : 'No auctions are open right now. New ones appear here as soon as they’re published.'}
       </p>
@@ -105,7 +101,7 @@ function PanelBody({ list }: { list: ReturnType<typeof usePublicAuctions> }) {
 
   return (
     <ul className="divide-y divide-border">
-      {list.auctions.map((auction) => (
+      {preview.auctions.map((auction) => (
         <li key={auction.id}>
           <PreviewRow auction={auction} />
         </li>
@@ -114,11 +110,9 @@ function PanelBody({ list }: { list: ReturnType<typeof usePublicAuctions> }) {
   );
 }
 
-function PreviewRow({ auction }: { auction: AuctionVM }) {
-  const now = useNow(1_000);
-  const timing = auctionTiming(auction, now.getTime());
-  const price = auction.unit?.openingPrice;
-  const currency = resolveStr(auction.regionalSettings?.currency) || 'INR';
+function PreviewRow({ auction }: { auction: Auction }) {
+  const now = useNow(LOOKS_AT_THE_CLOCK_EVERY);
+  const timing = browseTimingOf(auction, now.getTime());
 
   return (
     <Link
@@ -129,15 +123,22 @@ function PreviewRow({ auction }: { auction: AuctionVM }) {
         <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">
           {auction.title}
         </p>
-        <p className={cn('mt-0.5 text-xs tabular-nums', TIMING_TONE[timing.phase])}>
-          {timing.label}
-        </p>
+        {timing.kind !== 'NONE' && (
+          <p
+            className={cn(
+              'mt-0.5 text-xs',
+              timing.kind === 'CLOSES_IN' ? 'text-success' : 'text-muted-foreground',
+            )}
+          >
+            {TIMING_LABEL[timing.kind]} <BrowseTimingValue timing={timing} />
+          </p>
+        )}
       </div>
-      {price != null && (
-        <span className="shrink-0 font-display text-base font-semibold tabular-nums text-foreground">
-          {formatCompactMoney(price, currency)}
-        </span>
-      )}
+      <Money
+        amount={auction.unit?.openingPrice}
+        currency={auction.settings.currency}
+        className="shrink-0 font-display text-base font-semibold text-foreground"
+      />
     </Link>
   );
 }

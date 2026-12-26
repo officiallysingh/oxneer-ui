@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "content": [],
+    "page": {
+      "currentPage": 0,
+      "hasNext": false,
+      "hasPrevious": false,
+      "header": "Page 0 of 0",
+      "isFirst": true,
+      "isLast": true,
+      "links": [
+        {
+          "rel": "self",
+          "href": "http://localhost:8090/api/v1/auctions/visible?phrases=no-auction-has-this-zzqx"
+        }
+      ],
+      "pageSize": 0,
+      "totalPages": 0,
+      "totalRecords": 0
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/visible",
+  "status": 400,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#bad-request",
+    "status": 400,
+    "instance": "/api/v1/auctions/visible",
+    "method": "GET",
+    "code": "bad-request",
+    "title": "Bad Request",
+    "detail": "Invalid value for parameter direction",
+    "timestamp": "2026-12-26T12:08:27.405895+05:30",
+    "traceId": "3a5b02d7646975f427913545f6f62e02"
+  }
+}

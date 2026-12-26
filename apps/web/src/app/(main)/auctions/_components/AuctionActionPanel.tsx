@@ -31,9 +31,12 @@ import { statusNameOf } from '@/lib/auction/status';
 import { POLL } from '@/lib/polling';
 import { signInUrl } from '@/lib/routes';
 
+import type { InvitationAnswer as OwnInvitationAnswer } from '../_hooks/useInvitationAnswer';
 import { endedInWords } from '../_lib/ended-words';
+import { outInWords } from '../_lib/out-words';
 import { panelPriceOf } from '../_lib/panel-price';
-import { lateEntryUntil, type EndedInvitation, type ViewerState } from '../_lib/viewer-state';
+import { lateEntryUntil, type ViewerState } from '../_lib/viewer-state';
+import { InvitationAnswer } from './InvitationAnswer';
 
 interface AuctionActionPanelProps {
   auction: Auction;
@@ -41,6 +44,8 @@ interface AuctionActionPanelProps {
   state: ViewerState;
   onJoin: () => void;
   isJoining: boolean;
+  /** How an invited person accepts or declines. */
+  invitation: OwnInvitationAnswer;
   /** Opens the step to do next; null while no step can be completed (they wait, or are over). */
   onOpenSteps: (() => void) | null;
 }
@@ -54,6 +59,7 @@ export function AuctionActionPanel({
   state,
   onJoin,
   isJoining,
+  invitation,
   onOpenSteps,
 }: AuctionActionPanelProps) {
   const words = wordsOf(auction);
@@ -88,6 +94,7 @@ export function AuctionActionPanel({
           words={words}
           onJoin={onJoin}
           isJoining={isJoining}
+          invitation={invitation}
           onOpenSteps={onOpenSteps}
         />
       </div>
@@ -174,11 +181,20 @@ interface PanelActionProps {
   words: DirectionWords;
   onJoin: () => void;
   isJoining: boolean;
+  invitation: OwnInvitationAnswer;
   onOpenSteps: (() => void) | null;
 }
 
 /** The next thing to do for each state of the viewer, or what there is to know instead. */
-function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: PanelActionProps) {
+function PanelAction({
+  auction,
+  state,
+  words,
+  onJoin,
+  isJoining,
+  invitation,
+  onOpenSteps,
+}: PanelActionProps) {
   const zone = auction.settings.timeZone;
 
   switch (state.kind) {
@@ -212,16 +228,18 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
       );
     case 'INVITED':
       return (
-        <PanelNote icon={Mail} title="You are invited to this auction">
-          {state.acceptBy ? (
-            <>
-              Accept by <DateTime value={state.acceptBy} auctionZone={zone} /> with the code from
-              the invitation email.
-            </>
-          ) : (
-            'Accept with the code from the invitation email.'
-          )}
-        </PanelNote>
+        <div className="space-y-3">
+          <PanelNote icon={Mail} title="You are invited to this auction">
+            {state.acceptBy ? (
+              <>
+                Accept by <DateTime value={state.acceptBy} auctionZone={zone} /> to take part.
+              </>
+            ) : (
+              'Accept the invitation to take part.'
+            )}
+          </PanelNote>
+          <InvitationAnswer answer={invitation} />
+        </div>
       );
     case 'STEPS_OPEN':
       return (
@@ -290,8 +308,8 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
       return <EndedNote auction={auction} won={state.kind === 'ENDED_AS_WINNER'} words={words} />;
     case 'OUT':
       return (
-        <PanelNote icon={Ban} tone="destructive" title={OUT_IN_WORDS[state.why]}>
-          {state.reason}
+        <PanelNote icon={Ban} tone="destructive" title={outInWords(state.why).title}>
+          {state.reason ?? outInWords(state.why).whatNow}
         </PanelNote>
       );
     case 'CANNOT_TAKE_PART':
@@ -352,13 +370,6 @@ function EndedNote({ auction, won, words }: EndedNoteProps) {
     </div>
   );
 }
-
-const OUT_IN_WORDS: Record<EndedInvitation, string> = {
-  REVOKED: 'Your participation in this auction was revoked',
-  DECLINED: 'You declined the invitation to this auction',
-  EXPIRED: 'Your invitation to this auction has expired',
-  CANCELLED: 'This invitation was cancelled',
-};
 
 const NOTE_TONE = {
   neutral: 'text-foreground',

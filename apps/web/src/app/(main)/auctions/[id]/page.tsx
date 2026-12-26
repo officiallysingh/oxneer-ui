@@ -18,29 +18,49 @@ import { AuctionSteps } from '../_components/AuctionSteps';
 import { StepDialog } from '../_components/steps/StepDialog';
 import { useAuctionFiles } from '../_hooks/useAuctionFiles';
 import { useAuctionPage } from '../_hooks/useAuctionPage';
+import { useInvitationAnswer } from '../_hooks/useInvitationAnswer';
 import { useJoinAuction } from '../_hooks/useJoinAuction';
 import { useSkipStep } from '../_hooks/useSkipStep';
 import { useStepWork } from '../_hooks/useStepWork';
 import { mediaOf } from '../_lib/auction-files';
+import { INVITATION_CODE_PARAM } from '../_lib/invitation-answer';
 import { entryOf, nextToDo } from '../_lib/step-checklist';
 
-export default function PublicAuctionPage({ params }: { params: Promise<{ id: string }> }) {
+interface PublicAuctionPageProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default function PublicAuctionPage({ params, searchParams }: PublicAuctionPageProps) {
   const { id } = use(params);
+  // The accept link of an invitation email lands here with the email's code.
+  const codeInAddress = use(searchParams)[INVITATION_CODE_PARAM];
+  const linkCode = typeof codeInAddress === 'string' ? codeInAddress : null;
   const page = useAuctionPage(id);
   const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
   const { skip, skippingStepId } = useSkipStep(id);
-  const stepWork = useStepWork(id, page.kind === 'SHOWN' ? page.record : null);
+  const record = page.kind === 'SHOWN' ? page.record : null;
+  const stepWork = useStepWork(id, record);
+  const invitation = useInvitationAnswer(id, record, linkCode);
 
   if (page.kind === 'LOADING') return <AuctionPageSkeleton />;
   if (page.kind === 'GONE') {
-    return <AuctionGone auctionId={id} wasShown={page.wasShown} isSignedIn={page.isSignedIn} />;
+    return (
+      <AuctionGone
+        auctionId={id}
+        wasShown={page.wasShown}
+        isSignedIn={page.isSignedIn}
+        ending={page.ending}
+        linkCode={linkCode}
+      />
+    );
   }
   if (page.kind === 'PROBLEM') {
     return <AuctionProblem problem={page.problem} onRetry={page.readAgain} />;
   }
 
-  const { auction, record, state, checklist } = page;
+  const { auction, state, checklist } = page;
   const nextStepId = nextToDo(checklist)?.step.id ?? null;
   return (
     <>
@@ -70,6 +90,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
               state={state}
               onJoin={join}
               isJoining={isJoining}
+              invitation={invitation}
               onOpenSteps={nextStepId ? () => stepWork.open(nextStepId) : null}
             />
           </div>

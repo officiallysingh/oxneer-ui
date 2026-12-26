@@ -4,9 +4,13 @@
  */
 import type { Page } from '@playwright/test';
 
+import { getParticipant, nameOf } from '@oxneer/api';
+
 import { fillSignIn } from './10-support';
 import {
   acceptTerms,
+  actionPanel,
+  auctionGone,
   auctionPagePath,
   FORM_ANSWERS,
   join,
@@ -20,6 +24,7 @@ import {
 import { expect, test } from './support/fixtures';
 import { inboxOf, onThisApp, type Mail } from './support/mail';
 import type { Seed } from './support/seed';
+import { seedInvitation, seedInvitee, seedPrivateAuction } from './support/seed/invitations';
 import { seedParticipant } from './support/seed/users';
 import type { ApiSession } from './support/session';
 
@@ -121,7 +126,9 @@ test('the link of an auctioneer’s mail opens the auction’s administration vi
     ),
   );
   await expect(page.locator(OPENING)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: auction.title }).first()).toBeVisible();
+  // The view opens on the participant the mail is about, with the step that waited.
+  const participant = page.getByRole('dialog', { name: 'Lina Linked' });
+  await expect(participant.getByRole('article', { name: STEP_NAMES.profile })).toBeVisible();
 });
 
 test('a participant who follows an auctioneer’s link is told it is for the auction’s staff, and is taken nowhere', async ({
@@ -161,4 +168,96 @@ test('a link that was cut off says so and changes nothing; the way back to the a
   await expect(page).toHaveURL(new RegExp(`${cutOff}$`));
   await page.locator(DAMAGED).getByRole('link', { name: 'Browse auctions' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+/**
+ * A private auction and the mail that invites a new person to it: the mail carries the code, a
+ * link that accepts and a link that declines.
+ */
+async function mailOfAnInvitation(seed: Seed) {
+  const [auctioneer, auction, invitee] = await Promise.all([
+    seed.auctioneer(),
+    seedPrivateAuction(seed),
+    seedInvitee('Mira'),
+  ]);
+  const toInvitee = inboxOf(invitee.emailId);
+  const invitation = await seedInvitation(auctioneer.session, auction.id, invitee.username);
+  const mail = await toInvitee.next('invited to an auction');
+  return { auction, auctioneer, invitee, invitation, mail };
+}
+
+/** One of the two links of an invitation mail, by what its path ends with once it is read. */
+function invitationLinkOf(mail: Mail, action: 'accept' | 'decline'): string {
+  const link = mail.links.find((address) => {
+    const written = decodeURIComponent(new URL(address).pathname.slice(1));
+    return Buffer.from(written, 'base64').toString('utf8').endsWith(`/${action}`);
+  });
+  if (!link) throw new Error(`The mail "${mail.subject}" carries no link to ${action}.`);
+  return onThisApp(link);
+}
+
+test('the accept link of an invitation: the person signs in, and accepts on the auction’s page without typing the code', async ({
+  page,
+  seed,
+}) => {
+  const { auction, auctioneer, invitee, invitation, mail } = await mailOfAnInvitation(seed);
+
+  await page.goto(invitationLinkOf(mail, 'accept'));
+
+  // A private auction is shown to nobody who is not signed in: the sign-in comes first, and
+  // takes the code of the link along.
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=/);
+  expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe(
+    `${auctionPagePath(auction.id)}?invitation=${invitation.code}`,
+  );
+  await fillSignIn(page, invitee.username, invitee.password);
+
+  const panel = actionPanel(page);
+  await expect(panel).toHaveAttribute('data-state', 'INVITED');
+  await expect(panel.getByLabel('Invitation code')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Accept invitation' }).click();
+
+  await expect(panel).toHaveAttribute('data-state', 'STEPS_OPEN');
+  const record = await getParticipant(auctioneer.session.api, auction.id, invitation.participantId);
+  expect(nameOf(record.invitation!.status)).toBe('ACCEPTED');
+});
+
+test('the decline link of an invitation needs no sign-in: a reason, and the invitation is declined', async ({
+  page,
+  seed,
+  browseAs,
+}) => {
+  const { auction, auctioneer, invitee, invitation, mail } = await mailOfAnInvitation(seed);
+
+  await page.goto(invitationLinkOf(mail, 'decline'));
+
+  const decline = page.locator('[data-slot="email-link-decline"]');
+  await expect(decline.getByRole('heading', { name: 'Decline this invitation?' })).toBeVisible();
+  await expect(decline).toContainText(invitee.emailId);
+  await expect(page).not.toHaveURL(/sign-in/);
+
+  await decline.getByLabel('Why you decline').fill('Not our line of goods');
+  await decline.getByRole('button', { name: 'Decline invitation' }).click();
+
+  const declined = page.locator('[data-slot="email-link-declined"]');
+  await expect(
+    declined.getByRole('heading', { name: 'You declined the invitation' }),
+  ).toBeVisible();
+  await expect(declined).toContainText('The auctioneer has been told.');
+  const record = await getParticipant(auctioneer.session.api, auction.id, invitation.participantId);
+  expect(nameOf(record.invitation!.status)).toBe('DECLINED');
+  expect(record.invitation!.comments).toBe('Not our line of goods');
+
+  // The link a second time says that it is done, and asks for no reason again.
+  await page.reload();
+  await page.getByLabel('Why you decline').fill('Not our line of goods');
+  await page.getByRole('button', { name: 'Decline invitation' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'This invitation was declined already' }),
+  ).toBeVisible();
+
+  // Signed in, the person reads on the auction's address what became of the invitation.
+  await browseAs(invitee.session);
+  await page.goto(auctionPagePath(auction.id));
+  await expect(auctionGone(page)).toHaveAttribute('data-ending', 'DECLINED');
 });

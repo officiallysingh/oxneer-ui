@@ -687,18 +687,6 @@ export async function acceptTerms(participant: ApiSession, auctionId: string): P
   });
 }
 
-/** The auctioneer tells a user about a public auction: a notice, which is no participation. */
-export async function tellAbout(
-  auctioneer: ApiSession,
-  auctionId: string,
-  username: string,
-): Promise<void> {
-  await auctioneer.api.POST('/api/v1/auctions/{id}/invitations', {
-    params: { path: { id: auctionId } },
-    body: { loginName: username, forceReInvite: false },
-  });
-}
-
 /** The auctioneer takes someone who takes part out of the auction, for good. */
 export async function revoke(
   auctioneer: ApiSession,

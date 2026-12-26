@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/accept",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "successes": ["Record updated successfully"]
+  },
+  "location": "http://localhost:8090/api/v1/auctions/6b2fae9b847646b18de82fa0/participants/me"
+}

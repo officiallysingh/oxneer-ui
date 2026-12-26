@@ -1,11 +1,28 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
+import type { InvitationAnswer } from '../../_hooks/useInvitationAnswer';
 import type { ViewerState } from '../../_lib/viewer-state';
 import { AuctionActionPanel } from '../AuctionActionPanel';
 import { at, auctionWith, NOW } from '../../_testing/auction-fixture';
 
 const onJoin = jest.fn();
 const onOpenSteps = jest.fn();
+const accept = jest.fn();
+
+/** An invited person whose code the page knows, and who could decline. */
+const INVITATION: InvitationAnswer = {
+  knownCode: '482913',
+  accept,
+  isAccepting: false,
+  codeRefusal: null,
+  declining: {
+    decline: jest.fn(),
+    isDeclining: false,
+    isDeclined: false,
+    wasDeclinedBefore: false,
+    refusal: null,
+  },
+};
 
 function show(state: ViewerState, auction = auctionWith(), isJoining = false) {
   return render(
@@ -14,6 +31,7 @@ function show(state: ViewerState, auction = auctionWith(), isJoining = false) {
       state={state}
       onJoin={onJoin}
       isJoining={isJoining}
+      invitation={INVITATION}
       onOpenSteps={onOpenSteps}
     />,
   );
@@ -435,20 +453,33 @@ describe('the panel of the auction page', () => {
       expect(onJoin).not.toHaveBeenCalled();
     });
 
-    test('someone invited reads by when to accept, and is not offered to join', () => {
+    test('someone invited reads by when to accept, accepts or declines, and is not offered to join', () => {
       show({ kind: 'INVITED', acceptBy: at(1) });
 
       expect(panel()).toHaveTextContent('You are invited to this auction');
       expect(panel()).toHaveTextContent('Accept by');
-      expect(panel()).toHaveTextContent('with the code from the invitation email');
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(panel()).toHaveTextContent('to take part.');
+      expect(screen.getByRole('button', { name: 'Decline' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Join auction' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Accept invitation' }));
+
+      expect(accept).toHaveBeenCalledWith('482913');
+      expect(onJoin).not.toHaveBeenCalled();
     });
 
-    test('an invitation that names no expiry says how to accept without a time', () => {
+    test('an invitation that names no expiry says how to take part without a time', () => {
       show({ kind: 'INVITED', acceptBy: null });
 
-      expect(panel()).toHaveTextContent('Accept with the code from the invitation email.');
+      expect(panel()).toHaveTextContent('Accept the invitation to take part.');
       expect(panel()).not.toHaveTextContent('Accept by');
+    });
+
+    test('nobody but an invited person is offered to accept', () => {
+      show({ kind: 'CAN_JOIN', announced: true });
+
+      expect(screen.queryByRole('button', { name: 'Accept invitation' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
     });
 
     test('someone with steps open is told they take part, and opens the steps', () => {
@@ -469,6 +500,7 @@ describe('the panel of the auction page', () => {
           state={{ kind: 'STEPS_OPEN' }}
           onJoin={jest.fn()}
           isJoining={false}
+          invitation={INVITATION}
           onOpenSteps={null}
         />,
       );
@@ -544,12 +576,20 @@ describe('the panel of the auction page', () => {
       ['REVOKED', 'Your participation in this auction was revoked'],
       ['DECLINED', 'You declined the invitation to this auction'],
       ['EXPIRED', 'Your invitation to this auction has expired'],
-      ['CANCELLED', 'This invitation was cancelled'],
+      ['CANCELLED', 'Your invitation to this auction was cancelled'],
     ] as const)('an invitation that is %s says "%s" and offers nothing', (why, words) => {
       show({ kind: 'OUT', why, reason: null });
 
       expect(panel()).toHaveTextContent(words);
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('where the auctioneer can invite again, the panel says to ask for it', () => {
+      show({ kind: 'OUT', why: 'CANCELLED', reason: null });
+
+      expect(panel()).toHaveTextContent(
+        'To take part after all, ask the auctioneer to invite you again.',
+      );
     });
 
     test('a revoke is told with the auctioneer’s reason', () => {

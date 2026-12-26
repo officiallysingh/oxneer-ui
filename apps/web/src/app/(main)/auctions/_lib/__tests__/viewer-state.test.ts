@@ -9,6 +9,7 @@ import type {
 
 import {
   canBeEntered,
+  endingOf,
   invitationStatusOf,
   isEligible,
   lateEntryUntil,
@@ -471,5 +472,48 @@ describe('until when a running auction can still be entered', () => {
         AFTER_THE_START,
       ),
     ).toBeNull();
+  });
+});
+
+describe('how an invitation ended, by the record alone', () => {
+  const expiring = (status: OwnInvitationStatus, expiresAt: string): OwnParticipant => {
+    const invited = record(status);
+    return { ...invited, invitation: { ...invited.invitation!, expiresAt } };
+  };
+
+  it('nothing ended without a record, and while the person takes part or is invited', () => {
+    expect(endingOf(null, BEFORE_THE_START)).toBeNull();
+    expect(endingOf(record('NA'), BEFORE_THE_START)).toBeNull();
+    expect(endingOf(record('ACCEPTED'), BEFORE_THE_START)).toBeNull();
+    expect(endingOf(record('ANNOUNCED'), BEFORE_THE_START)).toBeNull();
+    expect(endingOf(expiring('INVITED', START), BEFORE_THE_START)).toBeNull();
+  });
+
+  it.each<OwnInvitationStatus>(['DECLINED', 'EXPIRED', 'CANCELLED'])(
+    'an invitation that is %s says so, without a reason',
+    (status) => {
+      expect(endingOf(record(status, {}, 'Not interested this time'), BEFORE_THE_START)).toEqual({
+        why: status,
+        reason: null,
+      });
+    },
+  );
+
+  it('a revoke carries the auctioneer’s reason', () => {
+    expect(endingOf(record('REVOKED', {}, 'Reason given'), BEFORE_THE_START)).toEqual({
+      why: 'REVOKED',
+      reason: 'Reason given',
+    });
+  });
+
+  it('an invitation past its time has expired, though the backend still calls it invited', () => {
+    expect(endingOf(expiring('INVITED', START), AFTER_THE_START)).toEqual({
+      why: 'EXPIRED',
+      reason: null,
+    });
+  });
+
+  it('an accepted invitation does not expire at the time it could be accepted until', () => {
+    expect(endingOf(expiring('ACCEPTED', START), AFTER_THE_START)).toBeNull();
   });
 });

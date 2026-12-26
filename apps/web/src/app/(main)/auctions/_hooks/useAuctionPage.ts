@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Auction, AuctionStatusName, OwnParticipant } from '@oxneer/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -11,7 +11,13 @@ import { P } from '@/lib/permissions';
 import { POLL } from '@/lib/polling';
 
 import { checklistOf, type Checklist } from '../_lib/step-checklist';
-import { viewerStateOf, type Viewer, type ViewerState } from '../_lib/viewer-state';
+import {
+  endingOf,
+  viewerStateOf,
+  type Ending,
+  type Viewer,
+  type ViewerState,
+} from '../_lib/viewer-state';
 import { isAuctionGone, publicAuctionQueries, type Reader } from './publicAuctionQueries';
 import { useReader } from './useReader';
 
@@ -21,9 +27,10 @@ export type AuctionPage =
   | { kind: 'LOADING' }
   /**
    * The backend does not show this auction to this person. `wasShown`: it did a moment ago, so
-   * the auction ended under the screen (or the person's invitation to it did).
+   * the auction ended under the screen (or the person's invitation to it did). `ending`: how
+   * their invitation or participation ended, where their own record says so.
    */
-  | { kind: 'GONE'; wasShown: boolean; isSignedIn: boolean }
+  | { kind: 'GONE'; wasShown: boolean; isSignedIn: boolean; ending: Ending | null }
   /** Nothing could be read. */
   | { kind: 'PROBLEM'; problem: unknown; readAgain: () => void }
   | {
@@ -57,15 +64,23 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     enabled: isKnown,
   });
   const status = auctionRead.data ? statusNameOf(auctionRead.data.status) : undefined;
+  const isGone = isAuctionGone(auctionRead.error);
   // An account that may not take part is refused its record: it has none to ask for.
   const hasRecordToRead = isKnown && viewer.mayTakePart;
   const ownRecord = publicAuctionQueries.ownRecord(auctionId, reader);
   const recordRead = useQuery({
     ...ownRecord,
     enabled: hasRecordToRead,
-    // Nothing changes a record once its auction has ended for good.
-    refetchInterval: status && isFinalStatus(status) ? false : ownRecord.refetchInterval,
+    // Nothing changes a record once its auction has ended for good, or is not shown any more.
+    refetchInterval:
+      isGone || (status && isFinalStatus(status)) ? false : ownRecord.refetchInterval,
   });
+  const wasShown = auctionRead.data !== undefined;
+  const waitsForWhyItWent = useRecordReadAgainOnceTheAuctionIsGone(
+    hasRecordToRead && isGone && wasShown,
+    auctionId,
+    reader,
+  );
   useRecordReadAgainWhenStatusMoves(status, auctionId, reader);
   useRecordReadOnceTheAuctionNamesThePerson(
     hasRecordToRead && recordRead.data === null && Boolean(auctionRead.data?.myInvitation),
@@ -76,8 +91,18 @@ export function useAuctionPage(auctionId: string): AuctionPage {
   const now = useNow(POLL.clock).getTime();
 
   const auction = auctionRead.data;
-  if (isAuctionGone(auctionRead.error)) {
-    return { kind: 'GONE', wasShown: auction !== undefined, isSignedIn: viewer.isSignedIn };
+  if (isGone) {
+    // The record says why, so the page waits for it: for its first read, and for the read after
+    // an auction went under the screen. A first read that failed is not waited for.
+    const waitsForTheFirstRead =
+      hasRecordToRead && recordRead.data === undefined && !recordRead.isError;
+    if (waitsForTheFirstRead || waitsForWhyItWent) return { kind: 'LOADING' };
+    return {
+      kind: 'GONE',
+      wasShown,
+      isSignedIn: viewer.isSignedIn,
+      ending: endingOf(recordRead.data ?? null, now),
+    };
   }
 
   const readAgain = () => {
@@ -126,6 +151,41 @@ function useRecordReadAgainWhenStatusMoves(
     const { queryKey } = publicAuctionQueries.ownRecord(auctionId, reader);
     void queryClient.invalidateQueries({ queryKey });
   }, [status, auctionId, reader, queryClient]);
+}
+
+/**
+ * A private auction is no longer shown to someone whose invitation to it ended: declined,
+ * cancelled, expired or revoked. The auction then goes under the page without a word, and the
+ * record, read once more, says which of them it was. A record read before the auction went says
+ * nothing of why it went, so this answers whether the page still waits for that one read.
+ *
+ * The record's reads are counted, not timed: once it was read after the auction went (or that
+ * read failed), a later refusal of the same auction asks for nothing more.
+ */
+function useRecordReadAgainOnceTheAuctionIsGone(
+  hasGoneUnderThePage: boolean,
+  auctionId: string,
+  reader: Reader,
+): boolean {
+  const queryClient = useQueryClient();
+  const { queryKey } = publicAuctionQueries.ownRecord(auctionId, reader);
+  const record = queryClient.getQueryState(queryKey);
+  const readsOfTheRecord = (record?.dataUpdateCount ?? 0) + (record?.errorUpdateCount ?? 0);
+  // How often the record had been read when the auction went; null while it is shown.
+  const [readsWhenItWent, setReadsWhenItWent] = useState<number | null>(null);
+  if (hasGoneUnderThePage && readsWhenItWent === null) setReadsWhenItWent(readsOfTheRecord);
+  if (!hasGoneUnderThePage && readsWhenItWent !== null) setReadsWhenItWent(null);
+  const isFromBefore =
+    hasGoneUnderThePage && readsOfTheRecord <= (readsWhenItWent ?? readsOfTheRecord);
+
+  useEffect(() => {
+    if (!isFromBefore) return;
+    void queryClient.invalidateQueries({
+      queryKey: publicAuctionQueries.ownRecord(auctionId, reader).queryKey,
+    });
+  }, [isFromBefore, auctionId, reader, queryClient]);
+
+  return isFromBefore;
 }
 
 /**

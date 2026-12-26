@@ -213,11 +213,17 @@ describe('useAuctionPage', () => {
       const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
 
       await waitFor(() =>
-        expect(result.current).toEqual({ kind: 'GONE', wasShown: false, isSignedIn: false }),
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: false,
+          isSignedIn: false,
+          ending: null,
+        }),
       );
+      expect(readRecord).not.toHaveBeenCalled();
     });
 
-    it('is gone for someone signed in whatever their record says', async () => {
+    it('is gone for someone signed in, with what their record says of their invitation', async () => {
       signIn('bela');
       readAuction.mockRejectedValue(NOT_FOUND);
       readRecord.mockResolvedValue(recordWith('CANCELLED'));
@@ -225,8 +231,237 @@ describe('useAuctionPage', () => {
       const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
 
       await waitFor(() =>
-        expect(result.current).toEqual({ kind: 'GONE', wasShown: false, isSignedIn: true }),
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: false,
+          isSignedIn: true,
+          ending: { why: 'CANCELLED', reason: null },
+        }),
       );
+    });
+
+    it('waits for the record before it says why: the auction’s refusal comes first', async () => {
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      let answerRecord!: (record: ReturnType<typeof recordWith>) => void;
+      readRecord.mockReturnValue(new Promise((resolve) => (answerRecord = resolve)));
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await waitFor(() => expect(readAuction).toHaveBeenCalled());
+      await act(async () => {});
+
+      expect(result.current).toEqual({ kind: 'LOADING' });
+
+      await act(async () => answerRecord(recordWith('DECLINED')));
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({ kind: 'GONE', ending: { why: 'DECLINED' } }),
+      );
+    });
+
+    it('is gone without a reason where the record could not be read, and does not wait for it', async () => {
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockRejectedValue(UNREACHABLE);
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+
+      await waitFor(() =>
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: false,
+          isSignedIn: true,
+          ending: null,
+        }),
+      );
+    });
+
+    it('someone with no record is told nothing of an invitation', async () => {
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(null);
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+
+      await waitFor(() => expect(result.current).toMatchObject({ kind: 'GONE', ending: null }));
+    });
+
+    it('an invitation past its time has expired, though the record still says invited', async () => {
+      jest.useFakeTimers({ now: NOW });
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      const invited = recordWith('INVITED');
+      readRecord.mockResolvedValue({
+        ...invited,
+        invitation: { ...invited.invitation!, expiresAt: at(-1) },
+      });
+
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          kind: 'GONE',
+          ending: { why: 'EXPIRED', reason: null },
+        }),
+      );
+    });
+
+    it('when it goes under the page, the record is read once more and says why', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(
+        auctionWith({ myInvitation: { status: { INVITED: 'Invited' }, expiresAt: at(1) } }),
+      );
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      const { result } = await shownPage();
+      expect(readRecord).toHaveBeenCalledTimes(1);
+
+      // The auctioneer cancels the invitation: the auction is not shown at its next read.
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(recordWith('CANCELLED'));
+      await act(() =>
+        client.refetchQueries({ queryKey: publicAuctionQueries.detail('a1', 'bela').queryKey }),
+      );
+
+      await waitFor(() =>
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: true,
+          isSignedIn: true,
+          ending: { why: 'CANCELLED', reason: null },
+        }),
+      );
+      expect(readRecord).toHaveBeenCalledTimes(2);
+    });
+
+    it('never says "has ended" on the word of a record read before the auction went', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(
+        auctionWith({ myInvitation: { status: { INVITED: 'Invited' }, expiresAt: at(1) } }),
+      );
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      const { result } = await shownPage();
+      const seen: string[] = [];
+
+      readAuction.mockRejectedValue(NOT_FOUND);
+      let answerRecord!: (record: ReturnType<typeof recordWith>) => void;
+      readRecord.mockReturnValue(new Promise((resolve) => (answerRecord = resolve)));
+      await act(() =>
+        client.refetchQueries({ queryKey: publicAuctionQueries.detail('a1', 'bela').queryKey }),
+      );
+      await waitFor(() => expect(readRecord).toHaveBeenCalledTimes(2));
+      seen.push(result.current.kind);
+      await act(async () => answerRecord(recordWith('DECLINED')));
+      await waitFor(() => expect(result.current.kind).toBe('GONE'));
+
+      expect(seen).toEqual(['LOADING']);
+      expect(result.current).toMatchObject({ ending: { why: 'DECLINED' } });
+    });
+
+    it('once it has said why the auction went, a later refusal of the same auction changes nothing: no wait, no read of the record', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(
+        auctionWith({ myInvitation: { status: { INVITED: 'Invited' }, expiresAt: at(1) } }),
+      );
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      const seen: string[] = [];
+      const view = renderHook(
+        () => {
+          const page = useAuctionPage('a1');
+          seen.push(page.kind);
+          return page;
+        },
+        { wrapper },
+      );
+      await waitFor(() => expect(view.result.current.kind).toBe('SHOWN'));
+      readAuction.mockRejectedValue(NOT_FOUND);
+      const auctionKey = publicAuctionQueries.detail('a1', 'bela').queryKey;
+      await act(() => client.refetchQueries({ queryKey: auctionKey }));
+      await waitFor(() => expect(view.result.current.kind).toBe('GONE'));
+      await waitFor(() => expect(readRecord).toHaveBeenCalledTimes(2));
+      seen.length = 0;
+
+      // The window is looked at again, later: the auction is asked for once more, and refused once more.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      await act(() => client.refetchQueries({ queryKey: auctionKey }));
+      // What the page would do about it, it would do within these moments.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
+      expect(readAuction).toHaveBeenCalledTimes(3);
+      expect(seen).not.toContain('LOADING');
+      expect(view.result.current.kind).toBe('GONE');
+      expect(readRecord).toHaveBeenCalledTimes(2);
+    });
+
+    it('when the record cannot be read again, the page says that the auction is gone and does not wait', async () => {
+      signIn('bela');
+      readAuction.mockResolvedValue(
+        auctionWith({ myInvitation: { status: { INVITED: 'Invited' }, expiresAt: at(1) } }),
+      );
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      const { result } = await shownPage();
+
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockRejectedValue(UNREACHABLE);
+      await act(() =>
+        client.refetchQueries({ queryKey: publicAuctionQueries.detail('a1', 'bela').queryKey }),
+      );
+
+      await waitFor(() =>
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: true,
+          isSignedIn: true,
+          ending: null,
+        }),
+      );
+    });
+
+    it('an auction that came back and goes a second time has its record read again', async () => {
+      signIn('bela');
+      const invitedTo = auctionWith({
+        myInvitation: { status: { INVITED: 'Invited' }, expiresAt: at(1) },
+      });
+      const auctionKey = publicAuctionQueries.detail('a1', 'bela').queryKey;
+      readAuction.mockResolvedValue(invitedTo);
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      const { result } = await shownPage();
+      // Cancelled: the auction goes, and the record says why.
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(recordWith('CANCELLED'));
+      await act(() => client.refetchQueries({ queryKey: auctionKey }));
+      await waitFor(() =>
+        expect(result.current).toMatchObject({ kind: 'GONE', ending: { why: 'CANCELLED' } }),
+      );
+      // Invited again: the auction is shown again.
+      readAuction.mockResolvedValue(invitedTo);
+      readRecord.mockResolvedValue(recordWith('INVITED'));
+      await act(() => client.refetchQueries({ queryKey: publicAuctionQueries.all }));
+      await waitFor(() => expect(result.current.kind).toBe('SHOWN'));
+      const readsBefore = readRecord.mock.calls.length;
+
+      // And declined by the person in another window: it goes again, for another reason.
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(recordWith('DECLINED'));
+      await act(() => client.refetchQueries({ queryKey: auctionKey }));
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({ kind: 'GONE', ending: { why: 'DECLINED' } }),
+      );
+      expect(readRecord).toHaveBeenCalledTimes(readsBefore + 1);
+    });
+
+    it('the record behind a page that shows no auction is not read again and again', async () => {
+      jest.useFakeTimers({ now: NOW });
+      signIn('bela');
+      readAuction.mockRejectedValue(NOT_FOUND);
+      readRecord.mockResolvedValue(recordWith('REVOKED'));
+      const { result } = renderHook(() => useAuctionPage('a1'), { wrapper });
+      await waitFor(() => expect(result.current.kind).toBe('GONE'));
+      const readsOfTheRecord = readRecord.mock.calls.length;
+
+      await act(() => jest.advanceTimersByTimeAsync(POLL.steps * 3));
+
+      expect(readRecord).toHaveBeenCalledTimes(readsOfTheRecord);
     });
 
     it('is known to have ended when the page showed it until now', async () => {
@@ -237,7 +472,12 @@ describe('useAuctionPage', () => {
       await act(() => client.refetchQueries({ queryKey: publicAuctionQueries.all }));
 
       await waitFor(() =>
-        expect(result.current).toEqual({ kind: 'GONE', wasShown: true, isSignedIn: false }),
+        expect(result.current).toEqual({
+          kind: 'GONE',
+          wasShown: true,
+          isSignedIn: false,
+          ending: null,
+        }),
       );
     });
   });

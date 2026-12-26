@@ -2,6 +2,7 @@
  * The auction page (K): what one auction is to the person who looks at it. Every state is made on
  * the real backend, by the seed and by the calls a participant and an auctioneer make.
  */
+import { inviteParticipant } from '@oxneer/api';
 import type { Page } from '@playwright/test';
 
 import {
@@ -13,7 +14,6 @@ import {
   join,
   revoke,
   stepRows,
-  tellAbout,
 } from './40-support';
 import { expect, test } from './support/fixtures';
 import { SEEDABLE_STATUSES, type SeedableStatus } from './support/seed';
@@ -252,7 +252,8 @@ test('someone only told about the auction is not registered: they are offered to
   const auction = await seed.auction('PUBLISHED');
   const { session: auctioneer } = await seed.auctioneer();
   const told = await newParticipant('Tara');
-  await tellAbout(auctioneer, auction.id, told.username);
+  // A notice of a public auction, which is no participation.
+  await inviteParticipant(auctioneer.api, auction.id, { loginName: told.username });
   await browseAs(told.session);
 
   await page.goto(auctionPagePath(auction.id));

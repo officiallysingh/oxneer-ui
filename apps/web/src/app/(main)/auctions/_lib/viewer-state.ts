@@ -122,6 +122,36 @@ function isEndedInvitation(status: OwnInvitationStatus | null): status is EndedI
   return status !== null && ENDED_INVITATIONS.includes(status);
 }
 
+/** How an invitation or a participation ended. `reason` is the auctioneer's, for a revoke. */
+export interface Ending {
+  why: EndedInvitation;
+  reason: string | null;
+}
+
+/** The comment of a record is the auctioneer's reason after a revoke; after a decline it is the person's own. */
+function endingWith(why: EndedInvitation, record: OwnParticipant | null): Ending {
+  const reason = why === 'REVOKED' ? (record?.invitation?.comments ?? null) : null;
+  return { why, reason };
+}
+
+/**
+ * How the person's invitation or participation ended, by their record alone; null while it
+ * stands, and without a record. This is what is left to say where the auction itself is not
+ * shown any more: a private auction is shown to nobody whose invitation is over.
+ *
+ * An invitation that was not answered in time reads `INVITED` until the backend's hourly
+ * housekeeping calls it `EXPIRED`, so until then its time says that it has expired.
+ */
+export function endingOf(record: OwnParticipant | null, now: number): Ending | null {
+  const invitation = record?.invitation;
+  if (!invitation) return null;
+
+  const status = nameOf(invitation.status);
+  if (isEndedInvitation(status)) return endingWith(status, record);
+  const isPastItsTime = invitation.expiresAt ? Date.parse(invitation.expiresAt) < now : false;
+  return status === 'INVITED' && isPastItsTime ? endingWith('EXPIRED', record) : null;
+}
+
 /** What the person who does not take part (yet) can do about an auction that can be entered. */
 function stateOfNewcomer(
   auction: Auction,
@@ -155,9 +185,7 @@ export function viewerStateOf(
   }
 
   const status = invitationStatusOf(auction, record);
-  if (isEndedInvitation(status)) {
-    return { kind: 'OUT', why: status, reason: record?.invitation?.comments ?? null };
-  }
+  if (isEndedInvitation(status)) return { kind: 'OUT', ...endingWith(status, record) };
 
   const isLive = auctionStatus === 'LIVE';
   if (isEligible(auction, record)) return { kind: isLive ? 'LIVE' : 'READY' };

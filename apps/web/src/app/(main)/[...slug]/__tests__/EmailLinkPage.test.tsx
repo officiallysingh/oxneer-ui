@@ -28,12 +28,22 @@ jest.mock('@/hooks/useSession', () => ({
   }),
 }));
 
-const declineCard = jest.fn();
-jest.mock('@/components/common/auction/InvitationActionCard', () => ({
-  InvitationActionCard: (props: unknown) => {
-    declineCard(props);
-    return <p>The decline card</p>;
-  },
+const decline = jest.fn();
+const declining = {
+  decline,
+  isDeclining: false,
+  isDeclined: false,
+  wasDeclinedBefore: false,
+  refusal: null as string | null,
+};
+const useDeclineInvitation = jest.fn((auctionId: string, proof: unknown) => {
+  void auctionId;
+  void proof;
+  return declining;
+});
+jest.mock('../../auctions/_hooks/useDeclineInvitation', () => ({
+  useDeclineInvitation: (auctionId: string, proof: unknown) =>
+    useDeclineInvitation(auctionId, proof),
 }));
 
 const segmentsOf = (path: string) => Buffer.from(path, 'utf8').toString('base64').split('/');
@@ -55,7 +65,14 @@ const slot = (name: string) => document.querySelector(`[data-slot="${name}"]`);
 
 beforeEach(() => {
   replace.mockReset();
-  declineCard.mockReset();
+  decline.mockReset();
+  useDeclineInvitation.mockClear();
+  Object.assign(declining, {
+    isDeclining: false,
+    isDeclined: false,
+    wasDeclinedBefore: false,
+    refusal: null,
+  });
   refresh.mockReset();
   session.isSignedIn = true;
   session.isLoading = false;
@@ -185,18 +202,71 @@ test('a session that could not be read sends nobody to the sign-in: it is said, 
 });
 
 describe('declining an invitation', () => {
-  test('needs no sign-in: the card is shown where the link lands, with the address and the code', async () => {
+  const DECLINE_LINK = '/auctions/invitations/a1/indu@oxneer.test/482913/decline';
+
+  test('needs no sign-in: the page asks for the reason where the link lands, and names the invited address', async () => {
     session.isSignedIn = false;
 
-    await land('/auctions/invitations/a1/indu@oxneer.test/482913/decline');
+    await land(DECLINE_LINK);
 
-    expect(screen.getByText('The decline card')).toBeInTheDocument();
-    expect(declineCard).toHaveBeenCalledWith({
-      auctionId: 'a1',
-      auction: null,
-      link: { action: 'decline', emailId: 'indu@oxneer.test', code: '482913' },
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Decline this invitation?' }),
+    ).toBeInTheDocument();
+    expect(slot('email-link-decline')).toHaveTextContent('indu@oxneer.test');
+    expect(useDeclineInvitation).toHaveBeenCalledWith('a1', {
+      emailId: 'indu@oxneer.test',
+      code: '482913',
     });
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  test('the reason is sent as the decline, and no other way leads out of the page', async () => {
+    await land(DECLINE_LINK);
+
+    fireEvent.change(screen.getByLabelText(/Why you decline/), {
+      target: { value: 'Not interested this time' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Decline invitation' }));
+
+    expect(decline).toHaveBeenCalledWith('Not interested this time');
+    expect(screen.queryByRole('button', { name: 'Keep the invitation' })).not.toBeInTheDocument();
+  });
+
+  test('a refusal is said on the page, which keeps the reason', async () => {
+    declining.refusal =
+      'This invitation can no longer be declined: it was accepted, or it has ended.';
+
+    await land(DECLINE_LINK);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This invitation can no longer be declined',
+    );
+    expect(slot('email-link-declined')).toBeNull();
+  });
+
+  test('once declined, the page says so and offers the auctions', async () => {
+    declining.isDeclined = true;
+
+    await land(DECLINE_LINK);
+
+    expect(
+      screen.getByRole('heading', { name: 'You declined the invitation' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('The auctioneer has been told.');
+    expect(screen.getByRole('link', { name: 'Browse auctions' })).toHaveAttribute('href', '/');
+    expect(screen.queryByLabelText(/Why you decline/)).not.toBeInTheDocument();
+  });
+
+  test('an invitation declined before says that, and asks for no reason', async () => {
+    declining.isDeclined = true;
+    declining.wasDeclinedBefore = true;
+
+    await land(DECLINE_LINK);
+
+    expect(
+      screen.getByRole('heading', { name: 'This invitation was declined already' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Why you decline/)).not.toBeInTheDocument();
   });
 });
 

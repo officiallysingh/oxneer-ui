@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/accept",
+  "status": 409,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#invalid-invitation-status-to-accept",
+    "status": 409,
+    "instance": "/api/v1/auctions/6b2fae9b847646b18de82fa0/invitations/accept",
+    "method": "POST",
+    "code": "invalid-invitation-status-to-accept",
+    "title": "Conflict",
+    "detail": "Invalid invitation Status: DECLINED to accept the invitation",
+    "timestamp": "2026-12-26T17:40:04.55795+05:30",
+    "traceId": "6287060185178050c28572f4bb4e0b33"
+  }
+}

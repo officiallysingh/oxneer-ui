@@ -1,0 +1,65 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2fae9b847646b18de82fa0/participants/me",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2fae9b847646b18de82fdb",
+    "auctionId": "6b2fae9b847646b18de82fa0",
+    "emailId": "e2e_invitee.efjcaide@oxneer.test",
+    "username": "e2e_invitee.efjcaide",
+    "mobileNo": null,
+    "userDeleted": false,
+    "name": "Indu Invitee",
+    "profilePictureUrl": "/api/v1/auctions/6b2fae9b847646b18de82fa0/participants/6b2fae9b847646b18de82fdb/picture",
+    "alias": "Penney Armstrong",
+    "avatarUrl": "/api/v1/auctions/avatars/avatar-1",
+    "bankDetail": null,
+    "invitation": {
+      "code": "962136",
+      "comments": null,
+      "count": 1,
+      "expiresAt": "2026-12-26T18:40:03.207+05:30",
+      "issuedAt": "2026-12-26T17:40:03.371+05:30",
+      "status": {
+        "INVITED": "Invited"
+      },
+      "statusChangedAt": "2026-12-26T17:40:03.371+05:30",
+      "validity": "PT59M59.836S"
+    },
+    "stepProgress": [
+      {
+        "duplicatePayment": null,
+        "evidence": null,
+        "history": [
+          {
+            "action": {
+              "OPENED": "Opened"
+            },
+            "from": null,
+            "to": {
+              "PENDING": "Pending"
+            },
+            "actedAt": "2026-12-26T17:40:03.371+05:30",
+            "actor": "e2e_auctioneer.zuuxnjvw",
+            "onBehalf": false,
+            "reason": null,
+            "evidence": null
+          }
+        ],
+        "latePayment": null,
+        "openedAt": "2026-12-26T17:40:03.371+05:30",
+        "rejectionReason": null,
+        "state": {
+          "PENDING": "Pending"
+        },
+        "stepId": "6b2fae9b847646b18de82fac",
+        "stepType": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "updatedAt": "2026-12-26T17:40:03.371+05:30"
+      }
+    ],
+    "existingUser": true
+  }
+}

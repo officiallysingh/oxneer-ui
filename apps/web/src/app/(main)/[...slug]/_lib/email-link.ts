@@ -5,6 +5,8 @@
  */
 import { ROUTES } from '@/lib/routes';
 
+import { auctionPageWith } from '../../auctions/_lib/invitation-answer';
+
 export type EmailLink =
   /** The auction's page: every auction email to a participant. */
   | { kind: 'AUCTION'; auctionId: string }
@@ -104,9 +106,6 @@ export function emailLinkOf(segments: readonly string[]): EmailLink {
   return DAMAGED;
 }
 
-/** The query parameter of the auction page that carries the code of an invitation email. */
-export const INVITATION_CODE_PARAM = 'invitation';
-
 /** A link that leads to a page of this app, for someone who is signed in. */
 export type LinkToAPage = Extract<
   EmailLink,
@@ -117,9 +116,9 @@ export type LinkToAPage = Extract<
 export function pageOf(link: LinkToAPage): string {
   switch (link.kind) {
     case 'AUCTION':
-      return `/auctions/${link.auctionId}`;
+      return auctionPageWith(link.auctionId, null);
     case 'ACCEPT_INVITATION':
-      return `/auctions/${link.auctionId}?${INVITATION_CODE_PARAM}=${link.code}`;
+      return auctionPageWith(link.auctionId, link.code);
     case 'AUCTION_ADMIN':
       return `${ROUTES.admin}/auctions/${link.auctionId}/view${adminQueryOf(link)}`;
   }

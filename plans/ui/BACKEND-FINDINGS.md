@@ -1056,6 +1056,24 @@ Found by lane 40 against the backend the main checkout runs (`http://localhost:8
 - **meanwhile:** nothing on the UI's side: the landing route follows `/auctions/{auctionId}` as soon as a mail carries it.
 - **status:** open
 
+### BF-40-13
+
+- **found:** 2026-12-26, T40-05, with a private auction whose invitations stand for 25 seconds (a mandatory step due that long from the invitation). Three things about an invitation past its `expiresAt`. (1) participant.md, "Accepting a private invitation", says of `invitation-expired`: "ask the auctioneer to invite you again", and the brief's accept refusals (K) repeat it. Seen: after that time `POST /api/v1/auctions/{id}/invitations` answers 409 `invite-too-late` for the same person and for anyone else ("Invitations are sent only until …, when the first mandatory pre-auction step is due or, without one, the auction can no longer be entered"), as the brief's own section on inviting says ("an expired one can't"). (2) `POST /api/v1/auctions/{id}/invitations/decline` answers 200 for such an invitation, and the person's record then reads `DECLINED` with the comment; participant.md names `invalid-invitation-status-to-decline` (409) for "accepted, expired". (3) Until the hourly housekeeping the person's own record (`GET …/participants/me`) reads `INVITED` with an `expiresAt` in the past, while `GET …/visible` already answers 404; participant.md says this of `/visible` only (`packages/api/src/auction-public/__tests__/answers/own-participant-200-invited-expired.json`, `invitation-accept-409-expired.json`).
+- **kind:** two documents that disagree with each other and with the backend (1); the backend differs from its document (2); a document that is silent (3).
+- **change:** (1) in participant.md and the brief, say of `invitation-expired` that nothing can be done: invitations to that auction are no longer sent. (2) Refuse a decline past `expiresAt` (with `invitation-expired`), or say in participant.md that it is taken until the housekeeping. (3) Say in participant.md that the own record reads `INVITED` until the housekeeping and that `expiresAt` decides, or answer `EXPIRED` from the moment it has passed.
+- **why:** (1) a page built from the document sends the person to ask for what the auctioneer cannot do. (2) The auctioneer's list shows "Declined" with a comment for an invitation that had run out. (3) A client that trusts the status alone shows "invited" for an auction it cannot open.
+- **meanwhile:** the page says "Your invitation to this auction has expired. Invitations to this auction are no longer sent." and reads an `INVITED` past its `expiresAt` as expired (`endingOf` in `apps/web/src/app/(main)/auctions/_lib/viewer-state.ts`); the decline page shows what the backend answers.
+- **status:** open
+
+### BF-40-14
+
+- **found:** 2026-12-26, T40-05, building the page the decline link of an invitation mail lands on (brief Q: "a small page, no sign-in: comment and Decline"). No call gives someone who is not signed in anything about the invitation the link names: `GET /api/v1/auctions/{id}/visible` answers 404 for a private auction, and only `POST …/invitations/decline` itself reads the address and the code. So the page cannot name the auction that is declined (the mail does, the page does not), and it learns that the invitation was cancelled, sent again, accepted or declined before only after the person has written a reason and sent it.
+- **kind:** a screen needs something no call gives.
+- **change:** a read for the link's holder, proven as the decline is: for instance `GET /api/v1/auctions/{id}/invitations/{emailId}/{code}`, answering the auction's title, its start and the invitation's status and `expiresAt`, and `invitation-code-wrong` for anything that does not match (one answer, as on the decline).
+- **why:** a person who declines should read what they decline, and should not be asked for a reason that is then refused.
+- **meanwhile:** the page names the invited address ("You were invited to an auction on Oxneer at …") and says each refusal in its own sentence once the decline is sent (`declineRefusalOf` in `apps/web/src/app/(main)/auctions/_lib/decline-invitation.ts`). Nothing is blocked.
+- **status:** open
+
 ## Track 50
 
 Found against the backend the main checkout runs (`http://localhost:8090`), from 2026-12-26 on.

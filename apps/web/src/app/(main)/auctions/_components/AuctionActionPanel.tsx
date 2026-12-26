@@ -21,15 +21,18 @@ import { Button, cn } from '@oxneer/ui';
 
 import { browseTimingOf, TIMING_LABEL } from '@/components/common/auction/browse-timing';
 import { BrowseTimingValue } from '@/components/common/auction/BrowseTimingValue';
+import { Countdown } from '@/components/common/Countdown';
 import { wordsOf, type DirectionWords } from '@/components/common/auction/direction-words';
 import { PublicStatusBadge } from '@/components/common/auction/PublicStatusBadge';
 import { DateTime } from '@/components/common/DateTime';
 import { Money } from '@/components/common/Money';
 import { useNow } from '@/hooks/useNow';
 import { statusNameOf } from '@/lib/auction/status';
+import { POLL } from '@/lib/polling';
 import { signInUrl } from '@/lib/routes';
 
-import type { EndedInvitation, ViewerState } from '../_lib/viewer-state';
+import { panelPriceOf } from '../_lib/panel-price';
+import { lateEntryUntil, type EndedInvitation, type ViewerState } from '../_lib/viewer-state';
 
 interface AuctionActionPanelProps {
   auction: Auction;
@@ -74,16 +77,11 @@ export function AuctionActionPanel({
         </dl>
       </div>
 
-      <dl className="border-b border-border p-5">
-        <dt className="text-xs text-muted-foreground">{words.openingPrice}</dt>
-        <dd className="mt-1 font-display text-xl font-semibold text-foreground">
-          <Money amount={auction.unit?.openingPrice} currency={auction.settings.currency} />
-        </dd>
-      </dl>
+      <PanelPrice auction={auction} words={words} />
 
       <div className="p-5" aria-live="polite">
         <PanelAction
-          auctionId={auction.id ?? ''}
+          auction={auction}
           state={state}
           words={words}
           onJoin={onJoin}
@@ -127,8 +125,49 @@ function PanelTiming({ auction }: { auction: Auction }) {
   );
 }
 
+/**
+ * The price: what the auction opens at, and while it takes offers the price now. A sealed auction
+ * shows none, since nobody sees an offer until the close.
+ */
+function PanelPrice({ auction, words }: { auction: Auction; words: DirectionWords }) {
+  const price = panelPriceOf(auction);
+  const currency = auction.settings.currency;
+
+  if (price.kind === 'SEALED') {
+    return (
+      <div data-slot="panel-price" data-kind="SEALED" className="border-b border-border p-5">
+        <p className="text-xs text-muted-foreground">Sealed {words.offer}s</p>
+        <p className="mt-1 text-sm text-foreground">
+          No price is shown: the {words.offer}s are opened together at the close.
+        </p>
+      </div>
+    );
+  }
+
+  const label = {
+    OPENING: words.openingPrice,
+    STANDING: words.standingPrice,
+    CLOCK: 'Price now',
+  }[price.kind];
+
+  return (
+    <dl data-slot="panel-price" data-kind={price.kind} className="border-b border-border p-5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-display text-xl font-semibold text-foreground">
+        <Money amount={price.amount} currency={currency} />
+      </dd>
+      {price.kind === 'CLOCK' && price.nextPrice !== null && price.nextChangeAt && (
+        <dd data-slot="panel-next-price" className="mt-1 text-xs text-muted-foreground">
+          Moves to <Money amount={price.nextPrice} currency={currency} /> in{' '}
+          <Countdown to={price.nextChangeAt} ended="a moment" />
+        </dd>
+      )}
+    </dl>
+  );
+}
+
 interface PanelActionProps {
-  auctionId: string;
+  auction: Auction;
   state: ViewerState;
   words: DirectionWords;
   onJoin: () => void;
@@ -137,20 +176,13 @@ interface PanelActionProps {
 }
 
 /** The next thing to do for each state of the viewer, or what there is to know instead. */
-function PanelAction({
-  auctionId,
-  state,
-  words,
-  onJoin,
-  isJoining,
-  onOpenSteps,
-}: PanelActionProps) {
+function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: PanelActionProps) {
   switch (state.kind) {
     case 'VISITOR':
       return (
         <div className="space-y-2">
           <Button asChild size="lg" className="w-full">
-            <Link href={signInUrl(`/auctions/${auctionId}`)}>
+            <Link href={signInUrl(`/auctions/${auction.id ?? ''}`)}>
               <LogIn aria-hidden />
               Sign in to join
             </Link>
@@ -158,6 +190,7 @@ function PanelAction({
           <p className="text-center text-xs text-muted-foreground">
             You’ll come back here after signing in.
           </p>
+          <StillOpenUntil auction={auction} />
         </div>
       );
     case 'CAN_JOIN':
@@ -170,6 +203,7 @@ function PanelAction({
             {isJoining ? <Loader2 className="animate-spin" aria-hidden /> : <Gavel aria-hidden />}
             {isJoining ? 'Joining…' : 'Join auction'}
           </Button>
+          <StillOpenUntil auction={auction} />
         </div>
       );
     case 'INVITED':
@@ -249,6 +283,22 @@ function PanelAction({
     case 'NOT_PUBLISHED':
       return <PanelNote icon={Info} title="This auction is not open yet" />;
   }
+}
+
+/**
+ * A running auction that still takes entries says until when. The backend decides at the click;
+ * this only tells the person how long they have.
+ */
+function StillOpenUntil({ auction }: { auction: Auction }) {
+  const now = useNow(POLL.clock).getTime();
+  const until = lateEntryUntil(auction, now);
+  if (!until) return null;
+
+  return (
+    <p data-slot="late-entry" className="text-center text-xs text-muted-foreground">
+      You can still join until <DateTime value={until} auctionZone={auction.settings.timeZone} />.
+    </p>
+  );
 }
 
 const OUT_IN_WORDS: Record<EndedInvitation, string> = {

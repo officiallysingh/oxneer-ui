@@ -72,6 +72,16 @@ export function canBeEntered(auction: EnterableAuction, now: number): boolean {
 }
 
 /**
+ * Until when a running auction can still be entered, where the auctioneer lets people enter after
+ * the start: "You can still join until …". Nothing before the start, when no time presses yet,
+ * and nothing once the entry has closed.
+ */
+export function lateEntryUntil(auction: EnterableAuction, now: number): string | null {
+  if (statusNameOf(auction.status) !== 'LIVE') return null;
+  return canBeEntered(auction, now) ? (auction.entryClosesAt ?? null) : null;
+}
+
+/**
  * How the person stands to the auction: the status of their record's invitation, else the one
  * the auction's own view names. The view leaves a revoked participation out, the record has it.
  */

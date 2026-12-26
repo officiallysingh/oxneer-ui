@@ -11,6 +11,7 @@ import {
   canBeEntered,
   invitationStatusOf,
   isEligible,
+  lateEntryUntil,
   viewerStateOf,
   type Viewer,
 } from '../viewer-state';
@@ -432,4 +433,38 @@ describe('the state of the person who looks at an auction', () => {
       });
     },
   );
+});
+
+describe('until when a running auction can still be entered', () => {
+  test('is the instant its entry closes, while that has not passed', () => {
+    const live = auction({ status: 'LIVE', entryClosesAt: LATE_ENTRY_CLOSES });
+
+    expect(lateEntryUntil(live, AFTER_THE_START)).toBe(LATE_ENTRY_CLOSES);
+    expect(lateEntryUntil(live, Date.parse(LATE_ENTRY_CLOSES))).toBe(LATE_ENTRY_CLOSES);
+  });
+
+  test('is nothing once the entry has closed', () => {
+    const live = auction({ status: 'LIVE', entryClosesAt: LATE_ENTRY_CLOSES });
+
+    expect(lateEntryUntil(live, Date.parse(LATE_ENTRY_CLOSES) + 1)).toBeNull();
+    expect(lateEntryUntil(auction({ status: 'LIVE' }), AFTER_THE_START)).toBeNull();
+  });
+
+  test('is nothing before the start: no time presses yet', () => {
+    const published = auction({ status: 'PUBLISHED', entryClosesAt: LATE_ENTRY_CLOSES });
+
+    expect(lateEntryUntil(published, BEFORE_THE_START)).toBeNull();
+  });
+
+  test('is nothing for an auction that names no such instant, or that is over', () => {
+    expect(
+      lateEntryUntil(auction({ status: 'LIVE', entryClosesAt: null }), AFTER_THE_START),
+    ).toBeNull();
+    expect(
+      lateEntryUntil(
+        auction({ status: 'CLOSED', entryClosesAt: LATE_ENTRY_CLOSES }),
+        AFTER_THE_START,
+      ),
+    ).toBeNull();
+  });
 });

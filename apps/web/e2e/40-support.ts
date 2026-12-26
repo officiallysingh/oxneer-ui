@@ -1,16 +1,23 @@
 /** What the specs of track 40 share: auctions the seed has no recipe for, and the browse grid. */
 import {
+  addPolicy,
   filesOfListing,
   getAuction,
+  isKind,
   publishAuction,
+  reschedule,
+  setOfferRules,
+  setSchedule,
   updateAuction,
   uploadFile,
   type AuctionChange,
+  type OfferRulesInput,
 } from '@oxneer/api';
 import type { Locator, Page } from '@playwright/test';
 
 import { ONE_DOT_PNG } from './support/pictures';
 import type { Seed, SeededAuction } from './support/seed';
+import { statusOfSeeded } from './support/seed/auctions';
 import type { ApiSession } from './support/session';
 
 /** The bytes of a picture given as a `data:` address. */
@@ -63,6 +70,129 @@ export async function publishedAuctionWith(
   return { ...scheduled, status: 'PUBLISHED' };
 }
 
+/** A clock that ends at its first acceptance: from the opening price down 100 every ten seconds. */
+export const FALLING_CLOCK: OfferRulesInput = {
+  protocol: {
+    mechanism: 'CLOCKED',
+    format: 'FIRST_ACCEPTANCE',
+    onThreshold: 'HOLD',
+    participantVisibility: 'HIDDEN',
+    offerVisibility: 'RANK',
+  },
+  priceProgressionPolicy: {
+    type: 'PRICE_PROGRESSION_POLICY',
+    name: 'Clock',
+    policies: [
+      {
+        type: 'CLOCK_BASED_PRICE_CHANGE_POLICY',
+        name: 'Clock rule 1',
+        order: 1,
+        windowDuration: 'PT0S',
+        basis: 'AMOUNT_BASED',
+        value: 100,
+        duration: 'PT10S',
+        thresholdPrice: 9000,
+      },
+    ],
+  },
+};
+
+/** Sealed offers, opened together at the close. */
+export const SEALED_OFFERS: OfferRulesInput = {
+  protocol: { mechanism: 'SEALED', participantVisibility: 'HIDDEN', offerVisibility: 'RANK' },
+  sealedOfferPolicy: { type: 'SEALED_OFFER_POLICY', revisions: 1, improvingOnly: true },
+};
+
+const STARTS_IN_MS = 8_000;
+const LOOK_AGAIN_AFTER_MS = 1_000;
+const GIVE_UP_AFTER_MS = 40_000;
+
+async function untilLive(auctioneer: ApiSession, auctionId: string): Promise<void> {
+  const giveUpAt = Date.now() + GIVE_UP_AFTER_MS;
+  while ((await statusOfSeeded(auctioneer, auctionId)) !== 'LIVE') {
+    if (Date.now() > giveUpAt) throw new Error(`The auction ${auctionId} did not become live.`);
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_AFTER_MS));
+  }
+}
+
+const startsSoon = (): string => new Date(Date.now() + STARTS_IN_MS).toISOString();
+
+/**
+ * A LIVE auction that people can enter until its close: the auctioneer chose so at publishing.
+ * The seed's own live auction closes its entry at the start. It takes open offers for an hour and
+ * asks one step before it, the terms; nobody has joined it.
+ */
+export async function liveAuctionStillOpen(seed: Seed): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const scheduled = await seed.auction('SCHEDULED');
+  const { etag } = await getAuction(auctioneer.api, scheduled.id, []);
+  await reschedule(auctioneer.api, scheduled.id, { startTime: startsSoon() }, etag);
+  await publishAuction(auctioneer.api, scheduled.id, { type: 'AT_CLOSE' });
+  await untilLive(auctioneer, scheduled.id);
+  return { ...scheduled, status: 'LIVE' };
+}
+
+/**
+ * A LIVE auction with offer rules the seed has no recipe for: a clock, sealed offers. It runs for
+ * five minutes, asks no step, and nobody has joined it.
+ */
+export async function liveAuctionWith(seed: Seed, rules: OfferRulesInput): Promise<SeededAuction> {
+  const { session: auctioneer } = await seed.auctioneer();
+  const draft = await seed.auction('DRAFT');
+  // Each change answers a new version of the auction, which the next one sends.
+  const version = async () => (await getAuction(auctioneer.api, draft.id, [])).etag;
+
+  await setOfferRules(auctioneer.api, draft.id, rules, await version());
+  // Sealed offers can tie, and the backend publishes no such auction without a rule for a tie.
+  if (rules.protocol.mechanism === 'SEALED') {
+    await addPolicy(auctioneer.api, draft.id, {
+      type: 'EARLIEST_OFFER_TIE_BREAKING_POLICY',
+      name: 'Earliest offer wins a tie',
+    });
+  }
+  await setSchedule(
+    auctioneer.api,
+    draft.id,
+    { startTime: startsSoon(), endMode: 'DURATION', offerDuration: 'PT5M' },
+    await version(),
+  );
+  await publishAuction(auctioneer.api, draft.id, { type: 'AT_CLOSE' });
+  await untilLive(auctioneer, draft.id);
+  return { ...draft, status: 'LIVE' };
+}
+
+/**
+ * Places the lowest open offer the participant may place now, and answers its price. The seed
+ * does the same for its own auctions and keeps it to itself (shared change 9 of the track file).
+ */
+export async function placeLowestOffer(
+  participant: ApiSession,
+  auctionId: string,
+): Promise<number> {
+  const path = { id: auctionId };
+  const { data: options } = await participant.api.GET(
+    '/api/v1/auctions/{id}/participants/me/offer-options',
+    { params: { path } },
+  );
+  if (!options || !isKind(options, 'OPEN') || !options.options) {
+    throw new Error(`The auction ${auctionId} does not take open offers now.`);
+  }
+  const prices = isKind(options.options, 'DISCRETE') ? options.options.prices : null;
+  const price = prices?.[0]?.price;
+  if (typeof price !== 'number') throw new Error(`The auction ${auctionId} offers no price.`);
+
+  await participant.api.POST('/api/v1/auctions/{id}/offers', {
+    params: { path },
+    body: {
+      type: 'ATOMIC_UNIT_OFFER',
+      price,
+      roundVersion: options.roundVersion ?? undefined,
+      priceRulePolicyId: options.priceRulePolicyId ?? undefined,
+    },
+  });
+  return price;
+}
+
 /**
  * Joins a public auction, as a participant does with "Join auction". Answers the id of the
  * participant's new record, which the auctioneer's calls on a participant name.
@@ -93,6 +223,9 @@ export const auctionPagePath = (auctionId: string): string => `/auctions/${aucti
 /** The panel of the auction page: `data-state` names what the auction is to the viewer. */
 export const actionPanel = (page: Page): Locator =>
   page.locator('[data-slot="auction-action-panel"]');
+
+/** The price block of the panel: `data-kind` names which price it shows. */
+export const panelPrice = (page: Page): Locator => page.locator('[data-slot="panel-price"]');
 
 /** What the page says when the backend does not show the auction to the viewer. */
 export const auctionGone = (page: Page): Locator => page.locator('[data-slot="auction-gone"]');

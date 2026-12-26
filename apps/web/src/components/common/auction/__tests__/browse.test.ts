@@ -193,12 +193,14 @@ describe('the words of a direction', () => {
       offer: 'bid',
       participant: 'bidder',
       openingPrice: 'Opening bid',
+      standingPrice: 'Standing bid',
     });
     expect(wordsOf(auctionWith({ direction: { REVERSE: 'Reverse' } }))).toEqual({
       side: 'Buying',
       offer: 'ask',
       participant: 'supplier',
       openingPrice: 'Opening ask',
+      standingPrice: 'Standing ask',
     });
   });
 });

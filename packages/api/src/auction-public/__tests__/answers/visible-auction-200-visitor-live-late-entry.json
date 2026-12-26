@@ -1,0 +1,170 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6c26847646b18de4c625/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f6c26847646b18de4c625",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded SCHEDULED auction.ypzlvgzr",
+    "description": "Seeded SCHEDULED auction.ypzlvgzr, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": ["PT1S"],
+        "postAuction": []
+      },
+      "entryClose": {
+        "type": {
+          "AT_CLOSE": "People can enter until the scheduled close"
+        }
+      }
+    },
+    "categories": [
+      {
+        "id": "6b2f542469c30fea363629c9",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2f542469c30fea363629ca",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2f542469c30fea363629c9"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "OPEN": "Open offers, each beating the standing price"
+      },
+      "participantVisibility": {
+        "ALIAS": "Alias and avatar only"
+      },
+      "offerVisibility": {
+        "FULL": "Every participant's best offer with its rank; afterwards also the winning price and the winner"
+      }
+    },
+    "unit": {
+      "id": "6b2f6c26847646b18de4c622",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for SCHEDULED lot.veutjpfa",
+      "item": {
+        "id": "6b2f6c26847646b18de4c618",
+        "name": "Phone for SCHEDULED lot.veutjpfa",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "LIVE": "Live"
+      },
+      "changedAt": "2026-12-26T12:56:38.549+05:30"
+    },
+    "schedule": {
+      "startTime": "2026-12-26T12:56:38.545+05:30",
+      "endTime": "2026-12-26T13:56:38.545+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-26T13:56:38.545+05:30",
+    "latestPossibleClose": null,
+    "round": {
+      "number": 1,
+      "type": "OPEN_ROUND",
+      "status": {
+        "ACTIVE": "Active"
+      },
+      "opensAt": "2026-12-26T12:56:38.545+05:30",
+      "closesAt": "2026-12-26T13:56:38.545+05:30",
+      "extensions": 0,
+      "standingPrice": 10000
+    },
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-26T13:56:38.545+05:30",
+    "policies": [
+      {
+        "id": "6b2f6c26847646b18de4c62d",
+        "name": "Price progression policy",
+        "description": "Price Progression Policy",
+        "order": 1,
+        "type": {
+          "PRICE_PROGRESSION_POLICY": "Price Progression Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "policies": [
+          {
+            "id": "6b2f6c26847646b18de4c62c",
+            "name": "Steps",
+            "description": "Step Based Offer Price Policy",
+            "order": 1,
+            "type": {
+              "STEP_BASED_OFFER_PRICE_POLICY": "Step Based Offer Price Policy"
+            },
+            "phase": {
+              "AUCTION": "Applies while the auction is in running"
+            },
+            "windowDuration": "PT0S",
+            "steps": [1, 2, 5],
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "6b2f6c26847646b18de4c629",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 1,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "id": "6b2f6c26847646b18de4c631",
+        "type": {
+          "TNC_FORM_STEP": "TnC Form Step"
+        },
+        "name": "Terms and Conditions",
+        "description": "TnC Form Step",
+        "order": 1,
+        "phase": {
+          "PRE_AUCTION": "Pre Auction"
+        },
+        "mandatory": true,
+        "tncText": "Offer only what you will pay.",
+        "tncBlobId": null,
+        "participantOnly": true
+      }
+    ],
+    "updateAllowed": false
+  }
+}

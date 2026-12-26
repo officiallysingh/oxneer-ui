@@ -28,7 +28,7 @@ jest.mock('@oxneer/api', () => ({
 }));
 jest.mock('@oxneer/ui', () => ({
   ...jest.requireActual('@oxneer/ui'),
-  toast: { success: jest.fn(), error: jest.fn() },
+  toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() },
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
@@ -77,6 +77,7 @@ beforeEach(() => {
   sendJoin.mockReset();
   jest.mocked(toast.success).mockReset();
   jest.mocked(toast.error).mockReset();
+  jest.mocked(toast.info).mockReset();
 });
 
 afterEach(() => {
@@ -384,22 +385,69 @@ describe('useJoinAuction', () => {
     expect(result.current.isJoining).toBe(false);
   });
 
-  it('a refusal is said in the backend’s sentence, and the page reads again: the state moved on', async () => {
+  it('a refusal is said in the page’s own sentence for its code, and the page reads again: the state moved on', async () => {
     readAuction.mockResolvedValue(auctionWith());
     readRecord.mockResolvedValue(null);
     await shownPage();
     const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
     sendJoin.mockRejectedValue(
-      problem(409, 'auction-entry-closed', 'This Auction can no longer be entered'),
+      problem(
+        409,
+        'auction-entry-closed',
+        'This Auction can no longer be entered: its entry closed at 26 Dec, 2026 12:30PM IST',
+      ),
     );
 
     act(() => result.current.join());
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('This Auction can no longer be entered'),
+      expect(toast.error).toHaveBeenCalledWith(
+        'This auction can no longer be entered: its entry has closed.',
+      ),
     );
     await waitFor(() => expect(readAuction).toHaveBeenCalledTimes(2));
     expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it('"you take part already" is news and no error, and the page reads the record that is there', async () => {
+    readAuction.mockResolvedValue(auctionWith());
+    readRecord.mockResolvedValue(null);
+    const page = await shownPage();
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+    sendJoin.mockRejectedValue(
+      problem(409, 'participant-already-exists', 'Participant already exists'),
+    );
+    readRecord.mockResolvedValue(recordWith('NA', { [TERMS]: 'PENDING', [DEPOSIT]: 'PENDING' }));
+
+    act(() => result.current.join());
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('You already take part in this auction.'),
+    );
+    await waitFor(() => expect(page.shown().state).toEqual({ kind: 'STEPS_OPEN' }));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('a refusal the page has no words for is said in the backend’s sentence', async () => {
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+    sendJoin.mockRejectedValue(problem(404, 'user-not-found', 'User not found'));
+
+    act(() => result.current.join());
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('User not found'));
+  });
+
+  it('a refusal the app routes is not said a second time here', async () => {
+    const { result } = renderHook(() => useJoinAuction('a1'), { wrapper });
+    sendJoin.mockRejectedValue(problem(403, 'authorization-denied-exception', 'Access Denied'));
+
+    act(() => result.current.join());
+
+    await waitFor(() => expect(result.current.isJoining).toBe(false));
+    await waitFor(() => expect(sendJoin).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it('says that it is joining while the answer is on its way', async () => {

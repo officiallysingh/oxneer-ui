@@ -1,0 +1,149 @@
+{
+  "method": "GET",
+  "path": "/api/v1/auctions/6b2f6c3f847646b18de4c699/visible",
+  "status": 200,
+  "etag": null,
+  "body": {
+    "id": "6b2f6c3f847646b18de4c699",
+    "type": {
+      "SIMPLE": "Simple"
+    },
+    "title": "Seeded DRAFT auction.mlzjnvko",
+    "description": "Seeded DRAFT auction.mlzjnvko, made by the seed",
+    "referenceId": null,
+    "settings": {
+      "currency": "INR",
+      "timeZone": "Asia/Kolkata",
+      "roundingMode": "HALF_UP",
+      "reminderLeads": {
+        "preAuction": [],
+        "postAuction": []
+      },
+      "entryClose": {
+        "type": {
+          "AT_CLOSE": "People can enter until the scheduled close"
+        }
+      }
+    },
+    "categories": [
+      {
+        "id": "6b2f542469c30fea363629c9",
+        "name": "Electronics",
+        "icon": "FaKeyboard"
+      }
+    ],
+    "subCategories": [
+      {
+        "id": "6b2f542469c30fea363629ca",
+        "name": "Mobile",
+        "icon": "FaMobileAlt",
+        "category": {
+          "id": "6b2f542469c30fea363629c9"
+        }
+      }
+    ],
+    "tags": null,
+    "protocol": {
+      "mechanism": {
+        "SEALED": "Hidden offers by a deadline, opened together at auction end"
+      },
+      "participantVisibility": {
+        "HIDDEN": "Nothing of who the others are"
+      },
+      "offerVisibility": {
+        "RANK": "Only the participant's own rank; never the winning price"
+      }
+    },
+    "unit": {
+      "id": "6b2f6c3f847646b18de4c698",
+      "type": {
+        "SINGLE_UNIT": "Single Item (Atomic)"
+      },
+      "name": "Phone for DRAFT lot.icntaghn",
+      "item": {
+        "id": "6b2f6c3f847646b18de4c696",
+        "name": "Phone for DRAFT lot.icntaghn",
+        "description": null,
+        "quantity": 1
+      },
+      "openingPrice": 10000
+    },
+    "status": {
+      "type": {
+        "LIVE": "Live"
+      },
+      "changedAt": "2026-12-26T12:57:03.561+05:30"
+    },
+    "schedule": {
+      "startTime": "2026-12-26T12:57:03.511+05:30",
+      "endTime": "2026-12-26T13:02:03.511+05:30",
+      "endMode": {
+        "DURATION": "Runs for a set time"
+      }
+    },
+    "closesAt": "2026-12-26T13:02:03.511+05:30",
+    "latestPossibleClose": null,
+    "round": {
+      "number": 1,
+      "type": "SEALED_ROUND",
+      "status": {
+        "ACTIVE": "Active"
+      },
+      "opensAt": "2026-12-26T12:57:03.511+05:30",
+      "closesAt": "2026-12-26T13:02:03.511+05:30",
+      "extensions": 0
+    },
+    "direction": {
+      "FORWARD": "Forward/Ascending Price - Sell side"
+    },
+    "accessibility": {
+      "PUBLIC": "Public - Any registered user can view and participate"
+    },
+    "entryClosesAt": "2026-12-26T13:02:03.511+05:30",
+    "policies": [
+      {
+        "id": "6b2f6c3f847646b18de4c6a0",
+        "name": "Sealed Offer Policy",
+        "description": "Sealed Offer Policy",
+        "order": 1,
+        "type": {
+          "SEALED_OFFER_POLICY": "Sealed Offer Policy"
+        },
+        "phase": {
+          "AUCTION": "Applies while the auction is in running"
+        },
+        "revisions": 1,
+        "improvingOnly": true
+      },
+      {
+        "id": "6b2f6c3f847646b18de4c6a3",
+        "name": "Earliest offer wins a tie",
+        "description": "Earliest Offer Tie Breaking Policy",
+        "order": 1,
+        "type": {
+          "EARLIEST_OFFER_TIE_BREAKING_POLICY": "Earliest Offer Tie Breaking Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        }
+      },
+      {
+        "id": "6b2f6c3f847646b18de4c69d",
+        "name": "Winner Determination Policy",
+        "description": "Winner Determination Policy",
+        "order": 2,
+        "type": {
+          "WINNER_DETERMINATION_POLICY": "Winner Determination Policy"
+        },
+        "phase": {
+          "CLEARING": "Applies after the auction has completed"
+        },
+        "pricing": {
+          "FIRST_PRICE": "First price"
+        }
+      }
+    ],
+    "workflow": [],
+    "updateAllowed": false
+  }
+}

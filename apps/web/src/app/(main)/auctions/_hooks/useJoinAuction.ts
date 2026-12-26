@@ -7,7 +7,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { tellProblem } from '@/lib/forms/show-problem';
 
+import { joinRefusalOf } from '../_lib/join-problems';
 import { publicAuctionQueries } from './publicAuctionQueries';
+
+/**
+ * A refusal the page has words for is said in them; "you take part already" is news, not an
+ * error. Anything else is said in the backend's sentence, or left to the app where it routes it.
+ */
+function tellWhyNotJoined(problem: unknown): void {
+  const refusal = joinRefusalOf(problem);
+  if (!refusal) return tellProblem(problem);
+  if (refusal.kind === 'news') toast.info(refusal.text);
+  else toast.error(refusal.text);
+}
 
 /**
  * Joins a public auction as the person signed in. Whatever the backend answers, the auction and
@@ -19,7 +31,7 @@ export function useJoinAuction(auctionId: string): { join: () => void; isJoining
   const mutation = useMutation({
     mutationFn: () => joinAuction(api, auctionId),
     onSuccess: () => toast.success('You’ve joined this auction'),
-    onError: tellProblem,
+    onError: tellWhyNotJoined,
     onSettled: () => queryClient.invalidateQueries({ queryKey: publicAuctionQueries.all }),
   });
 

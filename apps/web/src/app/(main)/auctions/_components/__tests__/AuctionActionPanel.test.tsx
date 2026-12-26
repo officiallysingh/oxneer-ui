@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { ViewerState } from '../../_lib/viewer-state';
 import { AuctionActionPanel } from '../AuctionActionPanel';
@@ -88,10 +88,14 @@ describe('the panel of the auction page', () => {
   });
 
   describe('the price', () => {
+    const price = () => document.querySelector('[data-slot="panel-price"]') as HTMLElement;
+    const round = (part: Record<string, unknown>) => ({ status: { ACTIVE: 'Active' }, ...part });
+
     test('is the opening price in the auction’s own currency, named by its direction', () => {
       show({ kind: 'VISITOR' });
 
-      expect(panel()).toHaveTextContent('Opening bid');
+      expect(price()).toHaveTextContent('Opening bid');
+      expect(price()).toHaveAttribute('data-kind', 'OPENING');
       expect(document.querySelector('[data-slot="money"]')).toHaveTextContent('₹10,000.00');
     });
 
@@ -103,8 +107,118 @@ describe('the panel of the auction page', () => {
 
       show({ kind: 'VISITOR' }, buying);
 
-      expect(panel()).toHaveTextContent('Opening ask');
+      expect(price()).toHaveTextContent('Opening ask');
       expect(document.querySelector('[data-slot="money"]')).toHaveTextContent('$10,000.00');
+    });
+
+    test('while an open auction runs it is the standing bid, as the round has it', () => {
+      show(
+        { kind: 'ENTRY_CLOSED', closedAt: at(-1) },
+        live({ round: round({ type: 'OPEN_ROUND', standingPrice: 10300 }) }),
+      );
+
+      expect(price()).toHaveTextContent('Standing bid');
+      expect(price()).toHaveTextContent('₹10,300.00');
+      expect(price()).not.toHaveTextContent('Opening');
+      expect(price()).not.toHaveTextContent('10,000.00');
+    });
+
+    test('where the auctioneer buys it is the standing ask', () => {
+      show(
+        { kind: 'LIVE' },
+        live({
+          direction: { REVERSE: 'Reverse' },
+          round: round({ type: 'OPEN_ROUND', standingPrice: 9700 }),
+        }),
+      );
+
+      expect(price()).toHaveTextContent('Standing ask');
+      expect(price()).toHaveTextContent('₹9,700.00');
+    });
+
+    test('a clock shows its price now, and what it moves to next and in how long', () => {
+      const clock = {
+        price: 9900,
+        tick: 1,
+        nextPrice: 9800,
+        nextChangeAt: new Date(NOW + 8_000).toISOString(),
+      };
+
+      show(
+        { kind: 'LIVE' },
+        live({ round: round({ type: 'FIRST_ACCEPTANCE_ROUND', standingPrice: 9900, clock }) }),
+      );
+
+      expect(price()).toHaveTextContent('Price now');
+      expect(price()).toHaveTextContent('₹9,900.00');
+      const next = document.querySelector('[data-slot="panel-next-price"]');
+      expect(next).toHaveTextContent('Moves to ₹9,800.00 in');
+      expect(within(next as HTMLElement).getByRole('timer')).toHaveTextContent('08s');
+    });
+
+    test('a clock that moves no further names no next price', () => {
+      show(
+        { kind: 'LIVE' },
+        live({
+          round: round({
+            type: 'FIRST_ACCEPTANCE_ROUND',
+            standingPrice: 9000,
+            clock: { price: 9000, tick: 10 },
+          }),
+        }),
+      );
+
+      expect(price()).toHaveTextContent('₹9,000.00');
+      expect(document.querySelector('[data-slot="panel-next-price"]')).not.toBeInTheDocument();
+    });
+
+    test('a sealed auction that runs shows no price at all, and says why', () => {
+      show({ kind: 'LIVE' }, live({ round: round({ type: 'SEALED_ROUND' }) }));
+
+      expect(price()).toHaveAttribute('data-kind', 'SEALED');
+      expect(price()).toHaveTextContent('Sealed bids');
+      expect(price()).toHaveTextContent(
+        'No price is shown: the bids are opened together at the close.',
+      );
+      expect(document.querySelector('[data-slot="money"]')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('a running auction that still takes entries', () => {
+    const lateEntry = () => document.querySelector('[data-slot="late-entry"]');
+    // It closes in an hour, and can be entered for half an hour more.
+    const stillOpen = () => live({ entryClosesAt: at(0.5) });
+
+    test('tells someone who may join until when, beside the button', () => {
+      show({ kind: 'CAN_JOIN', announced: false }, stillOpen());
+
+      expect(screen.getByRole('button', { name: 'Join auction' })).toBeEnabled();
+      expect(lateEntry()).toHaveTextContent('You can still join until');
+      expect(lateEntry()!.querySelector('[data-slot="date-time"]')).toHaveAttribute(
+        'datetime',
+        at(0.5),
+      );
+    });
+
+    test('tells a visitor the same, beside "Sign in to join"', () => {
+      show({ kind: 'VISITOR' }, stillOpen());
+
+      expect(screen.getByRole('link', { name: 'Sign in to join' })).toBeInTheDocument();
+      expect(lateEntry()).toHaveTextContent('You can still join until');
+    });
+
+    test('before the start no time presses: nothing is said', () => {
+      show({ kind: 'CAN_JOIN', announced: false });
+      expect(lateEntry()).not.toBeInTheDocument();
+    });
+
+    test('stops saying so at the instant the entry closes', () => {
+      show({ kind: 'CAN_JOIN', announced: false }, live({ entryClosesAt: at(0.001) }));
+      expect(lateEntry()).toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(5_000));
+
+      expect(lateEntry()).not.toBeInTheDocument();
     });
   });
 

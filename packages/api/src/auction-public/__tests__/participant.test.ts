@@ -51,6 +51,39 @@ describe('one auction as the caller may see it', () => {
     expect(auction.closesAt).toBe(auction.round?.closesAt);
   });
 
+  test('carries until when a running auction can be entered, where that is later than its start', async () => {
+    const { api } = publicClientAnswering('visible-auction-200-visitor-live-late-entry.json');
+
+    const auction = await getVisibleAuction(api, AUCTION);
+
+    expect(nameOf(auction.status.type)).toBe('LIVE');
+    expect(nameOf(auction.settings.entryClose!.type)).toBe('AT_CLOSE');
+    expect(auction.entryClosesAt).toBe(auction.schedule?.endTime);
+    expect(auction.entryClosesAt).not.toBe(auction.schedule?.startTime);
+  });
+
+  test('carries the clock of a clocked round, whose price is the round’s standing price', async () => {
+    const { api } = publicClientAnswering('visible-auction-200-visitor-live-clock.json');
+
+    const { round } = await getVisibleAuction(api, AUCTION);
+
+    expect(round?.type).toBe('FIRST_ACCEPTANCE_ROUND');
+    expect(round?.clock).toMatchObject({ price: 10000, tick: 0, nextPrice: 9900 });
+    expect(round?.clock?.nextChangeAt).toEqual(expect.any(String));
+    expect(round?.standingPrice).toBe(round?.clock?.price);
+  });
+
+  test('carries no price of a sealed round', async () => {
+    const { api } = publicClientAnswering('visible-auction-200-visitor-live-sealed.json');
+
+    const { round } = await getVisibleAuction(api, AUCTION);
+
+    expect(round?.type).toBe('SEALED_ROUND');
+    expect(nameOf(round!.status!)).toBe('ACTIVE');
+    expect(round?.standingPrice).toBeUndefined();
+    expect(round?.clock).toBeUndefined();
+  });
+
   test('tells the winner alone that they won, and what they still owe', async () => {
     const winner = await getVisibleAuction(
       publicClientAnswering('visible-auction-200-winner-awarded.json').api,
@@ -140,5 +173,15 @@ describe('joining a public auction', () => {
     expect(problem.status).toBe(409);
     expect(problem.code).toBe(code);
     expect(problem.detail).not.toBe('');
+  });
+
+  test('a private auction refuses with a code of its own, which is not the missing permission', async () => {
+    const { api } = publicClientAnswering('join-403-not-public.json');
+
+    const problem = await problemOf(joinAuction(api, AUCTION));
+
+    expect(problem.status).toBe(403);
+    expect(problem.code).toBe('join-auction-not-public');
+    expect(problem.is('authorization-denied-exception')).toBe(false);
   });
 });

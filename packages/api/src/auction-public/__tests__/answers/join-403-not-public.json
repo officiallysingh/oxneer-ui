@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auctions/6b2f6c28847646b18de4c65a/participants/me",
+  "status": 403,
+  "etag": null,
+  "body": {
+    "type": "http://localhost:8090/problems/help.html#join-auction-not-public",
+    "status": 403,
+    "instance": "/api/v1/auctions/6b2f6c28847646b18de4c65a/participants/me",
+    "method": "POST",
+    "code": "join-auction-not-public",
+    "title": "Forbidden",
+    "detail": "Self registration is allowed only for Public Auctions",
+    "timestamp": "2026-12-26T12:56:32.720365+05:30",
+    "traceId": "3ad703064bc78e856024c541e1bf79ed"
+  }
+}

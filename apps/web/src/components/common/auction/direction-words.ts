@@ -15,11 +15,25 @@ export interface DirectionWords {
   participant: string;
   /** The label of the price the auction starts at: "Opening bid". */
   openingPrice: string;
+  /** The label of the price the next offer of an open auction has to beat: "Standing bid". */
+  standingPrice: string;
 }
 
 const WORDS: Record<AuctionDirection, DirectionWords> = {
-  FORWARD: { side: 'Selling', offer: 'bid', participant: 'bidder', openingPrice: 'Opening bid' },
-  REVERSE: { side: 'Buying', offer: 'ask', participant: 'supplier', openingPrice: 'Opening ask' },
+  FORWARD: {
+    side: 'Selling',
+    offer: 'bid',
+    participant: 'bidder',
+    openingPrice: 'Opening bid',
+    standingPrice: 'Standing bid',
+  },
+  REVERSE: {
+    side: 'Buying',
+    offer: 'ask',
+    participant: 'supplier',
+    openingPrice: 'Opening ask',
+    standingPrice: 'Standing ask',
+  },
 };
 
 export function wordsOfDirection(direction: AuctionDirection): DirectionWords {

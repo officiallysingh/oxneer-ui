@@ -242,7 +242,7 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
     case 'READY':
       return (
         <PanelNote icon={CheckCircle2} tone="success" title={`Ready to ${words.offer}`}>
-          Every step is done. You can {words.offer} once the auction starts.
+          Every required step is done. You can {words.offer} once the auction starts.
         </PanelNote>
       );
     case 'LIVE':
@@ -252,6 +252,12 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
           <PanelNote icon={Gavel} tone="success" title="The auction is live">
             You take part, and you can {words.offer}.
           </PanelNote>
+          <p
+            data-slot="auction-offers-not-here"
+            className="mt-2 pl-6 text-sm text-muted-foreground"
+          >
+            Making {words.offer}s on this page is not available yet.
+          </p>
         </div>
       );
     case 'ENTRY_CLOSED':
@@ -263,6 +269,18 @@ function PanelAction({ auction, state, words, onJoin, isJoining, onOpenSteps }: 
             </>
           ) : (
             'Its entry has closed.'
+          )}
+          {!state.isSignedIn && (
+            // Whoever joined before reads this too while signed out: signing in is their way on.
+            <span data-slot="auction-entry-closed-sign-in" className="mt-1 block">
+              Taking part already?{' '}
+              <Link
+                href={signInUrl(`/auctions/${auction.id ?? ''}`)}
+                className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
+              >
+                Sign in
+              </Link>
+            </span>
           )}
         </PanelNote>
       );

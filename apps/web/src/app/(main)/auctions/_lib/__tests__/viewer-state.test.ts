@@ -271,7 +271,7 @@ describe('the state of the person who looks at an auction', () => {
 
   describe('while it runs', () => {
     const live: AuctionParts = { status: 'LIVE' };
-    const closed = { kind: 'ENTRY_CLOSED', closedAt: START };
+    const closed = { kind: 'ENTRY_CLOSED', closedAt: START, isSignedIn: true };
 
     it('someone who may make offers is in it', () => {
       expect(stateOf(live, record('NA', ALL_DONE), PARTICIPANT, AFTER_THE_START)).toEqual({
@@ -282,7 +282,11 @@ describe('the state of the person who looks at an auction', () => {
     it('everyone else watches once the entry has closed, and reads when it did', () => {
       const unfinished = record('NA', { [TERMS]: 'COMPLETED', [DEPOSIT]: 'PENDING' });
 
-      expect(stateOf(live, null, VISITOR, AFTER_THE_START)).toEqual(closed);
+      // Someone who is not signed in may take part all the same: the panel offers the sign-in.
+      expect(stateOf(live, null, VISITOR, AFTER_THE_START)).toEqual({
+        ...closed,
+        isSignedIn: false,
+      });
       expect(stateOf(live, null, PARTICIPANT, AFTER_THE_START)).toEqual(closed);
       expect(stateOf(live, null, ADMINISTRATOR, AFTER_THE_START)).toEqual(closed);
       expect(stateOf(live, unfinished, PARTICIPANT, AFTER_THE_START)).toEqual(closed);
@@ -344,6 +348,7 @@ describe('the state of the person who looks at an auction', () => {
         expect(stateOf(open, unfinished, PARTICIPANT, afterTheClose)).toEqual({
           kind: 'ENTRY_CLOSED',
           closedAt: LATE_ENTRY_CLOSES,
+          isSignedIn: true,
         });
       });
     });

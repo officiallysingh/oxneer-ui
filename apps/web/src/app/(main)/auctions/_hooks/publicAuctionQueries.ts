@@ -10,7 +10,7 @@ import {
   listVisibleAuctions,
   type VisibleAuctionQuery,
 } from '@oxneer/api';
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { auctionListInterval, auctionViewInterval, POLL } from '@/lib/polling';
@@ -33,19 +33,26 @@ export function isAuctionGone(problem: unknown): boolean {
   return isApiProblem(problem) && problem.is('auction-not-found');
 }
 
+/** Where the reader stands in the key of a list. */
+const READER_IN_LIST_KEY = 2;
+
 export const publicAuctionQueries = {
   /** Everything read about the auctions a caller may see: what joining or accepting invalidates. */
   all: ['visible-auctions'] as const,
   /**
    * One page of the auctions to browse. Jobs open and close an auction under the screen, so the
    * page is read again: every 30 seconds, every 5 while one of its auctions is live or about to
-   * start. While another page or filter loads, the cards before stay on the screen.
+   * start. While another page or filter loads, the cards before stay on the screen, for the
+   * same reader.
    */
   list: (query: VisibleAuctionQuery, reader: Reader) =>
     queryOptions({
       queryKey: ['visible-auctions', 'list', reader, query] as const,
       queryFn: () => listVisibleAuctions(api, query),
-      placeholderData: keepPreviousData,
+      // Only this reader's own cards stand in: after a sign-out or sign-in the list before was
+      // read as someone else, and may hold private auctions the next person must not see.
+      placeholderData: (before, readBefore) =>
+        readBefore?.queryKey[READER_IN_LIST_KEY] === reader ? before : undefined,
       refetchInterval: (read) => auctionListInterval(read.state.data, Date.now()),
     }),
   /**

@@ -83,18 +83,35 @@ const LEFT_OUT = new Set([
 
 const SAFE_ADDRESS = /^(https?:\/\/|mailto:)/i;
 
+/**
+ * What a node is, asked of the browser's own definition and never of the node. A form hides its
+ * properties behind the names of its fields: with `<input name="tagName">` in it, `form.tagName`
+ * is that field, and whoever writes the text would decide what the reader finds there.
+ */
+function ownAnswerOf<Answer>(definition: object, property: string, node: Node): Answer {
+  const read = Object.getOwnPropertyDescriptor(definition, property)?.get;
+  return read?.call(node) as Answer;
+}
+
+const typeOf = (node: Node) => ownAnswerOf<number>(Node.prototype, 'nodeType', node);
+const textOf = (node: Node) => ownAnswerOf<string | null>(Node.prototype, 'textContent', node);
+const childrenOf = (node: Node) =>
+  ownAnswerOf<NodeListOf<Node>>(Node.prototype, 'childNodes', node);
+const nameOf = (element: Element) =>
+  ownAnswerOf<string>(Element.prototype, 'tagName', element).toUpperCase();
+
 /** The address of a link, when it leads to a web page or a mail; nothing for any other. */
 function safeAddressOf(link: Element): string | null {
-  const address = link.getAttribute('href')?.trim() ?? '';
+  const address = Element.prototype.getAttribute.call(link, 'href')?.trim() ?? '';
   return SAFE_ADDRESS.test(address) ? address : null;
 }
 
 function readChildren(parent: Node, isInList: boolean): RichNode[] {
-  return Array.from(parent.childNodes).flatMap((child) => readNode(child, isInList));
+  return Array.from(childrenOf(parent)).flatMap((child) => readNode(child, isInList));
 }
 
 function readElement(element: Element, isInList: boolean): RichNode[] {
-  const name = element.tagName.toUpperCase();
+  const name = nameOf(element);
   if (LEFT_OUT.has(name)) return [];
 
   const tag = SHOWN_AS[name];
@@ -115,8 +132,12 @@ function readElement(element: Element, isInList: boolean): RichNode[] {
 }
 
 function readNode(node: Node, isInList: boolean): RichNode[] {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ? [node.textContent] : [];
-  if (node.nodeType === Node.ELEMENT_NODE) return readElement(node as Element, isInList);
+  const type = typeOf(node);
+  if (type === Node.TEXT_NODE) {
+    const text = textOf(node);
+    return text ? [text] : [];
+  }
+  if (type === Node.ELEMENT_NODE) return readElement(node as Element, isInList);
   return [];
 }
 

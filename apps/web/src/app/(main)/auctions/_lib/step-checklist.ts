@@ -247,6 +247,8 @@ export interface StepsLeft {
   left: number;
   /** Of those, the ones the person has done and the auctioneer has still to confirm. */
   waiting: number;
+  /** Of those, the ones the person can no longer do: their deadline passed before they did. */
+  missed: number;
 }
 
 /**
@@ -257,9 +259,13 @@ export function stepsLeftOf(before: readonly ChecklistStep[]): StepsLeft {
   const open = before.filter(
     (entry) => entry.step.mandatory === true && entry.state !== 'COMPLETED',
   );
+  const isWaiting = (entry: ChecklistStep) => entry.state === 'SUBMITTED';
+  const isMissed = (entry: ChecklistStep) =>
+    !isWaiting(entry) && entry.work.how === 'NONE' && entry.work.why === 'DEADLINE_PASSED';
   return {
     left: open.length,
-    waiting: open.filter((entry) => entry.state === 'SUBMITTED').length,
+    waiting: open.filter(isWaiting).length,
+    missed: open.filter(isMissed).length,
   };
 }
 

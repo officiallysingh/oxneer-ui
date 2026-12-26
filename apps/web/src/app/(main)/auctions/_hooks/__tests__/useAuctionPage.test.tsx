@@ -341,6 +341,23 @@ describe('useAuctionPage', () => {
       expect(readRecord).toHaveBeenCalledTimes(2);
     });
 
+    it('reads the record again once the auction names the person: they joined elsewhere, or were added', async () => {
+      signIn('bela');
+      readRecord.mockResolvedValue(null);
+      const view = await watch();
+      expect(readRecord).toHaveBeenCalledTimes(1);
+
+      readAuction.mockResolvedValue({
+        ...running,
+        myInvitation: { status: { ACCEPTED: 'Accepted' } },
+      } as typeof running);
+      readRecord.mockResolvedValue(recordWith('NA'));
+      await act(() => jest.advanceTimersByTimeAsync(POLL.liveView + 100));
+
+      expect(readRecord).toHaveBeenCalledTimes(2);
+      expect((view.result.current as Shown).record).not.toBeNull();
+    });
+
     it('asks for nobody’s record where there is none to read', async () => {
       const view = await watch();
 
@@ -423,6 +440,7 @@ describe('useAuctionPage', () => {
     expect((result.current as Shown).state).toEqual({
       kind: 'ENTRY_CLOSED',
       closedAt: lateEntry.entryClosesAt,
+      isSignedIn: true,
     });
   });
 });

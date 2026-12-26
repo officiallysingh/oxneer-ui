@@ -198,6 +198,7 @@ describe('choosing an account', () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(slot('bank-unpicked')).toHaveTextContent('Choose the account refunds go to.');
+    expect(slot('bank-unpicked')).toHaveAttribute('role', 'alert');
     // The button is in the dialog's foot: the reason is brought into view.
     expect(scrolled.mock.contexts[0]).toBe(slot('bank-unpicked'));
 
@@ -408,6 +409,17 @@ describe('the button in the dialog’s foot', () => {
     expect(send).toBeEnabled();
     expect(send).toHaveAttribute('type', 'submit');
     expect(send).toHaveAttribute('form', formIdOf(STEP));
+  });
+
+  test('is not there once the accounts could not be read again: the step shows no form then', async () => {
+    client.setQueryData(bankQueries.own().queryKey, [CURRENT, SAVINGS]);
+    readAccounts.mockRejectedValue(new Error('unreachable'));
+    foot();
+
+    await waitFor(() => expect(readAccounts).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Use this account' })).not.toBeInTheDocument(),
+    );
   });
 
   test('is not there while the accounts are read, and not without an account', async () => {

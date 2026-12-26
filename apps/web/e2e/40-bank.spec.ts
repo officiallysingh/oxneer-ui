@@ -114,6 +114,53 @@ test('someone without a bank account adds one inside the step, and gives it', as
   await expect(stepRow(page, BANK_STEP)).toHaveAttribute('data-state', 'COMPLETED');
 });
 
+test('someone with accounts adds another inside the step: saving it does not give an account yet', async ({
+  page,
+  seed,
+  seededAdministrator,
+  browseAs,
+}) => {
+  const { auction, participant, steps } = await participantOfBankAuction(
+    seed,
+    seededAdministrator,
+    'Esha',
+  );
+  const [primary] = await giveBankAccounts(participant.session, 1);
+  const [bank] = await listBanks(participant.session.api);
+  const accountNo = `${Date.now()}`.slice(-12);
+  await browseAs(participant.session);
+  await page.goto(auctionPagePath(auction.id));
+
+  const dialog = await openBankStep(page);
+  await expect(dialog.getByRole('radio', { name: labelOf(primary!) })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Add another account' }).click();
+  const adding = page.getByRole('dialog', { name: 'Add bank account' });
+  await adding.getByRole('textbox', { name: 'IFSC code' }).fill(`${bank!.ifscPrefix}0654321`);
+  await adding.getByLabel(/^Account number/).fill(accountNo);
+  await adding.getByLabel(/^Re-enter account number/).fill(accountNo);
+  await adding.locator('#bank-cheque-file').setInputFiles({
+    name: 'cheque.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(ONE_DOT_PNG.split(',')[1]!, 'base64'),
+  });
+  await expect(adding.getByRole('img', { name: 'The chosen cheque image' })).toBeVisible();
+  await adding.getByRole('button', { name: 'Save account' }).click();
+  await expect(adding).toBeHidden();
+
+  // The new account is marked, and that is all: the step waits for "Use this account". Saving
+  // an account must never give the auction the one that was marked before.
+  const added = dialog.getByRole('radio', { name: `${bank!.name} •••• ${accountNo.slice(-4)}` });
+  await expect(added).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Use this account' })).toBeEnabled();
+  expect(await stateOfStep(participant.session, auction.id, steps.bank)).toBe('PENDING');
+  expect(await givenBankAccountOf(participant.session, auction.id)).toBeNull();
+
+  await dialog.getByRole('button', { name: 'Use this account' }).click();
+
+  await expect(dialog).toContainText('Done');
+  expect(await givenBankAccountOf(participant.session, auction.id)).toMatchObject({ accountNo });
+});
+
 test('with several accounts the primary one is offered first; another is given, and later changed', async ({
   page,
   seed,

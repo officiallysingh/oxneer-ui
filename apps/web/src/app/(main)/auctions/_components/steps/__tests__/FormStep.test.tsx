@@ -256,7 +256,8 @@ describe('filling the form', () => {
     fireEvent.submit(form());
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText('Answer the form before you send it.')).toBeInTheDocument();
+    // Said aloud too: the button that was pressed stands in the dialog's foot, away from here.
+    expect(screen.getByRole('alert')).toHaveTextContent('Answer the form before you send it.');
 
     fireEvent.change(await field(/Occupation/), { target: { value: 'T' } });
 

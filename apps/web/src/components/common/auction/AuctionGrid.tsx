@@ -1,7 +1,8 @@
 'use client';
 
+import { useId } from 'react';
 import { ChevronLeft, ChevronRight, Gavel, Search, SearchX, X } from 'lucide-react';
-import { Button, DatePicker, Input } from '@oxneer/ui';
+import { Button, cn, DatePicker, Input } from '@oxneer/ui';
 
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { FacetFilter } from '@/components/common/admin/FacetFilter';
@@ -117,26 +118,46 @@ function GridFilters({ browse }: { browse: AuctionBrowse }) {
         onChange={(subCategories) => changeFilters({ subCategories })}
         emptyMessage="No sub-categories found"
       />
-      <div className="flex items-center gap-2">
-        <DatePicker
-          value={filters.fromDate}
-          onChange={(fromDate) => changeFilters({ fromDate })}
-          placeholder="Starts from"
-          className="w-[150px]"
-        />
-        <DatePicker
-          value={filters.tillDate}
-          onChange={(tillDate) => changeFilters({ tillDate })}
-          placeholder="Starts by"
-          className="w-[150px]"
-        />
-      </div>
+      <DateFilter
+        name="Starts from"
+        value={filters.fromDate}
+        onChange={(fromDate) => changeFilters({ fromDate })}
+      />
+      <DateFilter
+        name="Starts by"
+        value={filters.tillDate}
+        onChange={(tillDate) => changeFilters({ tillDate })}
+      />
       {browse.isFiltered && (
         <Button variant="ghost" onClick={browse.clearFilters}>
           <X />
           Clear
         </Button>
       )}
+    </div>
+  );
+}
+
+interface DateFilterProps {
+  name: string;
+  value: string;
+  onChange: (date: string) => void;
+}
+
+/**
+ * One date of the filters, with its name beside it. A set date takes the place of the picker's
+ * own hint, so the name stands outside: two dates side by side would not say which is which.
+ */
+function DateFilter({ name, value, onChange }: DateFilterProps) {
+  const nameId = useId();
+
+  return (
+    <div role="group" aria-labelledby={nameId} className="flex items-center gap-2">
+      <span id={nameId} className="text-sm text-muted-foreground">
+        {name}
+      </span>
+      {/* As wide as its date: a long month does not fit a fixed width. */}
+      <DatePicker value={value} onChange={onChange} placeholder="Any date" className="w-auto" />
     </div>
   );
 }
@@ -184,7 +205,15 @@ function GridBody({ browse }: { browse: AuctionBrowse }) {
   }
 
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul
+      aria-label="Auctions"
+      // Another page or filter is on its way: these cards are still the ones before.
+      aria-busy={browse.isReadingAnother}
+      className={cn(
+        'grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3',
+        browse.isReadingAnother && 'opacity-60',
+      )}
+    >
       {browse.auctions.map((auction) => (
         <li key={auction.id}>
           <PublicAuctionCard auction={auction} />

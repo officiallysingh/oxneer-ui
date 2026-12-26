@@ -82,6 +82,8 @@ export interface AuctionBrowse {
   setPageIndex: (pageIndex: number) => void;
   /** Nothing of this list was read yet. */
   isLoading: boolean;
+  /** The cards shown are another page's or filter's, kept while the one asked for is read. */
+  isReadingAnother: boolean;
   /** Why the last read failed. The cards read before, if any, stay. */
   problem: unknown;
   /** Whether cards of an earlier read are there to show, also when the last read failed. */

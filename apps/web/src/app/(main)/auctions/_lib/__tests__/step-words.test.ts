@@ -9,37 +9,51 @@ import {
 } from '../step-words';
 
 describe('how far a person is from their first offer', () => {
+  test('a missed step comes first: nothing else lets the person in without it', () => {
+    expect(stepsLeftInWords({ left: 2, waiting: 0, missed: 1 }, 'bid')).toEqual({
+      text: '1 step can no longer be done: its deadline has passed. Without it you cannot bid. Contact the auctioneer if you still want to take part.',
+      tone: 'neutral',
+    });
+    expect(stepsLeftInWords({ left: 3, waiting: 1, missed: 2 }, 'ask').text).toBe(
+      '2 steps can no longer be done: their deadlines have passed. Without them you cannot ask. Contact the auctioneer if you still want to take part.',
+    );
+  });
+
   test('nothing left: ready, in the auction’s word for an offer', () => {
-    expect(stepsLeftInWords({ left: 0, waiting: 0 }, 'bid')).toEqual({
+    expect(stepsLeftInWords({ left: 0, waiting: 0, missed: 0 }, 'bid')).toEqual({
       text: 'You’re ready to bid.',
       tone: 'success',
     });
-    expect(stepsLeftInWords({ left: 0, waiting: 0 }, 'ask').text).toBe('You’re ready to ask.');
+    expect(stepsLeftInWords({ left: 0, waiting: 0, missed: 0 }, 'ask').text).toBe(
+      'You’re ready to ask.',
+    );
   });
 
   test('steps left to do, one or several', () => {
-    expect(stepsLeftInWords({ left: 1, waiting: 0 }, 'bid')).toEqual({
+    expect(stepsLeftInWords({ left: 1, waiting: 0, missed: 0 }, 'bid')).toEqual({
       text: '1 step left before you can bid.',
       tone: 'neutral',
     });
-    expect(stepsLeftInWords({ left: 3, waiting: 0 }, 'ask').text).toBe(
+    expect(stepsLeftInWords({ left: 3, waiting: 0, missed: 0 }, 'ask').text).toBe(
       '3 steps left before you can ask.',
     );
   });
 
   test('everything left waits for the auctioneer: nothing for the person to do', () => {
-    expect(stepsLeftInWords({ left: 1, waiting: 1 }, 'bid')).toEqual({
+    expect(stepsLeftInWords({ left: 1, waiting: 1, missed: 0 }, 'bid')).toEqual({
       text: 'Waiting for the auctioneer to confirm 1 step. You can bid once they have.',
       tone: 'info',
     });
-    expect(stepsLeftInWords({ left: 2, waiting: 2 }, 'bid').text).toContain('confirm 2 steps');
+    expect(stepsLeftInWords({ left: 2, waiting: 2, missed: 0 }, 'bid').text).toContain(
+      'confirm 2 steps',
+    );
   });
 
   test('some to do and some waiting: both are said, the waiting ones not counted as to do', () => {
-    expect(stepsLeftInWords({ left: 3, waiting: 1 }, 'bid').text).toBe(
+    expect(stepsLeftInWords({ left: 3, waiting: 1, missed: 0 }, 'bid').text).toBe(
       '2 steps left before you can bid. 1 more waits for the auctioneer.',
     );
-    expect(stepsLeftInWords({ left: 3, waiting: 2 }, 'bid').text).toBe(
+    expect(stepsLeftInWords({ left: 3, waiting: 2, missed: 0 }, 'bid').text).toBe(
       '1 step left before you can bid. 2 more wait for the auctioneer.',
     );
   });

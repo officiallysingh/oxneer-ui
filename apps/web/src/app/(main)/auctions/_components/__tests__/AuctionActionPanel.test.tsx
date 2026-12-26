@@ -113,7 +113,7 @@ describe('the panel of the auction page', () => {
 
     test('while an open auction runs it is the standing bid, as the round has it', () => {
       show(
-        { kind: 'ENTRY_CLOSED', closedAt: at(-1) },
+        { kind: 'ENTRY_CLOSED', closedAt: at(-1), isSignedIn: true },
         live({ round: round({ type: 'OPEN_ROUND', standingPrice: 10300 }) }),
       );
 
@@ -352,7 +352,7 @@ describe('the panel of the auction page', () => {
 
     test('so does the time the entry closed at', () => {
       show(
-        { kind: 'ENTRY_CLOSED', closedAt: at(-1) },
+        { kind: 'ENTRY_CLOSED', closedAt: at(-1), isSignedIn: true },
         elsewhere({ status: { type: { LIVE: 'Live' } } }),
       );
 
@@ -499,13 +499,37 @@ describe('the panel of the auction page', () => {
     });
 
     test('after the entry closed it says so with the time, and offers nothing', () => {
-      show({ kind: 'ENTRY_CLOSED', closedAt: at(-1) }, live());
+      show({ kind: 'ENTRY_CLOSED', closedAt: at(-1), isSignedIn: true }, live());
 
       expect(panel()).toHaveTextContent('This auction can no longer be entered');
       expect(panel()).toHaveTextContent('Its entry closed at');
       expect(document.querySelectorAll('[data-slot="date-time"]')).toHaveLength(3);
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    test('someone not signed in may take part already: the closed entry offers the sign-in, back to here', () => {
+      show({ kind: 'ENTRY_CLOSED', closedAt: at(-1), isSignedIn: false }, live());
+
+      expect(panel()).toHaveTextContent('Taking part already?');
+      expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+        'href',
+        '/sign-in?callbackUrl=%2Fauctions%2Fa1',
+      );
+    });
+
+    test('someone in a live auction is told that bidding is not on this page yet', () => {
+      show({ kind: 'LIVE' }, live());
+
+      expect(document.querySelector('[data-slot="auction-offers-not-here"]')).toHaveTextContent(
+        'Making bids on this page is not available yet.',
+      );
+    });
+
+    test('ready says that the required steps are done: an optional one may still be open', () => {
+      show({ kind: 'READY' });
+
+      expect(panel()).toHaveTextContent('Every required step is done.');
     });
 
     test('while it runs, the place of the offer panel is named', () => {

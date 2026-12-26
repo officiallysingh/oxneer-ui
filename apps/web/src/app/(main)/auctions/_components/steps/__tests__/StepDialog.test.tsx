@@ -12,7 +12,7 @@ import {
 } from '@oxneer/api';
 import { TooltipProvider } from '@oxneer/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import {
   BANKS,
@@ -328,7 +328,25 @@ describe('the step dialog', () => {
   });
 });
 
+describe('how far the step is, for someone who does not see the screen', () => {
+  test('is a status: a screen reader says it when sending the step changes it', () => {
+    const { rerender } = show();
+    expect(within(dialog()).getByRole('status')).toHaveTextContent('To do');
+    rerender(<></>);
+    show({ record: ACCEPTED });
+
+    expect(within(dialog()).getByRole('status')).toHaveTextContent('Done');
+  });
+});
+
 describe('where the dialog leads on', () => {
+  test('nowhere while a step is being sent: its answer is said in this dialog', () => {
+    show({ record: ACCEPTED, isSending: true });
+
+    expect(within(dialog()).getByRole('button', { name: 'Back to the auction' })).toBeDisabled();
+    expect(within(dialog()).getByRole('button', { name: /^Next:/ })).toBeDisabled();
+  });
+
   test('a step that is still to do leads nowhere: it is the one to do', () => {
     show();
 
@@ -516,6 +534,25 @@ describe('a form step', () => {
       { id: PROFILE, type: 'PARTICIPATION_FORM_STEP', answers: ANSWERS },
       'COMPLETE',
     );
+  });
+
+  test('no send button while the form is on its way: there is nothing to send yet', async () => {
+    let answerForm: (form: ReturnType<typeof formWith>) => void = () => {};
+    readForm.mockReturnValue(new Promise((resolve) => (answerForm = resolve)));
+    showForm();
+
+    expect(within(dialog()).queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
+
+    await act(async () => answerForm(formWith()));
+    expect(await sendButton('Send')).toBeEnabled();
+  });
+
+  test('no send button beside a form that could not be read', async () => {
+    readForm.mockRejectedValue(new Error('unreachable'));
+    showForm();
+
+    expect(await within(dialog()).findByText('The form could not be read.')).toBeInTheDocument();
+    expect(within(dialog()).queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
   });
 
   test('a custom form is sent as its own kind', async () => {

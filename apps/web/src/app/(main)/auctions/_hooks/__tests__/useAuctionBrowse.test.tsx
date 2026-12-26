@@ -146,9 +146,12 @@ describe('useAuctionBrowse', () => {
 
     expect(result.current.auctions.map((each) => each.id)).toEqual(['a']);
     expect(result.current.isLoading).toBe(false);
+    // They are another page's cards, and the screen can say so.
+    expect(result.current.isReadingAnother).toBe(true);
 
     await act(async () => answer(pageOf([auction('b', 'PUBLISHED')], 3, 30)));
     await waitFor(() => expect(result.current.auctions.map((each) => each.id)).toEqual(['b']));
+    expect(result.current.isReadingAnother).toBe(false);
   });
 
   it('turns to the last page there is when the page shown is gone', async () => {
@@ -195,15 +198,24 @@ describe('useAuctionBrowse', () => {
     expect(result.current.problem).toBeNull();
   });
 
-  it('reads anew for another person: what a visitor read is not shown to who signs in', async () => {
+  it('reads anew for another person: what one person read is never shown to the next', async () => {
     read.mockResolvedValue(pageOf([auction('public', 'PUBLISHED')]));
     const { result } = renderHook(() => useAuctionBrowse(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     const readsAsVisitor = read.mock.calls.length;
 
-    read.mockResolvedValue(pageOf([auction('private', 'PUBLISHED'), auction('public', 'LIVE')]));
+    let answer: (page: Page<Auction>) => void = () => {};
+    read.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     act(() => signIn('bela'));
+    await waitFor(() => expect(read.mock.calls.length).toBe(readsAsVisitor + 1));
 
+    // While that read is on its way: the cards of who read before are no stand-in for it.
+    expect(result.current.auctions).toEqual([]);
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () =>
+      answer(pageOf([auction('private', 'PUBLISHED'), auction('public', 'LIVE')])),
+    );
     await waitFor(() =>
       expect(result.current.auctions.map((each) => each.id)).toEqual(['private', 'public']),
     );

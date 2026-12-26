@@ -15,8 +15,20 @@ const steps = (count: number) => (count === 1 ? '1 step' : `${count} steps`);
  * auctioneer has still to confirm is said apart: there is nothing for them to do about it.
  * `offer` is the auction's word for an offer: "bid" or "ask".
  */
-export function stepsLeftInWords({ left, waiting }: StepsLeft, offer: string): StepsLeftWords {
+export function stepsLeftInWords(
+  { left, waiting, missed }: StepsLeft,
+  offer: string,
+): StepsLeftWords {
   if (left === 0) return { text: `You’re ready to ${offer}.`, tone: 'success' };
+  if (missed > 0) {
+    // Whatever else is left, it lets nobody in without the step that can no longer be done.
+    const [deadline, it] =
+      missed === 1 ? ['its deadline has', 'it'] : ['their deadlines have', 'them'];
+    return {
+      text: `${steps(missed)} can no longer be done: ${deadline} passed. Without ${it} you cannot ${offer}. Contact the auctioneer if you still want to take part.`,
+      tone: 'neutral',
+    };
+  }
   if (waiting === left) {
     return {
       text: `Waiting for the auctioneer to confirm ${steps(waiting)}. You can ${offer} once they have.`,

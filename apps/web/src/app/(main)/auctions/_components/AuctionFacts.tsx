@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
 import { labelOf, nameOf, type Auction } from '@oxneer/api';
 
-const DIRECTION_IN_WORDS: Record<'FORWARD' | 'REVERSE', string> = {
-  FORWARD: 'The auctioneer sells: prices go up, and the highest bid wins',
-  REVERSE: 'The auctioneer buys: prices go down, and the lowest ask wins',
-};
+import { directionInWords, offersInWords } from '../_lib/facts-words';
 
 const ACCESS_IN_WORDS: Record<'PUBLIC' | 'PRIVATE', string> = {
   PUBLIC: 'Anyone with an account',
@@ -23,6 +20,7 @@ function namesOf(entries: readonly { name?: string | null }[] | null | undefined
 export function AuctionFacts({ auction }: { auction: Auction }) {
   const categories = [...namesOf(auction.categories), ...namesOf(auction.subCategories)].join(', ');
   const protocol = auction.protocol;
+  const offers = offersInWords(protocol);
 
   return (
     <section aria-labelledby="auction-facts">
@@ -30,9 +28,9 @@ export function AuctionFacts({ auction }: { auction: Auction }) {
         How this auction works
       </h2>
       <dl className="mt-4 grid gap-x-8 border-t border-border sm:grid-cols-2">
-        <Fact label="Direction">{DIRECTION_IN_WORDS[nameOf(auction.direction)]}</Fact>
+        <Fact label="Direction">{directionInWords(auction)}</Fact>
         <Fact label="Who can join">{ACCESS_IN_WORDS[nameOf(auction.accessibility)]}</Fact>
-        {protocol?.mechanism && <Fact label="Offers">{labelOf(protocol.mechanism)}</Fact>}
+        {offers && <Fact label="Offers">{offers}</Fact>}
         {protocol?.offerVisibility && (
           <Fact label="What participants see of offers">{labelOf(protocol.offerVisibility)}</Fact>
         )}

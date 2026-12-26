@@ -62,6 +62,7 @@ export function useAuctionBrowse(): AuctionBrowse {
     setPageIndex,
     // Cards of another list that are none tell nothing about this one: it is still loading.
     isLoading: list.isPending || (isOfAnotherList && page?.content.length === 0),
+    isReadingAnother: isOfAnotherList,
     problem: list.error,
     hasCardsReadBefore: page !== undefined,
     readAgain: () => void list.refetch(),

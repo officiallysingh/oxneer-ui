@@ -1,13 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { changeOwnStep, completeOwnStep, type OwnStepRequest } from '@oxneer/api';
+import {
+  changeOwnStep,
+  completeOwnStep,
+  type OwnParticipant,
+  type OwnStepRequest,
+} from '@oxneer/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import type { PropertyValues } from '@/lib/attributes/form-values';
 
-import { publicAuctionQueries } from './publicAuctionQueries';
+import { progressOn } from '../_lib/step-progress';
+import { publicAuctionQueries, type Reader } from './publicAuctionQueries';
+import { useReader } from './useReader';
 
 /** How a step is sent: completed (`POST`) or, once it was sent, changed (`PATCH`). */
 export type SendHow = 'COMPLETE' | 'CHANGE';
@@ -20,6 +27,7 @@ interface Sending {
 export interface StepWorkOnPage {
   /** The step the dialog shows, or null while it is closed. */
   openStepId: string | null;
+  /** Opens a step, or closes the dialog. Neither while a step is being sent. */
   open: (stepId: string) => void;
   close: () => void;
   /** Sends the step as the checklist says it is sent now. */
@@ -31,14 +39,32 @@ export interface StepWorkOnPage {
   /**
    * What the person typed into each form step and has not sent yet, by the step's id. It is kept
    * here, above the dialog, so that closing the dialog or looking at another step loses nothing.
+   * Only what this person typed over the step as it still stands is in it.
    */
   drafts: Readonly<Record<string, PropertyValues>>;
   setDraft: (stepId: string, values: PropertyValues) => void;
 }
 
-const NO_DRAFTS: Readonly<Record<string, PropertyValues>> = {};
+/**
+ * What a person typed into a step, with what it was typed over: who typed it, and the step as it
+ * then stood. It counts only while both still hold. On a page that stays open another person can
+ * sign in (in another tab), and the auctioneer can do the step in the person's place: answers
+ * typed before either would otherwise be sent by someone else, or over someone else's entry.
+ */
+interface Draft {
+  values: PropertyValues;
+  typedOver: string;
+}
 
-function without(drafts: Readonly<Record<string, PropertyValues>>, stepId: string) {
+const NO_DRAFTS: Readonly<Record<string, Draft>> = {};
+
+/** Every change of a step, whoever made it, adds to the step's history. */
+function standingOf(reader: Reader, record: OwnParticipant | null, stepId: string): string {
+  const changes = progressOn(record, { id: stepId })?.history.length ?? 0;
+  return `${reader ?? ''}|${changes}`;
+}
+
+function without(drafts: Readonly<Record<string, Draft>>, stepId: string) {
   return Object.fromEntries(Object.entries(drafts).filter(([id]) => id !== stepId));
 }
 
@@ -47,9 +73,11 @@ function without(drafts: Readonly<Record<string, PropertyValues>>, stepId: strin
  * the person did in it. Whatever the backend answers, the record is read again before the send
  * counts as over, so the dialog shows the step as it now is: done, waiting for the auctioneer, or,
  * after a refusal, what it became under the screen (past its deadline, done by the auctioneer).
+ * While a step is being sent the dialog stays on it: the answer, a refusal too, is said there.
  */
-export function useStepWork(auctionId: string): StepWorkOnPage {
+export function useStepWork(auctionId: string, record: OwnParticipant | null): StepWorkOnPage {
   const queryClient = useQueryClient();
+  const { reader } = useReader();
   const [openStepId, setOpenStepId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState(NO_DRAFTS);
   const sending = useMutation({
@@ -64,23 +92,34 @@ export function useStepWork(auctionId: string): StepWorkOnPage {
       if (!refusal) setDrafts((drafts) => without(drafts, step.id));
     },
   });
-  const { mutate, reset } = sending;
+  const { mutate, reset, isPending: isSending } = sending;
+
+  const draftsThatCount = Object.fromEntries(
+    Object.entries(drafts)
+      .filter(([stepId, draft]) => draft.typedOver === standingOf(reader, record, stepId))
+      .map(([stepId, draft]) => [stepId, draft.values]),
+  );
 
   return {
     openStepId,
     open: (stepId) => {
+      if (isSending) return;
       // A refusal belongs to the step it was said about.
       reset();
       setOpenStepId(stepId);
     },
     close: () => {
+      if (isSending) return;
       reset();
       setOpenStepId(null);
     },
     send: (step, how) => mutate({ step, how }),
-    isSending: sending.isPending,
+    isSending,
     problem: sending.error,
-    drafts,
-    setDraft: (stepId, values) => setDrafts((before) => ({ ...before, [stepId]: values })),
+    drafts: draftsThatCount,
+    setDraft: (stepId, values) => {
+      const typedOver = standingOf(reader, record, stepId);
+      setDrafts((before) => ({ ...before, [stepId]: { values, typedOver } }));
+    },
   };
 }

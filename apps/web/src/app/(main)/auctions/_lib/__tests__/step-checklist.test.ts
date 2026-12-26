@@ -570,33 +570,66 @@ describe('what is left before the person can make offers', () => {
   const left = (states: Progress) => stepsLeftOf(before({ ...ALL_PENDING, ...states }));
 
   test('counts the mandatory steps that are not completed', () => {
-    expect(left({})).toEqual({ left: 3, waiting: 0 });
-    expect(left({ [TERMS]: 'COMPLETED' })).toEqual({ left: 2, waiting: 0 });
+    expect(left({})).toEqual({ left: 3, waiting: 0, missed: 0 });
+    expect(left({ [TERMS]: 'COMPLETED' })).toEqual({ left: 2, waiting: 0, missed: 0 });
   });
 
   test('an optional step never counts, done or not', () => {
-    expect(left({ [COMPANY]: 'COMPLETED', [BANK]: 'SKIPPED' })).toEqual({ left: 3, waiting: 0 });
+    expect(left({ [COMPANY]: 'COMPLETED', [BANK]: 'SKIPPED' })).toEqual({
+      left: 3,
+      waiting: 0,
+      missed: 0,
+    });
   });
 
   test('a submitted step is still left, and counted as waiting for the auctioneer', () => {
-    expect(left({ [TERMS]: 'COMPLETED', [PROFILE]: 'SUBMITTED' })).toEqual({ left: 2, waiting: 1 });
+    expect(left({ [TERMS]: 'COMPLETED', [PROFILE]: 'SUBMITTED' })).toEqual({
+      left: 2,
+      waiting: 1,
+      missed: 0,
+    });
   });
 
   test('a rejected and a skipped mandatory step are left', () => {
     expect(left({ [TERMS]: 'COMPLETED', [PROFILE]: 'REJECTED', [DEPOSIT]: 'COMPLETED' })).toEqual({
       left: 1,
       waiting: 0,
+      missed: 0,
     });
   });
 
   test('nothing is left once every mandatory step is completed', () => {
     const done = left({ [TERMS]: 'COMPLETED', [PROFILE]: 'COMPLETED', [DEPOSIT]: 'COMPLETED' });
 
-    expect(done).toEqual({ left: 0, waiting: 0 });
+    expect(done).toEqual({ left: 0, waiting: 0, missed: 0 });
   });
 
   test('someone who only reads the steps has every mandatory one left', () => {
-    expect(stepsLeftOf(checklistOf(auction(), null, NOW).before)).toEqual({ left: 3, waiting: 0 });
+    expect(stepsLeftOf(checklistOf(auction(), null, NOW).before)).toEqual({
+      left: 3,
+      waiting: 0,
+      missed: 0,
+    });
+  });
+
+  test('a mandatory step past its deadline is missed: left, and not for the person to do any more', () => {
+    const termsDueEarly = auction({
+      workflow: [step(TERMS, 'TNC_FORM_STEP', 1, { deadline: 'PT30M' }), ...STEPS.slice(1)],
+    });
+    const afterItsDeadline = Date.parse(at(1.5)) + 1;
+    const list = checklistOf(termsDueEarly, record(ALL_PENDING), afterItsDeadline).before;
+
+    expect(stepsLeftOf(list)).toEqual({ left: 3, waiting: 0, missed: 1 });
+  });
+
+  test('a step sent in time that waits for the auctioneer past its deadline is not missed', () => {
+    const profileDueEarly = auction({
+      workflow: STEPS.map((one) => (one.id === PROFILE ? { ...one, deadline: 'PT30M' } : one)),
+    });
+    const sent = record({ ...ALL_PENDING, [PROFILE]: 'SUBMITTED' });
+    const list = checklistOf(profileDueEarly, sent, Date.parse(at(1.5)) + 1).before;
+
+    expect(stepsLeftOf(list)).toEqual({ left: 3, waiting: 1, missed: 0 });
   });
 });
 

@@ -67,7 +67,8 @@ type SendBankStepProps = Pick<BankStepProps, 'entry' | 'given' | 'chosenId' | 'i
  */
 export function SendBankStep({ entry, given, chosenId, isSending }: SendBankStepProps) {
   const accounts = useQuery(bankQueries.own());
-  if (!accounts.data || accounts.data.length === 0) return null;
+  // No accounts, or accounts that could not be read again: the step shows no form to send then.
+  if (accounts.isError || !accounts.data || accounts.data.length === 0) return null;
 
   const pickedId = pickedAccountId({ accounts: accounts.data, given, chosenId });
   const isTheOneGiven = given !== null && pickedId === given.id;
@@ -136,49 +137,53 @@ function AccountToGive({ entry, given, chosenId, onChoose, onSubmit, isSending }
   }
 
   return (
-    <form
-      id={formIdOf(entry.step.id ?? '')}
-      data-slot="bank-step-form"
-      onSubmit={send}
-      className="space-y-4"
-    >
-      {given && entry.work.how === 'CHANGE' && (
-        <GivenBefore
-          given={given}
-          accounts={accounts}
-          onUseAsItIsNow={() => onSubmit(given.id)}
-          isSending={isSending}
-        />
-      )}
-      {isUnpicked && (
-        // The button that sends is in the dialog's foot, the reason it did not up here.
-        <div ref={bringIntoView} data-slot="bank-unpicked">
-          <ErrorAlert message="Choose the account refunds go to." />
-        </div>
-      )}
-      {accounts.length === 0 ? (
-        <p data-slot="bank-no-accounts" className="text-sm text-foreground">
-          You have no bank account yet. Add one to do this step.
-        </p>
-      ) : (
-        <AccountChoice
-          accounts={accounts}
-          pickedId={pickedId}
-          onChoose={choose}
-          disabled={isSending}
-        />
-      )}
-      <Button
-        type="button"
-        // Without an account adding one is all the step asks, and nothing can be sent yet.
-        variant={accounts.length === 0 ? 'default' : 'outline'}
-        onClick={startAdding}
-        disabled={isSending}
+    <>
+      <form
+        id={formIdOf(entry.step.id ?? '')}
+        data-slot="bank-step-form"
+        onSubmit={send}
+        className="space-y-4"
       >
-        <Plus aria-hidden />
-        {accounts.length === 0 ? 'Add a bank account' : 'Add another account'}
-      </Button>
+        {given && entry.work.how === 'CHANGE' && (
+          <GivenBefore
+            given={given}
+            accounts={accounts}
+            onUseAsItIsNow={() => onSubmit(given.id)}
+            isSending={isSending}
+          />
+        )}
+        {isUnpicked && (
+          // The button that sends is in the dialog's foot, the reason it did not up here.
+          <div ref={bringIntoView} data-slot="bank-unpicked" role="alert">
+            <ErrorAlert message="Choose the account refunds go to." />
+          </div>
+        )}
+        {accounts.length === 0 ? (
+          <p data-slot="bank-no-accounts" className="text-sm text-foreground">
+            You have no bank account yet. Add one to do this step.
+          </p>
+        ) : (
+          <AccountChoice
+            accounts={accounts}
+            pickedId={pickedId}
+            onChoose={choose}
+            disabled={isSending}
+          />
+        )}
+        <Button
+          type="button"
+          // Without an account adding one is all the step asks, and nothing can be sent yet.
+          variant={accounts.length === 0 ? 'default' : 'outline'}
+          onClick={startAdding}
+          disabled={isSending}
+        >
+          <Plus aria-hidden />
+          {accounts.length === 0 ? 'Add a bank account' : 'Add another account'}
+        </Button>
+      </form>
 
+      {/* Beside the form, not in it: React passes a dialog's events on to what rendered it, and
+          saving an account inside the step's form would send the step as well. */}
       {isAdding && (
         <BankAccountDialog
           account={null}
@@ -188,7 +193,7 @@ function AccountToGive({ entry, given, chosenId, onChoose, onSubmit, isSending }
           onSaved={chooseTheAddedAccount}
         />
       )}
-    </form>
+    </>
   );
 }
 

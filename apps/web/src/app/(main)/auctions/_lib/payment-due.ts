@@ -46,16 +46,25 @@ export interface PaymentToRead {
 /**
  * The heads of a step, in the order a person reads them; none for a step that is no payment.
  * The backend keeps the heads as a set, in no order of the auctioneer's (BF-40-10), so a head
- * taken of another (a tax) can come before it: here it follows the head it is taken of.
+ * taken of another (a tax) can come before it: here it follows the head it is taken of. No
+ * head is ever left out: the backend's sum counts every one of them.
  */
 export function headsOf(step: Step): PaymentHead[] {
   const heads = 'heads' in step ? (step.heads ?? []) : [];
   const names = new Set(heads.map((head) => head.name));
   const standsAlone = (head: PaymentHead) => !head.baseHead || !names.has(head.baseHead);
 
-  return heads
-    .filter(standsAlone)
-    .flatMap((head) => [head, ...heads.filter((taken) => taken.baseHead === head.name)]);
+  const inOrder: PaymentHead[] = [];
+  // A tax can be taken of a tax, through as many as there are: each follows the one before it.
+  const addWithItsTaxes = (head: PaymentHead) => {
+    if (inOrder.includes(head)) return;
+    inOrder.push(head);
+    heads.filter((taken) => taken.baseHead === head.name).forEach(addWithItsTaxes);
+  };
+  heads.filter(standsAlone).forEach(addWithItsTaxes);
+  // What is left names itself in a circle, which the backend refuses: shown all the same.
+  heads.forEach(addWithItsTaxes);
+  return inOrder;
 }
 
 /** What stands in `evaluation.details` under a head's name. */

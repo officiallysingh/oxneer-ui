@@ -219,7 +219,7 @@ describe('how far someone who takes part is', () => {
     { kind: 'CAN_JOIN', announced: false },
     { kind: 'LIVE' },
     { kind: 'ENDED' },
-    { kind: 'ENTRY_CLOSED', closedAt: null },
+    { kind: 'ENTRY_CLOSED', closedAt: null, isSignedIn: true },
   ])('nothing is said of what is left to someone it is not for (%j)', (state) => {
     show({ record: recordWith('NA', { [TERMS]: 'PENDING' }), state });
 
@@ -297,7 +297,7 @@ describe('until when a step can be done', () => {
     show({
       auction: live,
       record: recordWith('NA', { [TERMS]: 'PENDING' }),
-      state: { kind: 'ENTRY_CLOSED', closedAt: at(-1) },
+      state: { kind: 'ENTRY_CLOSED', closedAt: at(-1), isSignedIn: true },
     });
 
     expect(document.querySelector('[data-slot="step-due"]')).toBeNull();

@@ -59,6 +59,28 @@ describe('the heads of a step', () => {
     ]);
   });
 
+  test('a tax of a tax follows its tax: no head is lost, however deep it is taken', () => {
+    const cess = { ...GST, name: 'Cess', baseHead: 'GST' };
+    const surcharge = { ...GST, name: 'Surcharge', baseHead: 'Cess' };
+    const step = { ...ONLINE_STEP, heads: [surcharge, cess, GST, EMD, FEE] } as Step;
+
+    expect(headsOf(step).map((head) => head.name)).toEqual([
+      'EMD',
+      'Participation fee',
+      'GST',
+      'Cess',
+      'Surcharge',
+    ]);
+  });
+
+  test('heads taken of each other in a circle are shown once each, and reading them ends', () => {
+    const one = { ...GST, name: 'One', baseHead: 'Other' };
+    const other = { ...GST, name: 'Other', baseHead: 'One' };
+    const step = { ...ONLINE_STEP, heads: [one, EMD, other] } as Step;
+
+    expect(headsOf(step).map((head) => head.name)).toEqual(['EMD', 'One', 'Other']);
+  });
+
   test('a head taken of one the step does not have is still shown', () => {
     const step = { ...ONLINE_STEP, heads: [{ ...GST, baseHead: 'Gone' }, EMD] } as Step;
 

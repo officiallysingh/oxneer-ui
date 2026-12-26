@@ -30,7 +30,7 @@ export default function PublicAuctionPage({ params }: { params: Promise<{ id: st
   const files = useAuctionFiles(id, page.kind === 'SHOWN');
   const { join, isJoining } = useJoinAuction(id);
   const { skip, skippingStepId } = useSkipStep(id);
-  const stepWork = useStepWork(id);
+  const stepWork = useStepWork(id, page.kind === 'SHOWN' ? page.record : null);
 
   if (page.kind === 'LOADING') return <AuctionPageSkeleton />;
   if (page.kind === 'GONE') {

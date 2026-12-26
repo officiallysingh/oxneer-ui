@@ -41,7 +41,9 @@ const HOSTILE =
   '<script>window.__pwned = "script"</script>' +
   '<img src="x" onerror="window.__pwned = \'picture\'">' +
   '<iframe srcdoc="<script>parent.__pwned = \'frame\'</script>"></iframe>' +
-  '<p><a href="javascript:window.__pwned = \'link\'">Open the rules</a></p>';
+  '<p><a href="javascript:window.__pwned = \'link\'">Open the rules</a></p>' +
+  // A browser hides a form's own properties behind fields of these names; reading them would break the page.
+  '<form><input name="tagName"><input name="childNodes"><input name="nodeType"><p>Signed by the seller.</p></form>';
 
 test('a participant opens the terms from the panel, reads them as they were written, and accepts them', async ({
   page,
@@ -130,9 +132,10 @@ test('terms written to run code in the reader’s browser are shown as text, and
   const terms = stepDialog(page).getByRole('region', { name: 'The terms' });
   await expect(terms).toContainText('Read these terms.');
   await expect(terms).toContainText('Open the rules');
-  await expect(terms.locator('script, img, iframe, a, [onclick], [onerror], [style]')).toHaveCount(
-    0,
-  );
+  await expect(terms).toContainText('Signed by the seller.');
+  await expect(
+    terms.locator('script, img, iframe, a, form, input, [onclick], [onerror], [style]'),
+  ).toHaveCount(0);
   // The words that were a link and the paragraph that had a handler do nothing when pressed.
   await terms.getByText('Open the rules').click();
   await terms.getByText('Read these terms.').click();

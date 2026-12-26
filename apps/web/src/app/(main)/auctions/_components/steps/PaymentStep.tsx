@@ -1,8 +1,7 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
 import { nameOf, type Auction, type Step } from '@oxneer/api';
-import { Button, Skeleton } from '@oxneer/ui';
+import { Skeleton } from '@oxneer/ui';
 
 import { DateTime } from '@/components/common/DateTime';
 
@@ -15,6 +14,7 @@ import {
   type PaymentToRead,
 } from '../../_lib/payment-due';
 import type { ChecklistStep } from '../../_lib/step-checklist';
+import { NotRead } from '../NotRead';
 import { StepNote } from './StepNotes';
 
 interface PaymentStepProps {
@@ -31,7 +31,13 @@ export function PaymentStep({ auction, entry }: PaymentStepProps) {
   const due = usePaymentDue(auction, entry);
 
   if (due.kind === 'LOADING') return <PaymentSkeleton />;
-  if (due.kind === 'PROBLEM') return <PaymentNotRead onRetry={due.readAgain} />;
+  if (due.kind === 'PROBLEM') {
+    return (
+      <NotRead slot="payment-problem" onRetry={due.readAgain}>
+        What is due could not be read.
+      </NotRead>
+    );
+  }
   if (due.kind === 'DEFINED') {
     return (
       <div data-slot="payment-step" className="space-y-4">
@@ -203,22 +209,6 @@ function PaymentSkeleton() {
       <Skeleton className="h-[76px] w-full rounded-lg" />
       <Skeleton className="h-[76px] w-full rounded-lg" />
       <Skeleton className="h-12 w-full rounded-lg" />
-    </div>
-  );
-}
-
-function PaymentNotRead({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div
-      data-slot="payment-problem"
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3"
-    >
-      <p className="text-sm text-muted-foreground">What is due could not be read.</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw aria-hidden />
-        Try again
-      </Button>
     </div>
   );
 }

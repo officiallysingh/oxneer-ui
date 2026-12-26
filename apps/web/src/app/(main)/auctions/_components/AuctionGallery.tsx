@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Film, ImageOff } from 'lucide-react';
 import { fileContentAddress, type FilePlace, type StoredFile } from '@oxneer/api';
-import { cn, Skeleton } from '@oxneer/ui';
+import { Button, cn, Skeleton } from '@oxneer/ui';
 
 import { Picture } from '@/components/common/files/Picture';
 import { API_URL } from '@/lib/api';
@@ -44,13 +44,14 @@ export function AuctionGallery({ media, place, subject }: AuctionGalleryProps) {
         <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {media.map((file) => (
             <li key={file.id} className="shrink-0">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setChosenId(file.id as string)}
                 aria-label={`Show ${kindInWords(file)} ${positionOf(file)}`}
                 aria-pressed={file === chosen}
                 className={cn(
-                  'flex h-16 w-20 items-center justify-center overflow-hidden rounded-md border bg-muted/30 outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                  'h-16 w-20 overflow-hidden bg-muted/30 p-0 hover:bg-muted/30',
                   file === chosen ? 'border-primary' : 'border-border hover:border-foreground/40',
                 )}
               >
@@ -64,7 +65,7 @@ export function AuctionGallery({ media, place, subject }: AuctionGalleryProps) {
                     className="h-full w-full"
                   />
                 )}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

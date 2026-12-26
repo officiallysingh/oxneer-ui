@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ApiProblem, changeOwnStep, completeOwnStep } from '@oxneer/api';
+import { ApiProblem, changeOwnStep, completeOwnStep, type OwnParticipant } from '@oxneer/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
@@ -12,6 +12,9 @@ jest.mock('@oxneer/api', () => ({
   changeOwnStep: jest.fn(),
 }));
 jest.mock('@/lib/api', () => ({ api: {} }));
+// Who reads the page: the hook asks, the tests say.
+let reader: string | null;
+jest.mock('../useReader', () => ({ useReader: () => ({ reader, isKnown: true }) }));
 
 const sendComplete = jest.mocked(completeOwnStep);
 const sendChange = jest.mocked(changeOwnStep);
@@ -32,9 +35,16 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const stepWork = () => renderHook(() => useStepWork('a1'), { wrapper }).result;
+/** The person's record with one step, which has changed hands as often as `transitions` says. */
+function recordWith(stepId: string, transitions: number): OwnParticipant {
+  const history = Array.from({ length: transitions }, () => ({}));
+  return { stepProgress: [{ stepId, history }] } as unknown as OwnParticipant;
+}
+
+const stepWork = () => renderHook(() => useStepWork('a1', null), { wrapper }).result;
 
 beforeEach(() => {
+  reader = 'asha';
   client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   readsAgain = jest.spyOn(client, 'invalidateQueries');
   sendComplete.mockReset();
@@ -134,6 +144,27 @@ describe('sending a step', () => {
   });
 });
 
+describe('while a step is being sent', () => {
+  test.each([
+    ['closing the dialog', (work: ReturnType<typeof stepWork>) => work.current.close()],
+    ['opening another step', (work: ReturnType<typeof stepWork>) => work.current.open('other')],
+  ])('%s waits: the dialog stays on the step, and a refusal is said there', async (_what, move) => {
+    let refuse: (problem: unknown) => void = () => {};
+    sendComplete.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    const work = stepWork();
+    act(() => work.current.open('step-terms'));
+    act(() => work.current.send(TERMS, 'COMPLETE'));
+    await waitFor(() => expect(work.current.isSending).toBe(true));
+
+    act(() => move(work));
+
+    expect(work.current.openStepId).toBe('step-terms');
+    expect(work.current.isSending).toBe(true);
+    await act(async () => refuse(REFUSED));
+    await waitFor(() => expect(work.current.problem).toBe(REFUSED));
+  });
+});
+
 describe('what is typed and not sent yet', () => {
   const FORM = { id: 'step-form', type: 'FORM_STEP', answers: { company: 'Acme' } } as const;
 
@@ -180,5 +211,28 @@ describe('what is typed and not sent yet', () => {
 
     await waitFor(() => expect(work.current.problem).toBe(REFUSED));
     expect(work.current.drafts).toEqual({ 'step-form': { company: 'Acme' } });
+  });
+
+  test('is not there for the next person who signs in while the page stays open', () => {
+    const page = renderHook(() => useStepWork('a1', null), { wrapper });
+    act(() => page.result.current.setDraft('step-form', { company: 'Acme' }));
+
+    reader = 'bela';
+    page.rerender();
+
+    expect(page.result.current.drafts).toEqual({});
+  });
+
+  test('is not there once the step changed under it: the auctioneer did the step meanwhile', () => {
+    let record = recordWith('step-form', 1);
+    const page = renderHook(() => useStepWork('a1', record), { wrapper });
+    act(() => page.result.current.setDraft('step-form', { company: 'Acme' }));
+    act(() => page.result.current.setDraft('step-other', { staff: 4 }));
+    expect(page.result.current.drafts['step-form']).toEqual({ company: 'Acme' });
+
+    record = recordWith('step-form', 2);
+    page.rerender();
+
+    expect(page.result.current.drafts).toEqual({ 'step-other': { staff: 4 } });
   });
 });

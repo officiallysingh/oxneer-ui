@@ -109,7 +109,10 @@ test.describe('one auction of each status', () => {
     for (const status of SEEDABLE_STATUSES) {
       await test.step(status, () => expectShown(page, auctions[status].id, shownTo[status]));
     }
-    // Signed in already: there is nobody else to sign in as.
+    // Signed in already: there is nobody else to sign in as. Asked of an auction that is gone
+    // for them, once that page stands: on any other there is no such page to find a link on.
+    await page.goto(auctionPagePath(auctions.CANCELLED.id));
+    await expect(auctionGone(page)).toContainText('This auction is not open');
     await expect(auctionGone(page).getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   });
 

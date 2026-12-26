@@ -36,7 +36,8 @@ export type ViewerState =
    * The auction runs, its entry has closed, and the person may make no offers: they watch.
    * `closedAt` is when the entry closed.
    */
-  | { kind: 'ENTRY_CLOSED'; closedAt: string | null }
+  /** Not signed in, the person may take part all the same: the panel then offers the sign-in. */
+  | { kind: 'ENTRY_CLOSED'; closedAt: string | null; isSignedIn: boolean }
   /** The auction has closed, and its result waits for the auctioneer. */
   | { kind: 'RESULT_AWAITED' }
   /** The auction has ended, and the award went to this person. */
@@ -161,7 +162,11 @@ export function viewerStateOf(
   const isLive = auctionStatus === 'LIVE';
   if (isEligible(auction, record)) return { kind: isLive ? 'LIVE' : 'READY' };
   if (!canBeEntered(auction, now)) {
-    return { kind: 'ENTRY_CLOSED', closedAt: auction.entryClosesAt ?? null };
+    return {
+      kind: 'ENTRY_CLOSED',
+      closedAt: auction.entryClosesAt ?? null,
+      isSignedIn: viewer.isSignedIn,
+    };
   }
   if (takesPartWith(status)) return { kind: 'STEPS_OPEN' };
   return stateOfNewcomer(auction, status, viewer);

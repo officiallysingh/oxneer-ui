@@ -176,6 +176,24 @@ describe('how an auction works, as facts', () => {
     );
   });
 
+  test('a clock whose price falls is not told as "prices go up": its format says how it runs', () => {
+    const dutch = auctionWith({
+      protocol: {
+        mechanism: { CLOCKED: 'A clock moves the price; participants accept it or stay in' },
+        format: { FIRST_ACCEPTANCE: 'The price moves in the participants’ favour' },
+      },
+    });
+    render(<AuctionFacts auction={dutch} />);
+
+    expect(factOf('Direction')).toHaveTextContent(
+      'The auctioneer sells, and participants bid to buy',
+    );
+    expect(factOf('Direction')).not.toHaveTextContent('prices go up');
+    expect(factOf('Offers')).toHaveTextContent(
+      'A clock moves the price; participants accept it or stay in. The price moves in the participants’ favour',
+    );
+  });
+
   test('an answer without a protocol leaves those facts out and shows no blank ones', () => {
     render(<AuctionFacts auction={auctionWith({ protocol: null })} />);
 

@@ -1,12 +1,11 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
 import type { FilePlace, StoredFile } from '@oxneer/api';
-import { Button } from '@oxneer/ui';
 
 import { FileList } from '@/components/common/files/FileList';
 
 import { sourceOf } from '../_lib/auction-files';
+import { NotRead } from './NotRead';
 
 interface AuctionDocumentsProps {
   documents: StoredFile[];
@@ -35,18 +34,8 @@ export function AuctionDocuments({ documents, place }: AuctionDocumentsProps) {
 /** The files could not be read. The auction itself is on the page, so this is said in its place. */
 export function AuctionFilesProblem({ onRetry }: { onRetry: () => void }) {
   return (
-    <div
-      data-slot="auction-files-problem"
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3"
-    >
-      <p className="text-sm text-muted-foreground">
-        The pictures and documents of this auction could not be read.
-      </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw aria-hidden />
-        Try again
-      </Button>
-    </div>
+    <NotRead slot="auction-files-problem" onRetry={onRetry}>
+      The pictures and documents of this auction could not be read.
+    </NotRead>
   );
 }

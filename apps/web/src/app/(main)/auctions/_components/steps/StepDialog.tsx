@@ -23,10 +23,9 @@ import { nextToDo, type Checklist, type ChecklistStep } from '../../_lib/step-ch
 import { kindInWords, STATE_IN_WORDS } from '../../_lib/step-progress';
 import { closedInWords } from '../../_lib/step-words';
 import { BankStep, SendBankStep } from './BankStep';
-import { FormStep } from './FormStep';
+import { FormStep, SendFormStep } from './FormStep';
 import { PaymentStep } from './PaymentStep';
 import { bringIntoView, DoneByAuctioneer, DueTime, StepNote, WhyClosed } from './StepNotes';
-import { StepSendButton } from './StepSendButton';
 import { AcceptTerms, TermsStep } from './TermsStep';
 
 interface StepDialogProps {
@@ -76,7 +75,12 @@ function OpenStep(props: OpenStepProps) {
       <DialogHeader className="shrink-0 space-y-1 border-b border-border px-6 py-4 pr-12 text-left">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <DialogTitle className="text-base">{step.name}</DialogTitle>
-          {stateWords && <Pill tone={stateWords.tone}>{stateWords.text}</Pill>}
+          {stateWords && (
+            // A status: sending the step changes it, and a screen reader then says what it became.
+            <span role="status">
+              <Pill tone={stateWords.tone}>{stateWords.text}</Pill>
+            </span>
+          )}
         </div>
         <DialogDescription className="text-xs">
           {kindInWords(step)} · {step.mandatory ? 'Required' : 'Optional'}
@@ -111,7 +115,8 @@ function OpenStep(props: OpenStepProps) {
       </div>
 
       <DialogFooter className="shrink-0 gap-2 border-t border-border px-6 py-4">
-        <Button variant="outline" onClick={work.close}>
+        {/* While the step is sent the dialog stays: what the backend answers is said here. */}
+        <Button variant="outline" onClick={work.close} disabled={work.isSending}>
           Back to the auction
         </Button>
         <StepAction {...props} />
@@ -120,6 +125,7 @@ function OpenStep(props: OpenStepProps) {
           <Button
             variant={hasUnsentAnswers(props) ? 'outline' : 'default'}
             onClick={() => work.open(next.step.id!)}
+            disabled={work.isSending}
           >
             <span className="max-w-56 truncate">Next: {next.step.name}</span>
             <ArrowRight aria-hidden />
@@ -233,7 +239,8 @@ function StepAction(props: OpenStepProps) {
     case 'FORM_STEP':
       if (entry.work.how === 'NONE') return null;
       return (
-        <StepSendButton
+        <SendFormStep
+          auctionId={props.auction.id ?? ''}
           entry={entry}
           isSending={work.isSending}
           // A change with nothing changed is not sent: an approved form would go back to the

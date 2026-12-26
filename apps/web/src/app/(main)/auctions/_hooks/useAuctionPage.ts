@@ -67,6 +67,11 @@ export function useAuctionPage(auctionId: string): AuctionPage {
     refetchInterval: status && isFinalStatus(status) ? false : ownRecord.refetchInterval,
   });
   useRecordReadAgainWhenStatusMoves(status, auctionId, reader);
+  useRecordReadOnceTheAuctionNamesThePerson(
+    hasRecordToRead && recordRead.data === null && Boolean(auctionRead.data?.myInvitation),
+    auctionId,
+    reader,
+  );
   // The clock is asked whether a live auction's entry has closed, and whether a step's deadline has passed.
   const now = useNow(POLL.clock).getTime();
 
@@ -121,4 +126,24 @@ function useRecordReadAgainWhenStatusMoves(
     const { queryKey } = publicAuctionQueries.ownRecord(auctionId, reader);
     void queryClient.invalidateQueries({ queryKey });
   }, [status, auctionId, reader, queryClient]);
+}
+
+/**
+ * No record is not read again by itself: most people who look at an auction never have one. A
+ * person can come to one under the page all the same (they join in another tab, the auctioneer
+ * adds them), and the auction, which is read again, then names their invitation. That is when
+ * the record is read.
+ */
+function useRecordReadOnceTheAuctionNamesThePerson(
+  isNamedWithoutRecord: boolean,
+  auctionId: string,
+  reader: Reader,
+): void {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isNamedWithoutRecord) return;
+    const { queryKey } = publicAuctionQueries.ownRecord(auctionId, reader);
+    void queryClient.invalidateQueries({ queryKey });
+  }, [isNamedWithoutRecord, auctionId, reader, queryClient]);
 }

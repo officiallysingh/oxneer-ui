@@ -57,6 +57,38 @@ describe('reading what the editor wrote', () => {
     ).toEqual([{ tag: 'p', children: ['Seal: '] }]);
   });
 
+  describe('a form whose fields are named after its own properties', () => {
+    // A browser hides a form's properties behind its fields' names: with `<input name="tagName">`
+    // in it, `form.tagName` is the field. jsdom does not, so the test does it to what was parsed.
+    beforeEach(() => {
+      const parse = DOMParser.prototype.parseFromString;
+      jest
+        .spyOn(DOMParser.prototype, 'parseFromString')
+        .mockImplementation(function parseAsABrowser(this: DOMParser, ...given) {
+          const parsed = parse.apply(this, given);
+          for (const form of parsed.querySelectorAll('form')) {
+            for (const field of form.querySelectorAll('[name]')) {
+              Object.defineProperty(form, field.getAttribute('name') as string, { value: field });
+            }
+          }
+          return parsed;
+        });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    test.each(['tagName', 'childNodes', 'nodeType', 'getAttribute', 'textContent'])(
+      'a field named %s neither breaks the reading nor hides the form’s text',
+      (name) => {
+        expect(
+          readRichText(`<p>Terms</p><form><input name="${name}"><p>Inside the form</p></form>`),
+        ).toEqual([
+          { tag: 'p', children: ['Terms'] },
+          { tag: 'p', children: ['Inside the form'] },
+        ]);
+      },
+    );
+  });
+
   test('an element the editor does not write leaves its text', () => {
     expect(readRichText('<p><span><font color="red">Red</font> words</span></p>')).toEqual([
       { tag: 'p', children: ['Red', ' words'] },

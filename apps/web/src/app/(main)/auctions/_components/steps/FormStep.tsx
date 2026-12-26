@@ -1,9 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { RefreshCw } from 'lucide-react';
 import { isApiProblem } from '@oxneer/api';
-import { Button } from '@oxneer/ui';
 
 import ErrorAlert from '@/components/common/admin/ErrorAlert';
 import { AttrForm, AttrFormSkeleton } from '@/components/common/attributes/AttrForm';
@@ -13,8 +11,10 @@ import { propertyErrorsOf, type PropertyValues } from '@/lib/attributes/form-val
 import { useStepForm, type StepFormRead } from '../../_hooks/useStepForm';
 import type { ChecklistStep } from '../../_lib/step-checklist';
 import { answersToSend, askedOf } from '../../_lib/step-form';
+import { NotRead } from '../NotRead';
 import { formIdOf } from './form-id';
 import { bringIntoView, StepNote } from './StepNotes';
+import { StepSendButton } from './StepSendButton';
 
 interface FormStepProps {
   auctionId: string;
@@ -39,29 +39,35 @@ export function FormStep(props: FormStepProps) {
   const form = useStepForm(auctionId, entry);
 
   if (form.kind === 'LOADING') return <AttrFormSkeleton />;
-  if (form.kind === 'PROBLEM') return <FormNotRead onRetry={form.readAgain} />;
+  if (form.kind === 'PROBLEM') {
+    return (
+      <NotRead slot="step-form-problem" onRetry={form.readAgain}>
+        The form could not be read.
+      </NotRead>
+    );
+  }
   if (entry.state === null) return <AskedFields form={form} />;
   if (entry.work.how === 'NONE') return <GivenAnswers form={form} />;
   return <FormToFill {...props} form={form} />;
 }
 
-type ReadForm = Extract<StepFormRead, { kind: 'READY' }>;
+type SendFormStepProps = Pick<FormStepProps, 'auctionId' | 'entry' | 'isSending'> & {
+  /** The form was sent before and nothing of it differs: there is nothing to send again. */
+  hasNothingToSave: boolean;
+};
 
-function FormNotRead({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div
-      data-slot="step-form-problem"
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3"
-    >
-      <p className="text-sm text-muted-foreground">The form could not be read.</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw aria-hidden />
-        Try again
-      </Button>
-    </div>
-  );
+/**
+ * The button in the dialog's foot that sends the form. It is there once the form is: while the
+ * form is on its way, or could not be read, there is nothing the button could send.
+ */
+export function SendFormStep({ auctionId, entry, isSending, hasNothingToSave }: SendFormStepProps) {
+  const form = useStepForm(auctionId, entry);
+  if (form.kind !== 'READY') return null;
+
+  return <StepSendButton entry={entry} isSending={isSending} hasNothingToSave={hasNothingToSave} />;
 }
+
+type ReadForm = Extract<StepFormRead, { kind: 'READY' }>;
 
 /** What the form asks, for someone who does not take part yet: the fields, with nothing to fill. */
 function AskedFields({ form }: { form: ReadForm }) {
@@ -146,7 +152,7 @@ function FormToFill({
       )}
       {isUnanswered && (
         // The button that sends is in the dialog's foot, the reason it did not at the form's top.
-        <div ref={bringIntoView} data-slot="step-form-unanswered-problem">
+        <div ref={bringIntoView} data-slot="step-form-unanswered-problem" role="alert">
           <ErrorAlert message="Answer the form before you send it." />
         </div>
       )}
